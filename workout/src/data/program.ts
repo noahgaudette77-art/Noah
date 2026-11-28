@@ -1,10 +1,14 @@
 // THE PROGRAM. One typed file: meta, exercise library, weekly schedule, cardio, habits.
 // Exercise demo films come from MuscleWiki at runtime: see src/data/musclewiki.ts (our id -> their id).
+import { getState } from '../logic/store';
 import type { CardioBlock, DayPlan, Exercise, Habit, ProgramMeta, Tempo } from './types';
+
+/** The default Day 1. The user can move it to any date in Settings (it can fall on any weekday). */
+export const DEFAULT_START = '2026-11-30';
 
 export const META: ProgramMeta = {
   name: 'Tempo',
-  startDate: '2026-11-30',
+  get startDate() { return getState().settings.startDate || DEFAULT_START; },
   weeks: 52,
   maxDumbbell: 50,
   increment: 5,
