@@ -31,6 +31,7 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
   const [grade, setGrade] = useState(!rawVideo);
+  const [counter, setCounter] = useState(0);
   useEffect(() => setGrade(!rawVideo), [rawVideo]);
 
   useEffect(() => {
@@ -102,12 +103,12 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   }
 
   return (
-    <div ref={box} className="tv-cabinet relative rounded-[10px] p-3 pb-2" role="group" aria-label={`${meta?.name ?? map.mwName} demo video, on the gym TV`}>
+    <div ref={box} className="tv-cabinet relative rounded-[14px] p-3 pb-2.5" role="group" aria-label={`${meta?.name ?? map.mwName} demo video, on the gym TV`}>
       <span className="dymo mb-2 max-w-full truncate" title="Exercise data and videos provided by MuscleWiki.com">
         Tape {String(Object.keys(MW).indexOf(id) + 1).padStart(2, '0')} · {meta?.name ?? map.mwName}
       </span>
       {/* the screen: a rectangular picture, never cropped; glare and scanlines stay clear of MuscleWiki's mark (bottom-left) */}
-      <div className="tv-bezel rounded-[8px] p-2">
+      <div className="tv-bezel rounded-[10px] p-2.5">
         <div className="relative overflow-hidden bg-[#0f0d0b]" style={{ aspectRatio: '16 / 9' }}>
           {current ? (
             <video
@@ -121,17 +122,39 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
               onCanPlay={() => setState('ready')}
               onPlaying={() => setState('ready')}
               onError={() => setState(navigator.onLine ? 'error' : 'offline')}
-              className="h-full w-full object-contain"
-              style={{ filter: grade && !clean ? 'sepia(0.6) saturate(0.95) contrast(1.18) brightness(0.86) hue-rotate(-8deg)' : undefined }}
+              onTimeUpdate={(e) => grade && !clean && setCounter(e.currentTarget.currentTime)}
+              className={`h-full w-full object-contain ${grade && !clean ? 'vhs-video' : ''}`}
+              style={{ filter: grade && !clean ? 'contrast(1.22) saturate(1.32) sepia(0.26) hue-rotate(-12deg) brightness(0.9) blur(0.6px)' : undefined }}
             />
           ) : null}
-          {grade && !clean && <div className="tv-glass pointer-events-none absolute inset-0" aria-hidden="true" />}
+          {grade && !clean && (
+            <>
+              {/* VHS: interlace lines, tape noise, colour bleed, a rolling tracking band. Masked off the
+                  bottom-left corner so MuscleWiki's mark is never covered (their terms). */}
+              <div className="vhs-fx pointer-events-none absolute inset-0" aria-hidden="true">
+                <div className="vhs-lines absolute inset-0" />
+                <div className="vhs-noise absolute -inset-10" />
+                <div className="vhs-bleed absolute inset-0" />
+                <div className="vhs-track absolute inset-x-0" />
+              </div>
+              <div className="vhs-osd pointer-events-none absolute left-3 top-1.5" aria-hidden="true">{paused ? 'PAUSE ❚❚' : slow ? 'SLOW ►' : 'PLAY ►'}</div>
+              <div className="vhs-osd pointer-events-none absolute right-3 top-1.5" aria-hidden="true">{angle === 'front' ? 'CH 1' : 'CH 2'}&nbsp;&nbsp;SP</div>
+              <div className="vhs-osd pointer-events-none absolute bottom-1.5 right-3 text-right" aria-hidden="true">
+                0:{String(Math.floor(counter / 60)).padStart(2, '0')}:{String(Math.floor(counter % 60)).padStart(2, '0')}<br />NOV 30 1986
+              </div>
+            </>
+          )}
           {state !== 'ready' && (
             <div className="absolute inset-0 grid place-items-center">
               <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Rewinding the tape…' : 'Tape plays when you get here'}</p>
             </div>
           )}
         </div>
+      </div>
+      <div className="mt-2 flex items-center gap-2" aria-hidden="true">
+        <div className="tv-grille h-4 flex-1 rounded-[2px]" />
+        <span className="tv-led" />
+        <span className="tv-badge">IRONVISION</span>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
         <div className="flex w-full justify-between gap-1" role="toolbar" aria-label="Demo controls">

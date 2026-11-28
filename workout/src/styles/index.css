@@ -1,6 +1,7 @@
 @import '@fontsource-variable/big-shoulders-display';
 @import '@fontsource-variable/instrument-sans/wdth.css';
 @import '@fontsource/special-elite/latin-400';
+@import '@fontsource/vt323/latin-400';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -202,3 +203,25 @@ html.clean .flyer { background-image: none; }
 .tv-key:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
 .tv-key-on { background: linear-gradient(180deg, #C9302A, #9E211A); color: #FFF4E6; }
 html.clean .tv-cabinet { background: #2a2622; }
+
+/* ---- VHS workout tape (applied live over the MuscleWiki picture; never covers their mark) ---- */
+.vhs-fx { /* fully clear over the bottom-left corner (MuscleWiki's mark), feathered so there is no hard edge */
+  -webkit-mask-image: radial-gradient(ellipse 40% 34% at 0% 100%, transparent 62%, #000 100%);
+  mask-image: radial-gradient(ellipse 40% 34% at 0% 100%, transparent 62%, #000 100%); overflow: hidden; }
+.vhs-lines { background: repeating-linear-gradient(180deg, rgba(0,0,0,0.28) 0 1px, rgba(255,255,255,0.03) 1px 2px, transparent 2px 3px); mix-blend-mode: multiply; }
+.vhs-noise { background-image: var(--grain-img); background-size: 180px; opacity: 0.22; mix-blend-mode: overlay; animation: grain 0.5s steps(5) infinite; }
+.vhs-bleed { box-shadow: inset 4px 0 10px rgba(255,20,70,0.22), inset -4px 0 10px rgba(0,210,255,0.18), inset 0 0 40px rgba(0,0,0,0.55);
+  background: radial-gradient(120% 90% at 85% -10%, rgba(255,255,240,0.12), transparent 55%); }
+.vhs-track { height: 16%; top: -20%;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 4px), linear-gradient(180deg, transparent, rgba(255,255,255,0.10) 45%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.10) 55%, transparent);
+  -webkit-backdrop-filter: blur(1.4px) brightness(1.18) saturate(1.5); backdrop-filter: blur(1.4px) brightness(1.18) saturate(1.5);
+  animation: vhs-track 7s linear infinite; }
+@keyframes vhs-track { 0% { top: -20%; } 55% { top: 110%; } 100% { top: 110%; } }
+.vhs-video { animation: vhs-jitter 4.3s steps(1) infinite; }
+@keyframes vhs-jitter { 0%, 88%, 100% { transform: translate(0, 0); } 90% { transform: translate(1.5px, 0) skewX(-0.6deg); } 92% { transform: translate(-1px, 0.5px); } 94% { transform: translate(0.5px, 0); } }
+.vhs-osd { font-family: 'VT323', 'Courier New', monospace; font-size: 17px; line-height: 1; letter-spacing: 0.06em; color: #F4F7F2;
+  text-shadow: 1px 0 0 rgba(255,30,80,0.65), -1px 0 0 rgba(0,220,255,0.65), 0 0 4px rgba(255,255,255,0.5); }
+.tv-grille { background: radial-gradient(circle, rgba(0,0,0,0.75) 1.2px, transparent 1.6px) 0 0 / 6px 6px, linear-gradient(180deg, #2a2420, #1a1512); box-shadow: inset 0 1px 2px rgba(0,0,0,0.8); }
+.tv-led { width: 7px; height: 7px; border-radius: 50%; background: #ff3b2f; box-shadow: 0 0 6px 1px rgba(255,59,47,0.8); }
+.tv-badge { font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; font-size: 13px; letter-spacing: 0.12em;
+  background: linear-gradient(180deg, #f4f1ea, #9c968c 55%, #e8e3d8); -webkit-background-clip: text; background-clip: text; color: transparent; }
