@@ -14,9 +14,9 @@ import { navigate } from '../lib/router';
 import { today } from '../lib/today';
 
 const KIND_ICON: Record<string, IconName> = { strength: 'dumbbell', conditioning: 'bike', recovery: 'heat', rest: 'moon' };
-// rock-show stage colours per day type: red for lifting, electric blue for conditioning, pink for recovery, purple for rest
-const KIND_STAGE: Record<string, string> = { strength: 'stage-red', conditioning: 'stage-blue', recovery: 'stage-pink', rest: 'stage-purple' };
-const KIND_BAND: Record<string, string> = { strength: '', conditioning: 'rock-blue', recovery: 'rock-pink', rest: 'rock-purple' };
+// 70s colours per day type: orange for lifting, teal for conditioning, gold for recovery, brown for rest
+const KIND_STAGE: Record<string, string> = { strength: 'stage-orange', conditioning: 'stage-teal', recovery: 'stage-gold', rest: 'stage-brown' };
+const KIND_BAND: Record<string, string> = { strength: '', conditioning: 'band-teal', recovery: 'band-gold', rest: 'band-brown' };
 
 export default function Week() {
   const t = today();
@@ -55,7 +55,7 @@ export default function Week() {
             return (
               <motion.li key={d} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.035, type: 'spring', stiffness: 380, damping: 34 }}>
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
-                  className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 transition rock ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
+                  className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 transition band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
                   <div className="w-12 text-center">
                     <p className="label">{fmtWeekday(d)}</p>
                     <p className="display text-[34px] leading-none">{Number(d.slice(8))}</p>
@@ -64,7 +64,7 @@ export default function Week() {
                     <Icon name={done ? 'check' : KIND_ICON[pd.plan.kind]} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="display chrome text-[30px]">{pd.plan.title}</p>
+                    <p className="display retro text-[30px]">{pd.plan.title}</p>
                     <p className="truncate text-sm text-smoke">
                       {isToday ? <span className="font-semibold text-chalk">Today · </span> : null}
                       {done ? 'Done' : past && pd.plan.kind !== 'rest' && diffDays(d, META.startDate) >= 0 ? 'Missed' : pd.plan.subtitle}
