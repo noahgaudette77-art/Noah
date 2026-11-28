@@ -6,7 +6,11 @@ import { Icon } from './Icon';
 import { Card, Label, Ring } from './ui';
 
 const EMPTY = {};
-const SUNSET = 'linear-gradient(90deg, #FFD36B, #F07F3C 55%, #E2566E)';
+// ring colour by how many are done: 1 yellow, 2 turquoise, 3 pink, 4 the full sunset
+const TONES = ['rim', 'yellow', 'teal', 'pink', 'sunset'] as const;
+const NUM = ['', 'text-[#FFE97A]', 'text-[#6FE6D6]', 'text-[#FF8FBF]', 'text-[#FFD36B]'];
+// strike: the three sunset stripes from under the page titles, drawn one after another
+const STRIPES = ['#F6B84B', '#F07F3C', '#E2566E'];
 
 export function HabitsCard({ date }: { date: string }) {
   const reduce = useReducedMotion();
@@ -43,8 +47,8 @@ export function HabitsCard({ date }: { date: string }) {
             )}
           </AnimatePresence>
           <motion.div animate={full && !reduce ? { scale: [1, 1.14, 1] } : { scale: 1 }} transition={{ duration: 0.55, ease: 'easeOut' }}>
-            <Ring value={done / HABITS.length} size={64} stroke={6} tone={full ? 'sunset' : 'rim'} glow={full} label={`${done} of ${HABITS.length} habits done`}>
-              <span className={`display text-[22px] ${full ? 'text-[#FFD36B]' : ''}`}>{done}/{HABITS.length}</span>
+            <Ring value={done / HABITS.length} size={64} stroke={6} tone={TONES[done]} glow={done > 0} label={`${done} of ${HABITS.length} habits done`}>
+              <motion.span key={done} className={`display text-[22px] transition-colors ${NUM[done]}`} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}>{done}/{HABITS.length}</motion.span>
             </Ring>
           </motion.div>
         </div>
@@ -60,14 +64,18 @@ export function HabitsCard({ date }: { date: string }) {
                   <motion.span initial={false} animate={{ scale: on ? 1 : 0.4, opacity: on ? 1 : 0, rotate: on ? 0 : -30 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}><Icon name="check" size={20} /></motion.span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  {/* a sunset line draws across the habit when it is done */}
+                  {/* three sunset stripes draw across the habit, one after another, when it is done */}
                   <span className="relative inline-block max-w-full">
-                    <motion.span className="block" initial={false} animate={{ opacity: on ? 0.55 : 1 }} transition={{ duration: 0.3, delay: on && !reduce ? 0.2 : 0 }}>
-                      <span className="font-semibold">{h.label}</span><span className="ml-2 font-normal text-ash">{h.target}</span>
-                    </motion.span>
-                    <motion.span aria-hidden="true" className="pointer-events-none absolute left-[-3px] right-[-3px] top-1/2 h-[3px] -translate-y-1/2 rounded-full"
-                      style={{ background: SUNSET, transformOrigin: 'left center', boxShadow: '0 0 8px rgba(240,127,60,0.55)' }}
-                      initial={false} animate={{ scaleX: on ? 1 : 0, opacity: on ? 1 : 0 }} transition={reduce ? { duration: 0 } : { duration: on ? 0.45 : 0.2, ease: [0.3, 0.9, 0.3, 1] }} />
+                    <span className={`block transition-colors duration-500 ${on ? 'text-[#F6E6CC]/45' : ''}`}>
+                      <span className="font-semibold">{h.label}</span><span className={`ml-2 font-normal ${on ? '' : 'text-ash'}`}>{h.target}</span>
+                    </span>
+                    <span aria-hidden="true" className="pointer-events-none absolute -left-1 -right-1 top-1/2 flex -translate-y-1/2 -skew-y-[1.5deg] flex-col gap-[2px]">
+                      {STRIPES.map((c, i) => (
+                        <motion.span key={c} className="block h-[2px] rounded-full" style={{ background: c, transformOrigin: 'left center' }}
+                          initial={false} animate={{ scaleX: on ? 1 : 0 }}
+                          transition={reduce ? { duration: 0 } : on ? { duration: 0.55, delay: 0.05 + i * 0.12, ease: [0.45, 0, 0.2, 1] } : { duration: 0.2, delay: (2 - i) * 0.04 }} />
+                      ))}
+                    </span>
                   </span>
                   <span className="block text-sm text-smoke">{h.detail}</span>
                   <span className={`mt-0.5 flex items-center gap-1 text-[12px] ${streak ? 'text-amber' : 'text-smoke/70'}`}>

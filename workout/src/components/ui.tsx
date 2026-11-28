@@ -43,13 +43,13 @@ export function Num({ value, className = '', slot = 0.56 }: { value: string | nu
 
 /** Progress ring: gradient stroke that sweeps with a slight settle. */
 export function Ring({ value, size = 56, stroke = 5, children, label, tone = 'ember', glow }:
-  { value: number; size?: number; stroke?: number; children?: ReactNode; label?: string; tone?: 'ember' | 'chalk' | 'rim' | 'sunset'; glow?: boolean }) {
+  { value: number; size?: number; stroke?: number; children?: ReactNode; label?: string; tone?: 'ember' | 'chalk' | 'rim' | 'sunset' | 'yellow' | 'teal' | 'pink'; glow?: boolean }) {
   const reduce = useReducedMotion();
   const id = useId().replace(/:/g, '');
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
-  const stops = { ember: ['#F2B04A', '#E8862F'], chalk: ['#FFFFFF', '#CFC9C0'], rim: ['#E8DFCF', '#A39C90'], sunset: ['#FFD36B', '#E2566E'] }[tone];
+  const stops = { ember: ['#F2B04A', '#E8862F'], chalk: ['#FFFFFF', '#CFC9C0'], rim: ['#E8DFCF', '#A39C90'], sunset: ['#FFD36B', '#E2566E'], yellow: ['#FFE97A', '#F6B84B'], teal: ['#6FE6D6', '#2E9A92'], pink: ['#FF8FBF', '#E2566E'] }[tone];
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true" style={glow && v > 0 ? { filter: `drop-shadow(0 0 ${stroke * 1.6}px ${tone === 'ember' || tone === 'sunset' ? 'rgba(240,127,60,0.55)' : 'rgba(255,255,255,0.18)'})` } : undefined}>
