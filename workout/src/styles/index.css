@@ -259,12 +259,10 @@ html.clean .flyer { background-image: none; }
 .mtv-fringe { box-shadow: inset 5px 0 12px rgba(255,0,120,0.30), inset -5px 0 12px rgba(0,220,255,0.26), inset 0 0 46px rgba(0,0,0,0.55); border-radius: 13px; }
 .mtv-lines { background: repeating-linear-gradient(180deg, rgba(0,0,0,0.24) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
 /* the channel bug, top left: a Florida Keys sunset sign. Brush script with a sunset fill over spaced caps. */
-.sunset-script { font-family: 'Mr Dafoe', 'Brush Script MT', cursive; font-weight: 400; line-height: 0.8; letter-spacing: 0.01em;
+.sunset-script { font-family: 'Mr Dafoe', 'Brush Script MT', cursive; font-weight: 400; line-height: 0.8; letter-spacing: 0.01em; word-spacing: 0.14em;
   background: linear-gradient(180deg, #FFE97A 0%, #FFB547 32%, #FF6B5B 58%, #FF3D8B 78%, #B23BD6 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
   filter: drop-shadow(1.5px 1.5px 0 #2A0B2E) drop-shadow(0 0 6px rgba(255,90,120,0.45)); padding: 0.12em 0.18em 0.1em 0.04em; }
-.sunset-caps { font-family: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.32em;
-  color: #FFF3DE; text-shadow: 1px 1px 0 #2A0B2E, 0 0 5px rgba(255,120,90,0.6); }
 /* grunge: a worn, many-times-dubbed tape */
 .mtv-dirt { background-image: url('/assets/tex/paper-crease.webp'); background-size: 340px; opacity: 0.22; mix-blend-mode: multiply; }
 .mtv-static { background-image: var(--grain-img); background-size: 120px; opacity: 0.34; mix-blend-mode: overlay; animation: grain 0.3s steps(4) infinite; }
