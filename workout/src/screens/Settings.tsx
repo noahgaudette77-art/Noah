@@ -45,7 +45,6 @@ export default function Settings() {
         <Card className="divide-y divide-white/5 px-5 py-2">
           <p className="label pb-1 pt-3">Look</p>
           <Toggle icon="eye" checked={settings.clean} onChange={set('clean')} label="Clean mode" detail="No grain, worn paper or texture. Same layout, plain surfaces, a darker backdrop." />
-          <Toggle icon="film" checked={settings.rawVideo} onChange={set('rawVideo')} label="Raw demo footage" detail="Turn off the light vintage grade on exercise videos" />
           <div className="py-3">
             <p className="font-semibold">Battery saver</p>
             <p className="text-sm text-smoke">Stops the 3D plates and dumbbell from turning. Auto follows Low Power Mode.</p>

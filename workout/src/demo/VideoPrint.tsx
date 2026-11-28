@@ -18,7 +18,6 @@ type State = 'idle' | 'loading' | 'ready' | 'error' | 'offline' | 'fallback';
 export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: string; tempo?: Tempo; suspended?: boolean; compact?: boolean; onFilm?: (showing: boolean) => void }) {
   const map = MW[id];
   const online = useOnline();
-  const rawVideo = useStore((s) => s.settings.rawVideo);
   const clean = useStore((s) => s.settings.clean);
   const box = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
@@ -30,9 +29,9 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   const [state, setState] = useState<State>('idle');
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
-  const [grade, setGrade] = useState(!rawVideo);
+  // the VHS tape look is always on when a demo opens; RAW shows the plain picture for this tape only
+  const [grade, setGrade] = useState(true);
   const [counter, setCounter] = useState(0);
-  useEffect(() => setGrade(!rawVideo), [rawVideo]);
 
   useEffect(() => {
     const el = box.current;
