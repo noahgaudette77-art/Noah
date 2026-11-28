@@ -43,7 +43,7 @@ export function Stamp({ children, color = 'var(--stamp)', angle = -8, size = 44,
 export function WallText({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <div aria-hidden="true">
-      <p className={`wallpaint uppercase ${className}`}>{children}</p>
+      <p className={`wallpaint chrome uppercase ${className}`}>{children}</p>
       <div className="stripes mt-2 w-[min(70%,320px)]" />
     </div>
   );

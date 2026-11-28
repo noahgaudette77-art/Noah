@@ -1,12 +1,12 @@
 import { memo } from 'react';
 import { Icon } from './Icon';
 
-/** A stencilled station number on a small iron plate (replaces the old mannequin thumbnails). */
+/** A station number on a striped, guitar-paint tile: solid white numeral with a black outline. */
 export const Thumb = memo(function Thumb({ n, cardio, size = 56 }: { n?: number | string; cardio?: 'bike' | 'treadmill' | string; size?: number }) {
   return (
-    <div aria-hidden="true" className="grid shrink-0 place-items-center rounded-[6px] lit-raised" style={{ width: size, height: size }}>
-      {cardio ? <Icon name={cardio === 'bike' ? 'bike' : 'walk'} size={size * 0.42} className="text-ash" />
-        : <span className="stencil text-amber" style={{ fontSize: size * 0.56 }}>{n}</span>}
+    <div aria-hidden="true" className={`tile-guitar grid shrink-0 place-items-center rounded-[6px] ${cardio ? 'blue' : ''}`} style={{ width: size, height: size }}>
+      {cardio ? <span className="grid place-items-center rounded-full bg-[#0E0E10] p-1.5 text-white"><Icon name={cardio === 'bike' ? 'bike' : 'walk'} size={size * 0.38} /></span>
+        : <span className="stencil tile-num" style={{ fontSize: size * 0.6 }}>{n}</span>}
     </div>
   );
 });

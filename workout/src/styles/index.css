@@ -59,13 +59,33 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   .stencil { font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 0.9; letter-spacing: 0; }
   /* painted wall lettering: stencil with paint grain eaten out of it */
   .wallpaint { color: #F4EFE4; font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.01em; line-height: 0.85; }
-  .stripes { height: 14px; background: linear-gradient(180deg, #E5483B 0 4px, transparent 4px 5px, #F28C28 5px 9px, transparent 9px 10px, #F4C430 10px 14px); }
+  /* rock-poster stripes: hot red, magenta, yellow (was a 70s sunset) */
+  .stripes { height: 14px; background: linear-gradient(180deg, #E8262D 0 4px, transparent 4px 5px, #FF2E88 5px 9px, transparent 9px 10px, #FFD400 10px 14px); }
+  /* chrome lettering with a red drop edge, like an 80s metal-band poster (no band's logo copied) */
+  .chrome { background: linear-gradient(180deg, #FFFFFF 0%, #EEF2F7 38%, #7C8595 49%, #2A2F38 51%, #DCE2EA 62%, #FFFFFF 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(2px 2px 0 #C8102E) drop-shadow(0 4px 6px rgba(0,0,0,0.7)); padding-right: 0.06em; }
   .typed { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; letter-spacing: 0.02em; }
   .label { font-family: 'Special Elite', 'Courier New', monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--concrete); line-height: 1.3; }
 
   /* a machined steel plate: everything functional sits on one */
-  .lit { background: linear-gradient(180deg, #221E1A 0%, #1A1714 100%); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
-  .lit-raised { background: linear-gradient(180deg, #2E2924 0%, #221E1A 100%); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
+  .lit { --surface: linear-gradient(180deg, #221E1A 0%, #1A1714 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
+  .lit-raised { --surface: linear-gradient(180deg, #2E2924 0%, #221E1A 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
+  /* striped guitar paint down the left edge of a card: red, white and black by default */
+  .rock { --band: repeating-linear-gradient(135deg, #E8262D 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #F7F3EA 16px 18px);
+    background: var(--band) left top / 7px 100% no-repeat, var(--surface); }
+  .rock-blue { --band: repeating-linear-gradient(135deg, #1E6BFF 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #2EE6FF 16px 18px); }
+  .rock-pink { --band: repeating-linear-gradient(135deg, #FF2E88 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #FFD400 16px 18px); }
+  .rock-purple { --band: repeating-linear-gradient(135deg, #8B3DFF 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #C9A2FF 16px 18px); }
+  /* stage colours for a day's icon tile */
+  .stage-red { background: linear-gradient(180deg, #E8262D, #A3121A); color: #fff; }
+  .stage-blue { background: linear-gradient(180deg, #2E7BFF, #1240B8); color: #fff; }
+  .stage-pink { background: linear-gradient(180deg, #FF3D93, #B3155C); color: #fff; }
+  .stage-purple { background: linear-gradient(180deg, #8B3DFF, #4B1C9E); color: #fff; }
+  /* number tile: guitar stripes behind a solid white numeral with a black outline */
+  .tile-guitar { background: repeating-linear-gradient(135deg, #D0161F 0 11px, #0E0E10 11px 17px, #F2EEE6 17px 20px, #0E0E10 20px 24px); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.6), 0 6px 14px -8px rgba(0,0,0,0.9); }
+  .tile-guitar.blue { background: repeating-linear-gradient(135deg, #1E5BFF 0 11px, #0E0E10 11px 17px, #2EE6FF 17px 20px, #0E0E10 20px 24px); }
+  .tile-num { color: #fff; -webkit-text-stroke: 5px #0E0E10; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #0E0E10); }
   .plate { @apply lit; position: relative; }
   .plate.rivets::before, .plate.rivets::after { content: ''; position: absolute; top: 9px; width: 6px; height: 6px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #6b625a, #2a2521 70%); box-shadow: 0 1px 0 rgba(0,0,0,0.6); }
