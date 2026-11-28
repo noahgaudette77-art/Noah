@@ -256,9 +256,17 @@ html.clean .flyer { background-image: none; }
 .mtv-gel { background: linear-gradient(180deg, rgba(255,40,140,0.30), rgba(255,140,40,0.10) 55%, rgba(255,170,40,0.26)); mix-blend-mode: soft-light; }
 /* video-tape colour fringing at the edges and broadcast scanlines */
 .mtv-fringe { box-shadow: inset 5px 0 12px rgba(255,0,120,0.30), inset -5px 0 12px rgba(0,220,255,0.26), inset 0 0 46px rgba(0,0,0,0.55); border-radius: 13px; }
-.mtv-lines { background: repeating-linear-gradient(180deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+.mtv-lines { background: repeating-linear-gradient(180deg, rgba(0,0,0,0.24) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
 /* the music-video credit, top left: white type with a hard shadow, fades out after a few seconds */
 .mtv-credit { font-family: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif; color: #fff; line-height: 1.18; letter-spacing: 0.01em;
   text-shadow: 1.5px 1.5px 0 rgba(0,0,0,0.9), 0 0 6px rgba(0,0,0,0.6); animation: mtv-credit 7s ease forwards; }
 @keyframes mtv-credit { 0% { opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mtv-credit { animation: none; opacity: 0; } }
+/* grunge: a worn, many-times-dubbed tape */
+.mtv-dirt { background-image: url('/assets/tex/paper-crease.webp'); background-size: 340px; opacity: 0.22; mix-blend-mode: multiply; }
+.mtv-static { background-image: var(--grain-img); background-size: 120px; opacity: 0.34; mix-blend-mode: overlay; animation: grain 0.3s steps(4) infinite; }
+.mtv-crush { background: radial-gradient(120% 110% at 50% 45%, transparent 45%, rgba(12,4,8,0.62) 100%); mix-blend-mode: multiply; }
+.mtv-dropout { height: 2px; left: 8%; right: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85) 20%, rgba(255,255,255,0.6) 70%, transparent); opacity: 0;
+  animation: mtv-dropout 3.7s steps(1) infinite; }
+@keyframes mtv-dropout { 0%, 100% { top: 22%; opacity: 0; } 14% { top: 22%; opacity: 0.9; } 16% { opacity: 0; } 47% { top: 61%; left: 30%; right: 12%; opacity: 0.8; } 49% { opacity: 0; } 78% { top: 38%; left: 15%; right: 40%; opacity: 0.7; } 80% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mtv-static, .mtv-dropout, .vhs-track, .vhs-video { animation: none; } }

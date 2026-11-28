@@ -116,16 +116,22 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
               onCanPlay={() => setState('ready')}
               onPlaying={() => setState('ready')}
               onError={() => setState(navigator.onLine ? 'error' : 'offline')}
-              className="h-full w-full object-contain"
-              style={{ filter: 'saturate(1.55) contrast(1.12) brightness(1.04) hue-rotate(-4deg)' }}
+              className="vhs-video h-full w-full object-contain"
+              style={{ filter: 'saturate(1.4) contrast(1.32) brightness(0.96) hue-rotate(-6deg) blur(1.1px)' }}
             />
           ) : null}
-          {/* early music-video broadcast: diffusion glow, colour gel, edge fringing, scanlines.
+          {/* early music-video broadcast off a worn, dubbed tape: glow, colour gel, dirt, static, scanlines,
+              a rolling tracking band, dropouts, crushed edges and colour fringing.
               Masked off the bottom-left corner so MuscleWiki's mark is never covered. */}
           <div className="vhs-fx pointer-events-none absolute inset-0" aria-hidden="true">
             <div className="mtv-glow absolute inset-0" />
             <div className="mtv-gel absolute inset-0" />
+            <div className="mtv-dirt absolute inset-0" />
+            <div className="mtv-static absolute -inset-10" />
             <div className="mtv-lines absolute inset-0" />
+            <div className="vhs-track absolute inset-x-0" />
+            <div className="mtv-dropout absolute" />
+            <div className="mtv-crush absolute inset-0" />
             <div className="mtv-fringe absolute inset-0" />
           </div>
           {state === 'ready' && (
