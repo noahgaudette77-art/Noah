@@ -135,16 +135,13 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
             <div className="mtv-fringe absolute inset-0" />
           </div>
           {/* channel bug, top left: a Florida Keys sunset sign */}
-          <div className="pointer-events-none absolute left-2.5 top-1.5 flex items-center gap-1.5" aria-hidden="true">
-            <svg viewBox="0 0 24 14" className="h-[15px] w-[26px] sm:h-[18px] sm:w-[31px]">
+          <div className="pointer-events-none absolute left-2 top-1 flex items-center gap-1" aria-hidden="true">
+            <svg viewBox="0 0 24 14" className="h-[10px] w-[17px] sm:h-[12px] sm:w-[21px]">
               <defs><linearGradient id="bugsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE97A" /><stop offset="0.5" stopColor="#FF8A4C" /><stop offset="1" stopColor="#FF3D8B" /></linearGradient></defs>
               <path d="M1 13 A11 11 0 0 1 23 13 Z" fill="url(#bugsun)" />
               <rect x="0" y="7.2" width="24" height="1.1" fill="#120910" /><rect x="0" y="9.6" width="24" height="1.2" fill="#120910" /><rect x="0" y="11.8" width="24" height="1.3" fill="#120910" />
             </svg>
-            <div className="flex flex-col">
-              <span className="sunset-script text-[26px] sm:text-[32px]">Tempo</span>
-              <span className="sunset-caps -mt-0.5 text-[8px] sm:text-[10px]">Iron Room</span>
-            </div>
+            <span className="sunset-script whitespace-nowrap text-[17px] sm:text-[21px]">Tempo Iron Room</span>
           </div>
           {state !== 'ready' && (
             <div className="absolute inset-0 grid place-items-center">
