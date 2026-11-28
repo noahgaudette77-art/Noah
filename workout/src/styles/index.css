@@ -34,9 +34,9 @@ body {
   overscroll-behavior-y: none;
 }
 /* film grain: above the room, below content plates (z-index 1; content is z-10) */
-.grain { position: fixed; inset: -60px; z-index: 1; pointer-events: none;
-  background-image: var(--grain-img); background-size: 256px; opacity: 0.045;
-  animation: grain 1s steps(8) infinite; }
+.grain { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  /* still print grain: texture on the backdrop, nothing moving */
+  background-image: var(--grain-img); background-size: 256px; opacity: 0.03; }
 @keyframes grain {
   0% { transform: translate(0, 0); } 25% { transform: translate(-31px, 17px); } 50% { transform: translate(23px, -29px); }
   75% { transform: translate(-13px, -9px); } 100% { transform: translate(9px, 27px); }

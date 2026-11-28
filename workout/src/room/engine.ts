@@ -268,7 +268,7 @@ export class Room {
     if (!still) this.drift += dt * 0.6;
     this.yaw += (this.targetYaw - this.yaw) * Math.min(1, dt * 3);
     // lamp flicker: two or three brief dips a minute, never in Clean mode
-    if (!still && !this.o.clean()) {
+    if (!still && !this.o.clean() && this.o.panorama !== false) {
       const t = performance.now();
       if (t > this.flickerAt) { this.flickerAt = t + 15000 + Math.random() * 20000; this.lamp = 0.82; }
       this.lamp += (1 - this.lamp) * Math.min(1, dt * 7);
@@ -282,7 +282,7 @@ export class Room {
       a.needsUpdate = true;
     }
     this.dust.visible = !this.o.clean() && !still;
-    document.documentElement.style.setProperty('--lamp', this.lamp.toFixed(3));
+    if (this.o.panorama !== false) document.documentElement.style.setProperty('--lamp', this.lamp.toFixed(3));
   }
 
   private draw(views: PropView[], t: number, still: boolean) {
