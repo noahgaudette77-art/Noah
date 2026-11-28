@@ -12,7 +12,7 @@
   --soot: #0D0B09; --pit: #1A1714; --iron: #2A2622; --steelline: #3A342D;
   --concrete: #A39C90; --chalk: #F4EFE4; --ash: #C9C1B4;
   /* gym red (racks and benches in a 1980s gym); the token names stay for continuity */
-  --amber: #EF5A4A; --amber-core: #FF8A7A; --amber-ink: #FFF4E6; --amber-deep: #A0211A;
+  --amber: #E8862F; --amber-core: #F2B04A; --amber-ink: #FFF4E6; --amber-deep: #9A3D14;
   --rust: #9C4A22; --rust-hi: #D9622F; --brick: #7A3B2A;
   --cream: #EDE3CC; --ink: #1E1A15; --ink-faded: #5E554A; --stamp: #B5482A;
   /* legacy names used across screens */
@@ -44,10 +44,10 @@ body {
 /* the room's scrim: the panorama reads as space and light behind content, never as a busy picture */
 .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(239,90,74,calc(0.10 * var(--lamp))), transparent 60%),
+    radial-gradient(120% 70% at 50% 0%, rgba(232,134,47,calc(0.10 * var(--lamp))), transparent 60%),
     linear-gradient(180deg, rgba(13,11,9,0.05) 0%, rgba(13,11,9,0.55) 38%, rgba(13,11,9,0.92) 75%, var(--soot) 100%);
 }
-.room-photo { filter: brightness(0.62) saturate(0.88) contrast(1.06) sepia(0.12); }
+.room-photo { filter: brightness(0.74) saturate(1.02) contrast(1.04) sepia(0.08); }
 html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
 .vignette { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(140% 90% at 50% 40%, transparent 55%, rgba(0,0,0,0.65) 100%); }
 
@@ -59,33 +59,31 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   .stencil { font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 0.9; letter-spacing: 0; }
   /* painted wall lettering: stencil with paint grain eaten out of it */
   .wallpaint { color: #F4EFE4; font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.01em; line-height: 0.85; }
-  /* rock-poster stripes: hot red, magenta, yellow (was a 70s sunset) */
-  .stripes { height: 14px; background: linear-gradient(180deg, #E8262D 0 4px, transparent 4px 5px, #FF2E88 5px 9px, transparent 9px 10px, #FFD400 10px 14px); }
-  /* chrome lettering with a red drop edge, like an 80s metal-band poster (no band's logo copied) */
-  .chrome { background: linear-gradient(180deg, #FFFFFF 0%, #EEF2F7 38%, #7C8595 49%, #2A2F38 51%, #DCE2EA 62%, #FFFFFF 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-    filter: drop-shadow(2px 2px 0 #C8102E) drop-shadow(0 4px 6px rgba(0,0,0,0.7)); padding-right: 0.06em; }
+  /* 1970s stripes: harvest gold, orange, rust */
+  .stripes { height: 14px; background: linear-gradient(180deg, #E2A62B 0 4px, transparent 4px 5px, #E07B26 5px 9px, transparent 9px 10px, #B8471B 10px 14px); }
+  /* 70s poster lettering: cream with a stacked orange and rust offset shadow */
+  .retro { color: #F3E3C3; text-shadow: 0.035em 0.035em 0 #E07B26, 0.07em 0.07em 0 #B8471B, 0.07em 0.1em 0.12em rgba(0,0,0,0.55); padding-right: 0.08em; }
   .typed { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; letter-spacing: 0.02em; }
   .label { font-family: 'Special Elite', 'Courier New', monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--concrete); line-height: 1.3; }
 
   /* a machined steel plate: everything functional sits on one */
   .lit { --surface: linear-gradient(180deg, #221E1A 0%, #1A1714 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
   .lit-raised { --surface: linear-gradient(180deg, #2E2924 0%, #221E1A 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
-  /* striped guitar paint down the left edge of a card: red, white and black by default */
-  .rock { --band: repeating-linear-gradient(135deg, #E8262D 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #F7F3EA 16px 18px);
-    background: var(--band) left top / 7px 100% no-repeat, var(--surface); }
-  .rock-blue { --band: repeating-linear-gradient(135deg, #1E6BFF 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #2EE6FF 16px 18px); }
-  .rock-pink { --band: repeating-linear-gradient(135deg, #FF2E88 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #FFD400 16px 18px); }
-  .rock-purple { --band: repeating-linear-gradient(135deg, #8B3DFF 0 9px, #F7F3EA 9px 12px, #0E0E10 12px 16px, #C9A2FF 16px 18px); }
-  /* stage colours for a day's icon tile */
-  .stage-red { background: linear-gradient(180deg, #E8262D, #A3121A); color: #fff; }
-  .stage-blue { background: linear-gradient(180deg, #2E7BFF, #1240B8); color: #fff; }
-  .stage-pink { background: linear-gradient(180deg, #FF3D93, #B3155C); color: #fff; }
-  .stage-purple { background: linear-gradient(180deg, #8B3DFF, #4B1C9E); color: #fff; }
-  /* number tile: guitar stripes behind a solid white numeral with a black outline */
-  .tile-guitar { background: repeating-linear-gradient(135deg, #D0161F 0 11px, #0E0E10 11px 17px, #F2EEE6 17px 20px, #0E0E10 20px 24px); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.6), 0 6px 14px -8px rgba(0,0,0,0.9); }
-  .tile-guitar.blue { background: repeating-linear-gradient(135deg, #1E5BFF 0 11px, #0E0E10 11px 17px, #2EE6FF 17px 20px, #0E0E10 20px 24px); }
-  .tile-num { color: #fff; -webkit-text-stroke: 5px #0E0E10; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #0E0E10); }
+  /* 70s racing stripes down the left edge of a card: gold, orange, rust, brown */
+  .band70 { --band: linear-gradient(90deg, #E2A62B 0 3px, #E07B26 3px 6px, #B8471B 6px 9px, #5A3420 9px 11px);
+    background: var(--band) left top / 11px 100% no-repeat, var(--surface); }
+  .band-teal { --band: linear-gradient(90deg, #8CC7BA 0 3px, #2E9A92 3px 6px, #1F6B66 6px 9px, #14413F 9px 11px); }
+  .band-gold { --band: linear-gradient(90deg, #F4D27A 0 3px, #E2A62B 3px 6px, #B98118 6px 9px, #6B4A12 9px 11px); }
+  .band-brown { --band: linear-gradient(90deg, #D9B48A 0 3px, #A8744A 3px 6px, #74492A 6px 9px, #3D2617 9px 11px); }
+  /* day-type tile colours */
+  .stage-orange { background: linear-gradient(180deg, #EA8A35, #B5501C); color: #FFF4E0; }
+  .stage-teal { background: linear-gradient(180deg, #33958E, #1C5C59); color: #F3E3C3; }
+  .stage-gold { background: linear-gradient(180deg, #EDB840, #B8841A); color: #3A2214; }
+  .stage-brown { background: linear-gradient(180deg, #8A5A38, #4F301C); color: #F3E3C3; }
+  /* number tile: a 70s jersey, brown with gold/orange/rust stripes, cream numeral outlined in brown */
+  .tile70 { background: linear-gradient(180deg, #3D2618 0 54%, #E2A62B 54% 64%, #E07B26 64% 74%, #B8471B 74% 84%, #3D2618 84%); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.45), 0 6px 14px -8px rgba(0,0,0,0.9); }
+  .tile70.teal { background: linear-gradient(180deg, #1C3F3D 0 54%, #8CC7BA 54% 64%, #2E9A92 64% 74%, #1F6B66 74% 84%, #1C3F3D 84%); }
+  .tile-num { color: #F3E3C3; -webkit-text-stroke: 5px #2A180E; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #2A180E); }
   .plate { @apply lit; position: relative; }
   .plate.rivets::before, .plate.rivets::after { content: ''; position: absolute; top: 9px; width: 6px; height: 6px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #6b625a, #2a2521 70%); box-shadow: 0 1px 0 rgba(0,0,0,0.6); }
@@ -96,7 +94,7 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   /* the lamp: the one primary action. Lit glass with a hot core and a halo; text is dark ink (10.8:1) */
   .ember-btn, .lamp-btn {
     /* red enamel paint on steel, like the racks: a little worn, cream lettering (6:1) */
-    background: linear-gradient(180deg, #C9302A 0%, #B3261E 55%, #9E211A 100%);
+    background: linear-gradient(180deg, #D0662A 0%, #B5501C 55%, #97401A 100%);
     color: #FFF4E6; box-shadow: theme('boxShadow.ember'); text-shadow: 0 1px 0 rgba(0,0,0,0.35);
   }
   .ember-btn:hover, .lamp-btn:hover { filter: brightness(1.06); }
@@ -151,7 +149,7 @@ html.clean { --lamp: 1 !important; }
 /* ---- Progress wall ---- */
 .brickwall { background:
   linear-gradient(180deg, rgba(13,11,9,0.55), rgba(13,11,9,0.78)),
-  radial-gradient(80% 60% at 50% 0%, rgba(239,90,74,0.18), transparent 70%),
+  radial-gradient(80% 60% at 50% 0%, rgba(232,134,47,0.18), transparent 70%),
   url('/assets/ph/red_brick_03_diffuse_1k.webp');
   background-size: 100% 100%, 100% 100%, 300px; }
 /* brick-red paint over a locked poster: worn so the figure's ghost shows through */
@@ -199,7 +197,7 @@ html.clean .meshwall { background: linear-gradient(180deg, #24201c, #1a1714); }
 /* ---- tab bar: a strip of worn rubber floor; the active tab sits in a pool of lamp light ---- */
 .rubber { background: linear-gradient(180deg, rgba(20,18,16,0.94), rgba(14,12,10,0.97)), url('/assets/ph/rubber_tiles_diffuse_1k.webp'); background-size: 100% 100%, 180px;
   box-shadow: inset 0 1px 0 rgba(255,214,160,0.07), 0 -10px 30px -10px rgba(0,0,0,0.9); }
-.lamp-pool { background: linear-gradient(180deg, rgba(239,90,74,0.22), rgba(239,90,74,0.06)); box-shadow: inset 0 2px 0 #EF5A4A; }
+.lamp-pool { background: linear-gradient(180deg, rgba(232,134,47,0.22), rgba(232,134,47,0.06)); box-shadow: inset 0 2px 0 #E8862F; }
 html.clean .rubber { background: #141210; }
 
 /* ---- 80s photocopied flyer (Progress) ---- */
@@ -221,7 +219,7 @@ html.clean .flyer { background-image: none; }
   mask-size: 100% 100%, 34% 26%; mask-position: 0 0, 0 100%; mask-repeat: no-repeat; }
 .tv-key { color: #EDE3CC; background: linear-gradient(180deg, #3a332c, #241f1b); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 0 #0d0b09; }
 .tv-key:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
-.tv-key-on { background: linear-gradient(180deg, #C9302A, #9E211A); color: #FFF4E6; }
+.tv-key-on { background: linear-gradient(180deg, #D0662A, #97401A); color: #FFF4E6; }
 
 /* ---- VHS workout tape (applied live over the MuscleWiki picture; never covers their mark) ---- */
 .vhs-fx { /* fully clear over the bottom-left corner (MuscleWiki's mark), feathered so there is no hard edge */

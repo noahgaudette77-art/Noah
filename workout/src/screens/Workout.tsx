@@ -163,7 +163,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
         {rec.stage !== 'load' && <p className="mt-1 text-sm font-semibold text-chalk">{STAGE_LABEL[rec.stage]} this session</p>}
 
         {allDone ? (
-          <div className="mt-8 rounded-[6px] p-6 lit rock">
+          <div className="mt-8 rounded-[6px] p-6 lit band70">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-chalk text-void"><Icon name="check" size={28} /></span>
             <p className="display mt-4 text-[40px]">{block.kind === 'superset' ? 'Superset done' : 'Exercise done'}</p>
             <div className="mt-3"><SetChips log={log} onEdit={(i) => setEdit({ log, idx: i })} /></div>

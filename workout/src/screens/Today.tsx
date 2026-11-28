@@ -44,7 +44,7 @@ export default function Today() {
           <p className="typed mt-2 text-[17px] text-ash">{plan.subtitle}</p>
         </div>
         <div className="gutter mx-auto mt-6 max-w-5xl">
-          <HeroPhoto name="photo80-hero" className="mx-auto h-[min(40vh,400px)] w-full max-w-[440px] lg:h-auto lg:aspect-[4/5]" alt="The gym: a long rack of hex dumbbells along a mirrored wood-panelled wall">
+          <HeroPhoto name="photo70-hero" className="mx-auto h-[min(40vh,400px)] w-full max-w-[440px] lg:h-auto lg:aspect-[4/5]" alt="The gym: a rack of iron dumbbells, leather benches and a heavy bag in warm lamplight">
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-10">
               <div className="flex flex-wrap gap-1.5">
                 {fd.started && <span className="dymo amber"><StreakChip date={date} /></span>}

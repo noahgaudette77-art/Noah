@@ -822,6 +822,111 @@
         "assets/art/bg80-ceiling.avif"
       ],
       "size": "768x1376"
+    },
+    "bg70-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: seen from the doorway down the length of the room, a wooden rack of worn iron dumbbells along the left wall, oxblood leather benches, a tall window with daylight on the right. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cf5/d2QYyXAeligG_0xYQ1cJZ_N1iaNk9W.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-entrance.webp",
+        "assets/art/bg70-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: a row of oxblood leather benches on chrome frames, iron dumbbells on the floor beside them, a large mirror on the wall reflecting the warm lamps. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cf7/fRtujtF_ilWe5-qDxFWHf_vbd1aVdW.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-bench.webp",
+        "assets/art/bg70-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: the back wall with a wooden rack of old iron weight plates and kettlebells, framed abstract art in orange, gold and teal stripes hanging above. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cfa/ALq82QZZdeSvrZ3mIFNmx_047HLkX9.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-wall.webp",
+        "assets/art/bg70-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: open oak floor in the centre of the room with a worn leather heavy punching bag hanging from a chain, a rolled exercise mat and a medicine ball nearby. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cfd/bgqTCFS9jzo9DaBeounBv_E0RQ20uT.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-floor.webp",
+        "assets/art/bg70-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: looking up at a warm cream ceiling with exposed black iron pipes and a row of black enamel pendant lamps glowing warm, the tops of the walls and window frames at the edges. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d00/fKkdai-K7vt3iC97VoZ66_RIoRJwoc.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-ceiling.webp",
+        "assets/art/bg70-ceiling.avif"
+      ],
+      "size": "768x1376"
+    },
+    "photo70-hero": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s training gym, shot on 35mm film in 1976: a wooden rack of worn iron dumbbells along the wall, oxblood leather benches on chrome frames, a heavy leather punching bag hanging in warm lamplight, late afternoon sun through tall windows. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings, accents of burnt orange, harvest gold, oxblood leather and teal, rich warm Kodachrome colours, soft film grain. No people, no text, no letters, no logos, no signage (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d09/96xBjGYLiI5FHlNXeznp4_PDHFVBBq.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photo70-hero.webp",
+        "assets/art/photo70-hero.avif"
+      ],
+      "size": "928x1152"
+    },
+    "photo70-complete": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph at closing time in an empty 1970s training gym, shot on 35mm film in 1976: two worn iron dumbbells resting on the oak floor in the foreground, an oxblood leather bench and the dumbbell rack soft in the background, only one pendant lamp still glowing, golden evening light. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings, accents of burnt orange, harvest gold, oxblood leather and teal, rich warm Kodachrome colours, soft film grain. No people, no text, no letters, no logos, no signage (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d0b/T2OhUj5xncQ8MqrEfwwIO_veI8Whpw.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photo70-complete.webp",
+        "assets/art/photo70-complete.avif"
+      ],
+      "size": "928x1152"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."
