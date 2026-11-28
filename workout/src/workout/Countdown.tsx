@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { buzz, play } from '../lib/sfx';
+import { dur, tween } from '../lib/motion';
 
 /** Full-screen 3-2-1, then calls onDone. Esc or tap cancels. */
 export function Countdown({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
@@ -24,7 +25,7 @@ export function Countdown({ onDone, onCancel }: { onDone: () => void; onCancel: 
       <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(40% 35% at 50% 50%, rgba(232,134,47,0.22), transparent 70%)' }} />
       <AnimatePresence mode="popLayout">
         <motion.span key={n} className={`display relative leading-none ${n ? 'text-[46vh] text-chalk' : 'text-[28vh] text-ember'}`}
-          initial={{ scale: 1.35, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+          initial={{ scale: 1.3, opacity: 0 }} animate={{ scale: 1, opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ scale: 0.86, opacity: 0, transition: tween(dur.s, 'accel') }}
           aria-live="assertive">
           {n || 'Go'}
         </motion.span>

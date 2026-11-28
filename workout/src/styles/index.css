@@ -18,6 +18,8 @@
   --cream: #EDE3CC; --ink: #1E1A15; --ink-faded: #5E554A; --stamp: #B5482A;
   /* legacy names used across screens */
   --void: var(--soot); --smoke: var(--concrete); --ember: var(--amber); --ember-ink: var(--amber-ink);
+  /* motion tokens (mirrors src/lib/motion.ts) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1); --ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --paper: url('/assets/tex/paper-cream.webp');
@@ -176,9 +178,9 @@ html.clean .paintover { -webkit-mask-image: none; mask-image: none; }
 .flap-half span { position: absolute; left: 0; right: 0; text-align: center; color: var(--chalk);
   font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 850; font-variant-numeric: tabular-nums; }
 .flap-axle { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(0,0,0,0.75); box-shadow: 0 1px 0 rgba(255,255,255,0.05); }
-.fold-top { animation: fold-top 0.22s cubic-bezier(.5,0,.9,.6) forwards; z-index: 2; }
-.fold-bottom { transform: rotateX(90deg); animation: fold-bottom 0.2s 0.2s cubic-bezier(.2,.6,.4,1.25) forwards; z-index: 2; }
-.settle { animation: settle-in 0.01s 0.4s forwards; opacity: 0; }
+.fold-top { animation: fold-top 0.2s var(--ease-accel) forwards; z-index: 2; }
+.fold-bottom { transform: rotateX(90deg); animation: fold-bottom 0.22s 0.2s var(--ease-decel) forwards; z-index: 2; }
+.settle { animation: settle-in 0.01s 0.42s forwards; opacity: 0; }
 @keyframes fold-top { to { transform: rotateX(-90deg); } }
 @keyframes fold-bottom { to { transform: rotateX(0deg); } }
 @keyframes settle-in { to { opacity: 1; } }

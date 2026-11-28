@@ -1,15 +1,16 @@
 // IRON ROOM primitives: prints on the wall, Dymo labels, rubber stamps. DESIGN.md §3.
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CSSProperties, ReactNode } from 'react';
+import { dur, ease, tween } from '../lib/motion';
 
 /** A paper print pinned to the wall with masking tape. Never rotated when it holds editable numbers. */
 export function Print({ children, className = '', tilt = 0, tape = true, as: As = 'section', style }: { children: ReactNode; className?: string; tilt?: number; tape?: boolean; as?: 'section' | 'div' | 'article'; style?: CSSProperties }) {
   const reduce = useReducedMotion();
   return (
     <motion.div
-      initial={reduce ? false : { rotate: tilt - 1.4, y: -6, opacity: 0 }}
+      initial={reduce ? false : { rotate: tilt, y: -4, opacity: 0 }}
       animate={{ rotate: tilt, y: 0, opacity: 1 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 14, mass: 0.8 }}
+      transition={tween(dur.m, 'decel')}
       style={{ transformOrigin: '50% 0%', ...style }}
       className={className}
     >
@@ -23,7 +24,10 @@ export function Dymo({ children, tone, className = '' }: { children: ReactNode; 
 }
 
 /** Rubber stamp. `land` animates the thud (scale down onto the paper). */
-export function Stamp({ children, color = 'var(--stamp)', angle = -8, size = 44, land, className = '' }: { children: ReactNode; color?: string; angle?: number; size?: number; land?: boolean; className?: string }) {
+// The thud: a 110 ms accelerating fall from 1.6x, a ≤ 3 % squash on impact, then rest. Sound and haptic are timed
+// to STAMP_IMPACT so they land with the ink, not with the tap.
+export const STAMP_IMPACT = 0.11;
+export function Stamp({ children, color = 'var(--stamp)', angle = -8, size = 44, land, delay = 0, className = '' }: { children: ReactNode; color?: string; angle?: number; size?: number; land?: boolean; delay?: number; className?: string }) {
   const reduce = useReducedMotion();
   return (
     <motion.span
@@ -31,8 +35,8 @@ export function Stamp({ children, color = 'var(--stamp)', angle = -8, size = 44,
       className={`stamp ${className}`}
       style={{ color, fontSize: size, rotate: angle }}
       initial={land && !reduce ? { scale: 1.6, opacity: 0 } : false}
-      animate={{ scale: 1, opacity: 0.92 }}
-      transition={land && !reduce ? { type: 'spring', stiffness: 900, damping: 26, mass: 0.6 } : { duration: 0 }}
+      animate={land && !reduce ? { scale: [1.6, 0.97, 1], opacity: [0, 0.92, 0.92] } : { scale: 1, opacity: 0.92 }}
+      transition={land && !reduce ? { duration: 0.24, times: [0, STAMP_IMPACT / 0.24, 1], ease: [ease.accel, ease.decel], delay } : { duration: 0 }}
     >
       {children}
     </motion.span>

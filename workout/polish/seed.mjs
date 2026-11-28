@@ -27,5 +27,5 @@ export function seed() {
   const habits = {};
   for (let i = 0; i < 14; i++) habits[day(start, i)] = { kcal: true, protein: i % 3 !== 0, steps: i % 4 !== 1, sleep: i % 2 === 0 };
   habits[TODAY] = { kcal: true, protein: true };
-  return { version: 1, sessions, active: null, body, habits, settings: { sound: false, haptics: false, ticks: false, audio: false, coldOpen: '2099-01-01' } };
+  return { version: 1, sessions, active: null, body, habits, settings: { sound: false, haptics: false, ticks: false, audio: false, coldOpen: TODAY } };
 }

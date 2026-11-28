@@ -2,13 +2,14 @@
 // second needle marks the 7-day average. The dial is decoration: the number itself is printed big below.
 import { motion, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { useEffect } from 'react';
+import { spring as springs } from '../lib/motion';
 
 export function ScaleDial({ value, avg, size = 280 }: { value: number; avg: number | null; size?: number }) {
   const reduce = useReducedMotion();
   const center = Math.round(avg ?? value);
   const lo = center - 12, hi = center + 12; // a 24 lb window around where you are
   const ang = (v: number) => -120 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 240;
-  const spring = useSpring(ang(lo), { stiffness: 70, damping: 9, mass: 0.9 });
+  const spring = useSpring(ang(lo), springs.heavy as { stiffness: number; damping: number; mass: number });
   useEffect(() => { if (reduce) spring.jump(ang(value)); else spring.set(ang(value)); }, [value, lo]); // eslint-disable-line react-hooks/exhaustive-deps
   const rot = useTransform(spring, (a) => `rotate(${a}deg)`);
   const c = size / 2, r = size / 2 - 10;

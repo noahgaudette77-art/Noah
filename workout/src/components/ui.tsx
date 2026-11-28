@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef } from 'react';
 import { Icon, type IconName } from './Icon';
+import { dur, spring, tween } from '../lib/motion';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export function Button({ variant = 'secondary', icon, children, className = '', size = 'md', ...rest }:
@@ -60,7 +61,7 @@ export function Ring({ value, size = 56, stroke = 5, children, label, tone = 'em
         <motion.circle
           cx={size / 2} cy={size / 2} r={r} stroke={`url(#${id})`} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c} initial={false} animate={{ strokeDashoffset: c * (1 - v) }}
-          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 140, damping: 20 }}
+          transition={reduce ? { duration: 0 } : spring.soft}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>
@@ -154,11 +155,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-          <motion.div className="absolute inset-0 bg-black/75 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-black/75 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} onClick={onClose} />
           <motion.div
             ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
             initial={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+            transition={reduce ? tween(dur.s) : spring.soft}
             className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[32px] bg-gradient-to-b from-[#1E1E22] to-[#141417] p-6 pb-[calc(24px+var(--safe-b))] shadow-float outline-none sm:rounded-[6px]"
           >
             <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-white/15 sm:hidden" />

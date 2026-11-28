@@ -24,6 +24,9 @@ import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../
 import { PRMoment } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
 import { TempoRing } from '../workout/TempoRing';
+import { dur, tween } from '../lib/motion';
+import { STAMP_IMPACT } from '../components/iron';
+import { prewarmRoom } from '../room/RoomCanvas';
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
@@ -46,7 +49,7 @@ function SetChips({ log, onEdit }: { log: ExerciseLog; onEdit: (i: number) => vo
         <li key={i}>
           <button type="button" onClick={() => s.done && onEdit(i)} disabled={!s.done}
             className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 text-sm font-semibold transition-colors ${s.done ? 'bg-chalk text-void' : 'bg-white/[0.05] text-smoke shadow-lit'}`}>
-            {s.done && !reduce && <motion.span className="absolute inset-0 rounded-full bg-white" initial={{ opacity: 0.9, scale: 0.4 }} animate={{ opacity: 0, scale: 1.8 }} transition={{ duration: 0.6 }} />}
+            {s.done && !reduce && <motion.span className="absolute inset-0 rounded-full bg-white" initial={{ opacity: 0.9, scale: 0.4 }} animate={{ opacity: 0, scale: 1.8 }} transition={tween(dur.l, 'decel')} />}
             <span className="sr-only">Set {i + 1}{s.drop ? ', drop' : ''}{s.done ? ', ' : ', not done'}</span>
             {s.done ? <>{s.drop && <span className="opacity-60">D</span>}{bw ? '' : `${s.weight}×`}{s.reps}<span className="sr-only">, edit</span></> : <span aria-hidden="true">{s.drop ? 'Drop' : i + 1}</span>}
           </button>
@@ -109,8 +112,10 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   const logSet = useCallback(() => {
     if (setIdx < 0 || !cur) return;
     updateSet(ex.id, setIdx, { done: true });
-    // the set-complete moment: a rubber stamp lands, a thud, a short pulse, the coach
-    play('set-done'); buzz([18, 30, 40]); say('set-complete');
+    // the set-complete moment: a rubber stamp lands, then the thud and the pulse arrive with the ink (STAMP_IMPACT),
+    // not with the tap; the set itself is logged instantly
+    setTimeout(() => { play('set-done'); buzz([18, 30, 40]); }, STAMP_IMPACT * 1000);
+    say('set-complete');
     setStamp(Date.now());
     setTimeout(() => setStamp(0), 1100);
     setPhase('idle');
@@ -178,7 +183,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
             <div className={`relative mt-3 grid gap-3 ${bw ? 'grid-cols-1' : 'grid-cols-2'}`}>
               <AnimatePresence>
                 {stamp > 0 && (
-                  <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10 grid place-items-center" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }} aria-hidden="true">
+                  <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10 grid place-items-center" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
                     <Stamp land size={64} angle={-9} color="var(--amber)">Done</Stamp>
                   </motion.div>
                 )}
@@ -245,6 +250,8 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
 // ---------------------------------------------------------------- screen
 export default function Workout() {
   const session = useStore((s) => s.active);
+  // the rest screen's dumbbell is 3D: warm the engine once this screen has settled, not at the first rest
+  useEffect(() => { const t = setTimeout(() => prewarmRoom(['dumbbell']), 900); return () => clearTimeout(t); }, []);
   const [rest, setRest] = useState<RestState | null>(null);
   const [pr, setPr] = useState<PR | null>(null);
   const [prSeen] = useState(() => new Set<string>());
@@ -349,8 +356,7 @@ export default function Workout() {
       <AnimatePresence mode="wait" initial={false} custom={dir}>
         <motion.div
           key={cursor} custom={dir}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, x: 40 * dir }} animate={{ opacity: 1, x: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, x: -40 * dir }}
-          transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 * dir }} animate={{ opacity: 1, x: 0, transition: tween(dur.m, 'decel') }} exit={reduce ? { opacity: 0, transition: tween(dur.xs) } : { opacity: 0, x: -12 * dir, transition: tween(dur.xs, 'accel') }}
           drag={reduce ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} dragDirectionLock dragSnapToOrigin
           onDragEnd={(_, info) => { if (info.offset.x < -90 || info.velocity.x < -600) go(cursor + 1); else if (info.offset.x > 90 || info.velocity.x > 600) go(cursor - 1); }}
           className="gutter mx-auto max-w-6xl touch-pan-y pt-1 lg:pt-6"

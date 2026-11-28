@@ -12,6 +12,7 @@ import { dayNumber } from '../logic/motivation';
 import { featuredDay, programWeekday } from '../logic/schedule';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
+import { tween } from '../lib/motion';
 
 export default function Today() {
   const date = today();
@@ -36,7 +37,7 @@ export default function Today() {
         <div className="gutter mx-auto max-w-5xl">
           <p className="label mt-4 text-ash">{eyebrow}</p>
           {/* the session name, stencilled on the wall of the entrance */}
-          <motion.div initial={reduce ? false : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 0.9, ease: [0.4, 0, 0.2, 1], delay: 0.15 }}>
+          <motion.div initial={reduce ? false : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }} transition={tween(0.7, 'standard', 0.1)}>
             <WallText className={`mt-2 ${big ? 'text-[min(19vw,128px)]' : 'text-[min(27vw,176px)]'}`}>{plan.title}</WallText>
           </motion.div>
           <h1 className="sr-only">{plan.title}: {plan.subtitle}</h1>

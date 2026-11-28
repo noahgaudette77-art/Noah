@@ -7,6 +7,7 @@ import { ChalkTally } from './ChalkTally';
 import { Icon } from './Icon';
 import { PunchCard } from './PunchCard';
 import { Card, Label } from './ui';
+import { dur, spring, stagger, tween } from '../lib/motion';
 
 /** Three concentric rings: lifting, conditioning, habits. */
 export function TripleRing({ lift, cond, habits, size = 132 }: { lift: number; cond: number; habits: number; size?: number }) {
@@ -28,7 +29,7 @@ export function TripleRing({ lift, cond, habits, size = 132 }: { lift: number; c
             <circle cx={size / 2} cy={size / 2} r={g.r} stroke="rgba(255,255,255,0.07)" strokeWidth="11" fill="none" />
             <motion.circle cx={size / 2} cy={size / 2} r={g.r} stroke={`url(#tr${i})`} strokeWidth="11" fill="none" strokeLinecap="round" strokeDasharray={c}
               initial={reduce ? false : { strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, g.v))) }}
-              transition={{ type: 'spring', stiffness: 90, damping: 20, delay: reduce ? 0 : 0.15 + i * 0.08 }} />
+              transition={{ ...spring.soft, delay: reduce ? 0 : 0.12 + stagger(i) }} />
           </g>
         );
       })}
@@ -139,7 +140,7 @@ export function Journey({ date }: { date: string }) {
           </defs>
           <path d={d} stroke="rgba(255,255,255,0.10)" strokeWidth="10" fill="none" strokeLinecap="round" />
           <motion.path d={d} stroke="url(#jp)" strokeWidth="10" fill="none" strokeLinecap="round"
-            initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: Math.max(0.02, ((seg - 1) + frac) / (pts.length - 1)) }} transition={{ duration: 1.4, ease: [0.2, 0.9, 0.25, 1] }} />
+            initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: Math.max(0.02, ((seg - 1) + frac) / (pts.length - 1)) }} transition={tween(dur.hero, 'standard', 0.15)} />
           {pts.map((p, i) => (
             <g key={i}>
               <circle cx={xs[i]} cy={ys[i]} r={i === 0 ? 10 : 14} fill={p.reached ? '#E8862F' : '#1A1714'} stroke={p.reached ? '#F2B04A' : 'rgba(255,255,255,0.22)'} strokeWidth="3" />

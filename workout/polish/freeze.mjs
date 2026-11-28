@@ -60,7 +60,9 @@ report(!d3, 'existing public assets (videos, photos, posters, textures, GLBs, au
 for (const [k, label] of [['text', 'visible text per screen'], ['computed', 'rendered colours, opacities, fonts per screen']]) {
   const a = `polish/baseline/${k}.json`, b = `polish/after/${k}.json`;
   if (!existsSync(b)) { console.log(`SKIP  ${label} (run the capture into polish/after first)`); continue; }
-  const A = JSON.parse(readFileSync(a, 'utf8')), B = JSON.parse(readFileSync(b, 'utf8'));
+  // React useId names (url("#sunr4")) shift whenever the tree changes; the colour they point at does not
+  const n = (o) => Object.fromEntries(Object.entries(o).map(([k2, v]) => [k2, Array.isArray(v) ? [...new Set(v.map((x) => x.replace(/url\("#[^"]+"\)/g, 'url(#id)')))].sort() : v]));
+  const A = n(JSON.parse(readFileSync(a, 'utf8'))), B = n(JSON.parse(readFileSync(b, 'utf8')));
   const bad = Object.keys(A).filter((s) => JSON.stringify(A[s]) !== JSON.stringify(B[s]));
   report(!bad.length, `${label} (${Object.keys(A).length} screens)`, bad.map((s) => {
     if (k === 'text') return s;
