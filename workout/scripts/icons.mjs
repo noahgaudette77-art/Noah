@@ -1,15 +1,21 @@
-// Renders PWA icons from the SVG mark: node scripts/icons.mjs
-import { readFileSync } from 'node:fs';
-import { chromium } from './lib/serve.mjs';
-const svg = readFileSync('public/icons/icon.svg', 'utf8');
-const b = await chromium.launch();
-const p = await b.newPage();
-// full-bleed (square) for maskable and Apple touch icons: the OS rounds the corners itself
-for (const [name, size, square] of [['icon-192', 192, false], ['icon-512', 512, false], ['icon-maskable-512', 512, true], ['apple-touch-icon', 180, true]]) {
-  await p.setViewportSize({ width: size, height: size });
-  const inner = square ? svg.replace('rx="9"', 'rx="0"') : svg;
-  await p.setContent(`<html><body style="margin:0;background:${square ? '#241030' : 'transparent'}">${inner.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
-  await p.screenshot({ path: `public/icons/${name}.png`, omitBackground: !square });
-}
-await b.close();
+// Renders the PWA / home-screen icons from the logo artwork (tools/assets/logo-b.webp): node scripts/icons.mjs
+// Square, full-bleed versions for Apple and maskable icons (the OS rounds the corners itself);
+// rounded-corner versions with transparency for the standard manifest icons and the favicon.
+import { writeFileSync } from 'node:fs';
+import sharp from 'sharp';
+const SRC = 'tools/assets/logo-b.webp';
+const BG = '#47283D';
+const rounded = async (size) => {
+  const r = Math.round(size * 0.22);
+  const mask = Buffer.from(`<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${r}" ry="${r}"/></svg>`);
+  return sharp(SRC).resize(size, size).composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
+};
+writeFileSync('public/icons/icon-512.png', await rounded(512));
+writeFileSync('public/icons/icon-192.png', await rounded(192));
+await sharp(SRC).resize(180, 180).png().toFile('public/icons/apple-touch-icon.png');
+// maskable: keep the whole barbell inside the safe zone
+const inner = await sharp(SRC).resize(420, 420).png().toBuffer();
+await sharp({ create: { width: 512, height: 512, channels: 3, background: BG } }).composite([{ input: inner, left: 46, top: 46 }]).png().toFile('public/icons/icon-maskable-512.png');
+const fav = (await rounded(96)).toString('base64');
+writeFileSync('public/icons/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><image width="96" height="96" href="data:image/png;base64,${fav}"/></svg>`);
 console.log('icons written');

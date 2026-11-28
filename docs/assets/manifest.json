@@ -1032,6 +1032,36 @@
         "assets/art/photoi-complete.avif"
       ],
       "size": "928x1152"
+    },
+    "logo-a": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "A heavily muscular bodybuilder, waist up, in a front double-biceps pose with both arms raised and flexed, wide shoulders and a V-taper. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. Behind the figure a big retro Florida sunset: a half sun with horizontal stripe cut-outs in gold, orange and hot pink, a dusky plum night sky, a straight horizon line. The figure is a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines that define the muscles (pecs, abs, delts, biceps), thick confident shapes, faceless (no facial features, just a head shape), short hair. Only flat colours: plum-black, cream, gold, orange, hot pink, plum. No gradients on the figure, no text, no letters, no numbers, no words, no logos, no watermark, no border text. The artwork fills the whole square to the edges with the plum sky.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450ce/-OwO_pgSNYaVixo3W9od9_M0V3Gi9i.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/logo-a.webp",
+        "assets/art/logo-a.avif"
+      ],
+      "size": "1024x1024"
+    },
+    "logo-b": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "A heavily muscular bodybuilder, waist up, holding a loaded barbell across the back of his shoulders, hands gripping the bar wide, plates on both ends extending past his shoulders, wide chest and visible abs. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. Behind the figure a big retro Florida sunset: a half sun with horizontal stripe cut-outs in gold, orange and hot pink, a dusky plum night sky, a straight horizon line. The figure is a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines that define the muscles (pecs, abs, delts, biceps), thick confident shapes, faceless (no facial features, just a head shape), short hair. Only flat colours: plum-black, cream, gold, orange, hot pink, plum. No gradients on the figure, no text, no letters, no numbers, no words, no logos, no watermark, no border text. The artwork fills the whole square to the edges with the plum sky.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450d0/Ktzc6f19-OVTzebJ8sfpC_XTVYMajo.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/logo-b.webp",
+        "assets/art/logo-b.avif"
+      ],
+      "size": "1024x1024"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."
