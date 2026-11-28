@@ -95,10 +95,16 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
 
   /* the lamp: the one primary action. Lit glass with a hot core and a halo; text is dark ink (10.8:1) */
   .ember-btn, .lamp-btn {
-    /* red enamel paint on steel, like the racks: a little worn, cream lettering (6:1) */
-    background: linear-gradient(180deg, #D0662A 0%, #B5501C 55%, #97401A 100%);
-    color: #FFF4E6; box-shadow: theme('boxShadow.ember'); text-shadow: 0 1px 0 rgba(0,0,0,0.35);
+    /* Florida Keys sunset: gold to orange to coral, three thin horizon stripes along the bottom (like the
+       logo's sun), dark plum lettering (about 7:1 on the gold-orange) */
+    background:
+      linear-gradient(180deg, transparent 0 83%, rgba(58,18,48,0.28) 83% 85%, transparent 85% 89%, rgba(58,18,48,0.28) 89% 91.5%, transparent 91.5% 95%, rgba(58,18,48,0.28) 95% 98%, transparent 98%),
+      linear-gradient(180deg, #FFD36B 0%, #FBA94C 38%, #F07F3C 66%, #E2566E 100%);
+    color: #2A0F24; box-shadow: theme('boxShadow.ember'), 0 8px 26px -12px rgba(240,110,70,0.55); text-shadow: 0 1px 0 rgba(255,236,190,0.35);
   }
+  .lamp-btn .opacity-75, .ember-btn .opacity-75 { opacity: 0.82; }
+  /* the play disc on the big Start button: plum with a sunset arrow */
+  .lamp-btn .bg-ember-ink\/90 { background: #2A0F24; color: #FFB547; box-shadow: inset 0 0 0 2px rgba(255,211,107,0.35); }
   .ember-btn:hover, .lamp-btn:hover { filter: brightness(1.06); }
   .ember-btn:active, .lamp-btn:active { filter: brightness(0.9); transform: translateY(2px); }
 
