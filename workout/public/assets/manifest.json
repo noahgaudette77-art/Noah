@@ -1063,80 +1063,35 @@
       ],
       "size": "1024x1024"
     },
-    "keys-entrance": {
+    "logo-c": {
       "takes": 1,
       "tool": "fal.ai",
       "model": "fal-ai/nano-banana-pro",
-      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: an outdoor beach gym on a wooden deck by the water, a squat rack and a weight bench in silhouette, tall coconut palms leaning over them, small torch lights glowing along the deck. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
+      "prompt": "Two or three coconut palm tree silhouettes in plum-black frame the scene on the left and right edges, fronds reaching over the top corners. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. A heavily muscular bodybuilder, waist up, holding a loaded barbell across the back of his shoulders, hands gripping the bar wide, plates on both ends, wide chest and visible abs; a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines defining the muscles, faceless (just a head shape), short hair. Behind him a Florida Keys sunset: a big half sun with horizontal stripe cut-outs in gold, orange and hot pink sitting on a calm sea horizon, with sunset reflections on the water. Only flat colours: plum-black, cream, gold, orange, hot pink, dusky plum. No text, no letters, no numbers, no words, no logos, no watermark. The artwork fills the whole square to the edges.",
       "status": "done",
       "updated": "2026-11-28",
-      "url": "https://v3b.fal.media/files/b/0ab450f4/lykT1b5bRNXTwD0Xhoi0W_EpQdccUe.png",
+      "url": "https://v3b.fal.media/files/b/0ab45122/yND3n9jfPHbqj51j-34Kh_F9YLQfSc.png",
       "cost": 0.15,
       "files": [
-        "assets/art/keys-entrance.webp",
-        "assets/art/keys-entrance.avif"
+        "assets/art/logo-c.webp",
+        "assets/art/logo-c.avif"
       ],
-      "size": "768x1376"
+      "size": "1024x1024"
     },
-    "keys-bench": {
+    "logo-d": {
       "takes": 1,
       "tool": "fal.ai",
       "model": "fal-ai/nano-banana-pro",
-      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: a weathered wooden deck gym at the edge of the water, a rack of iron dumbbells and a flat bench in the foreground in silhouette, two palm trees framing the sunset. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
+      "prompt": "A single tall coconut palm leaning in from the left over the water, its fronds arching across the top of the sun, in plum-black silhouette. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. A heavily muscular bodybuilder, waist up, holding a loaded barbell across the back of his shoulders, hands gripping the bar wide, plates on both ends, wide chest and visible abs; a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines defining the muscles, faceless (just a head shape), short hair. Behind him a Florida Keys sunset: a big half sun with horizontal stripe cut-outs in gold, orange and hot pink sitting on a calm sea horizon, with sunset reflections on the water. Only flat colours: plum-black, cream, gold, orange, hot pink, dusky plum. No text, no letters, no numbers, no words, no logos, no watermark. The artwork fills the whole square to the edges.",
       "status": "done",
       "updated": "2026-11-28",
-      "url": "https://v3b.fal.media/files/b/0ab450f6/dq9qPX_JgqFmQm3SQgN-h_1rwa4CX0.png",
+      "url": "https://v3b.fal.media/files/b/0ab45125/KC_nun5bQjxDAw6chmSaq_eO7QTQ5a.png",
       "cost": 0.15,
       "files": [
-        "assets/art/keys-bench.webp",
-        "assets/art/keys-bench.avif"
+        "assets/art/logo-d.webp",
+        "assets/art/logo-d.avif"
       ],
-      "size": "768x1376"
-    },
-    "keys-wall": {
-      "takes": 1,
-      "tool": "fal.ai",
-      "model": "fal-ai/nano-banana-pro",
-      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: a single long palm tree leaning out over calm water in front of a blazing sunset, an old wooden dock and a few posts at the edge, a barbell resting on the sand in the foreground. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
-      "status": "done",
-      "updated": "2026-11-28",
-      "url": "https://v3b.fal.media/files/b/0ab450f9/QCC_VEEw0C3neQ9iTe1zb_J8JTzYIp.png",
-      "cost": 0.15,
-      "files": [
-        "assets/art/keys-wall.webp",
-        "assets/art/keys-wall.avif"
-      ],
-      "size": "768x1376"
-    },
-    "keys-floor": {
-      "takes": 1,
-      "tool": "fal.ai",
-      "model": "fal-ai/nano-banana-pro",
-      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: a sandy path between palm trees down to the water, string lights glowing in the palms, a pull-up bar frame and a few kettlebells in silhouette beside the path. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
-      "status": "done",
-      "updated": "2026-11-28",
-      "url": "https://v3b.fal.media/files/b/0ab450fc/yOMkdcmE36XUU4jiPLysA_JiDqqOSq.png",
-      "cost": 0.15,
-      "files": [
-        "assets/art/keys-floor.webp",
-        "assets/art/keys-floor.avif"
-      ],
-      "size": "768x1376"
-    },
-    "keys-ceiling": {
-      "takes": 1,
-      "tool": "fal.ai",
-      "model": "fal-ai/nano-banana-pro",
-      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: looking up through palm fronds silhouetted against a dramatic sunset sky with scattered orange and pink lit clouds. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
-      "status": "done",
-      "updated": "2026-11-28",
-      "url": "https://v3b.fal.media/files/b/0ab450fe/LyGdvstnWYqZ9WieTax4u_IGBN9lDC.png",
-      "cost": 0.15,
-      "files": [
-        "assets/art/keys-ceiling.webp",
-        "assets/art/keys-ceiling.avif"
-      ],
-      "size": "768x1376"
+      "size": "1024x1024"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."

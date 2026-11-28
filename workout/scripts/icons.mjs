@@ -1,10 +1,9 @@
-// Renders the PWA / home-screen icons from the logo artwork (tools/assets/logo-b.webp): node scripts/icons.mjs
+// Renders the PWA / home-screen icons from the logo artwork (tools/assets/logo-d.webp): node scripts/icons.mjs
 // Square, full-bleed versions for Apple and maskable icons (the OS rounds the corners itself);
 // rounded-corner versions with transparency for the standard manifest icons and the favicon.
 import { writeFileSync } from 'node:fs';
 import sharp from 'sharp';
-const SRC = 'tools/assets/logo-b.webp';
-const BG = '#47283D';
+const SRC = 'tools/assets/logo-d.webp';
 const rounded = async (size) => {
   const r = Math.round(size * 0.22);
   const mask = Buffer.from(`<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${r}" ry="${r}"/></svg>`);
@@ -13,9 +12,8 @@ const rounded = async (size) => {
 writeFileSync('public/icons/icon-512.png', await rounded(512));
 writeFileSync('public/icons/icon-192.png', await rounded(192));
 await sharp(SRC).resize(180, 180).png().toFile('public/icons/apple-touch-icon.png');
-// maskable: keep the whole barbell inside the safe zone
-const inner = await sharp(SRC).resize(420, 420).png().toBuffer();
-await sharp({ create: { width: 512, height: 512, channels: 3, background: BG } }).composite([{ input: inner, left: 46, top: 46 }]).png().toFile('public/icons/icon-maskable-512.png');
+// maskable: full-bleed so the palm runs off the edge cleanly (Android crops to its own shape)
+await sharp(SRC).resize(512, 512).png().toFile('public/icons/icon-maskable-512.png');
 const fav = (await rounded(96)).toString('base64');
 writeFileSync('public/icons/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><image width="96" height="96" href="data:image/png;base64,${fav}"/></svg>`);
 console.log('icons written');
