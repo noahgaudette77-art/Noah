@@ -9,7 +9,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MW } from '../data/musclewiki';
 import type { Tempo } from '../data/types';
-import { useStore } from '../logic/store';
 import { type MwMeta, getMeta, lastReason, mwLive, playSrc, reportStreamUse, useOnline } from '../lib/mw';
 import { CueCard } from './CueCard';
 
@@ -18,7 +17,6 @@ type State = 'idle' | 'loading' | 'ready' | 'error' | 'offline' | 'fallback';
 export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: string; tempo?: Tempo; suspended?: boolean; compact?: boolean; onFilm?: (showing: boolean) => void }) {
   const map = MW[id];
   const online = useOnline();
-  const clean = useStore((s) => s.settings.clean);
   const box = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
@@ -29,8 +27,8 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   const [state, setState] = useState<State>('idle');
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
-  // the VHS tape look is always on when a demo opens; RAW shows the plain picture for this tape only
-  const [grade, setGrade] = useState(true);
+  // the VHS tape look is simply how demos look: always on, nothing to switch
+  const grade = true;
   const [counter, setCounter] = useState(0);
 
   useEffect(() => {
@@ -121,12 +119,12 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
               onCanPlay={() => setState('ready')}
               onPlaying={() => setState('ready')}
               onError={() => setState(navigator.onLine ? 'error' : 'offline')}
-              onTimeUpdate={(e) => grade && !clean && setCounter(e.currentTarget.currentTime)}
-              className={`h-full w-full object-contain ${grade && !clean ? 'vhs-video' : ''}`}
-              style={{ filter: grade && !clean ? 'contrast(1.22) saturate(1.32) sepia(0.26) hue-rotate(-12deg) brightness(0.9) blur(0.6px)' : undefined }}
+              onTimeUpdate={(e) => grade && setCounter(e.currentTarget.currentTime)}
+              className={`h-full w-full object-contain ${grade ? 'vhs-video' : ''}`}
+              style={{ filter: grade ? 'contrast(1.22) saturate(1.32) sepia(0.26) hue-rotate(-12deg) brightness(0.9) blur(0.6px)' : undefined }}
             />
           ) : null}
-          {grade && !clean && (
+          {grade && (
             <>
               {/* VHS: interlace lines, tape noise, colour bleed, a rolling tracking band. Masked off the
                   bottom-left corner so MuscleWiki's mark is never covered (their terms). */}
@@ -161,7 +159,6 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
           <Seg on={angle === 'side'} onClick={() => setAngle('side')}>Side</Seg>
           <Seg on={paused} onClick={() => setPaused((p) => !p)} label={paused ? 'Play' : 'Pause'}>{paused ? '▶' : '❚❚'}</Seg>
           <Seg on={slow} onClick={() => setSlow((s) => !s)} label="Half speed">½×</Seg>
-          <Seg on={!grade} onClick={() => setGrade((g) => !g)} label="Raw footage, no tape look">Raw</Seg>
         </div>
       </div>
       {map.match === 'close' && <p className="typed mt-1 px-0.5 text-[12px] text-cream/70">Close variant of your exercise: the cues below match this tape.</p>}

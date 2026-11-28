@@ -8,6 +8,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // registered from src/main.tsx so a new version reloads the page by itself (no stale copy)
+      injectRegister: null,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'Tempo — Iron Room',
