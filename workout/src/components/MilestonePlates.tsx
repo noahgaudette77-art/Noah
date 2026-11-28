@@ -1,6 +1,6 @@
-// Progress: milestone plates hung on hooks. Drawn as flat SVG cast-iron plates (no WebGL, so scrolling stays
-// smooth): earned plates are enamelled burnt orange, upcoming ones are bare iron. Numbers are HTML.
-import { useId, useMemo } from 'react';
+// Progress: milestone plates as flat 1970s graphics (SVG, no WebGL, so scrolling stays smooth): earned
+// plates are printed in racing-stripe rings, upcoming ones are outlines. Numbers are HTML.
+import { useMemo } from 'react';
 import { fmtShort } from '../logic/dates';
 import { milestones } from '../logic/motivation';
 import { useStore } from '../logic/store';
@@ -14,13 +14,14 @@ export function MilestonePlates({ date }: { date: string }) {
         <h2 className="display retro text-[28px]">Milestone plates</h2>
         <p className="typed text-sm text-ash">{m.list.filter((x) => x.reached).length} of {m.list.length} earned</p>
       </div>
-      <ol className="mt-3 grid grid-cols-4 gap-2">
+      <ol className="mt-4 grid grid-cols-4 gap-3">
         {m.list.map((x) => (
-          <li key={x.bf} className="relative flex flex-col items-center">
-            <span className="hook" aria-hidden="true" />
-            <Plate earned={x.reached} />
-            <p className={`stencil mt-1 text-[26px] ${x.reached ? 'text-amber' : 'text-concrete'}`}>{x.bf}%</p>
-            <p className="typed text-center text-[12px] leading-tight text-ash">{x.reached ? 'earned' : `${fmtShort(x.date)}`}<br />{x.weight.toFixed(0)} lb</p>
+          <li key={x.bf} className="flex flex-col items-center">
+            <div className="relative aspect-square w-full">
+              <Plate earned={x.reached} />
+              <p className={`stencil absolute inset-0 grid place-items-center text-[clamp(14px,4.4vw,24px)] ${x.reached ? 'text-[#3A2214]' : 'text-[#F3E3C3]/80'}`}>{x.bf}%</p>
+            </div>
+            <p className={`typed mt-2 text-center text-[12px] leading-tight ${x.reached ? 'text-amber' : 'text-ash'}`}>{x.reached ? 'earned' : `${fmtShort(x.date)}`}<br /><span className="text-ash">{x.weight.toFixed(0)} lb</span></p>
           </li>
         ))}
       </ol>
@@ -28,40 +29,21 @@ export function MilestonePlates({ date }: { date: string }) {
   );
 }
 
-/** A cast-iron plate seen face on: rim, raised ring, recessed field, hub and bore. */
+/** A flat 1970s graphic: concentric racing-stripe rings (gold, orange, rust, brown) round a cream centre.
+ *  Not yet earned: the same rings as thin outlines only, like an unprinted screen. */
+const RINGS = [
+  { r: 48, c: '#5A3420' },
+  { r: 43, c: '#B8471B' },
+  { r: 38, c: '#E07B26' },
+  { r: 33, c: '#E2A62B' },
+  { r: 28, c: '#F3E3C3' },
+];
 function Plate({ earned }: { earned: boolean }) {
-  const id = useId().replace(/:/g, '');
-  const face = earned ? ['#F09A45', '#C9581E', '#8A3512'] : ['#57504A', '#34302C', '#1B1917'];
-  const field = earned ? ['#B8501B', '#7E3010'] : ['#2B2826', '#161412'];
-  const ring = earned ? '#F6C27A' : '#6A625A';
   return (
-    <svg viewBox="0 0 100 100" className="aspect-square w-full drop-shadow-[0_6px_6px_rgba(0,0,0,0.55)]" aria-hidden="true">
-      <defs>
-        <radialGradient id={`f${id}`} cx="35%" cy="30%" r="80%">
-          <stop offset="0" stopColor={face[0]} /><stop offset="0.55" stopColor={face[1]} /><stop offset="1" stopColor={face[2]} />
-        </radialGradient>
-        <radialGradient id={`g${id}`} cx="40%" cy="35%" r="75%">
-          <stop offset="0" stopColor={field[0]} /><stop offset="1" stopColor={field[1]} />
-        </radialGradient>
-        <linearGradient id={`h${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.35" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {/* outer rim */}
-      <circle cx="50" cy="50" r="48" fill={`url(#f${id})`} />
-      <circle cx="50" cy="50" r="47.2" fill="none" stroke="#000" strokeOpacity="0.45" strokeWidth="1.2" />
-      {/* recessed field between rim and hub */}
-      <circle cx="50" cy="50" r="38" fill={`url(#g${id})`} />
-      <circle cx="50" cy="50" r="38" fill="none" stroke="#000" strokeOpacity="0.55" strokeWidth="1.6" />
-      <circle cx="50" cy="50" r="31" fill="none" stroke={ring} strokeOpacity="0.55" strokeWidth="1" />
-      {/* raised hub */}
-      <circle cx="50" cy="50" r="17" fill={`url(#f${id})`} />
-      <circle cx="50" cy="50" r="17" fill="none" stroke="#000" strokeOpacity="0.5" strokeWidth="1.2" />
-      {/* bore */}
-      <circle cx="50" cy="50" r="8" fill="#0B0A09" />
-      <circle cx="50" cy="50" r="8" fill="none" stroke={ring} strokeOpacity="0.5" strokeWidth="0.8" />
-      {/* soft top-left sheen */}
-      <circle cx="50" cy="50" r="48" fill={`url(#h${id})`} />
+    <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      {earned
+        ? RINGS.map((x) => <circle key={x.r} cx="50" cy="50" r={x.r} fill={x.c} />)
+        : RINGS.map((x, i) => <circle key={x.r} cx="50" cy="50" r={x.r - 0.6} fill="none" stroke="#F3E3C3" strokeOpacity={i === 0 ? 0.5 : 0.2} strokeWidth="1.2" />)}
     </svg>
   );
 }
