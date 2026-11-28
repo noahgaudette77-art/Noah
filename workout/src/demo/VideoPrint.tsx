@@ -27,8 +27,7 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   const [state, setState] = useState<State>('idle');
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
-  // the 1970s film look is simply how demos look: always on, nothing to switch
-
+  
   useEffect(() => {
     const el = box.current;
     if (!el || typeof IntersectionObserver === 'undefined') { setVisible(true); setSeen(true); return; }
@@ -83,9 +82,9 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   useEffect(() => { onFilm?.(film); }, [film]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!film) {
     const note = !map ? undefined
-      : !mwLive() ? 'Demo film arrives when the demo service is switched on.'
+      : !mwLive() ? 'The demo video arrives when the demo service is switched on.'
       : state === 'offline' ? 'Offline. The demo needs a connection; the cues work anywhere.'
-      : state === 'fallback' && lastReason === 'setup' ? 'Demo film arrives when the demo service is switched on.'
+      : state === 'fallback' && lastReason === 'setup' ? 'The demo video arrives when the demo service is switched on.'
       : state === 'fallback' && lastReason === 'cap' ? "This month's demo allowance is used up. Back on the 1st."
       : state === 'fallback' ? 'The demo is not available right now. Cues below.'
       : 'The demo would not load. Cues below.';
@@ -98,13 +97,13 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   }
 
   return (
-    <div ref={box} className="tv-cabinet relative rounded-[14px] p-3 pb-2.5" role="group" aria-label={`${meta?.name ?? map.mwName} demo video, on film`}>
+    <div ref={box} className="mtv-set relative rounded-[14px] p-3 pb-2.5" role="group" aria-label={`${meta?.name ?? map.mwName} demo video`}>
       <span className="dymo mb-2 max-w-full truncate" title="Exercise data and videos provided by MuscleWiki.com">
-        Reel {String(Object.keys(MW).indexOf(id) + 1).padStart(2, '0')} · {meta?.name ?? map.mwName}
+        Now playing · {meta?.name ?? map.mwName}
       </span>
-      {/* the screen: a frame of film between two rows of sprocket holes; the picture is never cropped */}
-      <div className="film-strip rounded-[8px] px-[18px] py-2.5">
-        <div className="relative overflow-hidden rounded-[10px] bg-[#0f0d0b]" style={{ aspectRatio: '16 / 9' }}>
+      {/* the screen: a rounded tube behind a sunset-gel edge; the picture is never cropped */}
+      <div className="mtv-screen">
+        <div className="mtv-tube relative overflow-hidden bg-[#0c0a09]" style={{ aspectRatio: '16 / 9' }}>
           {current ? (
             <video
               key={angle}
@@ -117,23 +116,29 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
               onCanPlay={() => setState('ready')}
               onPlaying={() => setState('ready')}
               onError={() => setState(navigator.onLine ? 'error' : 'offline')}
-              className="film-video h-full w-full object-contain"
-              style={{ filter: 'sepia(0.38) saturate(1.18) contrast(1.06) brightness(0.96) hue-rotate(-6deg) blur(0.45px)' }}
+              className="h-full w-full object-contain"
+              style={{ filter: 'saturate(1.55) contrast(1.12) brightness(1.04) hue-rotate(-4deg)' }}
             />
           ) : null}
-          {/* 1970s home movie: warm faded colour, lifted blacks, grain, gate vignette, a light leak, the odd
-              flicker and scratch. Masked off the bottom-left corner so MuscleWiki's mark is never covered. */}
+          {/* early music-video broadcast: diffusion glow, colour gel, edge fringing, scanlines.
+              Masked off the bottom-left corner so MuscleWiki's mark is never covered. */}
           <div className="vhs-fx pointer-events-none absolute inset-0" aria-hidden="true">
-            <div className="film-tint absolute inset-0" />
-            <div className="film-warm absolute inset-0" />
-            <div className="film-grain absolute -inset-10" />
-            <div className="film-flicker absolute inset-0" />
-            <div className="film-scratch absolute" />
-            <div className="film-gate absolute inset-0" />
+            <div className="mtv-glow absolute inset-0" />
+            <div className="mtv-gel absolute inset-0" />
+            <div className="mtv-lines absolute inset-0" />
+            <div className="mtv-fringe absolute inset-0" />
           </div>
+          {state === 'ready' && (
+            <div key={`${angle}-credit`} className="mtv-credit pointer-events-none absolute left-3 top-2.5 max-w-[70%] text-[12px] sm:text-[14px]" aria-hidden="true">
+              <p className="font-semibold">Tempo Iron Room</p>
+              <p className="truncate">&ldquo;{meta?.name ?? map.mwName}&rdquo;</p>
+              <p>{angle === 'front' ? 'Front view' : 'Side view'}{tempo ? ` · ${tempo.down} s down` : ''}</p>
+              <p>MuscleWiki</p>
+            </div>
+          )}
           {state !== 'ready' && (
             <div className="absolute inset-0 grid place-items-center">
-              <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Threading the reel…' : 'The reel rolls when you get here'}</p>
+              <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Cueing the video…' : 'The video plays when you get here'}</p>
             </div>
           )}
         </div>
