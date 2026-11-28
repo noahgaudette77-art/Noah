@@ -17,3 +17,7 @@ Public domain (CC0 1.0), from [polyhaven.com](https://polyhaven.com). Credit is 
 | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | CC0 1.0 | `assets/ph/weathered_brown_planks_diffuse_1k.webp` |
 | [Industrial Pipe & Valve 01](https://polyhaven.com/a/industrial_pipe_and_valve_01) | Philip Modin | CC0 1.0 | `assets/ph/industrial_pipe_and_valve_01_env.webp` (from the 1k HDR) |
 <!-- polyhaven:end -->
+
+## Owner photos
+
+- `public/assets/art/own-dark.*` and `own-loft.*`: the app owner's own gym photos, supplied for this app (used as room backdrops, the Today photo and the finish-screen photo).

@@ -1,9 +1,9 @@
-// Writes src/room/zones.gen.ts: each zone's backdrop photo (1980s gym, no people) and a tiny placeholder.
+// Writes src/room/zones.gen.ts: each zone's backdrop photo (the user's own gym photos) and a tiny placeholder.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ASSETS, ROOT } from './lib.mjs';
-const MAP = { entrance: 'bgi-entrance', bench: 'bgi-bench', mesh: 'bgi-wall', lane: 'bgi-floor', ceiling: 'bgi-ceiling' };
+const MAP = { entrance: 'own-loft', bench: 'own-loft', mesh: 'own-dark', lane: 'own-dark', ceiling: 'own-loft' };
 const rows = [];
 for (const [zone, id] of Object.entries(MAP)) {
   const tiny = await sharp(join(ASSETS, 'art', `${id}.webp`)).resize(18, 32).blur(0.6).webp({ quality: 50 }).toBuffer();

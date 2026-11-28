@@ -62,7 +62,7 @@ export default function Summary({ id }: { id: string }) {
         <Label>{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'} · {fmtLong(s.date)}</Label>
         <button type="button" onClick={() => navigate('/')} className="grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" /></button>
       </div>
-      <HeroPhoto name="photoi-complete" className="mx-auto mt-5 aspect-[4/5] w-full max-w-[400px]" alt="Closing time: two iron dumbbells on the oak floor of a brick loft gym">
+      <HeroPhoto name="own-loft" className="mx-auto mt-5 aspect-[4/5] w-full max-w-[400px]" alt="A brick loft gym with factory lamps, benches and a dumbbell rack">
         <div className="pointer-events-none absolute right-3 top-3"><Stamp land size={46} angle={-8} color="var(--amber)">Complete</Stamp></div>
       </HeroPhoto>
       <motion.div className="mt-6 flex items-center gap-4" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
