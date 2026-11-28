@@ -2,7 +2,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Wordmark } from '../components/Brand';
 import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { HabitsCard } from '../components/Habits';
-import { HeroPhoto } from '../components/HeroPhoto';
 import { WallText } from '../components/iron';
 import { Icon } from '../components/Icon';
 import { NextMilestone, ReviewCard, StreakChip, WeekCard } from '../components/Motivation';
@@ -44,18 +43,14 @@ export default function Today() {
           <p className="typed mt-2 text-[17px] text-ash">{plan.subtitle}</p>
         </div>
         <div className="gutter mx-auto mt-6 max-w-5xl">
-          <HeroPhoto name="own-dark" className="mx-auto h-[min(40vh,400px)] w-full max-w-[440px] lg:h-auto lg:aspect-[4/5]" alt="The gym: a squat rack with chains on the bar under a caged lamp">
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-10">
-              <div className="flex flex-wrap gap-1.5">
-                {fd.started && <span className="dymo amber"><StreakChip date={date} /></span>}
-                {plan.slots.length > 0 && <span className="dymo">Lift {est.liftMin} min</span>}
-                {est.cardioMin > 0 && <span className="dymo">{plan.slots.length ? 'Walk' : 'Cardio'} {est.cardioMin} min</span>}
-                {est.sets > 0 && <span className="dymo">{est.sets} sets</span>}
-                {plan.sauna && <span className="dymo">Sauna {plan.sauna} min</span>}
-                {plan.kind === 'rest' && <span className="dymo">Rest day</span>}
-              </div>
-            </div>
-          </HeroPhoto>
+          <div className="flex flex-wrap gap-1.5">
+            {fd.started && <span className="dymo amber"><StreakChip date={date} /></span>}
+            {plan.slots.length > 0 && <span className="dymo">Lift {est.liftMin} min</span>}
+            {est.cardioMin > 0 && <span className="dymo">{plan.slots.length ? 'Walk' : 'Cardio'} {est.cardioMin} min</span>}
+            {est.sets > 0 && <span className="dymo">{est.sets} sets</span>}
+            {plan.sauna && <span className="dymo">Sauna {plan.sauna} min</span>}
+            {plan.kind === 'rest' && <span className="dymo">Rest day</span>}
+          </div>
         </div>
       </header>
 
