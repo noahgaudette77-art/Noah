@@ -117,3 +117,5 @@ fal.ai reconciliation: balance $15.319 at start, $12.919 after all generation = 
 | 2026-11-28 | fal.ai | keys-wall | fal-ai/nano-banana-pro | 1 | $0.150 | $6.45 |
 | 2026-11-28 | fal.ai | keys-floor | fal-ai/nano-banana-pro | 1 | $0.150 | $6.60 |
 | 2026-11-28 | fal.ai | keys-ceiling | fal-ai/nano-banana-pro | 1 | $0.150 | $6.75 |
+| 2026-11-28 | fal.ai | logo-c | fal-ai/nano-banana-pro | 1 | $0.150 | $6.90 |
+| 2026-11-28 | fal.ai | logo-d | fal-ai/nano-banana-pro | 1 | $0.150 | $7.05 |

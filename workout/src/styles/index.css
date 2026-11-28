@@ -47,9 +47,9 @@ body {
   background:
     radial-gradient(120% 55% at 50% 0%, rgba(226,86,110,0.10), rgba(240,127,60,0.05) 45%, transparent 70%),
     radial-gradient(120% 70% at 50% 0%, rgba(232,134,47,calc(0.06 * var(--lamp))), transparent 60%),
-    linear-gradient(180deg, rgba(13,11,9,0.05) 0%, rgba(13,11,9,0.40) 38%, rgba(13,11,9,0.78) 78%, rgba(13,11,9,0.92) 100%);
+    linear-gradient(180deg, rgba(13,11,9,0.05) 0%, rgba(13,11,9,0.55) 38%, rgba(13,11,9,0.92) 75%, var(--soot) 100%);
 }
-.room-photo { filter: brightness(0.82) saturate(1.2) contrast(1.04); }
+.room-photo { filter: brightness(0.74) saturate(1.02) contrast(1.04) sepia(0.08); }
 html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
 .vignette { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(140% 90% at 50% 40%, transparent 55%, rgba(0,0,0,0.65) 100%); }
 
