@@ -1092,6 +1092,81 @@
         "assets/art/logo-d.avif"
       ],
       "size": "1024x1024"
+    },
+    "sun-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: seen from the doorway: a leather heavy punching bag hangs on a chain in the middle of the room, a wooden dumbbell rack with black iron dumbbells on the left, a large window at the back showing a glowing synthwave Florida sunset, a huge orange sun setting over calm water between rows of palm tree silhouettes, its light pouring across the floor. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f0/fYyWdV1C9EUYnsn1r65al_SqYeNX7c.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-entrance.webp",
+        "assets/art/sun-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: a burnt orange padded flat bench and an adjustable bench with black iron dumbbells and plates on the floor, a long dumbbell rack on the right, tall windows behind showing palm trees silhouetted against an orange and pink sunset sky. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f3/3ZOCFLiNCyX5cytGTHxAR_3hAEYENT.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-bench.webp",
+        "assets/art/sun-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: the back wall: a wooden cabinet and shelves holding kettlebells, medicine balls and black iron dumbbells, two framed abstract sunset posters, a leather heavy bag hanging on chains on the right, a narrow window glowing with sunset light. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f5/8T48jdAl7-fN5O_D1XE0L_KggsTpfL.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-wall.webp",
+        "assets/art/sun-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: open wood floor in the foreground with a pair of dumbbells and a medicine ball, a vintage wooden rowing machine on the left, a wide window at the far end framing a big setting sun over the sea with palm silhouettes on both sides, the sun reflecting as a glowing path on the water and on the polished floor. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f8/4VWjEpM6W65sY8hvfChaY_ISFOreoQ.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-floor.webp",
+        "assets/art/sun-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: looking up at the ceiling: black iron pipes, chains and caged pendant lamps glowing warm, the top of a heavy bag chain, the upper part of a window glowing orange and pink with palm fronds silhouetted against the sunset. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452fb/eMRcSir4ZG0sJRl748762_8GiM9UvW.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-ceiling.webp",
+        "assets/art/sun-ceiling.avif"
+      ],
+      "size": "768x1376"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."
