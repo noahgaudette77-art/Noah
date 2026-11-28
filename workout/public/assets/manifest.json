@@ -927,6 +927,111 @@
         "assets/art/photo70-complete.avif"
       ],
       "size": "928x1152"
+    },
+    "bgi-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: seen from the entrance down the length of the loft, a long dumbbell rack along the brick wall, a leather bench in the middle, the arched windows at the far end. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d1e/AwB1fqhZJkEzEYiNjdf1y_dc69VVpz.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-entrance.webp",
+        "assets/art/bgi-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: close on a worn oxblood leather flat bench and an adjustable bench, a rack of iron dumbbells and stacked iron plates behind them against the brick wall, a large blank-faced wall clock above. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d21/YcaMJbP5_m2QqMkrXJKtn_locYzhNb.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-bench.webp",
+        "assets/art/bgi-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of a dark, gritty old-school strength gym, cinematic and moody, shot on 35mm film, vertical frame: a rusty steel squat rack with heavy chains hanging from the barbell, iron plates stacked beside it, directly under the caged lamp. Cracked grey concrete floor with rust stains and chalk dust, peeling paint and stained plaster walls, rusted steel and chain-link panels, a single caged industrial pendant lamp casting a hard cone of light through haze, shafts of daylight through a dusty window. No people, no text, no letters, no signs, no exit signs, no logos, no posters.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d23/6nsIKcorq6y18AzDWOBVR_saQ4MxnE.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-wall.webp",
+        "assets/art/bgi-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of a dark, gritty old-school strength gym, cinematic and moody, shot on 35mm film, vertical frame: the open concrete floor of the gym in the foreground with a worn bench and a pair of iron dumbbells, hard light shafts falling across the floor from the side window. Cracked grey concrete floor with rust stains and chalk dust, peeling paint and stained plaster walls, rusted steel and chain-link panels, a single caged industrial pendant lamp casting a hard cone of light through haze, shafts of daylight through a dusty window. No people, no text, no letters, no signs, no exit signs, no logos, no posters.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d26/i2BotuWKe7Uf0z_4SfmO8_hN14bceL.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-floor.webp",
+        "assets/art/bgi-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: looking up at the black steel beams, pipes and a row of factory pendant lamps under the brick warehouse ceiling, the tops of the arched windows at the edges. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d29/JhxO_ZWY00vuVeBLbp-Zs_JbIsB8XP.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-ceiling.webp",
+        "assets/art/bgi-ceiling.avif"
+      ],
+      "size": "768x1376"
+    },
+    "photoi-hero": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of a dark, gritty old-school strength gym, cinematic and moody, shot on 35mm film, vertical frame: a rusty squat rack with chains on the barbell standing alone under the caged pendant lamp, iron plates on the floor, worn benches at the sides, light shafts through haze. Cracked grey concrete floor with rust stains and chalk dust, peeling paint and stained plaster walls, rusted steel and chain-link panels, a single caged industrial pendant lamp casting a hard cone of light through haze, shafts of daylight through a dusty window. No people, no text, no letters, no signs, no exit signs, no logos, no posters.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d2c/nF_n_lNi8T-psXIJhtLAn_OK1OJxQ7.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photoi-hero.webp",
+        "assets/art/photoi-hero.avif"
+      ],
+      "size": "928x1152"
+    },
+    "photoi-complete": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: closing time: two worn iron dumbbells resting on the oak floor in the foreground, the leather bench and plate rack soft behind them, evening light through the arched windows, only one pendant lamp still on. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d2e/s8nTn393YbDEwgD5HnVW7_vldCIER9.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photoi-complete.webp",
+        "assets/art/photoi-complete.avif"
+      ],
+      "size": "928x1152"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."

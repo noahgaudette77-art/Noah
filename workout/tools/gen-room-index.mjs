@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ASSETS, ROOT } from './lib.mjs';
-const MAP = { entrance: 'bg70-entrance', bench: 'bg70-bench', mesh: 'bg70-wall', lane: 'bg70-floor', ceiling: 'bg70-ceiling' };
+const MAP = { entrance: 'bgi-entrance', bench: 'bgi-bench', mesh: 'bgi-wall', lane: 'bgi-floor', ceiling: 'bgi-ceiling' };
 const rows = [];
 for (const [zone, id] of Object.entries(MAP)) {
   const tiny = await sharp(join(ASSETS, 'art', `${id}.webp`)).resize(18, 32).blur(0.6).webp({ quality: 50 }).toBuffer();
