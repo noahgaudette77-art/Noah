@@ -184,3 +184,21 @@ html.clean .rubber { background: #141210; }
 /* ---- 80s photocopied flyer (Progress) ---- */
 .flyer { background-color: #ECE4D2; background-image: radial-gradient(rgba(20,16,12,0.16) 0.8px, transparent 1px), var(--paper); background-size: 6px 6px, 512px; color: #141210; }
 html.clean .flyer { background-image: none; }
+
+/* ---- the gym TV: wood-grain cabinet, dark bezel, worn-tape picture (MuscleWiki demos) ---- */
+.tv-cabinet { background: linear-gradient(180deg, rgba(60,36,20,0.25), rgba(20,12,6,0.55)), url('/assets/ph/weathered_brown_planks_diffuse_1k.webp');
+  background-size: 100% 100%, 260px; box-shadow: inset 0 1px 0 rgba(255,220,180,0.18), inset 0 -2px 0 rgba(0,0,0,0.5), 0 18px 34px -16px rgba(0,0,0,0.95); }
+.tv-bezel { background: linear-gradient(180deg, #2a2725, #121110); box-shadow: inset 0 2px 6px rgba(0,0,0,0.9), inset 0 -1px 0 rgba(255,255,255,0.06); }
+/* scanlines + a glare from the top right; masked off the bottom-left corner where MuscleWiki's mark sits */
+.tv-glass { background:
+    radial-gradient(120% 80% at 85% -10%, rgba(255,255,240,0.14), transparent 55%),
+    repeating-linear-gradient(180deg, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 120% at 50% 50%, transparent 60%, rgba(0,0,0,0.45) 100%);
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000); -webkit-mask-composite: xor;
+  -webkit-mask-size: 100% 100%, 34% 26%; -webkit-mask-position: 0 0, 0 100%; -webkit-mask-repeat: no-repeat;
+  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000); mask-composite: exclude;
+  mask-size: 100% 100%, 34% 26%; mask-position: 0 0, 0 100%; mask-repeat: no-repeat; }
+.tv-key { color: #EDE3CC; background: linear-gradient(180deg, #3a332c, #241f1b); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 0 #0d0b09; }
+.tv-key:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+.tv-key-on { background: linear-gradient(180deg, #C9302A, #9E211A); color: #FFF4E6; }
+html.clean .tv-cabinet { background: #2a2622; }

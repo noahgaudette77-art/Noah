@@ -102,42 +102,47 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   }
 
   return (
-    <div ref={box} className="print tape p-2.5 pb-3" role="group" aria-label={`${meta?.name ?? map.mwName} demo video`}>
-      <div className="relative overflow-hidden rounded-[1px] bg-[#1a1714]" style={{ aspectRatio: '16 / 9' }}>
-        {current ? (
-          <video
-            key={angle}
-            ref={vid}
-            src={current}
-            muted autoPlay loop playsInline preload="auto"
-            disablePictureInPicture controlsList="nodownload noplaybackrate noremoteplayback"
-            onContextMenu={(e) => e.preventDefault()}
-            onLoadedData={() => { setState('ready'); reportStreamUse(current); }}
-            onCanPlay={() => setState('ready')}
-            onPlaying={() => setState('ready')}
-            onError={() => setState(navigator.onLine ? 'error' : 'offline')}
-            className="h-full w-full object-contain"
-            style={{ filter: grade && !clean ? 'sepia(0.08) contrast(1.04) saturate(0.92) brightness(0.98)' : undefined }}
-          />
-        ) : null}
-        {state !== 'ready' && (
-          <div className="absolute inset-0 grid place-items-center">
-            <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Threading the film…' : 'Demo loads when you get here'}</p>
-          </div>
-        )}
+    <div ref={box} className="tv-cabinet relative rounded-[10px] p-3 pb-2" role="group" aria-label={`${meta?.name ?? map.mwName} demo video, on the gym TV`}>
+      <span className="dymo mb-2 max-w-full truncate" title="Exercise data and videos provided by MuscleWiki.com">
+        Tape {String(Object.keys(MW).indexOf(id) + 1).padStart(2, '0')} · {meta?.name ?? map.mwName}
+      </span>
+      {/* the screen: a rectangular picture, never cropped; glare and scanlines stay clear of MuscleWiki's mark (bottom-left) */}
+      <div className="tv-bezel rounded-[8px] p-2">
+        <div className="relative overflow-hidden bg-[#0f0d0b]" style={{ aspectRatio: '16 / 9' }}>
+          {current ? (
+            <video
+              key={angle}
+              ref={vid}
+              src={current}
+              muted autoPlay loop playsInline preload="auto"
+              disablePictureInPicture controlsList="nodownload noplaybackrate noremoteplayback"
+              onContextMenu={(e) => e.preventDefault()}
+              onLoadedData={() => { setState('ready'); reportStreamUse(current); }}
+              onCanPlay={() => setState('ready')}
+              onPlaying={() => setState('ready')}
+              onError={() => setState(navigator.onLine ? 'error' : 'offline')}
+              className="h-full w-full object-contain"
+              style={{ filter: grade && !clean ? 'sepia(0.6) saturate(0.95) contrast(1.18) brightness(0.86) hue-rotate(-8deg)' : undefined }}
+            />
+          ) : null}
+          {grade && !clean && <div className="tv-glass pointer-events-none absolute inset-0" aria-hidden="true" />}
+          {state !== 'ready' && (
+            <div className="absolute inset-0 grid place-items-center">
+              <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Rewinding the tape…' : 'Tape plays when you get here'}</p>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5">
-        <p className="typed min-w-0 truncate text-[13px] text-ink-faded" title="Exercise data and videos provided by MuscleWiki.com">
-          {meta?.name ?? map.mwName}{map.match === 'close' ? ' · close variant' : ''}
-        </p>
-        <div className="flex shrink-0 gap-1" role="toolbar" aria-label="Demo controls">
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="flex w-full justify-between gap-1" role="toolbar" aria-label="Demo controls">
           <Seg on={angle === 'front'} onClick={() => setAngle('front')}>Front</Seg>
           <Seg on={angle === 'side'} onClick={() => setAngle('side')}>Side</Seg>
           <Seg on={paused} onClick={() => setPaused((p) => !p)} label={paused ? 'Play' : 'Pause'}>{paused ? '▶' : '❚❚'}</Seg>
-          <Seg on={slow} onClick={() => setSlow((s) => !s)} label="Half speed">0.5×</Seg>
-          <Seg on={!grade} onClick={() => setGrade((g) => !g)} label="Raw footage (no grade)">Raw</Seg>
+          <Seg on={slow} onClick={() => setSlow((s) => !s)} label="Half speed">½×</Seg>
+          <Seg on={!grade} onClick={() => setGrade((g) => !g)} label="Raw footage, no tape look">Raw</Seg>
         </div>
       </div>
+      {map.match === 'close' && <p className="typed mt-1 px-0.5 text-[12px] text-cream/70">Close variant of your exercise: the cues below match this tape.</p>}
     </div>
   );
 }
@@ -145,7 +150,7 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
 function Seg({ on, onClick, children, label }: { on: boolean; onClick: () => void; children: React.ReactNode; label?: string }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} aria-label={label}
-      className={`grid h-11 min-w-[40px] place-items-center rounded-[3px] px-2 text-[12px] font-bold uppercase tracking-wider transition ${on ? 'bg-ink text-cream' : 'text-ink hover:bg-ink/10'}`}>
+      className={`tv-key grid h-11 min-w-[38px] flex-1 place-items-center rounded-[4px] px-1.5 text-[12px] font-bold uppercase tracking-wider ${on ? 'tv-key-on' : ''}`}>
       {children}
     </button>
   );
