@@ -27,9 +27,7 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   const [state, setState] = useState<State>('idle');
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
-  // the VHS tape look is simply how demos look: always on, nothing to switch
-  const grade = true;
-  const [counter, setCounter] = useState(0);
+  // the 1970s film look is simply how demos look: always on, nothing to switch
 
   useEffect(() => {
     const el = box.current;
@@ -100,13 +98,13 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
   }
 
   return (
-    <div ref={box} className="tv-cabinet relative rounded-[14px] p-3 pb-2.5" role="group" aria-label={`${meta?.name ?? map.mwName} demo video, on the gym TV`}>
+    <div ref={box} className="tv-cabinet relative rounded-[14px] p-3 pb-2.5" role="group" aria-label={`${meta?.name ?? map.mwName} demo video, on film`}>
       <span className="dymo mb-2 max-w-full truncate" title="Exercise data and videos provided by MuscleWiki.com">
-        Tape {String(Object.keys(MW).indexOf(id) + 1).padStart(2, '0')} · {meta?.name ?? map.mwName}
+        Reel {String(Object.keys(MW).indexOf(id) + 1).padStart(2, '0')} · {meta?.name ?? map.mwName}
       </span>
-      {/* the screen: a rectangular picture, never cropped; glare and scanlines stay clear of MuscleWiki's mark (bottom-left) */}
-      <div className="tv-bezel rounded-[10px] p-2.5">
-        <div className="relative overflow-hidden bg-[#0f0d0b]" style={{ aspectRatio: '16 / 9' }}>
+      {/* the screen: a frame of film between two rows of sprocket holes; the picture is never cropped */}
+      <div className="film-strip rounded-[8px] px-[18px] py-2.5">
+        <div className="relative overflow-hidden rounded-[10px] bg-[#0f0d0b]" style={{ aspectRatio: '16 / 9' }}>
           {current ? (
             <video
               key={angle}
@@ -119,39 +117,26 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
               onCanPlay={() => setState('ready')}
               onPlaying={() => setState('ready')}
               onError={() => setState(navigator.onLine ? 'error' : 'offline')}
-              onTimeUpdate={(e) => grade && setCounter(e.currentTarget.currentTime)}
-              className={`h-full w-full object-contain ${grade ? 'vhs-video' : ''}`}
-              style={{ filter: grade ? 'contrast(1.22) saturate(1.32) sepia(0.26) hue-rotate(-12deg) brightness(0.9) blur(0.6px)' : undefined }}
+              className="film-video h-full w-full object-contain"
+              style={{ filter: 'sepia(0.38) saturate(1.18) contrast(1.06) brightness(0.96) hue-rotate(-6deg) blur(0.45px)' }}
             />
           ) : null}
-          {grade && (
-            <>
-              {/* VHS: interlace lines, tape noise, colour bleed, a rolling tracking band. Masked off the
-                  bottom-left corner so MuscleWiki's mark is never covered (their terms). */}
-              <div className="vhs-fx pointer-events-none absolute inset-0" aria-hidden="true">
-                <div className="vhs-lines absolute inset-0" />
-                <div className="vhs-noise absolute -inset-10" />
-                <div className="vhs-bleed absolute inset-0" />
-                <div className="vhs-track absolute inset-x-0" />
-              </div>
-              <div className="vhs-osd pointer-events-none absolute left-3 top-1.5" aria-hidden="true">{paused ? 'PAUSE ❚❚' : slow ? 'SLOW ►' : 'PLAY ►'}</div>
-              <div className="vhs-osd pointer-events-none absolute right-3 top-1.5" aria-hidden="true">{angle === 'front' ? 'CH 1' : 'CH 2'}&nbsp;&nbsp;SP</div>
-              <div className="vhs-osd pointer-events-none absolute bottom-1.5 right-3 text-right" aria-hidden="true">
-                0:{String(Math.floor(counter / 60)).padStart(2, '0')}:{String(Math.floor(counter % 60)).padStart(2, '0')}<br />NOV 30 1986
-              </div>
-            </>
-          )}
+          {/* 1970s home movie: warm faded colour, lifted blacks, grain, gate vignette, a light leak, the odd
+              flicker and scratch. Masked off the bottom-left corner so MuscleWiki's mark is never covered. */}
+          <div className="vhs-fx pointer-events-none absolute inset-0" aria-hidden="true">
+            <div className="film-tint absolute inset-0" />
+            <div className="film-warm absolute inset-0" />
+            <div className="film-grain absolute -inset-10" />
+            <div className="film-flicker absolute inset-0" />
+            <div className="film-scratch absolute" />
+            <div className="film-gate absolute inset-0" />
+          </div>
           {state !== 'ready' && (
             <div className="absolute inset-0 grid place-items-center">
-              <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Rewinding the tape…' : 'Tape plays when you get here'}</p>
+              <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Threading the reel…' : 'The reel rolls when you get here'}</p>
             </div>
           )}
         </div>
-      </div>
-      <div className="mt-2 flex items-center gap-2" aria-hidden="true">
-        <div className="tv-grille h-4 flex-1 rounded-[2px]" />
-        <span className="tv-led" />
-        <span className="tv-badge">IRONVISION</span>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
         <div className="flex w-full justify-between gap-1" role="toolbar" aria-label="Demo controls">
