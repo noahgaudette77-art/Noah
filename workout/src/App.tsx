@@ -6,6 +6,7 @@ import { RoomCanvas } from './room/RoomCanvas';
 import { ColdOpen } from './components/ColdOpen';
 import { setRoom, zoneForPath } from './room/state';
 import { match, useRoute } from './lib/router';
+import { useStore } from './logic/store';
 import DayScreen from './screens/DayScreen';
 import ExerciseDetail from './screens/ExerciseDetail';
 import History from './screens/History';
@@ -39,6 +40,8 @@ const FULLSCREEN = (p: string) => p === '/workout' || p.startsWith('/summary');
 
 export default function App() {
   const path = useRoute();
+  // Day 1 can move (Settings); re-mount the page so every date-based view recomputes
+  const day1 = useStore((s) => s.settings.startDate ?? '');
   useEffect(() => { setRoom({ ...zoneForPath(path), override: null, still: false }); }, [path]);
   useEffect(() => {
     const titles: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };
@@ -48,7 +51,7 @@ export default function App() {
   const page = (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
-        key={path}
+        key={path === "/settings" ? path : `${path}|${day1}`}
         initial={{ opacity: 0, y: 12, scale: 0.995 }}
         animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease: [0.2, 0.9, 0.25, 1] } }}
         exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}

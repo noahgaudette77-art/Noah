@@ -7,9 +7,9 @@ import { Icon } from '../components/Icon';
 import { NextMilestone, ReviewCard, StreakChip, WeekCard } from '../components/Motivation';
 import { META } from '../data/program';
 import { estimateDay } from '../logic/estimate';
-import { fmtLong, fmtShort, weekday } from '../logic/dates';
+import { fmtLong, fmtShort } from '../logic/dates';
 import { dayNumber } from '../logic/motivation';
-import { featuredDay } from '../logic/schedule';
+import { featuredDay, programWeekday } from '../logic/schedule';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
 
@@ -59,7 +59,7 @@ export default function Today() {
         <StartButton plan={plan} date={sessionDate} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="space-y-5">
-            {fd.started && weekday(date) === 0 && <ReviewCard date={date} />}
+            {fd.started && programWeekday(date) === 0 && <ReviewCard date={date} />}
             <SessionList plan={plan} />
             <DayExtras plan={plan} />
           </div>

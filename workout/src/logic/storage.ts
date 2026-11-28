@@ -31,6 +31,8 @@ export interface Settings {
   dataSaver: boolean;
   /** last day the cold open played (once per day) */
   coldOpen: string;
+  /** the user's own Day 1 (any weekday); empty = the program default */
+  startDate?: string;
 }
 
 export interface AppState {

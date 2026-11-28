@@ -86,7 +86,7 @@ export interface Habit {
 
 export interface ProgramMeta {
   name: string;
-  startDate: string; // ISO date, a Monday
+  startDate: string; // ISO date of Day 1 (any weekday; Day 1 runs the Monday plan)
   weeks: number;
   maxDumbbell: number;
   increment: number;

@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
 import { Button, Card, Sheet, Toggle } from '../components/ui';
 import { META } from '../data/program';
-import { todayISO } from '../logic/dates';
+import { fmtLong, todayISO } from '../logic/dates';
 import { type AppState, emptyState, mergeStates, parseState } from '../logic/storage';
 import { getState, replaceState, setState, useStore } from '../logic/store';
 import { canInstall, install, isStandalone, onInstallChange } from '../lib/install';
@@ -16,6 +16,9 @@ export default function Settings() {
   const [pending, setPending] = useState<AppState | null>(null);
   const [error, setError] = useState('');
   const [reset, setReset] = useState(false);
+  const [over, setOver] = useState(false);
+  const [clearBody, setClearBody] = useState(false);
+  const [pick, setPick] = useState('');
   const [msg, setMsg] = useState('');
   const [installable, setInstallable] = useState(canInstall());
   const file = useRef<HTMLInputElement>(null);
@@ -23,6 +26,15 @@ export default function Settings() {
 
   const set = (k: keyof AppState['settings']) => (v: boolean | number | string) => setState((s) => ({ ...s, settings: { ...s.settings, [k]: v } }));
   const quota = useQuota();
+  const day1 = settings.startDate || META.startDate;
+  const setDay1 = (d: string) => setState((s) => ({ ...s, settings: { ...s.settings, startDate: d } }));
+  /** Back to Day 1: workouts, the session in progress and habit check-offs go; weigh-ins stay unless asked. */
+  const startOver = (d: string) => {
+    setState((s) => ({ ...s, sessions: [], active: null, habits: {}, body: clearBody ? [] : s.body, settings: { ...s.settings, startDate: d } }));
+    try { localStorage.removeItem('tempo.punched'); } catch { /* ignore */ }
+    setOver(false); setClearBody(false);
+    setMsg(`Fresh start. Day 1 is ${fmtLong(d)}.`);
+  };
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -42,6 +54,26 @@ export default function Settings() {
     <div>
       <PageHeader eyebrow="Tempo" title="Settings" back="/" />
       <div className="mx-auto max-w-3xl space-y-5 px-4 sm:px-8">
+        {msg && <p className="typed text-sm text-amber" role="status">{msg}</p>}
+        <Card className="p-5">
+          <p className="label">Your Day 1</p>
+          <p className="display retro mt-2 text-[30px] leading-none">{fmtLong(day1)}</p>
+          <p className="mt-2 text-sm text-ash">Day 1 runs Upper A, and your weeks run from that weekday. Back from a trip on a Saturday? Make that Saturday Day 1 and the week goes Saturday to Friday.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => { setDay1(todayISO()); setMsg(`Day 1 is today, ${fmtLong(todayISO())}.`); }}>Day 1 is today</Button>
+            <label className="lit-raised relative grid h-12 cursor-pointer place-items-center rounded-[6px] px-3 text-sm font-semibold text-chalk">
+              Pick a date
+              <input type="date" aria-label="Pick your Day 1" className="absolute inset-0 cursor-pointer opacity-0" value={pick || day1}
+                onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { setPick(v); setDay1(v); setMsg(`Day 1 is ${fmtLong(v)}.`); } }} />
+            </label>
+          </div>
+          <p className="mt-3 text-[13px] text-smoke">Changing Day 1 keeps everything you have logged.</p>
+          <div className="mt-4 border-t border-white/5 pt-4">
+            <p className="font-semibold">Start over</p>
+            <p className="text-sm text-smoke">Clears your workouts and habit check-offs and puts you back on Day 1. {counts.sessions ? `${counts.sessions} logged session${counts.sessions === 1 ? '' : 's'} on this device.` : 'Nothing logged yet.'}</p>
+            <Button variant="secondary" icon="replay" className="mt-3 w-full" onClick={() => setOver(true)}>Start over</Button>
+          </div>
+        </Card>
         <Card className="divide-y divide-white/5 px-5 py-2">
           <p className="label pb-1 pt-3">Look</p>
           <Toggle icon="eye" checked={settings.clean} onChange={set('clean')} label="Clean mode" detail="No grain, worn paper or texture. Same layout, plain surfaces, a darker backdrop." />
@@ -91,7 +123,6 @@ export default function Settings() {
             <Button icon="upload" onClick={() => file.current?.click()}>Import JSON</Button>
             <input ref={file} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => onFile(e.target.files?.[0])} />
           </div>
-          {msg && <p className="mt-3 text-sm text-chalk" role="status">{msg}</p>}
           {error && <p className="mt-3 text-sm text-caution" role="alert">{error}</p>}
         </Card>
         <Card className="p-6">
@@ -107,7 +138,7 @@ export default function Settings() {
         </Card>
         <Card className="p-5 text-sm text-ash">
           <p className="label mb-2">Program</p>
-          <p>Starts {META.startDate} · {META.weeks} weeks · dumbbells to {META.maxDumbbell} lb in {META.increment} lb steps · incline walk {META.incline.gradePct}% at {META.incline.mph} mph · 3 s lowering on every lift, stop 1 to 2 reps short of failure.</p>
+          <p>Day 1 {fmtLong(day1)} · {META.weeks} weeks · dumbbells to {META.maxDumbbell} lb in {META.increment} lb steps · incline walk {META.incline.gradePct}% at {META.incline.mph} mph · 3 s lowering on every lift, stop 1 to 2 reps short of failure.</p>
         </Card>
         <Button variant="danger" icon="alert" className="w-full" onClick={() => setReset(true)}>Erase all data</Button>
       </div>
@@ -122,6 +153,18 @@ export default function Settings() {
             </div>
           </>
         )}
+      </Sheet>
+      <Sheet open={over} onClose={() => setOver(false)} title="Start over?">
+        <p className="text-ash">Your workouts, the session in progress and habit check-offs are cleared, so you are back on Day 1. Settings stay.</p>
+        <label className="mt-4 flex min-h-[48px] items-center gap-3 text-ash">
+          <input type="checkbox" className="h-5 w-5 accent-[#F07F3C]" checked={clearBody} onChange={(e) => setClearBody(e.target.checked)} />
+          Also clear my weigh-ins ({counts.body})
+        </label>
+        <div className="mt-5 grid gap-3">
+          <Button variant="primary" onClick={() => startOver(todayISO())}>Start over, Day 1 is today</Button>
+          <Button variant="secondary" onClick={() => startOver(day1)}>Start over, keep Day 1 on {fmtLong(day1)}</Button>
+          <Button onClick={() => setOver(false)}>Cancel</Button>
+        </div>
       </Sheet>
       <Sheet open={reset} onClose={() => setReset(false)} title="Erase everything?">
         <p className="text-ash">Deletes every session, body entry and habit on this device. Export first if you want a copy.</p>
