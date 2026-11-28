@@ -1062,6 +1062,81 @@
         "assets/art/logo-b.avif"
       ],
       "size": "1024x1024"
+    },
+    "keys-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: an outdoor beach gym on a wooden deck by the water, a squat rack and a weight bench in silhouette, tall coconut palms leaning over them, small torch lights glowing along the deck. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450f4/lykT1b5bRNXTwD0Xhoi0W_EpQdccUe.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/keys-entrance.webp",
+        "assets/art/keys-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "keys-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: a weathered wooden deck gym at the edge of the water, a rack of iron dumbbells and a flat bench in the foreground in silhouette, two palm trees framing the sunset. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450f6/dq9qPX_JgqFmQm3SQgN-h_1rwa4CX0.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/keys-bench.webp",
+        "assets/art/keys-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "keys-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: a single long palm tree leaning out over calm water in front of a blazing sunset, an old wooden dock and a few posts at the edge, a barbell resting on the sand in the foreground. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450f9/QCC_VEEw0C3neQ9iTe1zb_J8JTzYIp.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/keys-wall.webp",
+        "assets/art/keys-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "keys-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: a sandy path between palm trees down to the water, string lights glowing in the palms, a pull-up bar frame and a few kettlebells in silhouette beside the path. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450fc/yOMkdcmE36XUU4jiPLysA_JiDqqOSq.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/keys-floor.webp",
+        "assets/art/keys-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "keys-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph at dusk in the Florida Keys, vertical frame, shot on film with rich colour: looking up through palm fronds silhouetted against a dramatic sunset sky with scattered orange and pink lit clouds. The sky glows from deep orange and gold at the horizon through coral pink to dusky plum and blue-grey clouds above; palm trees and equipment read as dark silhouettes; calm water reflects the sunset. Moody, cinematic, slightly dark. No people, no text, no letters, no signs, no logos, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450fe/LyGdvstnWYqZ9WieTax4u_IGBN9lDC.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/keys-ceiling.webp",
+        "assets/art/keys-ceiling.avif"
+      ],
+      "size": "768x1376"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."

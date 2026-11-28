@@ -22,3 +22,4 @@ Public domain (CC0 1.0), from [polyhaven.com](https://polyhaven.com). Credit is 
 
 - `public/assets/art/own-dark.*` and `own-loft.*`: the app owner's own gym photos, supplied for this app (used as room backdrops, the Today photo and the finish-screen photo).
 - `tools/assets/logo-b.webp` (app icon): original artwork generated with fal.ai (nano-banana-pro) for Tempo, no text, no real likeness; icons rendered by `scripts/icons.mjs`.
+- `public/assets/art/keys-*` (room backdrops): original Florida Keys sunset beach-gym photos generated with fal.ai (nano-banana-pro), no people, no text.
