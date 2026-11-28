@@ -45,7 +45,8 @@ body {
 /* the room's scrim: the panorama reads as space and light behind content, never as a busy picture */
 .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(232,134,47,calc(0.10 * var(--lamp))), transparent 60%),
+    radial-gradient(120% 55% at 50% 0%, rgba(226,86,110,0.10), rgba(240,127,60,0.05) 45%, transparent 70%),
+    radial-gradient(120% 70% at 50% 0%, rgba(232,134,47,calc(0.06 * var(--lamp))), transparent 60%),
     linear-gradient(180deg, rgba(13,11,9,0.05) 0%, rgba(13,11,9,0.55) 38%, rgba(13,11,9,0.92) 75%, var(--soot) 100%);
 }
 .room-photo { filter: brightness(0.74) saturate(1.02) contrast(1.04) sepia(0.08); }
@@ -60,31 +61,31 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   .stencil { font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 0.9; letter-spacing: 0; }
   /* painted wall lettering: stencil with paint grain eaten out of it */
   .wallpaint { color: #F4EFE4; font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.01em; line-height: 0.85; }
-  /* 1970s stripes: harvest gold, orange, rust */
-  .stripes { height: 14px; background: linear-gradient(180deg, #E2A62B 0 4px, transparent 4px 5px, #E07B26 5px 9px, transparent 9px 10px, #B8471B 10px 14px); }
-  /* 70s poster lettering: cream with a stacked orange and rust offset shadow */
-  .retro { color: #F3E3C3; text-shadow: 0.035em 0.035em 0 #E07B26, 0.07em 0.07em 0 #B8471B, 0.07em 0.1em 0.12em rgba(0,0,0,0.55); padding-right: 0.08em; }
+  /* Florida Keys sunset stripes: gold, orange, coral */
+  .stripes { height: 14px; background: linear-gradient(180deg, #F6B84B 0 4px, transparent 4px 5px, #F07F3C 5px 9px, transparent 9px 10px, #E2566E 10px 14px); }
+  /* 70s poster lettering: cream with a stacked sunset (orange, then coral) offset shadow */
+  .retro { color: #F6E6CC; text-shadow: 0.035em 0.035em 0 #F07F3C, 0.07em 0.07em 0 #C9476A, 0.07em 0.1em 0.12em rgba(0,0,0,0.55); padding-right: 0.08em; }
   .typed { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; letter-spacing: 0.02em; }
   .label { font-family: 'Special Elite', 'Courier New', monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--concrete); line-height: 1.3; }
 
   /* a machined steel plate: everything functional sits on one */
   .lit { --surface: linear-gradient(180deg, #221E1A 0%, #1A1714 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
   .lit-raised { --surface: linear-gradient(180deg, #2E2924 0%, #221E1A 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
-  /* 70s racing stripes down the left edge of a card: gold, orange, rust, brown */
-  .band70 { --band: linear-gradient(90deg, #E2A62B 0 3px, #E07B26 3px 6px, #B8471B 6px 9px, #5A3420 9px 11px);
+  /* sunset racing stripes down the left edge of a card: gold, orange, coral, plum */
+  .band70 { --band: linear-gradient(90deg, #F6B84B 0 3px, #F07F3C 3px 6px, #E2566E 6px 9px, #6E3358 9px 11px);
     background: var(--band) left top / 11px 100% no-repeat, var(--surface); }
   .band-teal { --band: linear-gradient(90deg, #8CC7BA 0 3px, #2E9A92 3px 6px, #1F6B66 6px 9px, #14413F 9px 11px); }
   .band-gold { --band: linear-gradient(90deg, #F4D27A 0 3px, #E2A62B 3px 6px, #B98118 6px 9px, #6B4A12 9px 11px); }
-  .band-brown { --band: linear-gradient(90deg, #D9B48A 0 3px, #A8744A 3px 6px, #74492A 6px 9px, #3D2617 9px 11px); }
+  .band-brown { --band: linear-gradient(90deg, #D7A6C4 0 3px, #A66592 3px 6px, #7B3A6B 6px 9px, #45203E 9px 11px); }
   /* day-type tile colours */
   .stage-orange { background: linear-gradient(180deg, #EA8A35, #B5501C); color: #FFF4E0; }
   .stage-teal { background: linear-gradient(180deg, #33958E, #1C5C59); color: #F3E3C3; }
   .stage-gold { background: linear-gradient(180deg, #EDB840, #B8841A); color: #3A2214; }
-  .stage-brown { background: linear-gradient(180deg, #8A5A38, #4F301C); color: #F3E3C3; }
-  /* number tile: a 70s jersey, brown with gold/orange/rust stripes, cream numeral outlined in brown */
-  .tile70 { background: linear-gradient(180deg, #3D2618 0 54%, #E2A62B 54% 64%, #E07B26 64% 74%, #B8471B 74% 84%, #3D2618 84%); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.45), 0 6px 14px -8px rgba(0,0,0,0.9); }
+  .stage-brown { background: linear-gradient(180deg, #8C4A7A, #4E2346); color: #F6E6CC; }
+  /* number tile: a 70s jersey, dusk plum with gold/orange/coral sunset stripes, cream numeral */
+  .tile70 { background: linear-gradient(180deg, #33202C 0 54%, #F6B84B 54% 64%, #F07F3C 64% 74%, #E2566E 74% 84%, #33202C 84%); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.45), 0 6px 14px -8px rgba(0,0,0,0.9); }
   .tile70.teal { background: linear-gradient(180deg, #1C3F3D 0 54%, #8CC7BA 54% 64%, #2E9A92 64% 74%, #1F6B66 74% 84%, #1C3F3D 84%); }
-  .tile-num { color: #F3E3C3; -webkit-text-stroke: 5px #2A180E; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #2A180E); }
+  .tile-num { color: #F6E6CC; -webkit-text-stroke: 5px #24121D; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #24121D); }
   .plate { @apply lit; position: relative; }
   .plate.rivets::before, .plate.rivets::after { content: ''; position: absolute; top: 9px; width: 6px; height: 6px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #6b625a, #2a2521 70%); box-shadow: 0 1px 0 rgba(0,0,0,0.6); }

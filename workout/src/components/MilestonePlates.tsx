@@ -19,7 +19,7 @@ export function MilestonePlates({ date }: { date: string }) {
           <li key={x.bf} className="flex flex-col items-center">
             <div className="relative aspect-square w-full">
               <Plate earned={x.reached} />
-              <p className={`stencil absolute inset-0 grid place-items-center text-[clamp(14px,4.4vw,24px)] ${x.reached ? 'text-[#3A2214]' : 'text-[#F3E3C3]/80'}`}>{x.bf}%</p>
+              <p className={`stencil absolute inset-0 grid place-items-center text-[clamp(14px,4.4vw,24px)] ${x.reached ? 'text-[#3A1830]' : 'text-[#F3E3C3]/80'}`}>{x.bf}%</p>
             </div>
             <p className={`typed mt-2 text-center text-[12px] leading-tight ${x.reached ? 'text-amber' : 'text-ash'}`}>{x.reached ? 'earned' : `${fmtShort(x.date)}`}<br /><span className="text-ash">{x.weight.toFixed(0)} lb</span></p>
           </li>
@@ -29,14 +29,14 @@ export function MilestonePlates({ date }: { date: string }) {
   );
 }
 
-/** A flat 1970s graphic: concentric racing-stripe rings (gold, orange, rust, brown) round a cream centre.
+/** A flat 1970s graphic: concentric sunset rings (gold, orange, coral, plum) round a cream centre.
  *  Not yet earned: the same rings as thin outlines only, like an unprinted screen. */
 const RINGS = [
-  { r: 48, c: '#5A3420' },
-  { r: 43, c: '#B8471B' },
-  { r: 38, c: '#E07B26' },
-  { r: 33, c: '#E2A62B' },
-  { r: 28, c: '#F3E3C3' },
+  { r: 48, c: '#6E3358' },
+  { r: 43, c: '#E2566E' },
+  { r: 38, c: '#F07F3C' },
+  { r: 33, c: '#F6B84B' },
+  { r: 28, c: '#F6E6CC' },
 ];
 function Plate({ earned }: { earned: boolean }) {
   return (

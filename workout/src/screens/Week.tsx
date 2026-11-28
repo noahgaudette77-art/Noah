@@ -14,7 +14,7 @@ import { navigate } from '../lib/router';
 import { today } from '../lib/today';
 
 const KIND_ICON: Record<string, IconName> = { strength: 'dumbbell', conditioning: 'bike', recovery: 'heat', rest: 'moon' };
-// 70s colours per day type: orange for lifting, teal for conditioning, gold for recovery, brown for rest
+// 70s colours per day type: orange for lifting, teal for conditioning, gold for recovery, dusk plum for rest
 const KIND_STAGE: Record<string, string> = { strength: 'stage-orange', conditioning: 'stage-teal', recovery: 'stage-gold', rest: 'stage-brown' };
 const KIND_BAND: Record<string, string> = { strength: '', conditioning: 'band-teal', recovery: 'band-gold', rest: 'band-brown' };
 

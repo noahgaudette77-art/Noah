@@ -16,11 +16,28 @@ export function Mark({ size = 30 }: { size?: number }) {
   );
 }
 
-export function Wordmark() {
+/** Florida Keys sunset: half a sun cut by horizon lines. */
+export function Sun({ className = '' }: { className?: string }) {
+  const id = `sun${useId().replace(/:/g, '')}`;
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <Mark />
-      <span className="display text-[28px] tracking-[0.04em]">Tempo</span>
+    <svg viewBox="0 0 24 14" className={className} aria-hidden="true">
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE97A" /><stop offset="0.5" stopColor="#FF8A4C" /><stop offset="1" stopColor="#FF3D8B" /></linearGradient></defs>
+      <path d="M1 13 A11 11 0 0 1 23 13 Z" fill={`url(#${id})`} />
+      <rect x="0" y="7.2" width="24" height="1.1" fill="#120910" /><rect x="0" y="9.6" width="24" height="1.2" fill="#120910" /><rect x="0" y="11.8" width="24" height="1.3" fill="#120910" />
+    </svg>
+  );
+}
+
+/** 'Tempo Iron Room' in the sunset brush script, as on the demo videos. */
+export function SunsetLogo({ className = '', sun = 'h-[14px] w-[24px]', text = 'text-[24px]' }: { className?: string; sun?: string; text?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+      <Sun className={sun} />
+      <span className={`sunset-script whitespace-nowrap ${text}`}>Tempo Iron Room</span>
     </span>
   );
+}
+
+export function Wordmark() {
+  return <SunsetLogo sun="h-[16px] w-[28px]" text="text-[30px]" />;
 }
