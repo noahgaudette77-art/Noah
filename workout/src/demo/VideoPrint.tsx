@@ -134,14 +134,18 @@ export function VideoPrint({ id, tempo, suspended, compact, onFilm }: { id: stri
             <div className="mtv-crush absolute inset-0" />
             <div className="mtv-fringe absolute inset-0" />
           </div>
-          {state === 'ready' && (
-            <div key={`${angle}-credit`} className="mtv-credit pointer-events-none absolute left-3 top-2.5 max-w-[70%] text-[12px] sm:text-[14px]" aria-hidden="true">
-              <p className="font-semibold">Tempo Iron Room</p>
-              <p className="truncate">&ldquo;{meta?.name ?? map.mwName}&rdquo;</p>
-              <p>{angle === 'front' ? 'Front view' : 'Side view'}{tempo ? ` · ${tempo.down} s down` : ''}</p>
-              <p>MuscleWiki</p>
+          {/* channel bug, top left: a Florida Keys sunset sign */}
+          <div className="pointer-events-none absolute left-2.5 top-1.5 flex items-center gap-1.5" aria-hidden="true">
+            <svg viewBox="0 0 24 14" className="h-[15px] w-[26px] sm:h-[18px] sm:w-[31px]">
+              <defs><linearGradient id="bugsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE97A" /><stop offset="0.5" stopColor="#FF8A4C" /><stop offset="1" stopColor="#FF3D8B" /></linearGradient></defs>
+              <path d="M1 13 A11 11 0 0 1 23 13 Z" fill="url(#bugsun)" />
+              <rect x="0" y="7.2" width="24" height="1.1" fill="#120910" /><rect x="0" y="9.6" width="24" height="1.2" fill="#120910" /><rect x="0" y="11.8" width="24" height="1.3" fill="#120910" />
+            </svg>
+            <div className="flex flex-col">
+              <span className="sunset-script text-[26px] sm:text-[32px]">Tempo</span>
+              <span className="sunset-caps -mt-0.5 text-[8px] sm:text-[10px]">Iron Room</span>
             </div>
-          )}
+          </div>
           {state !== 'ready' && (
             <div className="absolute inset-0 grid place-items-center">
               <p className="typed animate-pulse text-sm text-ash">{state === 'loading' ? 'Cueing the video…' : 'The video plays when you get here'}</p>
