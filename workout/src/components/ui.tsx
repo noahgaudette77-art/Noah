@@ -21,7 +21,7 @@ export function Button({ variant = 'secondary', icon, children, className = '', 
 }
 
 export function Card({ children, className = '', as: As = 'section', raised }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; raised?: boolean }) {
-  return <As className={`${raised ? 'lit-raised' : 'lit'} ${className}`}>{children}</As>;
+  return <As className={`${raised ? 'lit-raised' : 'lit'} rock ${className}`}>{children}</As>;
 }
 
 export function Label({ children, className = '' }: { children: ReactNode; className?: string }) {

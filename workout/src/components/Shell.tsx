@@ -86,7 +86,7 @@ export function PageHeader({ eyebrow, title, right, back, children }: { eyebrow?
             </a>
           )}
           {eyebrow && <p className="label mb-3">{eyebrow}</p>}
-          <h1 className="display text-[56px] sm:text-[80px]">{title}</h1>
+          <h1 className="display chrome text-[56px] sm:text-[80px]">{title}</h1>
         </div>
         {right}
       </div>

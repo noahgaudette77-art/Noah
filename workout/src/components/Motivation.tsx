@@ -96,7 +96,7 @@ export function NextMilestone({ date, compact }: { date: string; compact?: boole
         <Icon name="flag" size={26} className="mt-1 text-smoke" />
       </div>
       <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/[0.06]" role="img" aria-label={`${Math.round(m.progress * 100)}% of the way from 24% to 12%`}>
-        <motion.div className="h-full rounded-full bg-gradient-to-r from-ember-deep to-ember" initial={{ width: 0 }} animate={{ width: `${Math.max(2, m.progress * 100)}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
+        <motion.div className="h-full rounded-full bg-gradient-to-r from-[#E8262D] via-[#FF2E88] to-[#FFD400]" initial={{ width: 0 }} animate={{ width: `${Math.max(2, m.progress * 100)}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
       </div>
       <div className="mt-2 flex justify-between text-xs text-smoke"><span>24% · 225 lb</span><span>12% · {(m.list.find((x) => x.bf === 12)?.weight ?? 200).toFixed(0)} lb</span></div>
     </Card>
