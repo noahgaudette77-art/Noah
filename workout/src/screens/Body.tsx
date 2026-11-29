@@ -14,6 +14,7 @@ import { today } from '../lib/today';
 import { PosterWall } from '../components/PosterWall';
 import { ScaleDial } from '../components/ScaleDial';
 import { MilestonePlates } from '../components/MilestonePlates';
+import { RollNum } from '../components/RollNum';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
 const C = { avg: '#E8862F', proj: '#A39C90', dot: '#C9C1B4', grid: 'rgba(255,255,255,0.06)', axis: '#A39C90' };
@@ -80,7 +81,7 @@ export default function Body() {
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <Label>Scale weight, lb</Label>
-                <p className="mt-2 flex items-baseline gap-2"><span className="display text-[52px] leading-none">{avgNow ? avgNow.toFixed(1) : '–'}</span><span className="text-ash">7-day average</span></p>
+                <p className="mt-2 flex items-baseline gap-2"><span className="display text-[52px] leading-none">{avgNow ? <RollNum value={avgNow.toFixed(1)} /> : '–'}</span><span className="text-ash">7-day average</span></p>
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ash" aria-label="Legend">
                   <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ash" />Weigh-ins</span>
                   <span className="inline-flex items-center gap-1.5"><span className="h-[3px] w-4 rounded-full bg-ember" />7-day average</span>
@@ -107,7 +108,7 @@ export default function Body() {
                   <Line dataKey="projected" stroke={C.proj} strokeWidth={2} strokeDasharray="5 6" dot={false} activeDot={false} isAnimationActive animationDuration={900} legendType="none" />
                   <Line dataKey="weight" stroke="none" isAnimationActive={false} activeDot={false} legendType="none"
                     dot={(p: { cx?: number; cy?: number; value?: number; index?: number }) => (p.value == null ? <g key={p.index} /> : <circle key={p.index} cx={p.cx} cy={p.cy} r={3.5} fill={C.dot} stroke="#131316" strokeWidth={2} />)} />
-                  <Line dataKey="avg" stroke="url(#avgline)" strokeWidth={3} dot={false} connectNulls activeDot={{ r: 6, fill: C.avg, stroke: '#1A1714', strokeWidth: 2 }} isAnimationActive animationDuration={1200}
+                  <Line className="ink-line" dataKey="avg" stroke="url(#avgline)" strokeWidth={3} dot={false} connectNulls activeDot={{ r: 6, fill: C.avg, stroke: '#1A1714', strokeWidth: 2 }} isAnimationActive={false}
                     style={{ filter: 'drop-shadow(0 0 6px rgba(232,134,47,0.45))' }} />
                 </ComposedChart>
               </ResponsiveContainer>

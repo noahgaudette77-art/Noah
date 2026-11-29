@@ -1,9 +1,9 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CountUp } from '../components/CountUp';
 import { Icon } from '../components/Icon';
 import { WeekCard } from '../components/Motivation';
-import { Stamp } from '../components/iron';
+import { STAMP_IMPACT, Stamp } from '../components/iron';
 import { Button, Card, Label } from '../components/ui';
 import { EXERCISES, dayByKey } from '../data/program';
 import { fmtLong } from '../logic/dates';
@@ -13,12 +13,30 @@ import { recommendationFor, sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
-import { dur, tween } from '../lib/motion';
+import { dur, ease, tween } from '../lib/motion';
+import { centreOf, dust, shake } from '../lib/fx';
+import { cue as roomCue } from '../room/cue';
+import { buzz, play } from '../lib/sfx';
+
+// the reveal: title (0.08 s), the four totals drop in turn, then the COMPLETE stamp lands with a jolt
+const CARDS_AT = 0.24;
+const landAt = (i: number) => CARDS_AT + i * 0.09 + 0.28;
+const STAMP_AT = CARDS_AT + 3 * 0.09 + 0.5;
 
 export default function Summary({ id }: { id: string }) {
   const sessions = useStore((s) => s.sessions);
   const s = sessions.find((x) => x.id === id);
   const reduce = useReducedMotion();
+  const stampEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    roomCue('settle');
+    if (reduce) return;
+    const t = setTimeout(() => {
+      play('set-done'); buzz([20, 40, 30]); shake(3, 300); roomCue('impact');
+      const c = centreOf(stampEl.current); if (c) dust(c.x, c.y, 1);
+    }, (STAMP_AT + STAMP_IMPACT) * 1000);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [saving, setSaving] = useState<'' | 'busy' | 'shared' | 'downloaded'>('');
   const data = useMemo(() => {
     if (!s) return null;
@@ -62,23 +80,30 @@ export default function Summary({ id }: { id: string }) {
         <Label>{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'} · {fmtLong(s.date)}</Label>
         <button type="button" onClick={() => navigate('/')} className="grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" /></button>
       </div>
-      <motion.div className="mt-6 flex items-center gap-4" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', 0.12)}>
+      <motion.div className="mt-6 flex items-center gap-4" initial={reduce ? false : { opacity: 0, y: -30 }} animate={reduce ? { opacity: 1, y: 0 } : { opacity: [0, 1, 1, 1], y: [-30, 0, -3, 0] }}
+        transition={reduce ? { duration: 0 } : { duration: 0.56, times: [0, 0.5, 0.75, 1], ease: [ease.accel, ease.decel, ease.standard], delay: 0.08 }}>
         <div>
           <p className="label">Session complete</p>
           <h1 className="display mt-1 text-[64px] sm:text-[88px]">{plan.title}</h1>
         </div>
-        <div className="ml-auto shrink-0" aria-hidden="true"><Stamp land size={46} angle={-8} color="var(--amber)">Complete</Stamp></div>
+        <div ref={stampEl} className="ml-auto shrink-0" aria-hidden="true"><Stamp land delay={reduce ? 0 : STAMP_AT} size={46} angle={-8} color="var(--amber)">Complete</Stamp></div>
       </motion.div>
       <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { l: 'Volume', v: <><CountUp to={vol >= 1000 ? vol / 1000 : vol} decimals={vol >= 1000 ? 1 : 0} />{vol >= 1000 ? 'k' : ''}</>, u: 'lb' },
-          { l: 'Time', v: mins == null ? '–' : <CountUp to={mins} />, u: mins == null ? undefined : 'min' },
-          { l: 'Sets', v: <CountUp to={sets} /> },
-          { l: 'New bests', v: <CountUp to={prs.length} /> },
-        ].map((x) => (
-          <Card key={x.l} className="p-5"><Label>{x.l}</Label><p className="mt-2 flex items-baseline gap-1"><span className="display text-[64px] leading-none">{x.v}</span>{x.u && <span className="text-ash">{x.u}</span>}</p></Card>
+          { l: 'Volume', v: <><CountUp to={vol >= 1000 ? vol / 1000 : vol} decimals={vol >= 1000 ? 1 : 0} delay={landAt(0)} />{vol >= 1000 ? 'k' : ''}</>, u: 'lb' },
+          { l: 'Time', v: mins == null ? '–' : <CountUp to={mins} delay={landAt(1)} />, u: mins == null ? undefined : 'min' },
+          { l: 'Sets', v: <CountUp to={sets} delay={landAt(2)} /> },
+          { l: 'New bests', v: <CountUp to={prs.length} delay={landAt(3)} /> },
+        ].map((x, i) => (
+          // each total drops onto the table in turn and starts counting the moment it lands
+          <motion.div key={x.l} initial={reduce ? false : { opacity: 0, y: -40, rotate: i % 2 ? 1.6 : -1.6 }}
+            animate={reduce ? { opacity: 1 } : { opacity: [0, 1, 1, 1], y: [-40, 0, -2, 0], rotate: [i % 2 ? 1.6 : -1.6, 0, 0, 0] }}
+            transition={reduce ? { duration: 0 } : { duration: 0.5, times: [0, 0.56, 0.78, 1], ease: [ease.accel, ease.decel, ease.standard], delay: CARDS_AT + i * 0.09 }}>
+            <Card className="h-full p-5"><Label>{x.l}</Label><p className="mt-2 flex items-baseline gap-1"><span className="display text-[64px] leading-none">{x.v}</span>{x.u && <span className="text-ash">{x.u}</span>}</p></Card>
+          </motion.div>
         ))}
       </div>
+      <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', reduce ? 0 : STAMP_AT + 0.25)}>
       {prs.length > 0 && (
         <Card className="mt-5 p-6">
           <Label>New bests</Label>
@@ -110,6 +135,7 @@ export default function Summary({ id }: { id: string }) {
         <Button variant="primary" size="lg" icon="share" onClick={save} disabled={saving === 'busy'}>{saving === 'busy' ? 'Drawing card…' : 'Save summary card'}</Button>
         <Button variant="secondary" size="lg" onClick={() => navigate('/')}>Done</Button>
       </div>
+      </motion.div>
       {(saving === 'shared' || saving === 'downloaded') && <p className="mt-3 text-center text-sm text-ash" role="status">{saving === 'shared' ? 'Card shared.' : 'Card saved to your downloads.'}</p>}
       <p className="mt-3 text-center text-sm text-smoke">{st.current > 0 ? `${st.current}-day streak.` : ''} {plan.cardio.length && !s.cardioDone.length ? `Still to do: ${plan.cardio[0].name.toLowerCase()}.` : ''}</p>
     </div>

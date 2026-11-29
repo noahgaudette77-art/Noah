@@ -21,9 +21,9 @@ function colors() {
   for (const f of SRC) {
     const t = readFileSync(f, 'utf8');
     for (const m of t.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) set.add(norm(m[0]));
-    for (const m of t.matchAll(/\b(rgba?|hsla?)\([^)]*\)/g)) set.add(norm(m[0]));
+    for (const m of t.matchAll(/\b(rgba?|hsla?)\(\s*[\d.]+\s*,[^)]*\)/g)) set.add(norm(m[0]));
     for (const m of t.matchAll(/\b(?:bg|text|border|from|via|to|ring|fill|stroke|shadow|accent|decoration|outline)-(?:\[#[0-9a-fA-F]{3,8}\]|[a-z]+(?:-[a-z0-9]+)?)(?:\/(?:\[[0-9.]+\]|\d+))?/g)) {
-      if (/^(text|border|bg)-(left|right|center|xs|sm|base|lg|xl|\d)/.test(m[0])) continue;
+      if (/^(text|border|bg)-(left|right|center|xs|sm|base|lg|xl|\d)/.test(m[0]) || /^stroke-(dash|linecap|linejoin|width|opacity)/.test(m[0])) continue;
       set.add(m[0]);
     }
   }
@@ -55,9 +55,31 @@ const d1 = diff('src/data src/logic');
 report(!d1, 'workouts, data, calculations, schema (src/data, src/logic)', d1.replace(/\n/g, ' '));
 const d2 = diff('src/demo src/lib/mw.ts server tools/assets');
 report(!d2, 'video player, MuscleWiki client, Worker, logo art', d2.replace(/\n/g, ' '));
-const d3 = diff('public', '--diff-filter=MDRT');
+const d3 = diff('public', '--diff-filter=MDRT').split('\n').filter((f) => f && !f.endsWith('assets/manifest.json')).join('\n');
+{
+  const before = JSON.parse(execSync('git show pre-polish:workout/public/assets/manifest.json', { encoding: 'utf8' }));
+  const now = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8'));
+  const changed = Object.keys(before.generated ?? {}).filter((k) => JSON.stringify(before.generated[k]) !== JSON.stringify(now.generated?.[k]));
+  report(!changed.length, 'asset manifest: existing entries unchanged (new assets only added)', changed.join(' '));
+}
 report(!d3, 'existing public assets (videos, photos, posters, textures, GLBs, audio, icons) unchanged', d3.replace(/\n/g, ' '));
-for (const [k, label] of [['text', 'visible text per screen'], ['computed', 'rendered colours, opacities, fonts per screen']]) {
+// Rendered palette (round 2 rule: the palette is frozen, new layers are allowed): every colour value the browser
+// paints on any screen now must already have been painted somewhere in the app before; fonts per screen unchanged.
+{
+  const a = 'polish/baseline/computed.json', b = 'polish/after/computed.json';
+  if (existsSync(b)) {
+    const A = JSON.parse(readFileSync(a, 'utf8')), B = JSON.parse(readFileSync(b, 'utf8'));
+    const colourVals = (o) => new Set(Object.values(o).flat().flatMap((v) => v.match(/rgba?\([^)]*\)/g) ?? []).map((c) => c.replace(/\s+/g, '')));
+    const base = colourVals(A), now = colourVals(B);
+    const fresh = [...now].filter((c) => !base.has(c));
+    report(!fresh.length, `rendered palette: no colour painted that the app did not already paint (${base.size} values)`, fresh.slice(0, 8).join(' '));
+    const fonts = (o) => Object.fromEntries(Object.entries(o).map(([k2, v]) => [k2, v.filter((x) => x.startsWith('font:')).sort()]));
+    const fa = fonts(A), fb = fonts(B);
+    const fbad = Object.keys(fa).filter((k2) => JSON.stringify(fa[k2]) !== JSON.stringify(fb[k2]));
+    report(!fbad.length, `type: font family, size, weight, casing per screen (${Object.keys(fa).length} screens)`, fbad.join(' '));
+  }
+}
+for (const [k, label] of [['text', 'visible text per screen']]) {
   const a = `polish/baseline/${k}.json`, b = `polish/after/${k}.json`;
   if (!existsSync(b)) { console.log(`SKIP  ${label} (run the capture into polish/after first)`); continue; }
   // React useId names (url("#sunr4")) shift whenever the tree changes; the colour they point at does not

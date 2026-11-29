@@ -7,6 +7,8 @@ import { buzz } from '../lib/sfx';
 import { PropBox } from '../room/PropBox';
 import { setRoom } from '../room/state';
 import { dur, tween } from '../lib/motion';
+import { dust } from '../lib/fx';
+import { play } from '../lib/sfx';
 
 export interface RestState {
   endsAt: number;
@@ -24,6 +26,16 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
   useEffect(() => { setRoom({ override: { zone: 'ceiling' } }); say('rest'); return () => setRoom({ override: null }); }, []);
   const [now, setNow] = useState(Date.now());
   const [propReady, setPropReady] = useState(false);
+  // the next exercise gets tacked up: dust off the wall where the tape presses on, a soft thud
+  const nextPrint = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const r = nextPrint.current?.getBoundingClientRect();
+      if (r) { dust(r.left + 10, r.top, 0.55); setTimeout(() => dust(r.right - 10, r.top, 0.55), 80); }
+      play('tack');
+    }, 650);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => { const t = setTimeout(() => setPropReady(true), 520); return () => clearTimeout(t); }, []);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(t); }, []);
   const left = Math.ceil((rest.endsAt - now) / 1000);
@@ -75,7 +87,7 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
           </div>
         </div>
         {rest.next && (
-          <div className="print tape mt-7 px-5 pb-5 pt-6" style={{ rotate: '-0.8deg' }}>
+          <div ref={nextPrint} className="print tape tack-in mt-7 px-5 pb-5 pt-6" style={{ rotate: '-0.8deg' }}>
             <p className="label">Up next</p>
             <p className="display mt-2 text-[34px] text-ink">{rest.next.name}</p>
             <p className="typed mt-1 text-[15px] text-ink-faded">{rest.next.line}</p>

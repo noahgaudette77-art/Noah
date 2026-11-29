@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { PunchCard } from './PunchCard';
 import { Card, Label } from './ui';
 import { dur, spring, stagger, tween } from '../lib/motion';
+import { RollNum } from './RollNum';
 
 /** Three concentric rings: lifting, conditioning, habits. */
 export function TripleRing({ lift, cond, habits, size = 132 }: { lift: number; cond: number; habits: number; size?: number }) {
@@ -54,7 +55,7 @@ export function WeekCard({ date }: { date: string }) {
           { k: 'Habits', v: `${Math.round((100 * r.habits.done) / r.habits.goal)}%` },
         ].map((x) => (
           <div key={x.k} className="px-3 py-3 text-center">
-            <p className="display text-[30px] leading-none">{x.v}</p>
+            <p className="display text-[30px] leading-none"><RollNum value={x.v} /></p>
             <p className="label mt-1.5 text-[12px]">{x.k}</p>
           </div>
         ))}
@@ -89,7 +90,7 @@ export function NextMilestone({ date, compact }: { date: string; compact?: boole
         <div>
           <Label>Next milestone · {fmtShort(m.next.date)}</Label>
           <p className="mt-3 flex items-baseline gap-2">
-            <span className="display text-[56px] leading-none">{m.fatToNext.toFixed(1)}</span>
+            <span className="display text-[56px] leading-none"><RollNum value={m.fatToNext.toFixed(1)} /></span>
             <span className="text-ash">lb of fat to {m.next.bf}%</span>
           </p>
           {!compact && <p className="mt-2 text-sm text-smoke">Now about {m.bf.toFixed(1)}% at {m.weight.toFixed(1)} lb. Target {m.next.weight.toFixed(0)} lb.</p>}

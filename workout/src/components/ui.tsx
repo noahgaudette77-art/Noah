@@ -73,9 +73,18 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
   { value: number; onChange: (v: number) => void; step: number; min?: number; max?: number; unit?: string; label: string; size?: 'md' | 'xl' }) {
   const clamp = (v: number) => Math.max(min, Math.min(max, v));
   const big = size === 'xl';
+  // the number kicks in the direction it changed (up for +, down for −), like a counter wheel advancing
+  const box = useRef<HTMLDivElement>(null);
+  const last = useRef(value);
+  useEffect(() => {
+    const d = Math.sign(value - last.current); last.current = value;
+    const input = box.current?.querySelector('input');
+    if (!d || !input || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    input.animate([{ transform: `translateY(${d * -16}px)`, opacity: 0.25 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)' });
+  }, [value]);
   if (big) {
     return (
-      <div className="flex flex-col items-center" role="group" aria-label={label}>
+      <div ref={box} className="flex flex-col items-center" role="group" aria-label={label}>
         <label className="flex w-full flex-col items-center">
           <input
             inputMode="decimal" value={value} aria-label={label}
@@ -115,7 +124,7 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
 
 export function Toggle({ checked, onChange, label, detail, icon }: { checked: boolean; onChange: (v: boolean) => void; label: string; detail?: string; icon?: IconName }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex min-h-[64px] w-full items-center justify-between gap-4 py-2 text-left">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="press-row group flex min-h-[64px] w-full items-center justify-between gap-4 py-2 text-left">
       <span className="flex items-center gap-3">
         {icon && <span className="grid h-10 w-10 place-items-center rounded-[6px] bg-white/[0.05] text-ash"><Icon name={icon} size={20} /></span>}
         <span>
@@ -123,8 +132,8 @@ export function Toggle({ checked, onChange, label, detail, icon }: { checked: bo
           {detail && <span className="block text-sm text-smoke">{detail}</span>}
         </span>
       </span>
-      <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${checked ? 'bg-chalk' : 'bg-slate'}`}>
-        <span className={`absolute top-1 h-6 w-6 rounded-full shadow transition-all ${checked ? 'left-7 bg-void' : 'left-1 bg-smoke'}`} />
+      <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 ${checked ? 'bg-chalk' : 'bg-slate'}`}>
+        <span className={`toggle-knob absolute top-1 h-6 w-6 rounded-full shadow ${checked ? 'left-7 bg-void' : 'left-1 bg-smoke'}`} />
       </span>
     </button>
   );

@@ -1,10 +1,10 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { navigate } from '../lib/router';
 import { useStore } from '../logic/store';
 import { Wordmark } from './Brand';
 import { Icon, type IconName } from './Icon';
-import { spring } from '../lib/motion';
+import { ease, spring } from '../lib/motion';
 
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Today', icon: 'today' },
@@ -29,7 +29,7 @@ export function Shell({ path, children, bare = false }: { path: string; children
   const showBar = !!live && active !== '/' && !path.startsWith('/workout');
   const go = (p: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(p); };
   return (
-    <div className={bare ? 'relative z-10 min-h-screen min-h-[100dvh]' : 'relative min-h-screen min-h-[100dvh] lg:flex'}>
+    <div data-shell className={bare ? 'relative z-10 min-h-screen min-h-[100dvh]' : 'relative min-h-screen min-h-[100dvh] lg:flex'}>
       {!bare && <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-[6px] focus:bg-chalk focus:px-4 focus:py-2 focus:text-void">Skip to content</a>
       <nav aria-label="Main" className="sticky top-0 z-30 hidden h-screen w-[248px] shrink-0 flex-col px-5 py-8 lg:flex">
@@ -81,21 +81,37 @@ export function Shell({ path, children, bare = false }: { path: string; children
 }
 
 export function PageHeader({ eyebrow, title, right, back, children }: { eyebrow?: ReactNode; title: ReactNode; right?: ReactNode; back?: string; children?: ReactNode }) {
+  const reduce = useReducedMotion();
+  // scroll-driven: the header drifts slower than the page (depth), shrinks and dims as it goes; past it, a compact
+  // bar with the title slides in at the top (its text comes from a CSS attribute, so nothing new is added)
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, [0, 300], [0, reduce ? 0 : 105]);
+  const scale = useTransform(scrollY, [0, 220], [1, reduce ? 1 : 0.88]);
+  const fade = useTransform(scrollY, [30, 230], [1, reduce ? 1 : 0.2]);
+  const barIn = useTransform(scrollY, [150, 210], [0, 1]);
+  const barY = useTransform(scrollY, [150, 210], [-10, 0]);
   return (
-    <header className="gutter mx-auto max-w-5xl pb-6 pt-[calc(20px+var(--safe-t))] lg:pt-14">
-      <div className="flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          {back && (
-            <a href={`#${back}`} onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); }} className="-ml-2 mb-4 inline-flex h-11 items-center gap-1.5 rounded-[6px] pr-3 text-sm font-semibold text-ash hover:text-chalk">
-              <Icon name="chevL" size={18} /> Back
-            </a>
-          )}
-          {eyebrow && <p className="label mb-3">{eyebrow}</p>}
-          <h1 className="display retro text-[56px] sm:text-[80px]">{title}</h1>
+    <>
+      {typeof title === 'string' && (
+        <motion.div aria-hidden="true" data-title={title} className="compact-bar pointer-events-none fixed inset-x-0 top-0 z-30 bg-gradient-to-b from-void via-void/95 to-void/0 pb-4 pt-[calc(10px+var(--safe-t))] lg:hidden" style={{ opacity: barIn, y: barY }} />
+      )}
+      <motion.header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-6 pt-[calc(20px+var(--safe-t))] lg:pt-14" style={{ y, opacity: fade, transformOrigin: '0% 100%' }}>
+        <div className="flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            {back && (
+              <a href={`#${back}`} onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); }} className="press -ml-2 mb-4 inline-flex h-11 items-center gap-1.5 rounded-[6px] pr-3 text-sm font-semibold text-ash hover:text-chalk">
+                <Icon name="chevL" size={18} /> Back
+              </a>
+            )}
+            {eyebrow && <p className="label mb-3">{eyebrow}</p>}
+            <motion.h1 className="display retro paint-on text-[56px] sm:text-[80px]" style={{ scale, transformOrigin: '0% 100%' }}
+              initial={reduce ? false : { ['--paint' as string]: '115%' }} animate={{ ['--paint' as string]: '-25%' }}
+              transition={{ duration: 0.75, delay: 0.06, ease: ease.standard }}>{title}</motion.h1>
+          </div>
+          {right}
         </div>
-        {right}
-      </div>
-      {children}
-    </header>
+        {children}
+      </motion.header>
+    </>
   );
 }

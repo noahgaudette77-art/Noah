@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Button, Label, Ring, Sheet, Stepper } from '../components/ui';
 import { EXERCISES, dayByKey } from '../data/program';
@@ -24,9 +24,11 @@ import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../
 import { PRMoment } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
 import { TempoRing } from '../workout/TempoRing';
-import { dur, tween } from '../lib/motion';
+import { dur, ease, tween } from '../lib/motion';
 import { STAMP_IMPACT } from '../components/iron';
 import { prewarmRoom } from '../room/RoomCanvas';
+import { centreOf, dust, shake } from '../lib/fx';
+import { cue } from '../room/cue';
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
@@ -109,12 +111,17 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   const working = log.sets.filter((x) => !x.drop).length;
   const allDone = !ns;
 
+  const stampAt = useRef<HTMLDivElement>(null);
   const logSet = useCallback(() => {
     if (setIdx < 0 || !cur) return;
     updateSet(ex.id, setIdx, { done: true });
     // the set-complete moment: a rubber stamp lands, then the thud and the pulse arrive with the ink (STAMP_IMPACT),
     // not with the tap; the set itself is logged instantly
-    setTimeout(() => { play('set-done'); buzz([18, 30, 40]); }, STAMP_IMPACT * 1000);
+    // at impact: the thud, the pulse, a 2 px jolt through the room, chalk dust off the plate, the lamps swing
+    setTimeout(() => {
+      play('set-done'); buzz([18, 30, 40]); shake(2); cue('impact');
+      const c = centreOf(stampAt.current); if (c) dust(c.x, c.y + 10, 1);
+    }, STAMP_IMPACT * 1000);
     say('set-complete');
     setStamp(Date.now());
     setTimeout(() => setStamp(0), 1100);
@@ -161,7 +168,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
 
       <div className="relative mt-4 lg:mt-0">
         <p className="label">Exercise {index + 1} of {total}{block.kind === 'superset' ? ` · Superset ${block.group}${focus + 1}` : ''}</p>
-        <h2 className="display mt-2 text-[36px] sm:text-[58px]">{ex.name}</h2>
+        <motion.h2 key={ex.id} data-shake className="display paint-on mt-2 text-[36px] sm:text-[58px]" initial={{ ['--paint' as string]: '115%' }} animate={{ ['--paint' as string]: '-25%' }} transition={{ duration: 0.6, delay: 0.1, ease: ease.standard }}>{ex.name}</motion.h2>
         <p className="mt-2 hidden text-ash lg:block">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · {tempoText(tempo)} · rest {slot.rest} s</p>
         {cur && !allDone && <p className="mt-2 flex items-start gap-2 font-semibold lg:hidden"><Icon name="target" size={20} className="mt-0.5 shrink-0 text-ember" />{beatLine(slot, prev, setIdx, cur, today())}</p>}
         {allDone && <p className="mt-2 text-ash lg:hidden">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · rest {slot.rest} s</p>}
@@ -180,7 +187,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
               <p className="display text-[30px]">{cur.drop ? 'Drop set' : `Set ${setIdx + 1}`}<span className="text-smoke"> of {working}</span></p>
               <SetChips log={log} onEdit={(i) => setEdit({ log, idx: i })} />
             </div>
-            <div className={`relative mt-3 grid gap-3 ${bw ? 'grid-cols-1' : 'grid-cols-2'}`}>
+            <div ref={stampAt} data-shake className={`relative mt-3 grid gap-3 ${bw ? 'grid-cols-1' : 'grid-cols-2'}`}>
               <AnimatePresence>
                 {stamp > 0 && (
                   <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10 grid place-items-center" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
@@ -289,7 +296,9 @@ export default function Workout() {
     const slot = block.slots[info.i];
     const ex = EXERCISES[slot.exerciseId];
     const p = !prSeen.has(ex.id) ? prFor(getState().sessions, ex.id, info.set) : null;
-    if (p) { prSeen.add(ex.id); setPr(p); }
+    // the stamp gets its moment before rest or a new best takes the screen
+    const reveal = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
+    if (p) { prSeen.add(ex.id); setTimeout(() => setPr(p), reveal); }
     const isDropNext = block.kind === 'single' && logsOf(block, getState().active!)[0].sets[info.s + 1]?.drop;
     if (!info.roundDone || isDropNext) return;
     // rest, with a preview of what comes next
@@ -309,7 +318,8 @@ export default function Workout() {
       }
       if (!nb) return; // last set of the session: no rest needed
     }
-    setRest({ endsAt: Date.now() + slot.rest * 1000, total: slot.rest, next, logged: { exerciseId: ex.id, idx: info.s, rir: info.set.rir, label: `${ex.short}, set ${info.s + 1}` } });
+    const endsAt = Date.now() + slot.rest * 1000;
+    setTimeout(() => setRest({ endsAt, total: slot.rest, next, logged: { exerciseId: ex.id, idx: info.s, rir: info.set.rir, label: `${ex.short}, set ${info.s + 1}` } }), reveal);
   }, [session, block, blocks, cursor, prSeen]);
 
   if (!session || !day || !block) {
@@ -331,7 +341,7 @@ export default function Workout() {
     <div className="min-h-screen pb-[calc(140px+var(--safe-b))] lg:pb-[calc(40px+var(--safe-b))]">
       {/* while resting, the page steps aside so the ceiling shows through the rest overlay */}
       <div className={rest ? 'invisible' : undefined}>
-      <header className="sticky top-0 z-40 bg-gradient-to-b from-void via-void/95 to-void/0 pb-3 pt-[var(--safe-t)]">
+      <header data-shake className="sticky top-0 z-40 bg-gradient-to-b from-void via-void/95 to-void/0 pb-3 pt-[var(--safe-t)]">
         <div className="gutter mx-auto flex h-16 max-w-6xl items-center gap-3">
           <button type="button" onClick={() => navigate('/')} className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5 hover:text-chalk" aria-label="Leave session (progress is kept)">
             <Icon name="close" />

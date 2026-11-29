@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, type Variants, motion, useReducedMotion } from 'framer-motion';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { dur, ease, lastTap } from './lib/motion';
+import { choreograph } from './lib/choreo';
 import { Skeleton } from './components/ui';
 import { Shell } from './components/Shell';
 import { RoomCanvas } from './room/RoomCanvas';
@@ -65,11 +66,14 @@ const pageMotion: Variants = {
     opacity: 1, x: 0, y: 0,
     ...(k === 'session' ? { clipPath: `circle(${revealRadius()}px at ${Math.round(lastTap.x)}px ${Math.round(lastTap.y)}px)`, transitionEnd: { clipPath: 'none' } } : {}),
     transition: k === 'tab' ? { duration: dur.s, ease: ease.standard }
-      : k === 'session' ? { duration: 0.52, ease: ease.standard }
+      : k === 'session' ? { duration: 0.6, ease: ease.standard, delay: 0.16 }
       : k === 'summary' ? { duration: dur.l, ease: ease.decel }
       : { duration: dur.m, ease: ease.decel },
   }),
-  exit: (k: Kind) => ({ opacity: 0, x: k === 'push' ? -12 : k === 'pop' ? 12 : 0, transition: { duration: dur.xs, ease: ease.accel } }),
+  // leaving for the session, Today rushes past the camera as it moves forward through the room
+  exit: (k: Kind) => k === 'session'
+    ? { opacity: 0, scale: 1.1, transition: { duration: 0.32, ease: ease.accel } }
+    : { opacity: 0, x: k === 'push' ? -12 : k === 'pop' ? 12 : 0, transition: { duration: dur.xs, ease: ease.accel } },
 };
 
 export default function App() {
@@ -81,6 +85,13 @@ export default function App() {
   useEffect(() => { prev.current = path; }, [path]);
   // Day 1 can move (Settings); re-mount the page so every date-based view recomputes
   const day1 = useStore((s) => s.settings.startDate ?? '');
+  // each page's surfaces enter by kind and settle in as they scroll into view (the session choreographs itself)
+  useEffect(() => {
+    if (path === '/workout' || path.startsWith('/summary')) return;
+    let off = () => {};
+    const t = setTimeout(() => { off = choreograph(); }, 0);
+    return () => { clearTimeout(t); off(); };
+  }, [path, day1]);
   useEffect(() => { setRoom({ ...zoneForPath(path), override: null, still: false }); }, [path]);
   useEffect(() => {
     const titles: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };

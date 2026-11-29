@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { ReviewCard, WeekCard } from '../components/Motivation';
@@ -12,22 +12,23 @@ import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
-import { dur, stagger, tween } from '../lib/motion';
+import { dur, tween } from '../lib/motion';
+import { play } from '../lib/sfx';
 
 const KIND_ICON: Record<string, IconName> = { strength: 'dumbbell', conditioning: 'bike', recovery: 'heat', rest: 'moon' };
 // 70s colours per day type: orange for lifting, teal for conditioning, gold for recovery, dusk plum for rest
 const KIND_STAGE: Record<string, string> = { strength: 'stage-orange', conditioning: 'stage-teal', recovery: 'stage-gold', rest: 'stage-brown' };
 const KIND_BAND: Record<string, string> = { strength: '', conditioning: 'band-teal', recovery: 'band-gold', rest: 'band-brown' };
 
-// the day list staggers in once per app session; after that it is simply there
-let weekSeen = false;
-
 export default function Week() {
-  const [firstVisit] = useState(() => { const f = !weekSeen; weekSeen = true; return f; });
   const t = today();
   const sessions = useStore((s) => s.sessions);
   const curWeek = Math.max(1, Math.min(META.weeks, programDay(t).week));
   const [week, setWeek] = useState(curWeek);
+  // swipe the list (or tap the arrows) to change week: the new week slides in from the side you pulled
+  const [dir, setDir] = useState(0);
+  const reduceMotion = useReducedMotion();
+  const goWeek = (n: number) => { const w = Math.max(1, Math.min(META.weeks, n)); if (w === week) return; setDir(w > week ? 1 : -1); setWeek(w); play('whoosh'); };
   const dates = useMemo(() => weekDates(addDays(META.startDate, (week - 1) * 7)), [week]);
   const sunday = dates[6];
   const showReview = diffDays(t, sunday) >= 0 && diffDays(t, META.startDate) >= 6;
@@ -38,8 +39,8 @@ export default function Week() {
         title={<>Week {week}<span className="text-smoke">/{META.weeks}</span></>}
         right={
           <div className="flex gap-2">
-            <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={() => setWeek((w) => Math.max(1, w - 1))} disabled={week === 1} aria-label="Previous week"><Icon name="chevL" /></button>
-            <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={() => setWeek((w) => Math.min(META.weeks, w + 1))} disabled={week === META.weeks} aria-label="Next week"><Icon name="chevR" /></button>
+            <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={() => goWeek(week - 1)} disabled={week === 1} aria-label="Previous week"><Icon name="chevL" /></button>
+            <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={() => goWeek(week + 1)} disabled={week === META.weeks} aria-label="Next week"><Icon name="chevR" /></button>
           </div>
         }
       >
@@ -50,15 +51,17 @@ export default function Week() {
         </div>
       </PageHeader>
       <div className="gutter mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <ol className="space-y-2.5">
-          {dates.map((d, i) => {
+        <motion.ol key={week} className="space-y-2.5 touch-pan-y" drag={reduceMotion ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.32} dragDirectionLock
+          onDragEnd={(_, i) => { if (i.offset.x < -70 || i.velocity.x < -500) goWeek(week + 1); else if (i.offset.x > 70 || i.velocity.x > 500) goWeek(week - 1); }}
+          initial={dir && !reduceMotion ? { x: dir * 70, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} transition={tween(dur.m, 'decel')}>
+          {dates.map((d) => {
             const pd = programDay(d);
             const isToday = d === t;
             const done = dayDone(sessions, d);
             const past = diffDays(d, t) < 0;
             const est = estimateDay(pd.plan);
             return (
-              <motion.li key={d} initial={firstVisit ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={tween(dur.m, 'decel', stagger(i))}>
+              <li key={d}>
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
                   className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 press-row band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
                   <div className="w-12 text-center">
@@ -78,10 +81,10 @@ export default function Week() {
                   </div>
                   <Icon name="chevR" size={18} className="text-smoke transition-transform group-hover:translate-x-0.5" />
                 </a>
-              </motion.li>
+              </li>
             );
           })}
-        </ol>
+        </motion.ol>
         <div className="space-y-5">
           {diffDays(t, META.startDate) >= 0 && <WeekCard date={week === curWeek ? t : sunday} />}
           {showReview && <ReviewCard date={week === curWeek ? t : sunday} />}

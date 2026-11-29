@@ -2,6 +2,7 @@
 import { useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { cue } from '../lib/audio';
+import { RollNum } from './RollNum';
 
 const SEEN = 'tempo.tally.seen';
 
@@ -46,7 +47,7 @@ export function ChalkTally({ count, longest }: { count: number; longest: number 
         <p className="typed text-[13px] text-ash">longest {longest}</p>
       </div>
       <div className="mt-2 flex items-center gap-4">
-        <p className="display text-[56px] leading-none text-chalk">{count}</p>
+        <p className="display text-[56px] leading-none text-chalk"><RollNum value={String(count)} /></p>
         {shown > 0 ? (
           <svg viewBox={`0 0 ${Math.max(1, groups) * W} ${H}`} className="h-[52px] max-w-full" style={{ width: Math.max(1, groups) * W }} aria-hidden="true">
             {strokes.map(({ d, i }) => (

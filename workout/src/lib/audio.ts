@@ -2,15 +2,16 @@
 // (the volume slider), created on the first tap (iOS rule). Files are ElevenLabs output, build time only.
 import { getState } from '../logic/store';
 
-export type CueName = 'plate' | 'stamp' | 'flap' | 'tick' | 'chalk' | 'hum';
+export type CueName = 'plate' | 'stamp' | 'flap' | 'tick' | 'chalk' | 'hum' | 'click' | 'tack' | 'whoosh' | 'roll' | 'peel' | 'flare';
 export type VoiceName = 'three' | 'two' | 'one' | 'lower' | 'hold' | 'press' | 'last-rep' | 'rest' | 'set-complete' | 'next-exercise';
 
 const FILES: Record<string, string> = {
   plate: 'sfx-plate-drop', stamp: 'sfx-stamp', flap: 'sfx-flap', tick: 'sfx-stopwatch-tick', chalk: 'sfx-chalk-clap', hum: 'sfx-lamp-hum', room: 'amb-room-tone',
+  click: 'sfx-press', tack: 'sfx-tack', whoosh: 'sfx-whoosh', roll: 'sfx-roll', peel: 'sfx-peel', flare: 'sfx-flare',
   three: 'vo-three', two: 'vo-two', one: 'vo-one', lower: 'vo-lower', hold: 'vo-hold', press: 'vo-press',
   'last-rep': 'vo-last-rep', rest: 'vo-rest', 'set-complete': 'vo-set-complete', 'next-exercise': 'vo-next-exercise',
 };
-const LEVEL: Partial<Record<string, number>> = { tick: 0.45, flap: 0.5, room: 0.35, hum: 0.6 };
+const LEVEL: Partial<Record<string, number>> = { tick: 0.45, flap: 0.5, room: 0.35, hum: 0.6, click: 0.3, roll: 0.35, whoosh: 0.55, tack: 0.6, peel: 0.5, flare: 0.6 };
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;

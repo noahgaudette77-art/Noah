@@ -9,6 +9,7 @@ import { play } from '../lib/sfx';
 import { Icon } from './Icon';
 import { Thumb } from './Thumb';
 import { Button, Card, Label } from './ui';
+import { cue as roomCue } from '../room/cue';
 
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
 
@@ -32,6 +33,8 @@ export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
   }
   const begin = () => {
     if (!active) { startSession(plan.key, date); play('start'); }
+    // the camera moves forward through the room; the session opens out of the button as it lands
+    roomCue('dolly'); play('whoosh');
     navigate('/workout');
   };
   const n = plan.slots.length;
