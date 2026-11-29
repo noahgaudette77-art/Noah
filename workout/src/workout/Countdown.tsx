@@ -24,7 +24,7 @@ export function Countdown({ onDone, onCancel }: { onDone: () => void; onCancel: 
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCancel}>
       <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(40% 35% at 50% 50%, rgba(232,134,47,0.22), transparent 70%)' }} />
       <AnimatePresence mode="popLayout">
-        <motion.span key={n} className={`display relative leading-none ${n ? 'text-[46vh] text-chalk' : 'text-[28vh] text-ember'}`}
+        <motion.span key={n} className={`t-hero relative ${n ? 'text-chalk' : 'text-ember'}`} style={{ fontSize: n ? '46vh' : '28vh', lineHeight: 1 }}
           initial={{ scale: 1.3, opacity: 0 }} animate={{ scale: 1, opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ scale: 0.86, opacity: 0, transition: tween(dur.s, 'accel') }}
           aria-live="assertive">
           {n || 'Go'}

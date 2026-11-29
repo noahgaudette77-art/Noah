@@ -38,6 +38,13 @@ export function SunsetLogo({ className = '', sun = 'h-[14px] w-[24px]', text = '
   );
 }
 
-export function Wordmark() {
-  return <SunsetLogo sun="h-[16px] w-[28px]" text="text-[30px]" />;
+/** The wordmark: TEMPO in the display face beside the small sunset mark. Plain, so it reads as a brand,
+ *  not decoration. (The brush script stays on the demo videos only.) */
+export function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`} role="img" aria-label="Tempo">
+      <Sun className="h-[12px] w-[21px]" />
+      <span className="t-title tracking-[0.08em] text-cream" aria-hidden="true">Tempo</span>
+    </span>
+  );
 }

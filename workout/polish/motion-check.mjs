@@ -16,9 +16,9 @@ const SCEN = [
   ['tab-today-week', '/', async (p) => p.getByRole('link', { name: 'Week' }).last().click()],
   ['push-week-day', '/week', async (p) => p.locator('a[href^="#/day/"]').nth(2).click()],
   ['session-start', '/', async (p) => p.getByRole('button', { name: /Start Upper A/ }).click()],
-  ['set-stamp', '/workout', async (p) => p.getByRole('button', { name: /Log set 1 without the timer/ }).click(), true],
+  ['set-complete', '/workout', async (p) => p.getByRole('button', { name: /^Complete set/ }).first().click(), true],
   ['habit-tick', '/', async (p) => { const c = p.locator('section', { hasText: 'Fuel and recover' }).last(); await c.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await c.getByRole('checkbox').nth(2).click(); }],
-  ['summary-open', '/history', async (p) => { await p.getByRole('button', { expanded: false }).first().click(); await p.waitForTimeout(500); await p.getByRole('button', { name: /Open summary/ }).first().click(); }],
+  ['summary-open', '/history', async (p) => { await p.locator('a[href^="#/summary/"]').first().click(); }],
 ];
 const report = {};
 for (const [name, route, act, needsSession] of SCEN) {

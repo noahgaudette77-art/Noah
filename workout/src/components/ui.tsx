@@ -1,32 +1,154 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef } from 'react';
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
+import { type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
 import { dur, spring, tween } from '../lib/motion';
+import { navigate } from '../lib/router';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
-export function Button({ variant = 'secondary', icon, children, className = '', size = 'md', ...rest }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: IconName; size?: 'md' | 'lg' | 'xl' }) {
+// ---- the component set (DESIGN.md §3). One-off styles are gone; screens compose these. ----
+
+type Variant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost';
+/** Button: primary (the one action per screen), secondary, tertiary (text). States: default, pressed (100 ms
+ *  dip), disabled (40 %), loading (spinner; the label keeps the width so nothing shifts). `ghost` = tertiary. */
+export function Button({ variant = 'secondary', icon, children, className = '', size = 'md', loading, ...rest }:
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: IconName; size?: 'md' | 'lg' | 'xl'; loading?: boolean }) {
   const v = {
     primary: 'ember-btn',
-    secondary: 'lit-raised text-chalk hover:brightness-110',
-    ghost: 'bg-transparent text-ash hover:bg-white/[0.04] hover:text-chalk',
-    danger: 'bg-[#2A140E] text-[#FFB59A] hover:bg-[#341a12] shadow-lit',
+    secondary: 'btn-secondary',
+    tertiary: 'btn-tertiary',
+    ghost: 'btn-tertiary',
+    danger: 'btn-secondary !text-[#FFB59A]',
   }[variant];
-  const s = { md: 'h-12 px-5 text-[15px] rounded-[6px]', lg: 'h-16 px-7 text-[17px] rounded-[6px]', xl: 'h-[72px] px-8 text-lg rounded-[6px]' }[size];
+  const s = { md: 'h-12 px-5', lg: 'h-14 px-6', xl: 'h-16 px-7' }[size];
   return (
-    <button type="button" className={`press inline-flex select-none items-center justify-center gap-2.5 font-semibold tracking-[0.01em] disabled:opacity-40 ${s} ${v} ${className}`} {...rest}>
-      {icon && <Icon name={icon} size={size === 'md' ? 20 : 24} />}
-      {children}
+    <button type="button" aria-busy={loading || undefined} disabled={rest.disabled || loading}
+      className={`relative inline-flex select-none items-center justify-center rounded-[var(--r-m)] font-semibold ${s} ${v} ${className}`} {...rest}>
+      <span className="btn-label inline-flex items-center justify-center gap-2">
+        {icon && <Icon name={icon} size={20} />}
+        {children}
+      </span>
+      {loading && <span className="btn-spin" aria-hidden="true" />}
     </button>
   );
 }
 
-export function Card({ children, className = '', as: As = 'section', raised }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; raised?: boolean }) {
-  return <As className={`${raised ? 'lit-raised' : 'lit'} band70 ${className}`}>{children}</As>;
+const ACCENT = { strength: 'band70', conditioning: 'band70 band-teal', recovery: 'band70 band-gold', rest: 'band70 band-brown' } as const;
+export type Accent = keyof typeof ACCENT;
+export const accentClass = (k?: string) => (k && k in ACCENT ? ACCENT[k as Accent] : '');
+
+/** Card: the one surface. `accent` adds the 3 px edge for a day type; nothing else decorates it. */
+export function Card({ children, className = '', as: As = 'section', raised, accent, ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; raised?: boolean; accent?: string } & HTMLAttributes<HTMLElement>) {
+  return <As className={`${raised ? 'lit-raised' : 'lit'} ${accentClass(accent)} ${className}`} {...rest}>{children}</As>;
 }
 
-export function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <p className={`label ${className}`}>{children}</p>;
+/** Section label: the typewriter, small caps. The only place the typewriter is used. */
+export function Label({ children, className = '', as: As = 'p' }: { children: ReactNode; className?: string; as?: 'p' | 'h2' | 'h3' | 'span' }) {
+  return <As className={`label ${className}`}>{children}</As>;
+}
+
+/** List row: leading visual, title + detail, trailing value, optional chevron. A link, a button or static. */
+export function ListRow({ title, detail, leading, value, trailing, href, onClick, chevron = !!(href || onClick), className = '', ariaLabel }: {
+  title: ReactNode; detail?: ReactNode; leading?: ReactNode; value?: ReactNode; trailing?: ReactNode; href?: string; onClick?: () => void; chevron?: boolean; className?: string; ariaLabel?: string;
+}) {
+  const body = (
+    <>
+      {leading}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-snug">{title}</span>
+        {detail && <span className="mt-0.5 block t-caption text-smoke">{detail}</span>}
+      </span>
+      {value != null && <span className="shrink-0 whitespace-nowrap text-right t-caption text-ash">{value}</span>}
+      {trailing}
+      {chevron && <Icon name="chevR" size={18} className="shrink-0 text-smoke" />}
+    </>
+  );
+  const cls = `row ${href || onClick ? 'press-row' : ''} ${className}`;
+  if (href) return <a href={`#${href}`} aria-label={ariaLabel} onClick={(e) => { e.preventDefault(); if (onClick) onClick(); else navigate(href); }} className={cls}>{body}</a>;
+  if (onClick) return <button type="button" aria-label={ariaLabel} onClick={onClick} className={cls}>{body}</button>;
+  return <div className={cls}>{body}</div>;
+}
+
+export function Chip({ children, tone, className = '' }: { children: ReactNode; tone?: 'amber' | 'done'; className?: string }) {
+  return <span className={`chip ${tone === 'amber' ? '!text-amber-core' : tone === 'done' ? '!bg-chalk !text-void' : ''} ${className}`}>{children}</span>;
+}
+
+/** Segmented control (radiogroup): equal segments, 44 px tall. */
+export function SegmentedControl<T extends string>({ value, options, onChange, label, className = '' }: { value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; label: string; className?: string }) {
+  return (
+    <div className={`seg ${className}`} role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className="press">{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Empty state: what this screen will hold, why it matters, and the one action that fills it. */
+export function EmptyState({ title, body, action, children, className = '' }: { title: string; body: ReactNode; action?: ReactNode; children?: ReactNode; className?: string }) {
+  return (
+    <Card className={`p-6 ${className}`}>
+      <h2 className="t-title">{title}</h2>
+      <p className="mt-2 max-w-md text-ash">{body}</p>
+      {children}
+      {action && <div className="mt-5">{action}</div>}
+    </Card>
+  );
+}
+
+/** Chart frame: label, the headline value, a legend of only the series that are drawn, the chart or its empty state. */
+export function ChartFrame({ label, value, legend, controls, children, empty, className = '' }: {
+  label: string; value?: ReactNode; legend?: { key: string; label: string; swatch: ReactNode }[]; controls?: ReactNode; children: ReactNode; empty?: ReactNode; className?: string;
+}) {
+  return (
+    <Card className={`p-5 ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Label as="h2">{label}</Label>
+          {value && <div className="mt-2">{value}</div>}
+        </div>
+        {controls}
+      </div>
+      {empty ?? (
+        <>
+          {legend && legend.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 t-caption text-ash" aria-label="Legend">
+              {legend.map((l) => <li key={l.key} className="inline-flex items-center gap-1.5">{l.swatch}{l.label}</li>)}
+            </ul>
+          )}
+          <div className="mt-3">{children}</div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+// ---- toast: one at a time, docked above the bars; polite live region ----
+type ToastMsg = { id: number; text: string; action?: { label: string; run: () => void } };
+let toastState: ToastMsg | null = null;
+const toastSubs = new Set<() => void>();
+let toastTimer = 0;
+export function toast(text: string, action?: ToastMsg['action'], ms = action ? 8000 : 2600) {
+  toastState = { id: Date.now(), text, action };
+  toastSubs.forEach((f) => f());
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { toastState = null; toastSubs.forEach((f) => f()); }, ms);
+}
+export function Toaster() {
+  const [, set] = useState(0);
+  useEffect(() => { const f = () => set((n) => n + 1); toastSubs.add(f); return () => { toastSubs.delete(f); }; }, []);
+  const t = toastState;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4" style={{ bottom: 'calc(var(--dock, 0px) + 12px + var(--safe-b))' }} role="status" aria-live="polite">
+      <AnimatePresence>
+        {t && (
+          <motion.div key={t.id} className="pointer-events-auto flex min-h-[48px] max-w-md items-center gap-3 rounded-[var(--r-m)] bg-[#221E1A] py-2 pl-4 pr-2 shadow-[var(--e-2)]"
+            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: tween(dur.s, 'decel') }} exit={{ opacity: 0, transition: tween(dur.xs, 'accel') }}>
+            <span className="flex-1">{t.text}</span>
+            {t.action && <button type="button" className="press h-11 rounded-[6px] px-3 font-semibold text-amber-core" onClick={() => { t.action!.run(); toastState = null; toastSubs.forEach((f) => f()); }}>{t.action.label}</button>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 /** Numerals in the display face with fixed digit slots, so counting timers never jitter. */
@@ -90,7 +212,7 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
             inputMode="decimal" value={value} aria-label={label}
             onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); if (!Number.isNaN(n)) onChange(clamp(n)); }}
             onFocus={(e) => e.currentTarget.select()}
-            className="display tnum w-full bg-transparent text-center text-[76px] leading-[0.95] text-chalk outline-none sm:text-[88px]"
+            className="t-hero tnum w-full bg-transparent text-center text-chalk outline-none"
           />
           {unit && <span className="label -mt-1">{unit}</span>}
         </label>
@@ -111,7 +233,7 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
           inputMode="decimal" value={value} aria-label={label}
           onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); if (!Number.isNaN(n)) onChange(clamp(n)); }}
           onFocus={(e) => e.currentTarget.select()}
-          className={`display tnum w-full bg-transparent text-center text-chalk outline-none ${big ? 'text-[84px] leading-[0.9]' : 'text-[40px] leading-none'}`}
+          className="t-num w-full bg-transparent text-center text-chalk outline-none"
         />
         {unit && <span className="label -mt-0.5">{unit}</span>}
       </label>
@@ -124,12 +246,12 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
 
 export function Toggle({ checked, onChange, label, detail, icon }: { checked: boolean; onChange: (v: boolean) => void; label: string; detail?: string; icon?: IconName }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="press-row group flex min-h-[64px] w-full items-center justify-between gap-4 py-2 text-left">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="press-row group flex min-h-[56px] w-full items-center justify-between gap-4 py-2 text-left">
       <span className="flex items-center gap-3">
-        {icon && <span className="grid h-10 w-10 place-items-center rounded-[6px] bg-white/[0.05] text-ash"><Icon name={icon} size={20} /></span>}
+        {icon && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--r-s)] bg-white/[0.05] text-ash"><Icon name={icon} size={20} /></span>}
         <span>
           <span className="block font-semibold">{label}</span>
-          {detail && <span className="block text-sm text-smoke">{detail}</span>}
+          {detail && <span className="t-caption block text-smoke">{detail}</span>}
         </span>
       </span>
       <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 ${checked ? 'bg-chalk' : 'bg-slate'}`}>
@@ -139,10 +261,14 @@ export function Toggle({ checked, onChange, label, detail, icon }: { checked: bo
   );
 }
 
-/** Modal dialog: focuses itself, traps Tab, Esc closes, restores focus. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** Bottom sheet (HIG sheets, M3 bottom sheets): grabber, two detents (medium, large), drag down to dismiss,
+ *  drag up to expand. Focuses itself, traps Tab, Esc closes, restores focus. Centred dialog on wide screens. */
+export function Sheet({ open, onClose, title, children, detent: initial = 'medium' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; detent?: 'medium' | 'large' }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  const drag = useDragControls();
+  const [detent, setDetent] = useState(initial);
+  useEffect(() => { if (open) setDetent(initial); }, [open, initial]);
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
@@ -157,28 +283,37 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     };
+    // keyboard avoidance: a focused field scrolls into the part of the sheet the keyboard leaves visible
+    const f = (e: FocusEvent) => { const t = e.target as HTMLElement; if (t.matches('input, textarea')) setTimeout(() => t.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250); };
     window.addEventListener('keydown', k);
-    return () => { window.removeEventListener('keydown', k); prev?.focus?.(); };
+    ref.current?.addEventListener('focusin', f);
+    const node = ref.current;
+    return () => { window.removeEventListener('keydown', k); node?.removeEventListener('focusin', f); prev?.focus?.(); };
   }, [open, onClose]);
   return (
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-          <motion.div className="absolute inset-0 bg-black/75 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-black/75" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} onClick={onClose} />
           <motion.div
             ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-            initial={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }}
-            transition={reduce ? tween(dur.s) : spring.soft}
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[32px] bg-gradient-to-b from-[#1E1E22] to-[#141417] p-6 pb-[calc(24px+var(--safe-b))] shadow-float outline-none sm:rounded-[6px]"
+            initial={reduce ? { opacity: 0 } : { y: '100%' }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: '100%', transition: tween(dur.s, 'accel') }}
+            transition={reduce ? tween(dur.s) : spring.firm}
+            drag={reduce ? false : 'y'} dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.08, bottom: 0.7 }}
+            onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 700) onClose(); else if (i.offset.y < -40 || i.velocity.y < -500) setDetent('large'); }}
+            style={{ maxHeight: detent === 'large' ? '92dvh' : '64dvh' }}
+            className="relative flex w-full max-w-lg flex-col rounded-t-[var(--r-l)] bg-[#1A1714] shadow-[var(--e-3)] outline-none transition-[max-height] duration-300 sm:rounded-[var(--r-l)]"
           >
-            <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-white/15 sm:hidden" />
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <h2 className="display text-[40px]">{title}</h2>
-              <button type="button" onClick={onClose} className="-mr-2 -mt-1 grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close">
-                <Icon name="close" />
-              </button>
+            <div className="shrink-0 touch-none px-6 pt-2" onPointerDown={(e) => drag.start(e)}>
+              <div className="mx-auto mb-3 h-[5px] w-9 rounded-full bg-white/[0.22]" aria-hidden="true" />
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <h2 className="t-title">{title}</h2>
+                <button type="button" onClick={onClose} className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close">
+                  <Icon name="close" />
+                </button>
+              </div>
             </div>
-            {children}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[calc(24px+var(--safe-b))]">{children}</div>
           </motion.div>
         </div>
       )}
@@ -186,26 +321,6 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   );
 }
 
-export function Stat({ label, value, unit, className = '' }: { label: string; value: ReactNode; unit?: string; className?: string }) {
-  return (
-    <div className={className}>
-      <p className="label">{label}</p>
-      <p className="mt-1.5 flex items-baseline gap-1"><span className="display text-[34px] leading-none text-chalk">{value}</span>{unit && <span className="text-sm text-smoke">{unit}</span>}</p>
-    </div>
-  );
-}
-
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`skeleton rounded-[6px] bg-white/[0.04] ${className}`} aria-hidden="true" />;
-}
-
-export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body: string; action?: ReactNode }) {
-  return (
-    <Card className="grid place-items-center px-6 py-12 text-center">
-      <span className="grid h-16 w-16 place-items-center rounded-[6px] bg-white/[0.05] text-ash shadow-lit"><Icon name={icon} size={28} /></span>
-      <p className="display mt-5 text-[36px]">{title}</p>
-      <p className="mt-2 max-w-xs text-ash">{body}</p>
-      {action && <div className="mt-6">{action}</div>}
-    </Card>
-  );
+  return <div className={`skeleton rounded-[var(--r-m)] bg-white/[0.04] ${className}`} aria-hidden="true" />;
 }

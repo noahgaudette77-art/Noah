@@ -2,6 +2,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+// the version shown in Settings: package version, commit and build date
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+const sha = (() => { try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } catch { return 'dev'; } })();
 
 // Preload the fonts the first screen paints with, so titles never re-flow when the display face arrives.
 const CRITICAL_FONTS = [/big-shoulders-display-latin-wght-normal/, /instrument-sans-latin-wdth-normal/, /special-elite-latin-400-normal/, /mr-dafoe-latin-400-normal/];
@@ -19,12 +25,14 @@ const preloadFonts = (): Plugin => ({
 
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(`${pkg.version} (${sha})`), __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
   plugins: [
     react(),
     preloadFonts(),
     VitePWA({
-      registerType: 'autoUpdate',
-      // registered from src/main.tsx so a new version reloads the page by itself (no stale copy)
+      registerType: 'prompt',
+      // registered from src/main.tsx: a new version offers itself in a toast, and applies itself while the app is in
+      // the background when no session is running (so it is never stale, and never reloads mid-set)
       injectRegister: null,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {

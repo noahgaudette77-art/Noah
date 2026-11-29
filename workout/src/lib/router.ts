@@ -14,8 +14,7 @@ export function useRoute() {
 
 export function navigate(path: string) {
   if (read() === path) return;
-  location.hash = path;
-  window.scrollTo({ top: 0 });
+  location.hash = path; // scroll position is handled by App (per-route restore)
 }
 
 export function match(path: string, pattern: string): Record<string, string> | null {

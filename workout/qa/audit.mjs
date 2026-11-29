@@ -9,8 +9,12 @@
 //   contrast  text below WCAG AA against its effective background (solid backgrounds only)
 //   console   console errors / page errors
 //   cls       layout shift > 0.02 after load
+//   photo     text over the room photo, measured from real pixels (scrolled into view): below WCAG AA
+//   types     more than six text styles on a screen (family × size; display ≥ 48 px counts as the one hero)
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { chromium, preview } from '../scripts/lib/serve.mjs';
+const sharp = createRequire(import.meta.url)('sharp');
 import { FIXTURES } from './fixtures.mjs';
 
 const OUT = process.argv[2] ?? 'qa/out';
@@ -24,7 +28,7 @@ const SCREENS = [
   ['today', 'mid-program', '/'], ['today-first', 'first-run', '/'], ['today-empty', 'empty-started', '/'], ['today-active', 'active-session', '/'],
   ['today-12m', 'twelve-months', '/'],
   ['session', 'active-session', '/workout'],
-  ['rest', 'active-session', '/workout', async (p) => { await p.getByRole('button', { name: /without the timer/ }).click(); await p.waitForTimeout(1600); }],
+  ['rest', 'active-session', '/workout', async (p) => { await p.getByRole('button', { name: /^Complete set/ }).first().click(); await p.waitForTimeout(1200); }],
   ['week', 'mid-program', '/week'], ['week-active', 'active-session', '/week'], ['week-first', 'first-run', '/week'],
   ['progress', 'mid-program', '/body'], ['progress-empty', 'first-run', '/body'], ['progress-12m', 'twelve-months', '/body'], ['progress-extremes', 'extremes', '/body'],
   ['history', 'mid-program', '/history'], ['history-empty', 'first-run', '/history'], ['history-12m', 'twelve-months', '/history'],
@@ -34,6 +38,7 @@ const SCREENS = [
   ['day', 'mid-program', '/day/2026-12-19'],
 ].filter(([n]) => !ONLY || ONLY.includes(n));
 
+const w0 = (p) => p.viewportSize()?.width ?? 0;
 const srv = await preview(Number(process.env.PORT ?? 4601));
 const b = await chromium.launch();
 const report = [];
@@ -61,9 +66,9 @@ for (const sz of SIZES) {
     await p.waitForTimeout(400);
     const tag = `${sz}${ZOOM ? 'z' : ''}-${name}`;
     await p.screenshot({ path: `${OUT}/${tag}.png`, fullPage: true });
-    const issues = await p.evaluate(() => {
+    const res = await p.evaluate(() => {
       const out = [];
-      const vis = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && r.width > 0 && r.height > 0 && !el.closest('[aria-hidden="true"], .sr-only'); };
+      const vis = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && r.width > 0 && r.height > 0 && !el.closest('[aria-hidden="true"], .sr-only, details:not([open]) > :not(summary)'); };
       const label = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 50);
       // clip: elements whose own text is clipped
       for (const el of document.querySelectorAll('body *')) {
@@ -99,20 +104,51 @@ for (const sz of SIZES) {
       }
       // contrast on solid backgrounds
       const lum = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 1]; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]), m[3] ?? 1]; };
-      const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return null; const [l, a] = lum(cs.backgroundColor); if (a >= 0.9) return l; } return null; };
+      const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return null; const [l, a] = lum(cs.backgroundColor); if (a >= 0.9) return e === document.body || e === document.documentElement ? 'photo' : l; } return 'photo'; };
+      const photo = [];
       for (const el of document.querySelectorAll('body *')) {
         if (!vis(el) || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
         const cs = getComputedStyle(el);
         if (cs.color.includes('rgba') && lum(cs.color)[1] < 0.99) continue;
-        const bg = bgOf(el); if (bg == null) continue;
+        if (el.closest('[data-art]')) continue; const bg = bgOf(el); if (bg == null) continue;
+        if (bg === 'photo') { if (getComputedStyle(el).position !== 'fixed' && !el.closest('.fixed, [role=dialog]')) { const r = el.getBoundingClientRect(); photo.push({ x: r.left, y: r.top + scrollY, w: r.width, h: r.height, fg: lum(cs.color)[0], big: parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && +cs.fontWeight >= 700), label: label(el) }); } continue; }
         const fg = lum(cs.color)[0];
         const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
         const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && +cs.fontWeight >= 700);
         if (ratio < (big ? 3 : 4.5)) out.push(['contrast', `${ratio.toFixed(2)} ${label(el)}`]);
       }
       if (window.__cls > 0.02) out.push(['cls', window.__cls.toFixed(3)]);
-      return out;
+      // type styles: family × size of visible text (the frozen player, art and chart internals excluded)
+      const styles = new Set();
+      for (const el of document.querySelectorAll('body *')) {
+        if (!vis(el) || el.closest('.frozen-player, [data-art], .recharts-wrapper, svg, [role=dialog]') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const cs = getComputedStyle(el); const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').split(' ')[0]; const px = Math.round(parseFloat(cs.fontSize));
+        styles.add(fam === 'Big' && px >= 48 ? 'Display hero' : `${fam} ${px}`);
+      }
+      if (styles.size > 6) out.push(['types', [...styles].sort().join(', ')]);
+      return { out, photo };
     });
+    const issues = res.out;
+    // photo contrast from pixels: scroll the text into view, sample a ring just outside its box (worst case)
+    for (const t of res.photo.slice(0, 40)) {
+      await p.evaluate((y) => scrollTo(0, Math.max(0, y - innerHeight / 2)), t.y);
+      const top = await p.evaluate((y) => y - scrollY, t.y);
+      const pad = 5, x0 = Math.max(0, Math.floor(t.x - pad)), y0 = Math.max(0, Math.floor(top - pad));
+      const w = Math.min(Math.ceil(t.w + 2 * pad), w0(p) - x0), h = Math.ceil(t.h + 2 * pad);
+      if (w < 4 || h < 4 || y0 + h > (p.viewportSize()?.height ?? 0)) continue;
+      const png = await p.screenshot({ clip: { x: x0, y: y0, width: w, height: h }, scale: 'css' });
+      const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+      const L = [];
+      for (let yy = 0; yy < info.height; yy++) for (let xx = 0; xx < info.width; xx++) {
+        if (xx >= 3 && xx < info.width - 3 && yy >= 3 && yy < info.height - 3) continue; // the ring only
+        const i = (yy * info.width + xx) * info.channels; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+        L.push(0.2126 * f(data[i]) + 0.7152 * f(data[i + 1]) + 0.0722 * f(data[i + 2]));
+      }
+      L.sort((a, b) => a - b);
+      const bg = t.fg > 0.18 ? L[Math.floor(L.length * 0.9)] : L[Math.floor(L.length * 0.1)];
+      const ratio = (Math.max(t.fg, bg) + 0.05) / (Math.min(t.fg, bg) + 0.05);
+      if (ratio < (t.big ? 3 : 4.5)) issues.push(['photo', `${ratio.toFixed(2)} ${t.label}`]);
+    }
     for (const e of errors) issues.push(['console', e.slice(0, 120)]);
     const uniq = [...new Map(issues.map((i) => [i.join('|'), i])).values()];
     report.push({ tag, issues: uniq });
