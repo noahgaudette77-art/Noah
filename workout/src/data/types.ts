@@ -78,7 +78,7 @@ export interface DayPlan {
 }
 
 export interface Habit {
-  id: 'kcal' | 'protein' | 'steps' | 'sleep' | 'fast';
+  id: 'kcal' | 'protein' | 'sleep' | 'fast';
   label: string;
   target: string;
   detail: string;
@@ -136,4 +136,5 @@ export interface BodyEntry {
   waist?: number;
 }
 
-export type HabitDay = Partial<Record<Habit['id'], boolean>>;
+// 'steps' was a habit until 2026-11-29; older days may still carry it, and it is ignored
+export type HabitDay = Partial<Record<Habit['id'] | 'steps', boolean>>;

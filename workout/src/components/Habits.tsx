@@ -7,9 +7,9 @@ import { Card, Label, Ring } from './ui';
 import { dur, spring, stagger, tween } from '../lib/motion';
 
 const EMPTY = {};
-// ring colour by how many are done: 1 yellow, 2 turquoise, 3 pink, 4 orange, all done the full sunset
-const TONES = ['rim', 'yellow', 'teal', 'pink', 'ember', 'sunset'] as const;
-const NUM = ['', 'text-[#FFE97A]', 'text-[#6FE6D6]', 'text-[#FF8FBF]', 'text-[#F2B04A]', 'text-[#FFD36B]'];
+// ring colour by how many are done: 1 yellow, 2 turquoise, 3 pink, all done the full sunset
+const TONES = ['rim', 'yellow', 'teal', 'pink', 'ember'] as const;
+const NUM = ['', 'text-[#FFE97A]', 'text-[#6FE6D6]', 'text-[#FF8FBF]', 'text-[#F2B04A]'];
 // strike: the three sunset stripes from under the page titles, drawn one after another
 const STRIPES = ['#F6B84B', '#F07F3C', '#E2566E'];
 
@@ -48,8 +48,8 @@ export function HabitsCard({ date }: { date: string }) {
             )}
           </AnimatePresence>
           <motion.div animate={full && !reduce ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={tween(dur.l, 'standard')}>
-            <Ring value={done / HABITS.length} size={64} stroke={6} tone={TONES[done]} glow={done > 0} label={`${done} of ${HABITS.length} habits done`}>
-              <motion.span key={done} className={`display text-[22px] transition-colors ${NUM[done]}`} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={spring.firm}>{done}/{HABITS.length}</motion.span>
+            <Ring value={done / HABITS.length} size={64} stroke={6} tone={full ? 'sunset' : TONES[done]} glow={done > 0} label={`${done} of ${HABITS.length} habits done`}>
+              <motion.span key={done} className={`display text-[22px] transition-colors ${full ? 'text-[#FFD36B]' : NUM[done]}`} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={spring.firm}>{done}/{HABITS.length}</motion.span>
             </Ring>
           </motion.div>
         </div>
