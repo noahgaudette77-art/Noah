@@ -380,3 +380,9 @@ html.clean .ink-line path.recharts-curve { filter: none; }
 .tape::before, .tape::after { box-shadow: 0 2px 4px rgba(0,0,0,0.35); }
 .print .stamp, .flyer .stamp { filter: url(#chalk-rough); }
 html.clean .print .stamp, html.clean .flyer .stamp { filter: none; }
+
+/* MOCK-UP ONLY (#/mock/today): the middle-ground discipline applied to existing components, scoped to the mock */
+.alt-today .band70 { background: var(--surface) !important; }
+.alt-today .lit, .alt-today .lit-raised { border-radius: 14px; }
+.alt-today section .retro { text-shadow: none; padding-right: 0; }
+.alt-today section .display.text-\[40px\] { font-size: 28px; }
