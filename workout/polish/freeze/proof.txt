@@ -5,7 +5,8 @@ PASS  workouts, data, calculations, schema (src/data, src/logic)
 PASS  video player, MuscleWiki client, Worker, logo art
 PASS  asset manifest: existing entries unchanged (new assets only added)
 PASS  existing public assets (videos, photos, posters, textures, GLBs, audio, icons) unchanged
+PASS  rendered palette: no colour painted that the app did not already paint (127 values)
+PASS  type: font family, size, weight, casing per screen (33 screens)
 PASS  visible text per screen (33 screens)
-PASS  rendered colours, opacities, fonts per screen (33 screens)
 
 All freeze checks pass.

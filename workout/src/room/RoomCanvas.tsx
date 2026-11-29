@@ -40,7 +40,9 @@ export function RoomCanvas() {
   useEffect(() => {
     if (clean || !webgl()) return;
     let dead = false;
-    void import('./atmos').then(({ Atmos, zoneFiles }) => {
+    // start once the page has painted and gone idle, so the first load is never held up by the GL layer
+    const idleStart = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 300));
+    idleStart(() => void import('./atmos').then(({ Atmos, zoneFiles }) => {
       if (dead || !atmosEl.current) return;
       try {
         const a = new Atmos(atmosEl.current, () => getState().settings.battery === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches, phone() ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, 1.25));
@@ -51,7 +53,7 @@ export function RoomCanvas() {
         const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 600));
         idle(() => { for (const k of Object.keys(ZONE_FILES)) void a.load(zoneFiles(ZONE_FILES[k as keyof typeof ZONE_FILES].photo)); });
       } catch { /* no GL: the CSS room stays */ }
-    });
+    }), { timeout: 900 });
     return () => { dead = true; atmos.current?.dispose(); atmos.current = null; setGlOn(false); };
   }, [clean]);
   useEffect(() => {
