@@ -90,7 +90,7 @@ export default function Body() {
               <div className="flex rounded-full p-1 glass" role="radiogroup" aria-label="Chart range">
                 {RANGES.map((r) => (
                   <button key={r.k} type="button" role="radio" aria-checked={range === r.k} onClick={() => setRange(r.k)}
-                    className={`h-10 rounded-full px-4 text-xs font-semibold ${range === r.k ? 'bg-chalk text-void' : 'text-ash'}`}>{r.k}</button>
+                    className={`hit press h-10 rounded-full px-4 text-xs font-semibold ${range === r.k ? 'bg-chalk text-void' : 'text-ash'}`}>{r.k}</button>
                 ))}
               </div>
             </div>
@@ -122,7 +122,7 @@ export default function Body() {
                       <tr key={b.date} className="border-t border-white/5">
                         <td className="py-1.5">{fmtShort(b.date)}</td><td>{b.weight?.toFixed(1) ?? '–'}</td><td>{avg7(body, b.date)?.toFixed(1) ?? '–'}</td><td>{b.waist ?? '–'}</td>
                         <td className="text-smoke">{projectedWeight(diffDays(b.date, META.startDate)).toFixed(1)}</td>
-                        <td className="text-right"><button type="button" onClick={() => remove(b.date)} className="h-9 rounded-lg px-2 text-xs text-smoke hover:text-chalk" aria-label={`Delete entry for ${fmtShort(b.date)}`}>Delete</button></td>
+                        <td className="text-right"><button type="button" onClick={() => remove(b.date)} className="hit h-9 rounded-lg px-2 text-xs text-smoke hover:text-chalk" aria-label={`Delete entry for ${fmtShort(b.date)}`}>Delete</button></td>
                       </tr>
                     ))}
                     {body.length === 0 && <tr><td colSpan={6} className="py-2 text-smoke">No entries yet. Log your first weigh-in to start the chart.</td></tr>}

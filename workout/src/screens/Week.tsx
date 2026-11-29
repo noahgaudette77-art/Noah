@@ -60,7 +60,7 @@ export default function Week() {
             return (
               <motion.li key={d} initial={firstVisit ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={tween(dur.m, 'decel', stagger(i))}>
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
-                  className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 transition band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
+                  className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 press-row band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
                   <div className="w-12 text-center">
                     <p className="label">{fmtWeekday(d)}</p>
                     <p className="display text-[34px] leading-none">{Number(d.slice(8))}</p>

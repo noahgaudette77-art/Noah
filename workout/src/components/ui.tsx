@@ -14,7 +14,7 @@ export function Button({ variant = 'secondary', icon, children, className = '', 
   }[variant];
   const s = { md: 'h-12 px-5 text-[15px] rounded-[6px]', lg: 'h-16 px-7 text-[17px] rounded-[6px]', xl: 'h-[72px] px-8 text-lg rounded-[6px]' }[size];
   return (
-    <button type="button" className={`inline-flex select-none items-center justify-center gap-2.5 font-semibold tracking-[0.01em] transition duration-150 ease-snap disabled:opacity-40 ${s} ${v} ${className}`} {...rest}>
+    <button type="button" className={`press inline-flex select-none items-center justify-center gap-2.5 font-semibold tracking-[0.01em] disabled:opacity-40 ${s} ${v} ${className}`} {...rest}>
       {icon && <Icon name={icon} size={size === 'md' ? 20 : 24} />}
       {children}
     </button>
@@ -81,20 +81,20 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
             inputMode="decimal" value={value} aria-label={label}
             onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); if (!Number.isNaN(n)) onChange(clamp(n)); }}
             onFocus={(e) => e.currentTarget.select()}
-            className="display w-full bg-transparent text-center text-[76px] leading-[0.95] text-chalk outline-none sm:text-[88px]"
+            className="display tnum w-full bg-transparent text-center text-[76px] leading-[0.95] text-chalk outline-none sm:text-[88px]"
           />
           {unit && <span className="label -mt-1">{unit}</span>}
         </label>
         <div className="mt-2 flex gap-3">
-          <button type="button" className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit transition hover:text-chalk active:scale-95" onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}><Icon name="minus" size={22} /></button>
-          <button type="button" className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit transition hover:text-chalk active:scale-95" onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}><Icon name="plus" size={22} /></button>
+          <button type="button" className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk" onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}><Icon name="minus" size={22} /></button>
+          <button type="button" className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk" onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}><Icon name="plus" size={22} /></button>
         </div>
       </div>
     );
   }
   return (
     <div className="flex items-center justify-between gap-1" role="group" aria-label={label}>
-      <button type="button" className={`grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit transition hover:text-chalk active:scale-95 ${big ? 'h-14 w-14' : 'h-12 w-12'}`} onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}>
+      <button type="button" className={`grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk ${big ? 'h-14 w-14' : 'h-12 w-12'}`} onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}>
         <Icon name="minus" size={big ? 22 : 18} />
       </button>
       <label className="flex min-w-0 flex-1 flex-col items-center">
@@ -102,11 +102,11 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
           inputMode="decimal" value={value} aria-label={label}
           onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); if (!Number.isNaN(n)) onChange(clamp(n)); }}
           onFocus={(e) => e.currentTarget.select()}
-          className={`display w-full bg-transparent text-center text-chalk outline-none ${big ? 'text-[84px] leading-[0.9]' : 'text-[40px] leading-none'}`}
+          className={`display tnum w-full bg-transparent text-center text-chalk outline-none ${big ? 'text-[84px] leading-[0.9]' : 'text-[40px] leading-none'}`}
         />
         {unit && <span className="label -mt-0.5">{unit}</span>}
       </label>
-      <button type="button" className={`grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit transition hover:text-chalk active:scale-95 ${big ? 'h-14 w-14' : 'h-12 w-12'}`} onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}>
+      <button type="button" className={`grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk ${big ? 'h-14 w-14' : 'h-12 w-12'}`} onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}>
         <Icon name="plus" size={big ? 22 : 18} />
       </button>
     </div>
@@ -187,7 +187,7 @@ export function Stat({ label, value, unit, className = '' }: { label: string; va
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-[6px] bg-white/[0.04] ${className}`} aria-hidden="true" />;
+  return <div className={`skeleton rounded-[6px] bg-white/[0.04] ${className}`} aria-hidden="true" />;
 }
 
 export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body: string; action?: ReactNode }) {

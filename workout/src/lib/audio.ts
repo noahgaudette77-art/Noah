@@ -47,6 +47,22 @@ function load(name: string): Promise<AudioBuffer | null> {
   return p;
 }
 
+// Loudness matching at playback (the files are never re-encoded): each buffer's RMS is measured once and
+// brought towards one target, so a stamp and a voice line sit at the same perceived level before LEVEL applies.
+const TARGET_RMS = 0.1;
+const norm = new WeakMap<AudioBuffer, number>();
+function normFor(b: AudioBuffer) {
+  let n = norm.get(b);
+  if (n == null) {
+    const d = b.getChannelData(0); let sum = 0, k = 0;
+    for (let i = 0; i < d.length; i += 4) { sum += d[i] * d[i]; k++; }
+    const rms = Math.sqrt(sum / Math.max(1, k));
+    n = rms > 1e-4 ? Math.max(0.5, Math.min(2, TARGET_RMS / rms)) : 1;
+    norm.set(b, n);
+  }
+  return n;
+}
+
 async function playBuf(name: string, gain = 1, when = 0) {
   if (!ctx || !master) return;
   if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
@@ -54,10 +70,16 @@ async function playBuf(name: string, gain = 1, when = 0) {
   if (!b || !ctx || !master) return;
   const src = ctx.createBufferSource();
   const g = ctx.createGain();
-  g.gain.value = gain * (LEVEL[name] ?? 1);
+  const v = gain * (LEVEL[name] ?? 1) * normFor(b);
+  // 4 ms fade-in and 12 ms fade-out: no click at either edge of the sample
+  const t0 = ctx.currentTime + when, t1 = t0 + b.duration;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(v, t0 + 0.004);
+  g.gain.setValueAtTime(v, Math.max(t0 + 0.004, t1 - 0.012));
+  g.gain.linearRampToValueAtTime(0, t1);
   src.buffer = b;
   src.connect(g).connect(master);
-  src.start(ctx.currentTime + when);
+  src.start(t0);
 }
 
 /** A sound effect. Flip ticks and tempo ticks have their own switches. */

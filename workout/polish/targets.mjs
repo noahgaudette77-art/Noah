@@ -15,7 +15,7 @@ for (const [n, r, start] of routes) {
   const small = await p.evaluate(() => [...document.querySelectorAll('button, a[href], [role=button], [role=tab], [role=checkbox], input, select, summary')].filter((e) => {
     const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || e.closest('.sr-only') || e.classList.contains('sr-only')) return false;
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
-    const pad = parseFloat(getComputedStyle(e, '::after').getPropertyValue('--hit') || '0');
+    const pad = parseFloat(getComputedStyle(e).getPropertyValue('--hit') || '0');
     return r.width + pad < 44 || r.height + pad < 44;
   }).map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName.toLowerCase()} ${Math.round(r.width)}x${Math.round(r.height)} "${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 30)}"`; }));
   total += small.length;

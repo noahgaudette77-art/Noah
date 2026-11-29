@@ -60,7 +60,7 @@ export function HabitsCard({ date }: { date: string }) {
           const streak = habitStreak(all, h.id, date);
           return (
             <li key={h.id} className="border-t border-white/[0.05] first:border-0">
-              <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(h.id)} className="flex min-h-[68px] w-full items-center gap-4 py-2 text-left">
+              <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(h.id)} className="press-row flex min-h-[68px] w-full items-center gap-4 py-2 text-left">
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[6px] transition-colors ${on ? 'stage-orange' : 'bg-white/[0.05] text-transparent shadow-lit'}`}>
                   <motion.span initial={false} animate={{ scale: on ? 1 : 0.4, opacity: on ? 1 : 0, rotate: on ? 0 : -30 }} transition={spring.firm}><Icon name="check" size={20} /></motion.span>
                 </span>
@@ -80,7 +80,7 @@ export function HabitsCard({ date }: { date: string }) {
                   </span>
                   <span className="block text-sm text-smoke">{h.detail}</span>
                   <span className={`mt-0.5 flex items-center gap-1 text-[12px] ${streak ? 'text-amber' : 'text-smoke/70'}`}>
-                    <Icon name="flame" size={13} weight={streak ? 'fill' : 'regular'} />
+                    <Icon name="flame" size={13} weight={streak ? 'fill' : 'bold'} />
                     {streak ? `${streak} day${streak === 1 ? '' : 's'} in a row` : 'No streak yet'}
                   </span>
                 </span>

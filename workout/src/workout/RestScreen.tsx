@@ -68,7 +68,7 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
           <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Reps in reserve">
             {RIR.map((r) => (
               <button key={r} type="button" role="radio" aria-checked={rir === r} onClick={() => { setRir(r); onRir(r); }}
-                className={`h-14 rounded-[6px] text-lg font-semibold transition ${rir === r ? 'bg-chalk text-void' : 'lit-raised text-ash hover:text-chalk'}`}>
+                className={`press h-14 rounded-[6px] text-lg font-semibold ${rir === r ? 'bg-chalk text-void' : 'lit-raised text-ash hover:text-chalk'}`}>
                 {r === 3 ? '3+' : r}
               </button>
             ))}

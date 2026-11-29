@@ -67,7 +67,7 @@ export function Shell({ path, children, bare = false }: { path: string; children
         <ul className="rubber relative mx-3 mb-2 grid grid-cols-4 rounded-[8px] p-1">
           {TABS.map((t) => (
             <li key={t.path}>
-              <a href={`#${t.path}`} onClick={go(t.path)} aria-current={active === t.path ? 'page' : undefined} className="relative flex h-[60px] flex-col items-center justify-center gap-1 rounded-[6px]">
+              <a href={`#${t.path}`} onClick={go(t.path)} aria-current={active === t.path ? 'page' : undefined} className="press relative flex h-[60px] flex-col items-center justify-center gap-1 rounded-[6px]">
                 {active === t.path && <motion.span layoutId="tab" className="lamp-pool absolute inset-0 rounded-[6px]" transition={spring.firm} />}
                 <Icon name={t.icon} className={`relative ${active === t.path ? 'text-amber' : 'text-smoke'}`} weight={active === t.path ? 'fill' : 'bold'} />
                 <span className={`relative ${active === t.path ? 'stencil text-[14px] text-chalk' : 'text-[11px] font-semibold tracking-wide text-smoke'}`}>{t.label}</span>

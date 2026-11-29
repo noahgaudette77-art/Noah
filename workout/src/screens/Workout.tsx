@@ -48,7 +48,7 @@ function SetChips({ log, onEdit }: { log: ExerciseLog; onEdit: (i: number) => vo
       {log.sets.map((s, i) => (
         <li key={i}>
           <button type="button" onClick={() => s.done && onEdit(i)} disabled={!s.done}
-            className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 text-sm font-semibold transition-colors ${s.done ? 'bg-chalk text-void' : 'bg-white/[0.05] text-smoke shadow-lit'}`}>
+            className={`press relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 text-sm font-semibold ${s.done ? 'bg-chalk text-void' : 'bg-white/[0.05] text-smoke shadow-lit'}`}>
             {s.done && !reduce && <motion.span className="absolute inset-0 rounded-full bg-white" initial={{ opacity: 0.9, scale: 0.4 }} animate={{ opacity: 0, scale: 1.8 }} transition={tween(dur.l, 'decel')} />}
             <span className="sr-only">Set {i + 1}{s.drop ? ', drop' : ''}{s.done ? ', ' : ', not done'}</span>
             {s.done ? <>{s.drop && <span className="opacity-60">D</span>}{bw ? '' : `${s.weight}×`}{s.reps}<span className="sr-only">, edit</span></> : <span aria-hidden="true">{s.drop ? 'Drop' : i + 1}</span>}
@@ -151,7 +151,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
           <div className="mx-4 mt-3 flex w-fit gap-1 rounded-[6px] p-1 glass sm:mx-0" role="tablist" aria-label="Superset exercise">
             {block.slots.map((s, i) => (
               <button key={s.exerciseId} type="button" role="tab" aria-selected={focus === i} onClick={() => { setFocus(i); setReplay((r) => r + 1); }}
-                className={`h-11 rounded-full px-4 text-sm font-semibold transition ${focus === i ? 'bg-chalk text-void' : 'text-ash hover:text-chalk'}`}>
+                className={`press h-11 rounded-full px-4 text-sm font-semibold ${focus === i ? 'bg-chalk text-void' : 'text-ash hover:text-chalk'}`}>
                 {block.group}{i + 1}
               </button>
             ))}
@@ -204,7 +204,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
             {/* the one action: pinned to the bottom on phones so it is always in reach */}
             <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto] gap-3 bg-gradient-to-t from-void via-void/95 to-void/0 px-4 pb-[calc(16px+var(--safe-b))] pt-8 lg:static lg:mt-6 lg:bg-none lg:p-0">
               <Button variant="primary" size="xl" icon="play" onClick={() => setPhase('countdown')}>Start set</Button>
-              <button type="button" onClick={logSet} className="grid h-[72px] w-[72px] place-items-center rounded-[6px] text-chalk lit-raised hover:brightness-110" aria-label={`Log set ${setIdx + 1} without the timer`}>
+              <button type="button" onClick={logSet} className="press grid h-[72px] w-[72px] place-items-center rounded-[6px] text-chalk lit-raised hover:brightness-110" aria-label={`Log set ${setIdx + 1} without the timer`}>
                 <Icon name="check" size={28} />
               </button>
             </div>
@@ -346,7 +346,7 @@ export default function Workout() {
         <nav aria-label="Exercises" className="gutter mx-auto flex max-w-6xl gap-1.5">
           {blocks.map((b, i) => (
             <button key={i} type="button" onClick={() => go(i)} aria-current={i === cursor ? 'step' : undefined} aria-label={`${i + 1}. ${blockName(b)}${blockDone(b) ? ', done' : ''}`}
-              className="group flex h-6 flex-1 items-center">
+              className="hit group flex h-6 flex-1 items-center">
               <span className={`h-1.5 w-full rounded-full transition-colors ${i === cursor ? 'bg-chalk' : blockDone(b) ? 'bg-chalk/45' : 'bg-white/10 group-hover:bg-white/20'}`} />
             </button>
           ))}
