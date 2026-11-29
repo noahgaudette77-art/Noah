@@ -1,8 +1,8 @@
 # Reality pass — changes
 
-Branch `reality-pass`, from tag `pre-reality`. Each line names its defect from `qa/AUDIT.md`. Commits are grouped by
-area (design system, shell, tab screens, session screens, QA), so one area can be reverted with `git revert <commit>`.
-Later areas build on the design-system commit.
+Branch `reality-pass`, from tag `pre-reality`. Each line names its defect from `qa/AUDIT.md`. The work landed as one
+commit on top of the baseline (`4f3fe06`). The sections below group it by area and name the files, so any one
+change can be reverted by restoring those files from `pre-reality`. Screens build on the design-system files.
 
 Frozen and untouched (proved by `node polish/freeze.mjs check`):
 - the colour palette (no new colour literal, no new painted colour);
