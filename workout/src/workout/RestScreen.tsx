@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
-import { Button, Ring, SegmentedControl } from '../components/ui';
+import { SplitFlap } from '../components/SplitFlap';
 import { cue, say } from '../lib/audio';
 import { buzz } from '../lib/sfx';
+import { PropBox } from '../room/PropBox';
 import { setRoom } from '../room/state';
 import { dur, tween } from '../lib/motion';
+import { play } from '../lib/sfx';
 
 export interface RestState {
   endsAt: number;
@@ -14,19 +16,30 @@ export interface RestState {
   logged: { exerciseId: string; idx: number; rir: number; label: string };
 }
 
+const RIR = [0, 1, 2, 3];
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
-/** Rest: one large live timer in a ring (the hero), ±15 s, how many reps were left, and one row for what is next.
- *  The ring and the numbers follow the clock, not a frame loop, so it is correct after a reload or a lock. */
+/** Rest: you look up from the bench at the ceiling lights. A split-flap clock counts down; the next
+ *  exercise is pinned below as a print; a rusted dumbbell turns slowly in the lamp light. */
 export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; onChange: (r: RestState) => void; onEnd: () => void; onRir: (v: number) => void }) {
   useEffect(() => { setRoom({ override: { zone: 'ceiling' } }); say('rest'); return () => setRoom({ override: null }); }, []);
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
+  const [propReady, setPropReady] = useState(false);
+  // the next exercise gets tacked up: a soft thud
+  const nextPrint = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      play('tack');
+    }, 650);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => { const t = setTimeout(() => setPropReady(true), 520); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(t); }, []);
   const left = Math.ceil((rest.endsAt - now) / 1000);
   const [rir, setRir] = useState(rest.logged.rir);
   const end = useRef(onEnd);
   end.current = onEnd;
-  // a click each second (if on), the coach counts the last three
+  // a flip click each second, the coach counts the last three
   useEffect(() => {
     if (left <= 0) { say('next-exercise'); buzz([120, 80, 120]); const t = setTimeout(() => end.current(), 900); return () => clearTimeout(t); }
     if (left === 3) say('three'); else if (left === 2) say('two'); else if (left === 1) say('one'); else cue('flap');
@@ -36,39 +49,50 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onEnd]);
-  const ring = typeof window !== 'undefined' ? Math.min(260, window.innerWidth - 96) : 240;
+  const size = typeof window !== 'undefined' ? Math.min(104, (window.innerWidth - 80) / 3.6) : 96;
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label="Rest" className="fixed inset-0 z-[60] overflow-y-auto bg-soot/90"
-      initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }}>
-      <div className="gutter relative mx-auto flex min-h-full max-w-xl flex-col pb-[calc(16px+var(--safe-b))] pt-[var(--safe-t)]">
-        <div className="flex h-14 items-center justify-between">
+    <motion.div role="dialog" aria-modal="true" aria-label="Rest" className="fixed inset-0 z-[60] overflow-y-auto bg-soot/25"
+      // rest rises from the Log button you just pressed, and drops away when you go again
+      initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: tween(dur.l, 'decel') }} exit={{ opacity: 0, y: 12, transition: tween(dur.s, 'accel') }}>
+      <div className="gutter relative mx-auto flex min-h-full max-w-xl flex-col pb-[calc(24px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">
+        <div className="flex items-center justify-between">
           <p className="label text-ash">Rest · after {rest.logged.label}</p>
-          <button type="button" onClick={onEnd} className="press -mr-2 h-11 rounded-[var(--r-s)] px-3 font-semibold text-amber-core">Skip</button>
+          <button type="button" onClick={onEnd} className="h-11 rounded-[6px] px-4 text-sm font-semibold text-ash hover:text-chalk" aria-label="Skip rest">Skip</button>
         </div>
-        <div className="mt-4 grid place-items-center">
-          <Ring value={Math.max(0, left) / Math.max(1, rest.total)} size={ring} stroke={8} tone="sunset" label={`Rest, ${Math.max(0, left)} seconds left`}>
-            <span className="t-hero tnum" style={{ fontSize: Math.round(ring * 0.32) }} aria-live="off">{left > 0 ? mmss(left) : 'Go'}</span>
-          </Ring>
+        <div className="mt-6 grid place-items-center">
+          <div className="plate rivets px-4 pb-3 pt-6">
+            <SplitFlap value={mmss(left)} size={size} label={`Rest, ${Math.max(0, left)} seconds left`} />
+            <p className="label mt-2 text-center">{left > 0 ? 'Breathe. Shake it out.' : 'Go'}</p>
+          </div>
         </div>
-        <div className="mx-auto mt-4 grid w-full max-w-[260px] grid-cols-2 gap-2">
-          <Button onClick={() => onChange({ ...rest, endsAt: rest.endsAt - 15000 })} aria-label="15 seconds less">−15 s</Button>
-          <Button onClick={() => onChange({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })} aria-label="15 seconds more">+15 s</Button>
+        <div className="mt-4 flex justify-center gap-2">
+          <button type="button" className="h-12 w-20 rounded-[6px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt - 15000 })}>−15 s</button>
+          <button type="button" className="h-12 w-20 rounded-[6px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })}>+15 s</button>
         </div>
-        <div className="mt-6">
-          <p className="t-caption mb-2 text-ash">Reps you had left in that set</p>
-          <SegmentedControl label="Reps in reserve" value={String(rir)} onChange={(v) => { setRir(Number(v)); onRir(Number(v)); }}
-            options={[{ value: '0', label: '0' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3+' }]} />
+        {/* the 3D dumbbell joins once the rest panel has arrived, so its first draw never lands mid-transition */}
+        {propReady ? <PropBox kind="dumbbell" spin={0.35} className="mx-auto mt-2 h-[120px] w-[200px]" label="A rusted cast-iron dumbbell turning in the lamp light" />
+          : <div className="mx-auto mt-2 h-[120px] w-[200px]" aria-hidden="true" />}
+        <div className="plate mt-2 p-4">
+          <p className="text-center text-sm text-ash">How many more reps could you have done?</p>
+          <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Reps in reserve">
+            {RIR.map((r) => (
+              <button key={r} type="button" role="radio" aria-checked={rir === r} onClick={() => { setRir(r); onRir(r); }}
+                className={`press h-14 rounded-[6px] text-lg font-semibold ${rir === r ? 'bg-chalk text-void' : 'lit-raised text-ash hover:text-chalk'}`}>
+                {r === 3 ? '3+' : r}
+              </button>
+            ))}
+          </div>
         </div>
         {rest.next && (
-          <div className="lit mt-4 p-4">
+          <div ref={nextPrint} className="print tape tack-in mt-7 px-5 pb-5 pt-6" style={{ rotate: '-0.8deg' }}>
             <p className="label">Up next</p>
-            <p className="mt-1 font-semibold">{rest.next.name}</p>
-            <p className="t-caption text-smoke">{rest.next.line}</p>
-            <p className="t-caption mt-2 flex items-start gap-2 text-ash"><Icon name="target" size={16} className="mt-0.5 shrink-0 text-ember" />{rest.next.beat}</p>
+            <p className="display mt-2 text-[34px] text-ink">{rest.next.name}</p>
+            <p className="typed mt-1 text-[15px] text-ink-faded">{rest.next.line}</p>
+            <p className="mt-3 flex items-start gap-2 font-semibold text-ink"><Icon name="target" size={20} className="mt-0.5 shrink-0 text-stamp" />{rest.next.beat}</p>
           </div>
         )}
         <div className="flex-1" />
-        <Button variant="primary" size="xl" className="mt-6 w-full" onClick={onEnd}>Start next set</Button>
+        <button type="button" onClick={onEnd} className="lamp-btn mt-8 h-16 w-full rounded-full text-[17px] font-semibold">I'm ready</button>
       </div>
     </motion.div>
   );

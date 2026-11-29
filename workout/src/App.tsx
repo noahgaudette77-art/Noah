@@ -1,13 +1,13 @@
 import { AnimatePresence, MotionConfig, type Variants, motion, useReducedMotion } from 'framer-motion';
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { dur, ease, lastTap } from './lib/motion';
 import { choreograph } from './lib/choreo';
-import { Skeleton, Toaster } from './components/ui';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { Shell, tabFor } from './components/Shell';
+import { Skeleton } from './components/ui';
+import { Shell } from './components/Shell';
 import { RoomCanvas } from './room/RoomCanvas';
+import { ColdOpen } from './components/ColdOpen';
 import { setRoom, zoneForPath } from './room/state';
-import { match, navigate, useRoute } from './lib/router';
+import { match, useRoute } from './lib/router';
 import { useStore } from './logic/store';
 import DayScreen from './screens/DayScreen';
 import ExerciseDetail from './screens/ExerciseDetail';
@@ -76,42 +76,9 @@ const pageMotion: Variants = {
     : { opacity: 0, x: k === 'push' ? -12 : k === 'pop' ? 12 : 0, transition: { duration: dur.xs, ease: ease.accel } },
 };
 
-// Per-route scroll memory: tabs and pages you come back to open where you left them; new pages open at the top.
-const scrolls = new Map<string, number>();
-
-/** Edge swipe back (iOS standalone apps have no browser back gesture): from the left 24 px, a mostly horizontal
- *  drag of 80 px or more goes back. Push pages only; never the session. */
-function useSwipeBack(path: string) {
-  useEffect(() => {
-    if (TABS.includes(path) || path === '/workout') return;
-    let x0 = -1, y0 = 0;
-    const down = (e: TouchEvent) => { const t = e.touches[0]; x0 = t.clientX <= 24 ? t.clientX : -1; y0 = t.clientY; };
-    const up = (e: TouchEvent) => {
-      if (x0 < 0) return;
-      const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
-      x0 = -1;
-      if (dx > 80 && dx > dy * 2) { if (history.length > 1) history.back(); else navigate(tabFor(path)); }
-    };
-    addEventListener('touchstart', down, { passive: true });
-    addEventListener('touchend', up, { passive: true });
-    return () => { removeEventListener('touchstart', down); removeEventListener('touchend', up); };
-  }, [path]);
-}
-
 export default function App() {
   const path = useRoute();
   const prev = useRef(path);
-  useSwipeBack(path);
-  // remember where each route was scrolled; restore it for tabs and for pages you return to
-  useEffect(() => {
-    const on = () => scrolls.set(path, scrollY);
-    addEventListener('scroll', on, { passive: true });
-    return () => removeEventListener('scroll', on);
-  }, [path]);
-  useLayoutEffect(() => {
-    const k = kindOf(prev.current, path);
-    scrollTo({ top: k === 'tab' || k === 'pop' ? scrolls.get(path) ?? 0 : 0 });
-  }, [path]);
   // reduced motion: every route is a plain crossfade (no push, no reveal)
   const reduceMotion = useReducedMotion();
   const kind: Kind = reduceMotion ? 'tab' : kindOf(prev.current, path);
@@ -137,7 +104,7 @@ export default function App() {
         key={path === "/settings" ? path : `${path}|${day1}`}
         custom={kind} variants={pageMotion} initial="initial" animate="enter" exit="exit"
       >
-        <ErrorBoundary>{path === '/workout' ? <Workout /> : screenFor(path)}</ErrorBoundary>
+        {path === '/workout' ? <Workout /> : screenFor(path)}
       </motion.div>
     </AnimatePresence>
   );
@@ -148,8 +115,8 @@ export default function App() {
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <filter id="chalk-rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" /><feDisplacementMap in="SourceGraphic" scale="2.4" /></filter>
       </svg>
+      <ColdOpen />
       <Shell path={path} bare={FULLSCREEN(path)}>{page}</Shell>
-      <Toaster />
     </MotionConfig>
   );
 }

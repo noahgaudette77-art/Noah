@@ -1,31 +1,50 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
+import { STAMP_IMPACT, Stamp } from '../components/iron';
+import { shake } from '../lib/fx';
 import { EXERCISES } from '../data/program';
 import { type PR, e1rm } from '../logic/motivation';
-import { fmtInt, fmtSet } from '../lib/format';
 import { buzz, play } from '../lib/sfx';
-import { dur, spring, tween } from '../lib/motion';
+import { ease } from '../lib/motion';
 
-/** A new best: one card, the number, what it beat. The plate-drop sound and a pulse; tap or wait to continue. */
+const FALL = 0.34; // the card's drop, accelerating like something heavy
+const STAMP_DELAY = 0.72;
+
+const fmt = (w: number, r: number) => (w ? `${w} lb × ${r}` : `${r} reps`);
+
+/** A new best: the rust-red PR stamp hits the logbook page and a plate drops on the rubber floor. */
 export function PRMoment({ pr, onDone }: { pr: PR; onDone: () => void }) {
   const reduce = useReducedMotion();
   const done = useRef(onDone);
   done.current = onDone;
+  const card = useRef<HTMLDivElement>(null);
+  const stamp = useRef<HTMLDivElement>(null);
+  // the biggest moment in a session: the card falls with weight (5 px jolt, the plate-drop), then the PR stamp hits a beat later
   useEffect(() => {
-    play('pr'); buzz([40, 60, 80]);
-    const t = setTimeout(() => done.current(), 2600);
-    return () => clearTimeout(t);
-  }, []);
+    const land = reduce ? 0 : FALL * 1000;
+    const t1 = setTimeout(() => {
+      play('pr'); buzz([40, 60, 80]); shake(5, 380);
+    }, land);
+    const t2 = setTimeout(() => {
+      play('set-done'); buzz([20]); shake(3, 240);
+    }, reduce ? 0 : (STAMP_DELAY + STAMP_IMPACT) * 1000);
+    const t = setTimeout(() => done.current(), 3400);
+    return () => { clearTimeout(t); clearTimeout(t1); clearTimeout(t2); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ex = EXERCISES[pr.exerciseId];
   return (
-    <motion.div role="alertdialog" aria-label={`New best: ${ex.name} ${fmtSet(pr.set.weight, pr.set.reps)}`} onClick={onDone}
-      className="fixed inset-0 z-[80] grid place-items-center bg-soot/90 px-6"
-      initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.s, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }}>
-      <motion.div className="lit-raised w-full max-w-sm p-6 text-center" initial={reduce ? false : { scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : spring.firm}>
-        <p className="label text-amber-core">New best</p>
-        <p className="mt-1 font-semibold">{ex.name}</p>
-        <p className="t-hero retro mt-3">{fmtSet(pr.set.weight, pr.set.reps)}</p>
-        <p className="t-caption mt-3 text-ash">Previous best {fmtSet(pr.previous.weight, pr.previous.reps)}{pr.set.weight ? ` · estimated max ${fmtInt(e1rm(pr.previous))} → ${fmtInt(e1rm(pr.set))} lb` : ''}</p>
+    <motion.div role="alertdialog" aria-label={`New best: ${ex.name} ${fmt(pr.set.weight, pr.set.reps)}`} onClick={onDone}
+      className="fixed inset-0 z-[80] grid place-items-center overflow-hidden bg-soot/90"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(50% 40% at 50% 45%, rgba(232,134,47,0.22), transparent 70%)' }} />
+      <motion.div ref={card} className="print tape relative mx-6 w-full max-w-sm px-6 pb-7 pt-8 text-center"
+        initial={reduce ? false : { y: -260, rotate: -9, scale: 1.12, opacity: 1 }}
+        animate={reduce ? { y: 0, rotate: -1, scale: 1 } : { y: [-260, 0, -6, 0], rotate: [-9, -1, -1.8, -1], scale: [1.12, 1, 1, 1] }}
+        transition={reduce ? { duration: 0 } : { duration: FALL + 0.42, times: [0, FALL / (FALL + 0.42), (FALL + 0.16) / (FALL + 0.42), 1], ease: [ease.accel, ease.decel, ease.standard] }}>
+        <p className="label">New best · {ex.short}</p>
+        <p className="display mt-3 text-[64px] leading-[0.9] text-ink">{fmt(pr.set.weight, pr.set.reps)}</p>
+        <p className="typed mt-3 text-[14px] text-ink-faded">Previous best {fmt(pr.previous.weight, pr.previous.reps)}.{pr.set.weight ? ` Est. max ${Math.round(e1rm(pr.previous))} → ${Math.round(e1rm(pr.set))} lb.` : ''}</p>
+        <div ref={stamp} className="absolute -right-3 -top-6"><Stamp land delay={STAMP_DELAY} size={84} angle={-14} color="var(--rust-hi)">PR</Stamp></div>
       </motion.div>
     </motion.div>
   );
