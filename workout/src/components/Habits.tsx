@@ -7,9 +7,9 @@ import { Card, Label, Ring } from './ui';
 import { dur, spring, stagger, tween } from '../lib/motion';
 
 const EMPTY = {};
-// ring colour by how many are done: 1 yellow, 2 turquoise, 3 pink, 4 the full sunset
-const TONES = ['rim', 'yellow', 'teal', 'pink', 'sunset'] as const;
-const NUM = ['', 'text-[#FFE97A]', 'text-[#6FE6D6]', 'text-[#FF8FBF]', 'text-[#FFD36B]'];
+// ring colour by how many are done: 1 yellow, 2 turquoise, 3 pink, 4 orange, all done the full sunset
+const TONES = ['rim', 'yellow', 'teal', 'pink', 'ember', 'sunset'] as const;
+const NUM = ['', 'text-[#FFE97A]', 'text-[#6FE6D6]', 'text-[#FF8FBF]', 'text-[#F2B04A]', 'text-[#FFD36B]'];
 // strike: the three sunset stripes from under the page titles, drawn one after another
 const STRIPES = ['#F6B84B', '#F07F3C', '#E2566E'];
 

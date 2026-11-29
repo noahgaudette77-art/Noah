@@ -53,10 +53,10 @@ describe('rings and consistency', () => {
     const r = weekRings(s, habits, addDays(S, 3));
     expect(r.lift).toEqual({ done: 4, goal: 4 });
     expect(r.conditioning).toEqual({ done: 2, goal: 2 });
-    expect(r.habits).toEqual({ done: 3, goal: 28 });
+    expect(r.habits).toEqual({ done: 3, goal: 35 });
   });
   it('scores 100 for a perfect fortnight and lower with misses', () => {
-    const full = { ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [addDays(S, i), { kcal: true, protein: true, steps: true, sleep: true }])) };
+    const full = { ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [addDays(S, i), { kcal: true, protein: true, steps: true, sleep: true, fast: true }])) };
     expect(consistency(days(14), full, addDays(S, 13))).toBe(100);
     expect(consistency(days(14, [2, 3, 9]), full, addDays(S, 13))!).toBeLessThan(90);
     expect(consistency([], {}, addDays(S, -1))).toBeNull();
