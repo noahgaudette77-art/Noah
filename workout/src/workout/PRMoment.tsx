@@ -1,8 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import { STAMP_IMPACT, Stamp } from '../components/iron';
-import { centreOf, dust, shake } from '../lib/fx';
-import { cue } from '../room/cue';
+import { shake } from '../lib/fx';
 import { EXERCISES } from '../data/program';
 import { type PR, e1rm } from '../logic/motivation';
 import { buzz, play } from '../lib/sfx';
@@ -20,19 +19,14 @@ export function PRMoment({ pr, onDone }: { pr: PR; onDone: () => void }) {
   done.current = onDone;
   const card = useRef<HTMLDivElement>(null);
   const stamp = useRef<HTMLDivElement>(null);
-  // the biggest moment in a session: the lamps flare, the card falls onto the floor of the screen with weight
-  // (5 px jolt, dust from both bottom corners, the plate-drop), then the PR stamp hits a beat later
+  // the biggest moment in a session: the card falls with weight (5 px jolt, the plate-drop), then the PR stamp hits a beat later
   useEffect(() => {
-    cue('pr');
     const land = reduce ? 0 : FALL * 1000;
     const t1 = setTimeout(() => {
       play('pr'); buzz([40, 60, 80]); shake(5, 380);
-      const r = card.current?.getBoundingClientRect();
-      if (r) { dust(r.left + 18, r.bottom - 6, 1.5); dust(r.right - 18, r.bottom - 6, 1.5); }
     }, land);
     const t2 = setTimeout(() => {
       play('set-done'); buzz([20]); shake(3, 240);
-      const c = centreOf(stamp.current); if (c) dust(c.x, c.y, 0.8);
     }, reduce ? 0 : (STAMP_DELAY + STAMP_IMPACT) * 1000);
     const t = setTimeout(() => done.current(), 3400);
     return () => { clearTimeout(t); clearTimeout(t1); clearTimeout(t2); };

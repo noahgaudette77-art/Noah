@@ -8,7 +8,6 @@ import { getState, useStore } from '../logic/store';
 import { onRoom, propViews, roomState } from './state';
 import { ZONE_FILES } from './zones.gen';
 import type { Room } from './engine';
-import type { Atmos } from './atmos';
 import type { PropKind } from './state';
 
 const phone = () => matchMedia('(max-width: 820px), (pointer: coarse)').matches;
@@ -33,34 +32,6 @@ export function RoomCanvas() {
   const battery = useStore((s) => s.settings.battery);
   const [zone, setZone] = useState(roomState().override?.zone ?? roomState().zone);
 
-  // The atmosphere layer (WebGL): lit, breathing room over the same photo. Never in Clean mode.
-  const atmosEl = useRef<HTMLCanvasElement>(null);
-  const atmos = useRef<Atmos | null>(null);
-  const [glOn, setGlOn] = useState(false);
-  useEffect(() => {
-    if (clean || !webgl()) return;
-    let dead = false;
-    // start once the page has painted and gone idle, so the first load is never held up by the GL layer
-    const idleStart = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 300));
-    idleStart(() => void import('./atmos').then(({ Atmos, zoneFiles }) => {
-      if (dead || !atmosEl.current) return;
-      try {
-        const a = new Atmos(atmosEl.current, () => getState().settings.battery === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches, phone() ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, 1.25));
-        atmos.current = a;
-        a.onFirstFrame = () => setGlOn(true);
-        const z0 = roomState().override?.zone ?? roomState().zone;
-        if (z0) void a.show(zoneFiles(ZONE_FILES[z0].photo));
-        const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 600));
-        idle(() => { for (const k of Object.keys(ZONE_FILES)) void a.load(zoneFiles(ZONE_FILES[k as keyof typeof ZONE_FILES].photo)); });
-      } catch { /* no GL: the CSS room stays */ }
-    }), { timeout: 900 });
-    return () => { dead = true; atmos.current?.dispose(); atmos.current = null; setGlOn(false); };
-  }, [clean]);
-  useEffect(() => {
-    if (!atmos.current || !zone) return;
-    void import('./atmos').then(({ zoneFiles }) => atmos.current?.show(zoneFiles(ZONE_FILES[zone].photo)));
-  }, [zone]);
-  useEffect(() => { atmos.current?.kick(); }, [battery, reduce]);
 
   useEffect(() => { document.documentElement.classList.toggle('clean', clean); }, [clean]);
 
@@ -117,7 +88,6 @@ export function RoomCanvas() {
         );
       })}
       <div className="ambient" />
-      <canvas ref={atmosEl} className="absolute inset-0 h-full w-full transition-opacity duration-500" style={{ opacity: glOn ? 1 : 0 }} />
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
       <div className="vignette" />
     </div>

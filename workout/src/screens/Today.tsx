@@ -12,7 +12,6 @@ import { dayNumber } from '../logic/motivation';
 import { featuredDay, programWeekday } from '../logic/schedule';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
-import { ease } from '../lib/motion';
 
 export default function Today() {
   const date = today();
@@ -42,9 +41,7 @@ export default function Today() {
           <p className="label mt-4 text-ash">{eyebrow}</p>
           {/* the session name, stencilled on the wall of the entrance */}
           {/* paints on with a brush edge (letters, then the stripes), drifts back and dims as you scroll */}
-          <motion.div className="paint-on" style={{ y: heroY, opacity: heroFade, scale: heroScale, transformOrigin: '0% 100%' }}
-            initial={reduce ? false : { ['--paint' as string]: '115%' }} animate={{ ['--paint' as string]: '-25%' }}
-            transition={{ duration: 0.95, delay: 0.12, ease: ease.standard }}>
+          <motion.div className="paint-on" style={{ y: heroY, opacity: heroFade, scale: heroScale, transformOrigin: '0% 100%' }}>
             <WallText className={`mt-2 ${big ? 'text-[min(19vw,128px)]' : 'text-[min(27vw,176px)]'}`}>{plan.title}</WallText>
           </motion.div>
           <h1 className="sr-only">{plan.title}: {plan.subtitle}</h1>

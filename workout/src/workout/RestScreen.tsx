@@ -7,7 +7,6 @@ import { buzz } from '../lib/sfx';
 import { PropBox } from '../room/PropBox';
 import { setRoom } from '../room/state';
 import { dur, tween } from '../lib/motion';
-import { dust } from '../lib/fx';
 import { play } from '../lib/sfx';
 
 export interface RestState {
@@ -26,12 +25,10 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
   useEffect(() => { setRoom({ override: { zone: 'ceiling' } }); say('rest'); return () => setRoom({ override: null }); }, []);
   const [now, setNow] = useState(Date.now());
   const [propReady, setPropReady] = useState(false);
-  // the next exercise gets tacked up: dust off the wall where the tape presses on, a soft thud
+  // the next exercise gets tacked up: a soft thud
   const nextPrint = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const t = setTimeout(() => {
-      const r = nextPrint.current?.getBoundingClientRect();
-      if (r) { dust(r.left + 10, r.top, 0.55); setTimeout(() => dust(r.right - 10, r.top, 0.55), 80); }
       play('tack');
     }, 650);
     return () => clearTimeout(t);

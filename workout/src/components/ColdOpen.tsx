@@ -1,5 +1,5 @@
 // Cold open: once a day, about 2.8 s, tap to skip. In the dark the filament strikes and stutters on, the black lifts
-// off the real room as its light cones sweep in (the atmosphere layer), the camera pushes in, and the title
+// off the room as the light sweeps in, the camera pushes in, and the title
 // paints on with a ragged brush edge. The app stays hidden until the open has gone, then makes its own entrance.
 // Reduced motion: a short fade. Clean mode: no flicker, no camera.
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import { todayISO } from '../logic/dates';
 import { getState, setState } from '../logic/store';
 import { cue } from '../lib/audio';
-import { cue as roomCue } from '../room/cue';
 import { dur, ease, tween } from '../lib/motion';
 
 const LENGTH = 2800;
@@ -26,7 +25,6 @@ export function ColdOpen() {
     setState((s) => ({ ...s, settings: { ...s.settings, coldOpen: todayISO() } }));
     document.documentElement.classList.add('cold');
     cue('hum');
-    roomCue('coldopen');
     const tf = setTimeout(() => cue('flare'), reduce ? 0 : 1000);
     const t = setTimeout(() => setShow(false), reduce ? 400 : LENGTH);
     return () => { clearTimeout(t); clearTimeout(tf); };
@@ -50,9 +48,7 @@ export function ColdOpen() {
             initial={{ opacity: 0 }} animate={{ opacity: reduce || clean ? 1 : [0, 1, 0.1, 1, 0.3, 1, 0.85] }} transition={{ duration: reduce ? 0.1 : 1.1, times: [0, 0.1, 0.18, 0.3, 0.36, 0.5, 1], delay: reduce ? 0 : 0.15 }} />
           {/* the title: a slow camera push while it paints on with a brush edge */}
           <motion.div className="relative text-center" initial={{ scale: reduce ? 1 : 1.12 }} animate={{ scale: 1 }} transition={tween(reduce ? 0 : 2.6, 'decel')}>
-            <motion.p className="wallpaint paint-on uppercase text-[min(30vw,180px)]"
-              initial={{ ['--paint' as string]: reduce ? '0%' : '115%' }} animate={{ ['--paint' as string]: '-25%' }}
-              transition={{ duration: reduce ? 0 : 0.85, delay: reduce ? 0 : 1.0, ease: ease.standard }}>Tempo</motion.p>
+            <motion.p className="wallpaint paint-on paint-late uppercase text-[min(30vw,180px)]">Tempo</motion.p>
             <motion.p className="typed mt-2 text-[15px] tracking-[0.3em] text-ash" initial={{ opacity: 0, letterSpacing: '0.6em' }} animate={{ opacity: 1, letterSpacing: '0.3em' }} transition={tween(0.7, 'decel', reduce ? 0 : 1.55)}>IRON ROOM · EST. 1986</motion.p>
           </motion.div>
           <p className="typed absolute bottom-[calc(24px+var(--safe-b))] text-[12px] text-concrete">tap to skip</p>
