@@ -14,8 +14,7 @@ import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
 import { dur, ease, tween } from '../lib/motion';
-import { centreOf, dust, shake } from '../lib/fx';
-import { cue as roomCue } from '../room/cue';
+import { shake } from '../lib/fx';
 import { buzz, play } from '../lib/sfx';
 
 // the reveal: title (0.08 s), the four totals drop in turn, then the COMPLETE stamp lands with a jolt
@@ -29,11 +28,9 @@ export default function Summary({ id }: { id: string }) {
   const reduce = useReducedMotion();
   const stampEl = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    roomCue('settle');
     if (reduce) return;
     const t = setTimeout(() => {
-      play('set-done'); buzz([20, 40, 30]); shake(3, 300); roomCue('impact');
-      const c = centreOf(stampEl.current); if (c) dust(c.x, c.y, 1);
+      play('set-done'); buzz([20, 40, 30]); shake(3, 300);
     }, (STAMP_AT + STAMP_IMPACT) * 1000);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

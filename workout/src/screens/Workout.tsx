@@ -24,11 +24,10 @@ import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../
 import { PRMoment } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
 import { TempoRing } from '../workout/TempoRing';
-import { dur, ease, tween } from '../lib/motion';
+import { dur, tween } from '../lib/motion';
 import { STAMP_IMPACT } from '../components/iron';
 import { prewarmRoom } from '../room/RoomCanvas';
-import { centreOf, dust, shake } from '../lib/fx';
-import { cue } from '../room/cue';
+import { shake } from '../lib/fx';
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
@@ -117,10 +116,9 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     updateSet(ex.id, setIdx, { done: true });
     // the set-complete moment: a rubber stamp lands, then the thud and the pulse arrive with the ink (STAMP_IMPACT),
     // not with the tap; the set itself is logged instantly
-    // at impact: the thud, the pulse, a 2 px jolt through the room, chalk dust off the plate, the lamps swing
+    // at impact: the thud, the pulse and a 2 px jolt
     setTimeout(() => {
-      play('set-done'); buzz([18, 30, 40]); shake(2); cue('impact');
-      const c = centreOf(stampAt.current); if (c) dust(c.x, c.y + 10, 1);
+      play('set-done'); buzz([18, 30, 40]); shake(2);
     }, STAMP_IMPACT * 1000);
     say('set-complete');
     setStamp(Date.now());
@@ -168,7 +166,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
 
       <div className="relative mt-4 lg:mt-0">
         <p className="label">Exercise {index + 1} of {total}{block.kind === 'superset' ? ` · Superset ${block.group}${focus + 1}` : ''}</p>
-        <motion.h2 key={ex.id} data-shake className="display paint-on mt-2 text-[36px] sm:text-[58px]" initial={{ ['--paint' as string]: '115%' }} animate={{ ['--paint' as string]: '-25%' }} transition={{ duration: 0.6, delay: 0.1, ease: ease.standard }}>{ex.name}</motion.h2>
+        <motion.h2 key={ex.id} data-shake className="display paint-on mt-2 text-[36px] sm:text-[58px]">{ex.name}</motion.h2>
         <p className="mt-2 hidden text-ash lg:block">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · {tempoText(tempo)} · rest {slot.rest} s</p>
         {cur && !allDone && <p className="mt-2 flex items-start gap-2 font-semibold lg:hidden"><Icon name="target" size={20} className="mt-0.5 shrink-0 text-ember" />{beatLine(slot, prev, setIdx, cur, today())}</p>}
         {allDone && <p className="mt-2 text-ash lg:hidden">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · rest {slot.rest} s</p>}

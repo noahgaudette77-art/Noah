@@ -4,7 +4,7 @@ import { navigate } from '../lib/router';
 import { useStore } from '../logic/store';
 import { Wordmark } from './Brand';
 import { Icon, type IconName } from './Icon';
-import { ease, spring } from '../lib/motion';
+import { spring } from '../lib/motion';
 
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Today', icon: 'today' },
@@ -104,9 +104,7 @@ export function PageHeader({ eyebrow, title, right, back, children }: { eyebrow?
               </a>
             )}
             {eyebrow && <p className="label mb-3">{eyebrow}</p>}
-            <motion.h1 className="display retro paint-on text-[56px] sm:text-[80px]" style={{ scale, transformOrigin: '0% 100%' }}
-              initial={reduce ? false : { ['--paint' as string]: '115%' }} animate={{ ['--paint' as string]: '-25%' }}
-              transition={{ duration: 0.75, delay: 0.06, ease: ease.standard }}>{title}</motion.h1>
+            <motion.h1 className="display retro paint-on text-[56px] sm:text-[80px]" style={{ scale, transformOrigin: '0% 100%' }}>{title}</motion.h1>
           </div>
           {right}
         </div>
