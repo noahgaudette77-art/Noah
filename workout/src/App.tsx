@@ -1,4 +1,4 @@
-import { AnimatePresence, MotionConfig, type Variants, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, type Variants, motion, useReducedMotion } from 'framer-motion';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { dur, ease, lastTap } from './lib/motion';
 import { Skeleton } from './components/ui';
@@ -75,7 +75,9 @@ const pageMotion: Variants = {
 export default function App() {
   const path = useRoute();
   const prev = useRef(path);
-  const kind = kindOf(prev.current, path);
+  // reduced motion: every route is a plain crossfade (no push, no reveal)
+  const reduceMotion = useReducedMotion();
+  const kind: Kind = reduceMotion ? 'tab' : kindOf(prev.current, path);
   useEffect(() => { prev.current = path; }, [path]);
   // Day 1 can move (Settings); re-mount the page so every date-based view recomputes
   const day1 = useStore((s) => s.settings.startDate ?? '');

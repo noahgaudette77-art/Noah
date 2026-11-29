@@ -43,3 +43,7 @@ Ranked by how much each item makes the app feel machine-made, highest first. Sta
 | Settings, Day 1 card | "Back from a trip on a Saturday? Make that Saturday Day 1 and the week goes Saturday to Friday." | "Starting on another day? Set it here; weeks run from that weekday." | Less chatty |
 | Summary, not found | "No such session" | "Session not found" | Plainer |
 | Habits | "No streak yet" | "Start a streak today" | Positive, invites action |
+
+## Status
+
+All 17 items above are done. Measurements, freeze proof and the iPhone checklist are in `REPORT.md`.

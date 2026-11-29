@@ -37,7 +37,8 @@ for (const [name, route, act, needsSession] of SCEN) {
   const cdp = await ctx.newCDPSession(p);
   if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   await p.evaluate(() => {
-    const w = window; w.__s = { frames: [], long: [] };
+    const w = window; w.__s = { frames: [], long: [], inp: 0 };
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) w.__s.inp = Math.max(w.__s.inp, Math.round(e.duration)); }).observe({ type: 'event', durationThreshold: 16, buffered: false });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__s.long.push(`${Math.round(e.duration)}ms@${Math.round(e.startTime - (w.__t0 ?? 0))}`); }).observe({ type: 'longtask', buffered: false });
     let last = performance.now();
     const loop = (t) => {
@@ -69,7 +70,7 @@ for (const [name, route, act, needsSession] of SCEN) {
   const flashes = lum.slice(1).map((l, i) => Math.abs(l - lum[i])).filter((d) => d > 18).length;
   const stamps = s.frames.flatMap((f) => f.st);
   const minStamp = stamps.length ? Math.min(...stamps.filter((v) => v > 0.5)) : null;
-  report[name] = { frames: frames.length, p95dt: +[...dts].sort((x, y) => x - y)[Math.floor(dts.length * 0.95)]?.toFixed(1), jankFrames: jank, longTasks: s.long, lumJumps: flashes, lumRange: [Math.min(...lum), Math.max(...lum)], stampMinScale: minStamp };
+  report[name] = { frames: frames.length, p95dt: +[...dts].sort((x, y) => x - y)[Math.floor(dts.length * 0.95)]?.toFixed(1), jankFrames: jank, longTasks: s.long, lumJumps: flashes, lumRange: [Math.min(...lum), Math.max(...lum)], stampMinScale: minStamp, inp: s.inp };
   console.log(name.padEnd(16), JSON.stringify(report[name]));
   await ctx.close();
 }

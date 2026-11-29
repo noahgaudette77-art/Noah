@@ -1,0 +1,104 @@
+{
+ "tab-today-week": {
+  "frames": 47,
+  "p95dt": 16.8,
+  "jankFrames": 6,
+  "longTasks": [
+   "60ms@259",
+   "373ms@330",
+   "54ms@704",
+   "54ms@779"
+  ],
+  "lumJumps": 1,
+  "lumRange": [
+   59.6,
+   82.5
+  ],
+  "stampMinScale": null,
+  "inp": 72
+ },
+ "push-week-day": {
+  "frames": 24,
+  "p95dt": 16.8,
+  "jankFrames": 1,
+  "longTasks": [],
+  "lumJumps": 0,
+  "lumRange": [
+   59.6,
+   67.8
+  ],
+  "stampMinScale": null,
+  "inp": 48
+ },
+ "session-start": {
+  "frames": 104,
+  "p95dt": 50.1,
+  "jankFrames": 9,
+  "longTasks": [
+   "52ms@153",
+   "144ms@216",
+   "136ms@1329",
+   "163ms@1499",
+   "1096ms@1663",
+   "95ms@2948",
+   "197ms@3043"
+  ],
+  "lumJumps": 2,
+  "lumRange": [
+   55.5,
+   101.1
+  ],
+  "stampMinScale": 1,
+  "inp": 72
+ },
+ "set-stamp": {
+  "frames": 123,
+  "p95dt": 66.6,
+  "jankFrames": 29,
+  "longTasks": [
+   "122ms@73",
+   "101ms@663",
+   "61ms@765",
+   "58ms@827",
+   "57ms@965",
+   "59ms@3184"
+  ],
+  "lumJumps": 1,
+  "lumRange": [
+   58.8,
+   100.9
+  ],
+  "stampMinScale": 0.986,
+  "inp": 176
+ },
+ "habit-tick": {
+  "frames": 40,
+  "p95dt": 16.8,
+  "jankFrames": 1,
+  "longTasks": [
+   "95ms@523"
+  ],
+  "lumJumps": 1,
+  "lumRange": [
+   48.7,
+   82.5
+  ],
+  "stampMinScale": null,
+  "inp": 120
+ },
+ "summary-open": {
+  "frames": 56,
+  "p95dt": 16.8,
+  "jankFrames": 2,
+  "longTasks": [
+   "64ms@779"
+  ],
+  "lumJumps": 1,
+  "lumRange": [
+   72.9,
+   180.9
+  ],
+  "stampMinScale": 0.994,
+  "inp": 168
+ }
+}

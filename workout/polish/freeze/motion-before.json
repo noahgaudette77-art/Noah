@@ -1,0 +1,80 @@
+{
+ "tab-today-week": {
+  "frames": 40,
+  "p95dt": 16.7,
+  "jankFrames": 0,
+  "longTasks": [],
+  "lumJumps": 0,
+  "lumRange": [
+   50.3,
+   82.5
+  ],
+  "stampMinScale": null,
+  "inp": 32
+ },
+ "push-week-day": {
+  "frames": 22,
+  "p95dt": 16.7,
+  "jankFrames": 0,
+  "longTasks": [],
+  "lumJumps": 0,
+  "lumRange": [
+   59.6,
+   68.3
+  ],
+  "stampMinScale": null,
+  "inp": 32
+ },
+ "session-start": {
+  "frames": 65,
+  "p95dt": 16.8,
+  "jankFrames": 0,
+  "longTasks": [],
+  "lumJumps": 0,
+  "lumRange": [
+   53.3,
+   100.9
+  ],
+  "stampMinScale": 1,
+  "inp": 24
+ },
+ "set-stamp": {
+  "frames": 79,
+  "p95dt": 33.3,
+  "jankFrames": 0,
+  "longTasks": [],
+  "lumJumps": 1,
+  "lumRange": [
+   57.5,
+   100.9
+  ],
+  "stampMinScale": 0.979,
+  "inp": 64
+ },
+ "habit-tick": {
+  "frames": 41,
+  "p95dt": 16.7,
+  "jankFrames": 0,
+  "longTasks": [],
+  "lumJumps": 1,
+  "lumRange": [
+   48.7,
+   82.5
+  ],
+  "stampMinScale": null,
+  "inp": 24
+ },
+ "summary-open": {
+  "frames": 58,
+  "p95dt": 16.7,
+  "jankFrames": 0,
+  "longTasks": [],
+  "lumJumps": 3,
+  "lumRange": [
+   65.8,
+   180.9
+  ],
+  "stampMinScale": 0.989,
+  "inp": 80
+ }
+}
