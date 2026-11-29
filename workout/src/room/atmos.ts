@@ -28,7 +28,7 @@ uniform float uSway;
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
-float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v; }
+float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<2;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v*1.33; }
 
 vec2 coverUv(vec2 s){
   float sc = max(uRes.x/uImg.x, uRes.y/uImg.y);
@@ -51,6 +51,7 @@ vec3 photo(sampler2D img, sampler2D dep, vec2 uv, out float d){
   float r = uDof*pow(1.-d, 1.4)/uRes.y;
   vec3 c = texture2D(img, puv).rgb*0.28;
   vec2 o[6]; o[0]=vec2(1.,0.); o[1]=vec2(-.5,.87); o[2]=vec2(-.5,-.87); o[3]=vec2(.5,.87); o[4]=vec2(-1.,0.); o[5]=vec2(.5,-.87);
+  if (uDof < 1.2) return grade(texture2D(img, puv).rgb);
   for(int i=0;i<6;i++) c += texture2D(img, puv + o[i]*r*vec2(uRes.y/uRes.x,1.)*(i<3?1.:2.)).rgb*0.12;
   return grade(c);
 }
@@ -191,12 +192,12 @@ export class Atmos {
     this.resize();
     const ro = () => this.resize();
     addEventListener('resize', ro); this.off.push(() => removeEventListener('resize', ro));
-    const sc = () => { this.scroll = scrollY; this.kick(); };
+    const sc = () => { this.scroll = scrollY; if (!this.slow) this.kick(); };
     addEventListener('scroll', sc, { passive: true }); this.off.push(() => removeEventListener('scroll', sc));
     // touch drag nudges the room; iOS needs a tap before the gyro may be asked for
     let last: { x: number; y: number } | null = null;
     const down = (e: PointerEvent) => { last = { x: e.clientX, y: e.clientY }; };
-    const move = (e: PointerEvent) => { if (!last || !e.buttons) return; this.drag.x += (e.clientX - last.x) / innerWidth * 1.6; this.drag.y += (e.clientY - last.y) / innerHeight * 0.8; last = { x: e.clientX, y: e.clientY }; this.kick(); };
+    const move = (e: PointerEvent) => { if (!last || !e.buttons || this.slow) return; this.drag.x += (e.clientX - last.x) / innerWidth * 1.6; this.drag.y += (e.clientY - last.y) / innerHeight * 0.8; last = { x: e.clientX, y: e.clientY }; this.kick(); };
     const up = () => { last = null; void requestGyro(); };
     addEventListener('pointerdown', down, { passive: true }); addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', up, { passive: true });
     this.off.push(() => { removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); });
@@ -216,7 +217,7 @@ export class Atmos {
     gl.uniform3f(this.u.uSoot, soot[0], soot[1], soot[2]);
     const probe = document.createElement('div'); probe.className = 'ambient'; probe.style.visibility = 'hidden';
     document.body.appendChild(probe);
-    // `transparent` stops compute to rgba(0, 0, 0, 0): drop them, keep the real colours in CSS order
+    // `transparent` stops compute to fully transparent black: drop them, keep the real colours in CSS order
     const stops = (getComputedStyle(probe).backgroundImage.match(/rgba?\([^)]+\)/g) ?? []).map(rgb).filter((c) => c[3] > 0);
     probe.remove();
     // order in the CSS: radial 1 (two stops), radial 2 (one stop), linear (four stops)
@@ -295,11 +296,25 @@ export class Atmos {
   }
 
   kick() { if (!this.raf) this.raf = requestAnimationFrame(this.frame); }
+  private lastDraw = 0;
+  // frame-time guard: if this device cannot hold the ambient layer smoothly, it goes still (camera moves still run)
+  private samples: number[] = [];
+  private prevRaf = 0;
+  private slow = false;
+  private moving = false;
 
   private frame = (nowMs: number) => {
     this.raf = 0;
     if (!this.A || document.hidden) return;
-    const gl = this.gl, u = this.u, still = this.still();
+    if (this.prevRaf && !this.slow && this.samples.length < 20) {
+      this.samples.push(nowMs - this.prevRaf);
+      if (this.samples.length === 20) { const m = [...this.samples].sort((a, b) => a - b)[10]; if (m > 34) { this.slow = true; this.par.tx = this.par.x; this.par.ty = this.par.y; } }
+    }
+    this.prevRaf = nowMs;
+    // ambient life (grain, dust, flicker, drift) runs at 24 fps like film; camera moves and parallax get every frame
+    if (!this.moving && this.drawn && nowMs - this.lastDraw < 1000 / 24 - 2) { this.kick(); return; }
+    this.lastDraw = nowMs;
+    const gl = this.gl, u = this.u, still = this.still() || this.slow;
     const t = still ? 4.2 : (nowMs - this.t0) / 1000;
     let animating = !still;
 
@@ -322,8 +337,8 @@ export class Atmos {
 
     // parallax: gyro + drag (springs back) + scroll
     this.drag.x *= 0.93; this.drag.y *= 0.93;
-    this.par.tx = (still ? 0 : this.gyro.x) + this.drag.x;
-    this.par.ty = (still ? 0 : this.gyro.y) + this.drag.y - Math.min(1.2, this.scroll / 700);
+    if (!this.slow) this.par.tx = (still ? 0 : this.gyro.x) + this.drag.x;
+    if (!this.slow) this.par.ty = (still ? 0 : this.gyro.y) + this.drag.y - Math.min(1.2, this.scroll / 700);
     this.par.x += (this.par.tx - this.par.x) * 0.12; this.par.y += (this.par.ty - this.par.y) * 0.12;
     if (Math.abs(this.par.tx - this.par.x) > 0.001 || Math.abs(this.par.ty - this.par.y) > 0.001) animating = true;
     const dofT = 0.8 + Math.min(1, this.scroll / 500) * 3.2;
@@ -377,7 +392,8 @@ export class Atmos {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, (this.B ?? this.A).dep);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!this.drawn) { this.drawn = true; this.onFirstFrame(); }
-    if (animating || zk < 1 || ck < 1 || this.dolly) this.kick();
+    this.moving = zk < 1 || ck < 1 || !!this.dolly || !!this.B || Math.abs(this.par.tx - this.par.x) > 0.002 || Math.abs(this.par.ty - this.par.y) > 0.002 || Math.abs(this.sway.v) > 0.002;
+    if (animating || this.moving) this.kick();
   };
 
   dispose() {

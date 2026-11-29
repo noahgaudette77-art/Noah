@@ -25,7 +25,7 @@ for (const [name, route, act, needsSession] of SCEN) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
   const p = await ctx.newPage();
   await p.route('https://temp-mw.noahgaudette77.workers.dev/**', (r) => r.abort());
-  const data = seed();
+  const data = seed(); if (process.env.CLEAN) data.settings.clean = true;
   await p.addInitScript(([d]) => {
     if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', '1');
     const n = new Date(); d.settings.coldOpen = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;

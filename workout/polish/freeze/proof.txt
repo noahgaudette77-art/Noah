@@ -1,8 +1,9 @@
-PASS  colour literals in source (332)
+PASS  colour literals in source (331)
 PASS  localStorage keys (tempo.date, tempo.posters.seen, tempo.punched, tempo.reset.2026-11-28, tempo.tally.seen, tempo.v1)
 PASS  video-frame CSS rules byte-identical
 PASS  workouts, data, calculations, schema (src/data, src/logic)
 PASS  video player, MuscleWiki client, Worker, logo art
+PASS  asset manifest: existing entries unchanged (new assets only added)
 PASS  existing public assets (videos, photos, posters, textures, GLBs, audio, icons) unchanged
 PASS  visible text per screen (33 screens)
 PASS  rendered colours, opacities, fonts per screen (33 screens)

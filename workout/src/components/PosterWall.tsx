@@ -1,7 +1,7 @@
 // Progress wall: four photocopied 1980s gym flyers on the brick, one per checkpoint. Text only, no people.
 // Locked flyers are still taped up but greyed out with "Coming up"; reaching a checkpoint stamps it.
 import { useReducedMotion } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtShort } from '../logic/dates';
 import { milestones } from '../logic/motivation';
 import { useStore } from '../logic/store';
@@ -27,6 +27,22 @@ export function PosterWall({ date }: { date: string }) {
   const count = FLYERS.filter((f) => reached(f.at)).length;
   const [fresh, setFresh] = useState<number | null>(null);
   const [wall, onWall] = useReveal<HTMLElement>(0.25);
+  const strip = useRef<HTMLOListElement>(null);
+  const raf = useRef(0);
+  const tilt = () => {
+    if (reduce || raf.current) return;
+    raf.current = requestAnimationFrame(() => {
+      raf.current = 0;
+      const ol = strip.current; if (!ol) return;
+      const mid = ol.scrollLeft + ol.clientWidth / 2;
+      ol.querySelectorAll<HTMLElement>('figure').forEach((f) => {
+        const li = f.parentElement!; const c = li.offsetLeft + li.offsetWidth / 2;
+        const k = Math.max(-1, Math.min(1, (c - mid) / ol.clientWidth));
+        f.style.transform = `rotateY(${(-k * 22).toFixed(2)}deg) scale(${(1 - Math.abs(k) * 0.07).toFixed(3)})`;
+      });
+    });
+  };
+  useEffect(() => { tilt(); }, [onWall]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (onWall && !reduce) play('peel'); }, [onWall]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let seen = 1;
@@ -44,7 +60,7 @@ export function PosterWall({ date }: { date: string }) {
         </div>
         <p className="typed text-sm text-ash">{count} of 4 reached</p>
       </div>
-      <ol tabIndex={0} aria-label="Checkpoint flyers, scroll sideways" className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 pt-3 [perspective:900px]">
+      <ol tabIndex={0} aria-label="Checkpoint flyers, scroll sideways" ref={strip} onScroll={tilt} className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 pt-3 [perspective:900px]">
         {FLYERS.map((f, i) => {
           const open = reached(f.at);
           const w = when(f.at);

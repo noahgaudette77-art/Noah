@@ -43,7 +43,7 @@ export function RoomCanvas() {
     void import('./atmos').then(({ Atmos, zoneFiles }) => {
       if (dead || !atmosEl.current) return;
       try {
-        const a = new Atmos(atmosEl.current, () => getState().settings.battery === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches, Math.min(devicePixelRatio, phone() ? 1.25 : 1.5));
+        const a = new Atmos(atmosEl.current, () => getState().settings.battery === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches, phone() ? Math.min(devicePixelRatio, 1) * 0.85 : Math.min(devicePixelRatio, 1.25));
         atmos.current = a;
         a.onFirstFrame = () => setGlOn(true);
         const z0 = roomState().override?.zone ?? roomState().zone;

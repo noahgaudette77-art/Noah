@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, type Variants, motion, useReducedMotion } from 'framer-motion';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { dur, ease, lastTap } from './lib/motion';
+import { choreograph } from './lib/choreo';
 import { Skeleton } from './components/ui';
 import { Shell } from './components/Shell';
 import { RoomCanvas } from './room/RoomCanvas';
@@ -84,6 +85,13 @@ export default function App() {
   useEffect(() => { prev.current = path; }, [path]);
   // Day 1 can move (Settings); re-mount the page so every date-based view recomputes
   const day1 = useStore((s) => s.settings.startDate ?? '');
+  // each page's surfaces enter by kind and settle in as they scroll into view (the session choreographs itself)
+  useEffect(() => {
+    if (path === '/workout' || path.startsWith('/summary')) return;
+    let off = () => {};
+    const t = setTimeout(() => { off = choreograph(); }, 0);
+    return () => { clearTimeout(t); off(); };
+  }, [path, day1]);
   useEffect(() => { setRoom({ ...zoneForPath(path), override: null, still: false }); }, [path]);
   useEffect(() => {
     const titles: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };

@@ -24,7 +24,7 @@ import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../
 import { PRMoment } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
 import { TempoRing } from '../workout/TempoRing';
-import { dur, tween } from '../lib/motion';
+import { dur, ease, tween } from '../lib/motion';
 import { STAMP_IMPACT } from '../components/iron';
 import { prewarmRoom } from '../room/RoomCanvas';
 import { centreOf, dust, shake } from '../lib/fx';
@@ -168,7 +168,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
 
       <div className="relative mt-4 lg:mt-0">
         <p className="label">Exercise {index + 1} of {total}{block.kind === 'superset' ? ` · Superset ${block.group}${focus + 1}` : ''}</p>
-        <h2 data-shake className="display mt-2 text-[36px] sm:text-[58px]">{ex.name}</h2>
+        <motion.h2 key={ex.id} data-shake className="display paint-on mt-2 text-[36px] sm:text-[58px]" initial={{ ['--paint' as string]: '115%' }} animate={{ ['--paint' as string]: '-25%' }} transition={{ duration: 0.6, delay: 0.1, ease: ease.standard }}>{ex.name}</motion.h2>
         <p className="mt-2 hidden text-ash lg:block">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · {tempoText(tempo)} · rest {slot.rest} s</p>
         {cur && !allDone && <p className="mt-2 flex items-start gap-2 font-semibold lg:hidden"><Icon name="target" size={20} className="mt-0.5 shrink-0 text-ember" />{beatLine(slot, prev, setIdx, cur, today())}</p>}
         {allDone && <p className="mt-2 text-ash lg:hidden">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · rest {slot.rest} s</p>}

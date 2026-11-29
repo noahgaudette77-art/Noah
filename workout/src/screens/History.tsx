@@ -50,8 +50,8 @@ export default function History() {
                       {isOpen && (
                         <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                           <ul className="typed space-y-2 pb-3 text-[14px] text-ink">
-                            {s.exercises.filter((e) => e.sets.some((x) => x.done)).map((e) => (
-                              <li key={e.exerciseId}>
+                            {s.exercises.filter((e) => e.sets.some((x) => x.done)).map((e, idx) => (
+                              <li key={e.exerciseId} className="type-in" style={{ animationDelay: `${0.08 + idx * 0.07}s` }}>
                                 <span className="uppercase">{EXERCISES[e.exerciseId].short}</span>{prs.some((p) => p.exerciseId === e.exerciseId) && <span className="ml-2 text-stamp">★ best</span>}
                                 <span className="block tnum text-ink-faded">{e.sets.filter((x) => x.done).map((x) => `${x.drop ? 'd ' : ''}${x.weight ? `${x.weight}×` : ''}${x.reps}`).join('  ·  ')}</span>
                               </li>

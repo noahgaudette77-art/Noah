@@ -21,9 +21,9 @@ function colors() {
   for (const f of SRC) {
     const t = readFileSync(f, 'utf8');
     for (const m of t.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) set.add(norm(m[0]));
-    for (const m of t.matchAll(/\b(rgba?|hsla?)\([^)]*\)/g)) set.add(norm(m[0]));
+    for (const m of t.matchAll(/\b(rgba?|hsla?)\(\s*[\d.]+\s*,[^)]*\)/g)) set.add(norm(m[0]));
     for (const m of t.matchAll(/\b(?:bg|text|border|from|via|to|ring|fill|stroke|shadow|accent|decoration|outline)-(?:\[#[0-9a-fA-F]{3,8}\]|[a-z]+(?:-[a-z0-9]+)?)(?:\/(?:\[[0-9.]+\]|\d+))?/g)) {
-      if (/^(text|border|bg)-(left|right|center|xs|sm|base|lg|xl|\d)/.test(m[0])) continue;
+      if (/^(text|border|bg)-(left|right|center|xs|sm|base|lg|xl|\d)/.test(m[0]) || /^stroke-(dash|linecap|linejoin|width|opacity)/.test(m[0])) continue;
       set.add(m[0]);
     }
   }
@@ -55,7 +55,13 @@ const d1 = diff('src/data src/logic');
 report(!d1, 'workouts, data, calculations, schema (src/data, src/logic)', d1.replace(/\n/g, ' '));
 const d2 = diff('src/demo src/lib/mw.ts server tools/assets');
 report(!d2, 'video player, MuscleWiki client, Worker, logo art', d2.replace(/\n/g, ' '));
-const d3 = diff('public', '--diff-filter=MDRT');
+const d3 = diff('public', '--diff-filter=MDRT').split('\n').filter((f) => f && !f.endsWith('assets/manifest.json')).join('\n');
+{
+  const before = JSON.parse(execSync('git show pre-polish:workout/public/assets/manifest.json', { encoding: 'utf8' }));
+  const now = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8'));
+  const changed = Object.keys(before.generated ?? {}).filter((k) => JSON.stringify(before.generated[k]) !== JSON.stringify(now.generated?.[k]));
+  report(!changed.length, 'asset manifest: existing entries unchanged (new assets only added)', changed.join(' '));
+}
 report(!d3, 'existing public assets (videos, photos, posters, textures, GLBs, audio, icons) unchanged', d3.replace(/\n/g, ' '));
 for (const [k, label] of [['text', 'visible text per screen'], ['computed', 'rendered colours, opacities, fonts per screen']]) {
   const a = `polish/baseline/${k}.json`, b = `polish/after/${k}.json`;

@@ -354,3 +354,33 @@ html.cold [data-shell] { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .rolled, .unroll { transform: none; opacity: 1; animation: none; } .plate-sheen, .ink-line path.recharts-curve { animation: none; stroke-dashoffset: 0; } }
 html.clean .plate-sheen { display: none; }
 html.clean .ink-line path.recharts-curve { filter: none; }
+
+/* collapsing header: the compact bar's title is drawn from data-title (no new text in the page) */
+.compact-bar::before { content: attr(data-title); display: block; padding: 0 16px; font-family: 'Big Shoulders Display Variable', Impact, sans-serif;
+  font-weight: 850; font-size: 26px; line-height: 1; text-transform: uppercase; color: var(--chalk); }
+/* the page's content slides over its drifting header */
+main .page-header ~ * { position: relative; z-index: 1; }
+
+/* odometer: the digit rolls up from below through its wheel, landing with a slight settle */
+.roll { display: inline-block; }
+.roll-digit { display: inline-block; clip-path: inset(-0.08em -0.02em -0.02em -0.02em); animation: roll-digit 0.62s both; }
+@keyframes roll-digit {
+  0% { transform: translateY(0.95em); opacity: 0; animation-timing-function: var(--ease-accel); }
+  35% { opacity: 1; }
+  72% { transform: translateY(-0.06em); animation-timing-function: var(--ease-decel); }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .roll-digit { animation: none; } }
+
+/* Settings toggle: the knob stretches toward where it is going, then springs into place */
+.toggle-knob { transition: left 0.34s cubic-bezier(0.2, 0, 0, 1), width 0.18s var(--ease-standard), background-color 0.3s; }
+.group:active .toggle-knob { width: 2rem; }
+.group:active .toggle-knob.left-7 { left: 1.25rem; }
+/* History: lines of an opened entry type out, left to right, one after another */
+.type-in { animation: type-in 0.42s both steps(14, end); }
+@keyframes type-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .type-in { animation: none; } }
+/* materials: tape throws a soft shadow, rubber-stamp ink bleeds a little into the paper */
+.tape::before, .tape::after { box-shadow: 0 2px 4px rgba(0,0,0,0.35); }
+.print .stamp, .flyer .stamp { filter: url(#chalk-rough); }
+html.clean .print .stamp, html.clean .flyer .stamp { filter: none; }

@@ -19,7 +19,7 @@ import { cue as roomCue } from '../room/cue';
 import { buzz, play } from '../lib/sfx';
 
 // the reveal: title (0.08 s), the four totals drop in turn, then the COMPLETE stamp lands with a jolt
-const CARDS_AT = 0.42;
+const CARDS_AT = 0.24;
 const landAt = (i: number) => CARDS_AT + i * 0.09 + 0.28;
 const STAMP_AT = CARDS_AT + 3 * 0.09 + 0.5;
 
