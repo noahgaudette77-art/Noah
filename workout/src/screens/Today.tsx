@@ -1,4 +1,3 @@
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { Wordmark } from '../components/Brand';
 import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { HabitsCard } from '../components/Habits';
@@ -18,16 +17,11 @@ export default function Today() {
   const fd = featuredDay(date);
   const plan = fd.plan;
   const est = estimateDay(plan);
-  const reduce = useReducedMotion();
   const sessionDate = fd.started ? date : META.startDate;
   const eyebrow = fd.started
     ? `Day ${dayNumber(date)} of 365 · ${fmtLong(date)}`
     : `Starts ${fmtLong(META.startDate)} · in ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`;
   const big = plan.title.length > 9;
-  const { scrollY } = useScroll();
-  const heroY = useTransform(scrollY, [0, 320], [0, reduce ? 0 : 120]);
-  const heroScale = useTransform(scrollY, [0, 260], [1, reduce ? 1 : 0.9]);
-  const heroFade = useTransform(scrollY, [40, 280], [1, reduce ? 1 : 0.25]);
   return (
     <div>
       <header className="relative pt-[var(--safe-t)]">
@@ -40,10 +34,10 @@ export default function Today() {
         <div className="gutter mx-auto max-w-5xl">
           <p className="label mt-4 text-ash">{eyebrow}</p>
           {/* the session name, stencilled on the wall of the entrance */}
-          {/* paints on with a brush edge (letters, then the stripes), drifts back and dims as you scroll */}
-          <motion.div className="paint-on" style={{ y: heroY, opacity: heroFade, scale: heroScale, transformOrigin: '0% 100%' }}>
+          {/* wipes on once when the page opens; scrolls naturally with the page */}
+          <div className="paint-on">
             <WallText className={`mt-2 ${big ? 'text-[min(19vw,128px)]' : 'text-[min(27vw,176px)]'}`}>{plan.title}</WallText>
-          </motion.div>
+          </div>
           <h1 className="sr-only">{plan.title}: {plan.subtitle}</h1>
           <p className="typed mt-2 text-[17px] text-ash">{plan.subtitle}</p>
         </div>

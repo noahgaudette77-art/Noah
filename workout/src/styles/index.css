@@ -355,11 +355,7 @@ html.cold [data-shell] { opacity: 0; }
 html.clean .plate-sheen { display: none; }
 html.clean .ink-line path.recharts-curve { filter: none; }
 
-/* collapsing header: the compact bar's title is drawn from data-title (no new text in the page) */
-.compact-bar::before { content: attr(data-title); display: block; padding: 0 16px; font-family: 'Big Shoulders Display Variable', Impact, sans-serif;
-  font-weight: 850; font-size: 26px; line-height: 1; text-transform: uppercase; color: var(--chalk); }
-/* the page's content slides over its drifting header */
-main .page-header ~ * { position: relative; z-index: 1; }
+
 
 /* odometer: the digit rolls up from below through its wheel, landing with a slight settle */
 .roll { display: inline-block; }
