@@ -1,6 +1,7 @@
 import { EXERCISES } from '../data/program';
 import type { DayPlan } from '../data/types';
 import { estimateDay } from '../logic/estimate';
+import { weekDates } from '../logic/schedule';
 import { STAGE_LABEL, tempoForStage } from '../logic/progression';
 import { blocksFor, recommendationFor, sessionMinutes, startSession } from '../logic/session';
 import { useStore } from '../logic/store';
@@ -15,7 +16,9 @@ const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–
 /** Start (or resume) the day's session; strength and conditioning days both run in workout mode. */
 export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
   const active = useStore((s) => s.active);
-  const finished = useStore((s) => s.sessions.find((x) => x.date === date && x.dayKey === plan.key && (x.exercises.some((e) => e.sets.some((y) => y.done)) || x.cardioDone.length)));
+  // flexible weeks: a session counts as done if you did it on any day of this program week
+  const week = weekDates(date);
+  const finished = useStore((s) => s.sessions.find((x) => week.includes(x.date) && x.dayKey === plan.key && (x.exercises.some((e) => e.sets.some((y) => y.done)) || x.cardioDone.length)));
   const est = estimateDay(plan);
   if (plan.kind === 'rest') return null;
   if (finished) {

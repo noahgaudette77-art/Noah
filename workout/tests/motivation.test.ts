@@ -3,7 +3,7 @@ import { META } from '../src/data/program';
 import type { SessionLog } from '../src/data/types';
 import { addDays } from '../src/logic/dates';
 import {
-  bestSet, bodyFatAt, consistency, dayDone, dayNumber, e1rm, milestones, physiqueStage, prFor, sessionPRs, streak, weekRings, weeklyReview,
+  bestSet, bodyFatAt, consistency, dayDone, dayNumber, e1rm, milestones, physiqueStage, prFor, sessionPRs, streak, suggestedKey, weekLeft, weekRings, weeklyReview,
 } from '../src/logic/motivation';
 
 const S = META.startDate; // Mon 2026-11-30
@@ -34,10 +34,13 @@ describe('streak', () => {
     expect(streak(s, addDays(S, 13)).current).toBe(12);
     expect(streak(s, addDays(S, 14)).current).toBe(12); // Monday of week 3, not done yet
   });
-  it('a missed training day resets the current streak but keeps the longest', () => {
-    const s = days(14, [9]); // miss Wednesday of week 2
-    const r = streak(s, addDays(S, 13));
-    expect(r.current).toBe(3);
+  it('one rest day per week can be any day; a second empty day in a week breaks it', () => {
+    // week 2: Wednesday missed but Sunday trained (flexible) -> still unbroken
+    const flex = [...days(14, [9]), sess(addDays(S, 13))];
+    expect(streak(flex, addDays(S, 13)).current).toBe(12); // 12 days trained, one rest in each week
+    // week 2: Wednesday and Thursday missed -> broken after Thursday
+    const r = streak(days(14, [9, 10]), addDays(S, 13));
+    expect(r.current).toBe(2);
     expect(r.longest).toBe(8);
   });
   it('is zero before the start', () => expect(streak([], addDays(S, -2)).current).toBe(0));
@@ -58,9 +61,15 @@ describe('rings and consistency', () => {
     expect(consistency(days(14, [2, 3, 9]), full, addDays(S, 13))!).toBeLessThan(90);
     expect(consistency([], {}, addDays(S, -1))).toBeNull();
   });
-  it('detects a done day only for that day\'s plan', () => {
+  it('a day is done when any session that day has logged work (flexible weeks)', () => {
     expect(dayDone([sess(S)], S)).toBe(true);
-    expect(dayDone([{ ...sess(S), dayKey: 'lowerA' }], S)).toBe(false);
+    expect(dayDone([{ ...sess(S), dayKey: 'lowerA' }], S)).toBe(true);
+    expect(dayDone([], S)).toBe(false);
+  });
+  it('tracks what is left in the week whatever order it is done in', () => {
+    const s = [{ ...sess(S), dayKey: 'lowerB' as SessionLog['dayKey'] }, { ...sess(addDays(S, 1)), dayKey: 'upperA' as SessionLog['dayKey'] }];
+    expect(weekLeft(s, addDays(S, 4)).map((x) => x.key)).toEqual(['lowerA', 'bike', 'upperB', 'easy']);
+    expect(suggestedKey(s, addDays(S, 4))).toBe('lowerA'); // Friday's plan (Lower B) is done, so the next one left
   });
 });
 

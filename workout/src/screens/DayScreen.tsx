@@ -4,9 +4,17 @@ import { META } from '../data/program';
 import { fmtLong } from '../logic/dates';
 import { dayNumber } from '../logic/motivation';
 import { programDay } from '../logic/schedule';
+import { hasWork, weekDone, weekLeft } from '../logic/motivation';
+import { useStore } from '../logic/store';
+import { dayByKey } from '../data/program';
 
 export default function DayScreen({ date }: { date: string }) {
-  const pd = programDay(date);
+  const sessions = useStore((s) => s.sessions);
+  const planned = programDay(date);
+  // flexible weeks: the session done that day, or, if the planned one is already done this week, the next one left
+  const logged = sessions.find((x) => x.date === date && hasWork(x));
+  const fallback = weekDone(sessions, date).has(planned.plan.key) ? weekLeft(sessions, date)[0] ?? dayByKey('off') : planned.plan;
+  const pd = { ...planned, plan: logged ? dayByKey(logged.dayKey) : fallback };
   return (
     <div>
       <PageHeader back="/week" eyebrow={`${pd.started ? `Day ${dayNumber(date)} of 365 · week ${pd.week} of ${META.weeks}` : 'Before day one'} · ${fmtLong(date)}`} title={pd.plan.title}>
