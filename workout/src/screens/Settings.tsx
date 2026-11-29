@@ -9,6 +9,47 @@ import { getState, replaceState, setState, useStore } from '../logic/store';
 import { canInstall, install, isStandalone, onInstallChange } from '../lib/install';
 import { setVolume, unlockAudio, cue } from '../lib/audio';
 import { mwLive, useQuota } from '../lib/mw';
+import { adoptCode, backupInfo, backupNow, fetchBackup, onBackupChange, recoveryCode } from '../lib/backup';
+
+const ago = (iso?: string) => {
+  if (!iso) return 'not yet';
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString();
+};
+
+/** Automatic cloud backup: status, the recovery code, back up now, restore from a code. */
+function CloudBackup({ onRestore }: { onRestore: (s: AppState, code: string) => void }) {
+  const [info, setInfo] = useState(backupInfo());
+  const [busy, setBusy] = useState('');
+  const [code, setCode] = useState('');
+  const [note, setNote] = useState('');
+  useEffect(() => onBackupChange(() => setInfo({ ...backupInfo() })), []);
+  const mine = recoveryCode();
+  return (
+    <Card className="p-6">
+      <p className="label">Cloud backup</p>
+      <p className="mt-2 text-ash">Everything is backed up automatically after each change, with a copy for every day of the last 90. Last backup: <span className="text-chalk">{ago(info.lastAt)}</span>.</p>
+      {info.error && <p className="mt-2 text-sm text-caution">{info.error}</p>}
+      <p className="label mt-5">Your recovery code</p>
+      <p className="typed mt-1 select-all break-all rounded-[6px] bg-white/[0.05] px-3 py-2 text-[14px] text-chalk">{mine}</p>
+      <p className="mt-2 text-sm text-smoke">Keep it somewhere safe (a note or a screenshot). On a new phone, enter it below to bring everything back.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Button icon="upload" disabled={busy === 'up'} onClick={async () => { setBusy('up'); const ok = await backupNow(true); setBusy(''); setNote(ok ? 'Backed up.' : 'Could not back up right now; it will retry.'); }}>{busy === 'up' ? 'Backing up…' : 'Back up now'}</Button>
+        <Button icon="share" onClick={async () => { try { await navigator.clipboard.writeText(mine); setNote('Code copied.'); } catch { setNote('Select the code and copy it.'); } }}>Copy code</Button>
+      </div>
+      <label className="mt-5 block">
+        <span className="label">Restore from a code</span>
+        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Paste a recovery code" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+          className="mt-2 h-12 w-full rounded-[6px] bg-white/[0.05] px-4 text-chalk shadow-lit placeholder:text-smoke" />
+      </label>
+      <Button icon="download" className="mt-3 w-full" disabled={!code.trim() || busy === 'down'}
+        onClick={async () => { setBusy('down'); setNote(''); try { const b = await fetchBackup(code); onRestore(b.state, code.trim()); setNote(`Found a backup from ${new Date(b.savedAt).toLocaleString()}.`); } catch (e) { setNote(e instanceof Error ? e.message : 'Could not restore.'); } setBusy(''); }}>
+        {busy === 'down' ? 'Loading…' : 'Restore'}
+      </Button>
+      {note && <p className="mt-3 text-sm text-amber" role="status">{note}</p>}
+    </Card>
+  );
+}
 
 export default function Settings() {
   const settings = useStore((s) => s.settings);
@@ -117,7 +158,7 @@ export default function Settings() {
         </Card>
         <Card className="p-6">
           <p className="label">Your data</p>
-          <p className="mt-2 text-ash">Stored only on this device: {counts.sessions} sessions, {counts.body} body entries. Export a backup now and then.</p>
+          <p className="mt-2 text-ash">On this device: {counts.sessions} sessions, {counts.body} body entries. Also backed up to the cloud automatically (below).</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Button icon="download" onClick={exportJson}>Export JSON</Button>
             <Button icon="upload" onClick={() => file.current?.click()}>Import JSON</Button>
@@ -125,6 +166,7 @@ export default function Settings() {
           </div>
           {error && <p className="mt-3 text-sm text-caution" role="alert">{error}</p>}
         </Card>
+        <CloudBackup onRestore={(st, code) => { setPending(st); if (code !== recoveryCode()) adoptCode(code); }} />
         <Card className="p-6">
           <p className="label">Install</p>
           <p className="mt-2 text-ash">{isStandalone() ? 'Installed. Works fully offline.' : 'Add Tempo to your home screen. It works offline in the gym.'}</p>

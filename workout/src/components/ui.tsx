@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { createPortal } from 'react-dom';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef } from 'react';
 import { Icon, type IconName } from './Icon';
 import { dur, spring, tween } from '../lib/motion';
@@ -160,7 +161,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     window.addEventListener('keydown', k);
     return () => { window.removeEventListener('keydown', k); prev?.focus?.(); };
   }, [open, onClose]);
-  return (
+  // drawn into <body>, so it always sits above the tab bar and session bar (a page transform would trap it below them)
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
@@ -182,7 +184,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

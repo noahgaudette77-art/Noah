@@ -46,7 +46,7 @@ for (const sz of SIZES) {
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/temp-mw|ERR_FAILED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    await p.route('https://temp-mw.noahgaudette77.workers.dev/**', (r) => r.abort());
+    await p.route('https://temp-mw.noahgaudette77.workers.dev/**', (r) => r.abort()); await p.route('https://tempo-backup.noahgaudette77.workers.dev/**', (r) => r.abort());
     await p.addInitScript(([st, zoom]) => {
       if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('tempo.reset.2026-11-28', '1'); localStorage.setItem('tempo.v1', JSON.stringify(st)); }
       if (zoom) document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%'; document.documentElement.style.setProperty('-webkit-text-size-adjust', '130%'); document.body.style.zoom = ''; });

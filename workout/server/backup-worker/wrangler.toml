@@ -1,0 +1,11 @@
+name = "tempo-backup"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "BACKUPS"
+id = "3d9516c6394c448eb6b2a46c88aa397d"
+
+[vars]
+ALLOWED_ORIGINS = "https://noahgaudette77-art.github.io,https://noah-2ci.pages.dev,http://localhost:5173,http://localhost:4173"

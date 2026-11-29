@@ -28,7 +28,8 @@ export function replaceState(next: AppState) {
   setState(() => next);
 }
 
-const subscribe = (l: () => void) => {
+/** Listen to every saved change (used by the cloud backup). */
+export const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
