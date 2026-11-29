@@ -7,6 +7,7 @@ import { dayDone } from '../logic/motivation';
 import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { cue } from '../lib/audio';
+import { spring, tween } from '../lib/motion';
 
 const SEEN = 'tempo.punched';
 const short: Record<string, string> = { strength: 'LIFT', conditioning: 'BIKE', recovery: 'EASY', rest: 'REST' };
@@ -41,8 +42,8 @@ export function PunchCard({ date, className = '' }: { date: string; className?: 
                 <span className="typed rotate-[-90deg] text-[10px] tracking-wider text-ink-faded">REST</span>
               ) : done ? (
                 <>
-                  <motion.span className="punch-hole" initial={fresh.has(d) && !reduce ? { scale: 0 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 900, damping: 30, delay: 0.15 }} />
-                  {fresh.has(d) && !reduce && <motion.span className="punch-chad" initial={{ y: 0, opacity: 1, rotate: 0 }} animate={{ y: 60, opacity: 0, rotate: 140 }} transition={{ duration: 0.7, ease: 'easeIn', delay: 0.2 }} />}
+                  <motion.span className="punch-hole" initial={fresh.has(d) && !reduce ? { scale: 0 } : false} animate={{ scale: 1 }} transition={{ ...spring.impact, delay: 0.15 }} />
+                  {fresh.has(d) && !reduce && <motion.span className="punch-chad" initial={{ y: 0, opacity: 1, rotate: 0 }} animate={{ y: 60, opacity: 0, rotate: 140 }} transition={tween(0.6, 'accel', 0.2)} />}
                 </>
               ) : (
                 <span className="typed text-[10px] text-ink-faded/80">{short[plan.kind]}</span>

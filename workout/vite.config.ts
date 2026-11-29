@@ -1,11 +1,27 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import type { Plugin } from 'vite';
+
+// Preload the fonts the first screen paints with, so titles never re-flow when the display face arrives.
+const CRITICAL_FONTS = [/big-shoulders-display-latin-wght-normal/, /instrument-sans-latin-wdth-normal/, /special-elite-latin-400-normal/, /mr-dafoe-latin-400-normal/];
+const preloadFonts = (): Plugin => ({
+  name: 'preload-critical-fonts',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, ctx) {
+      if (!ctx.bundle) return [];
+      return Object.keys(ctx.bundle).filter((f) => f.endsWith('.woff2') && CRITICAL_FONTS.some((r) => r.test(f)))
+        .map((f) => ({ tag: 'link', attrs: { rel: 'preload', href: f, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' as const }));
+    },
+  },
+});
 
 export default defineConfig({
   base: './',
   plugins: [
     react(),
+    preloadFonts(),
     VitePWA({
       registerType: 'autoUpdate',
       // registered from src/main.tsx so a new version reloads the page by itself (no stale copy)

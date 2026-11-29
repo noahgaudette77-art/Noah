@@ -199,6 +199,26 @@ export class Room {
     this.off.push(() => { removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
   }
 
+  /** Do the expensive first-use work (environment map, model decode, shader compile) now, while nothing is
+   *  animating, so the first prop draw (the rest-screen dumbbell) costs a frame instead of most of a second. */
+  async prewarm(kinds: PropKind[]) {
+    // each step yields to the event loop so a tap during warm-up is never held behind it
+    const yieldNow = () => new Promise((r) => setTimeout(r, 0));
+    if (!this.envRequested) { this.envRequested = true; await this.loadEnv(); await yieldNow(); }
+    for (const k of kinds) if (!this.loaded.has(k)) { this.loaded.set(k, (await this.prop(k)).clone()); await yieldNow(); }
+    for (const k of kinds) {
+      const o = this.loaded.get(k);
+      if (!o) continue;
+      // compile the shaders and do one real 1x1 render so geometry and textures are uploaded now, not on first sight
+      this.propScene.add(o); this.r.compile(this.propScene, this.propCam);
+      await yieldNow();
+      this.r.setViewport(0, 0, 1, 1); this.r.setScissor(0, 0, 1, 1); this.r.setScissorTest(true);
+      this.r.render(this.propScene, this.propCam); this.r.clear(); this.r.setScissorTest(false);
+      this.propScene.remove(o);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+
   private async loadEnv() {
     try {
       // a 512x256 tone-mapped copy of the Poly Haven HDRI (tools/hdr-to-env.mjs): plenty for small props

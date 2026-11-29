@@ -44,7 +44,7 @@ export default {
         paper: '0 1px 0 rgba(255,255,255,0.4) inset, 0 18px 30px -18px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.5)',
       },
       borderRadius: { plate: '6px', paper: '2px' },
-      transitionTimingFunction: { snap: 'cubic-bezier(0.2, 0.9, 0.25, 1)' },
+      transitionTimingFunction: { snap: 'cubic-bezier(0.2, 0, 0, 1)', decel: 'cubic-bezier(0.05, 0.7, 0.1, 1)', accel: 'cubic-bezier(0.3, 0, 0.8, 0.15)' },
     },
   },
   plugins: [],

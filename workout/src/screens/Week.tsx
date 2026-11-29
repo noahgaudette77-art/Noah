@@ -12,13 +12,18 @@ import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
+import { dur, stagger, tween } from '../lib/motion';
 
 const KIND_ICON: Record<string, IconName> = { strength: 'dumbbell', conditioning: 'bike', recovery: 'heat', rest: 'moon' };
 // 70s colours per day type: orange for lifting, teal for conditioning, gold for recovery, dusk plum for rest
 const KIND_STAGE: Record<string, string> = { strength: 'stage-orange', conditioning: 'stage-teal', recovery: 'stage-gold', rest: 'stage-brown' };
 const KIND_BAND: Record<string, string> = { strength: '', conditioning: 'band-teal', recovery: 'band-gold', rest: 'band-brown' };
 
+// the day list staggers in once per app session; after that it is simply there
+let weekSeen = false;
+
 export default function Week() {
+  const [firstVisit] = useState(() => { const f = !weekSeen; weekSeen = true; return f; });
   const t = today();
   const sessions = useStore((s) => s.sessions);
   const curWeek = Math.max(1, Math.min(META.weeks, programDay(t).week));
@@ -53,9 +58,9 @@ export default function Week() {
             const past = diffDays(d, t) < 0;
             const est = estimateDay(pd.plan);
             return (
-              <motion.li key={d} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.035, type: 'spring', stiffness: 380, damping: 34 }}>
+              <motion.li key={d} initial={firstVisit ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={tween(dur.m, 'decel', stagger(i))}>
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
-                  className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 transition band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
+                  className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 press-row band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
                   <div className="w-12 text-center">
                     <p className="label">{fmtWeekday(d)}</p>
                     <p className="display text-[34px] leading-none">{Number(d.slice(8))}</p>

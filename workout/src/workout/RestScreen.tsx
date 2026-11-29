@@ -6,6 +6,7 @@ import { cue, say } from '../lib/audio';
 import { buzz } from '../lib/sfx';
 import { PropBox } from '../room/PropBox';
 import { setRoom } from '../room/state';
+import { dur, tween } from '../lib/motion';
 
 export interface RestState {
   endsAt: number;
@@ -22,6 +23,8 @@ const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.fl
 export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; onChange: (r: RestState) => void; onEnd: () => void; onRir: (v: number) => void }) {
   useEffect(() => { setRoom({ override: { zone: 'ceiling' } }); say('rest'); return () => setRoom({ override: null }); }, []);
   const [now, setNow] = useState(Date.now());
+  const [propReady, setPropReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setPropReady(true), 520); return () => clearTimeout(t); }, []);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(t); }, []);
   const left = Math.ceil((rest.endsAt - now) / 1000);
   const [rir, setRir] = useState(rest.logged.rir);
@@ -40,7 +43,8 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
   const size = typeof window !== 'undefined' ? Math.min(104, (window.innerWidth - 80) / 3.6) : 96;
   return (
     <motion.div role="dialog" aria-modal="true" aria-label="Rest" className="fixed inset-0 z-[60] overflow-y-auto bg-soot/25"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      // rest rises from the Log button you just pressed, and drops away when you go again
+      initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: tween(dur.l, 'decel') }} exit={{ opacity: 0, y: 12, transition: tween(dur.s, 'accel') }}>
       <div className="gutter relative mx-auto flex min-h-full max-w-xl flex-col pb-[calc(24px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">
         <div className="flex items-center justify-between">
           <p className="label text-ash">Rest · after {rest.logged.label}</p>
@@ -56,13 +60,15 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
           <button type="button" className="h-12 w-20 rounded-[6px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt - 15000 })}>−15 s</button>
           <button type="button" className="h-12 w-20 rounded-[6px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })}>+15 s</button>
         </div>
-        <PropBox kind="dumbbell" spin={0.35} className="mx-auto mt-2 h-[120px] w-[200px]" label="A rusted cast-iron dumbbell turning in the lamp light" />
+        {/* the 3D dumbbell joins once the rest panel has arrived, so its first draw never lands mid-transition */}
+        {propReady ? <PropBox kind="dumbbell" spin={0.35} className="mx-auto mt-2 h-[120px] w-[200px]" label="A rusted cast-iron dumbbell turning in the lamp light" />
+          : <div className="mx-auto mt-2 h-[120px] w-[200px]" aria-hidden="true" />}
         <div className="plate mt-2 p-4">
           <p className="text-center text-sm text-ash">How many more reps could you have done?</p>
           <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Reps in reserve">
             {RIR.map((r) => (
               <button key={r} type="button" role="radio" aria-checked={rir === r} onClick={() => { setRir(r); onRir(r); }}
-                className={`h-14 rounded-[6px] text-lg font-semibold transition ${rir === r ? 'bg-chalk text-void' : 'lit-raised text-ash hover:text-chalk'}`}>
+                className={`press h-14 rounded-[6px] text-lg font-semibold ${rir === r ? 'bg-chalk text-void' : 'lit-raised text-ash hover:text-chalk'}`}>
                 {r === 3 ? '3+' : r}
               </button>
             ))}

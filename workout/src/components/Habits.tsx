@@ -4,6 +4,7 @@ import { habitStreak } from '../logic/habitStreak';
 import { setState, useStore } from '../logic/store';
 import { Icon } from './Icon';
 import { Card, Label, Ring } from './ui';
+import { dur, spring, stagger, tween } from '../lib/motion';
 
 const EMPTY = {};
 // ring colour by how many are done: 1 yellow, 2 turquoise, 3 pink, 4 the full sunset
@@ -28,7 +29,7 @@ export function HabitsCard({ date }: { date: string }) {
           <h2 className="display retro mt-2 text-[40px]">Fuel and recover</h2>
           <AnimatePresence>
             {full && (
-              <motion.p key="all" className="sunset-script mt-1 text-[24px]" initial={reduce ? false : { opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ delay: reduce ? 0 : 0.35, duration: 0.4 }}>
+              <motion.p key="all" className="sunset-script mt-1 text-[24px]" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} transition={tween(dur.m, 'decel', reduce ? 0 : 0.3)}>
                 All done today
               </motion.p>
             )}
@@ -39,16 +40,16 @@ export function HabitsCard({ date }: { date: string }) {
           <AnimatePresence>
             {full && !reduce && (
               <motion.svg key="rays" viewBox="-50 -50 100 100" className="pointer-events-none absolute -inset-5 h-[calc(100%+40px)] w-[calc(100%+40px)]" aria-hidden="true"
-                initial={{ opacity: 0, scale: 0.6, rotate: -20 }} animate={{ opacity: [0, 1, 0.55], scale: [0.6, 1.15, 1], rotate: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }}>
+                initial={{ opacity: 0, scale: 0.8, rotate: -15 }} animate={{ opacity: [0, 1, 0.55], scale: 1, rotate: 0 }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} transition={tween(0.6, 'decel')}>
                 {Array.from({ length: 12 }, (_, i) => (
                   <rect key={i} x="-1.6" y="-49" width="3.2" height="11" rx="1.6" fill={['#FFD36B', '#F07F3C', '#E2566E'][i % 3]} transform={`rotate(${i * 30})`} />
                 ))}
               </motion.svg>
             )}
           </AnimatePresence>
-          <motion.div animate={full && !reduce ? { scale: [1, 1.14, 1] } : { scale: 1 }} transition={{ duration: 0.55, ease: 'easeOut' }}>
+          <motion.div animate={full && !reduce ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={tween(dur.l, 'standard')}>
             <Ring value={done / HABITS.length} size={64} stroke={6} tone={TONES[done]} glow={done > 0} label={`${done} of ${HABITS.length} habits done`}>
-              <motion.span key={done} className={`display text-[22px] transition-colors ${NUM[done]}`} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}>{done}/{HABITS.length}</motion.span>
+              <motion.span key={done} className={`display text-[22px] transition-colors ${NUM[done]}`} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={spring.firm}>{done}/{HABITS.length}</motion.span>
             </Ring>
           </motion.div>
         </div>
@@ -59,9 +60,9 @@ export function HabitsCard({ date }: { date: string }) {
           const streak = habitStreak(all, h.id, date);
           return (
             <li key={h.id} className="border-t border-white/[0.05] first:border-0">
-              <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(h.id)} className="flex min-h-[68px] w-full items-center gap-4 py-2 text-left">
+              <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(h.id)} className="press-row flex min-h-[68px] w-full items-center gap-4 py-2 text-left">
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[6px] transition-colors ${on ? 'stage-orange' : 'bg-white/[0.05] text-transparent shadow-lit'}`}>
-                  <motion.span initial={false} animate={{ scale: on ? 1 : 0.4, opacity: on ? 1 : 0, rotate: on ? 0 : -30 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}><Icon name="check" size={20} /></motion.span>
+                  <motion.span initial={false} animate={{ scale: on ? 1 : 0.4, opacity: on ? 1 : 0, rotate: on ? 0 : -30 }} transition={spring.firm}><Icon name="check" size={20} /></motion.span>
                 </span>
                 <span className="min-w-0 flex-1">
                   {/* three sunset stripes draw across the habit, one after another, when it is done */}
@@ -73,13 +74,13 @@ export function HabitsCard({ date }: { date: string }) {
                       {STRIPES.map((c, i) => (
                         <motion.span key={c} className="block h-[2px] rounded-full" style={{ background: c, transformOrigin: 'left center' }}
                           initial={false} animate={{ scaleX: on ? 1 : 0 }}
-                          transition={reduce ? { duration: 0 } : on ? { duration: 0.55, delay: 0.05 + i * 0.12, ease: [0.45, 0, 0.2, 1] } : { duration: 0.2, delay: (2 - i) * 0.04 }} />
+                          transition={reduce ? { duration: 0 } : on ? tween(0.5, 'standard', 0.04 + stagger(i)) : tween(dur.s, 'accel', (2 - i) * 0.03)} />
                       ))}
                     </span>
                   </span>
                   <span className="block text-sm text-smoke">{h.detail}</span>
                   <span className={`mt-0.5 flex items-center gap-1 text-[12px] ${streak ? 'text-amber' : 'text-smoke/70'}`}>
-                    <Icon name="flame" size={13} weight={streak ? 'fill' : 'regular'} />
+                    <Icon name="flame" size={13} weight={streak ? 'fill' : 'bold'} />
                     {streak ? `${streak} day${streak === 1 ? '' : 's'} in a row` : 'No streak yet'}
                   </span>
                 </span>

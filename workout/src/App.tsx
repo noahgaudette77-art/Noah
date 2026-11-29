@@ -1,5 +1,6 @@
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { Suspense, lazy, useEffect } from 'react';
+import { AnimatePresence, MotionConfig, type Variants, motion, useReducedMotion } from 'framer-motion';
+import { Suspense, lazy, useEffect, useRef } from 'react';
+import { dur, ease, lastTap } from './lib/motion';
 import { Skeleton } from './components/ui';
 import { Shell } from './components/Shell';
 import { RoomCanvas } from './room/RoomCanvas';
@@ -38,8 +39,46 @@ const BodyPage = () => (
 
 const FULLSCREEN = (p: string) => p === '/workout' || p.startsWith('/summary');
 
+// Route choreography. Tabs are peers: a quick crossfade, nothing moves. Detail pages push in from the right
+// and back out to it. The session grows out of the Start button you tapped; the summary rises from below.
+// The old page never blocks the new one: it pops out of layout and fades in 100 ms.
+const TABS = ['/', '/week', '/body', '/history'];
+type Kind = 'tab' | 'push' | 'pop' | 'session' | 'summary';
+function kindOf(from: string, to: string): Kind {
+  if (to === '/workout') return 'session';
+  if (to.startsWith('/summary')) return 'summary';
+  if (TABS.includes(to) && TABS.includes(from)) return 'tab';
+  if (TABS.includes(to)) return 'pop';
+  return 'push';
+}
+/** radius that just covers the farthest screen corner from the tap */
+const revealRadius = () => Math.ceil(Math.hypot(Math.max(lastTap.x, innerWidth - lastTap.x), Math.max(lastTap.y, innerHeight - lastTap.y))) + 8;
+const pageMotion: Variants = {
+  initial: (k: Kind) =>
+    k === 'tab' ? { opacity: 0 }
+    : k === 'push' ? { opacity: 0, x: 24 }
+    : k === 'pop' ? { opacity: 0, x: -24 }
+    // clip-path, not transform: the workout pins its Log button with position: fixed
+    : k === 'session' ? { opacity: 0.4, clipPath: `circle(28px at ${Math.round(lastTap.x)}px ${Math.round(lastTap.y)}px)` }
+    : { opacity: 0, y: 28 },
+  enter: (k: Kind) => ({
+    opacity: 1, x: 0, y: 0,
+    ...(k === 'session' ? { clipPath: `circle(${revealRadius()}px at ${Math.round(lastTap.x)}px ${Math.round(lastTap.y)}px)`, transitionEnd: { clipPath: 'none' } } : {}),
+    transition: k === 'tab' ? { duration: dur.s, ease: ease.standard }
+      : k === 'session' ? { duration: 0.52, ease: ease.standard }
+      : k === 'summary' ? { duration: dur.l, ease: ease.decel }
+      : { duration: dur.m, ease: ease.decel },
+  }),
+  exit: (k: Kind) => ({ opacity: 0, x: k === 'push' ? -12 : k === 'pop' ? 12 : 0, transition: { duration: dur.xs, ease: ease.accel } }),
+};
+
 export default function App() {
   const path = useRoute();
+  const prev = useRef(path);
+  // reduced motion: every route is a plain crossfade (no push, no reveal)
+  const reduceMotion = useReducedMotion();
+  const kind: Kind = reduceMotion ? 'tab' : kindOf(prev.current, path);
+  useEffect(() => { prev.current = path; }, [path]);
   // Day 1 can move (Settings); re-mount the page so every date-based view recomputes
   const day1 = useStore((s) => s.settings.startDate ?? '');
   useEffect(() => { setRoom({ ...zoneForPath(path), override: null, still: false }); }, [path]);
@@ -49,12 +88,10 @@ export default function App() {
   }, [path]);
 
   const page = (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence mode="popLayout" initial={false} custom={kind}>
       <motion.div
         key={path === "/settings" ? path : `${path}|${day1}`}
-        initial={{ opacity: 0, y: 12, scale: 0.995 }}
-        animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease: [0.2, 0.9, 0.25, 1] } }}
-        exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
+        custom={kind} variants={pageMotion} initial="initial" animate="enter" exit="exit"
       >
         {path === '/workout' ? <Workout /> : screenFor(path)}
       </motion.div>
@@ -68,7 +105,7 @@ export default function App() {
         <filter id="chalk-rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" /><feDisplacementMap in="SourceGraphic" scale="2.4" /></filter>
       </svg>
       <ColdOpen />
-      {FULLSCREEN(path) ? <div className="relative z-10 min-h-screen">{page}</div> : <Shell path={path}>{page}</Shell>}
+      <Shell path={path} bare={FULLSCREEN(path)}>{page}</Shell>
     </MotionConfig>
   );
 }

@@ -81,7 +81,7 @@ export function SessionList({ plan }: { plan: DayPlan }) {
                 const t = tempoForStage(s.tempo, rec.stage);
                 return (
                   <a key={s.exerciseId} href={`#/exercise/${s.exerciseId}`} onClick={(e) => { e.preventDefault(); navigate(`/exercise/${s.exerciseId}`); }}
-                    className="group flex items-center gap-4 rounded-[6px] p-2.5 transition-colors hover:bg-white/[0.03]">
+                    className="press-row group flex items-center gap-4 rounded-[6px] p-2.5 hover:bg-white/[0.03]">
                     <Thumb n={++station} />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold leading-snug">{b.kind === 'superset' && <span className="mr-1.5 text-ash">{b.group}{si + 1}</span>}{ex.name}</p>

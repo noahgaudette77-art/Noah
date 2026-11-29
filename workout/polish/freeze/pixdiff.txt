@@ -1,0 +1,33 @@
+375-day-bike.png  0%  
+375-empty-history.png  0%  
+375-empty-today.png  0.017%  4990-5741
+375-exercise.png  0%  
+375-history.png  0%  
+375-progress.png  0%  
+375-settings.png  0%  
+375-summary.png  0%  
+375-today.png  0.007%  6604-6878
+375-week.png  0%  
+375-workout.png  0%  
+390-day-bike.png  0%  
+390-empty-history.png  0%  
+390-empty-today.png  0.017%  4972-5720
+390-exercise.png  0%  
+390-history.png  0%  
+390-progress.png  0%  
+390-settings.png  0%  
+390-summary.png  0%  
+390-today.png  0.007%  6523-6797
+390-week.png  0%  
+390-workout.png  0%  
+430-day-bike.png  0%  
+430-empty-history.png  0%  
+430-empty-today.png  0.016%  4759-5510
+430-exercise.png  0%  
+430-history.png  0%  
+430-progress.png  0%  
+430-settings.png  0%  
+430-summary.png  0%  
+430-today.png  0.007%  6373-6647
+430-week.png  0%  
+430-workout.png  0%  

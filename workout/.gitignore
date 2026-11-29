@@ -4,3 +4,7 @@ shots
 *.local
 *.tsbuildinfo
 tools/.raw
+polish/baseline/*.png
+polish/after/*.png
+polish/diff/
+polish/frames/

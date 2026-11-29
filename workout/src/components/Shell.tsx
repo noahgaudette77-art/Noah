@@ -4,6 +4,7 @@ import { navigate } from '../lib/router';
 import { useStore } from '../logic/store';
 import { Wordmark } from './Brand';
 import { Icon, type IconName } from './Icon';
+import { spring } from '../lib/motion';
 
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Today', icon: 'today' },
@@ -19,14 +20,17 @@ export function tabFor(path: string) {
   return TABS.find((t) => t.path === path)?.path ?? (path === '/settings' ? '/settings' : '/');
 }
 
-export function Shell({ path, children }: { path: string; children: ReactNode }) {
+// `bare` (workout, summary): same tree, no navigation. Keeping one tree means the route transition container never
+// remounts, so entering and leaving the session animate like every other route.
+export function Shell({ path, children, bare = false }: { path: string; children: ReactNode; bare?: boolean }) {
   const active = tabFor(path);
   const live = useStore((s) => s.active);
   // Today already shows the running session as its main card, so the bar would duplicate it there.
   const showBar = !!live && active !== '/' && !path.startsWith('/workout');
   const go = (p: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(p); };
   return (
-    <div className="relative min-h-screen lg:flex">
+    <div className={bare ? 'relative z-10 min-h-screen min-h-[100dvh]' : 'relative min-h-screen min-h-[100dvh] lg:flex'}>
+      {!bare && <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-[6px] focus:bg-chalk focus:px-4 focus:py-2 focus:text-void">Skip to content</a>
       <nav aria-label="Main" className="sticky top-0 z-30 hidden h-screen w-[248px] shrink-0 flex-col px-5 py-8 lg:flex">
         <a href="#/" onClick={go('/')} className="mb-12 px-2"><Wordmark /></a>
@@ -35,7 +39,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
             <li key={t.path}>
               <a href={`#${t.path}`} onClick={go(t.path)} aria-current={active === t.path ? 'page' : undefined}
                 className={`relative flex h-12 items-center gap-3 rounded-[6px] px-3.5 font-semibold transition-colors ${active === t.path ? 'text-chalk' : 'text-smoke hover:text-ash'}`}>
-                {active === t.path && <motion.span layoutId="rail" className="absolute inset-0 rounded-[6px] lit-raised" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                {active === t.path && <motion.span layoutId="rail" className="absolute inset-0 rounded-[6px] lit-raised" transition={spring.firm} />}
                 <Icon name={t.icon} className="relative" weight={active === t.path ? 'fill' : 'bold'} />
                 <span className="relative">{t.label}</span>
               </a>
@@ -49,10 +53,11 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
           </a>
         )}
       </nav>
-      <div className="relative z-10 min-w-0 flex-1">
-        <main id="main" className={`${showBar ? 'pb-[calc(164px+var(--safe-b))]' : 'pb-[calc(104px+var(--safe-b))]'} lg:pb-16`}>{children}</main>
+      </>}
+      <div className={bare ? 'relative' : 'relative z-10 min-w-0 flex-1'}>
+        <main id="main" className={bare ? undefined : `${showBar ? 'pb-[calc(164px+var(--safe-b))]' : 'pb-[calc(104px+var(--safe-b))]'} lg:pb-16`}>{children}</main>
       </div>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 pb-[var(--safe-b)] lg:hidden">
+      {!bare && <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 pb-[var(--safe-b)] lg:hidden">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void via-void/90 to-transparent" />
         {showBar && (
           <a href="#/workout" onClick={go('/workout')} className="lamp-btn relative mx-4 mb-2 flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold">
@@ -62,15 +67,15 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
         <ul className="rubber relative mx-3 mb-2 grid grid-cols-4 rounded-[8px] p-1">
           {TABS.map((t) => (
             <li key={t.path}>
-              <a href={`#${t.path}`} onClick={go(t.path)} aria-current={active === t.path ? 'page' : undefined} className="relative flex h-[60px] flex-col items-center justify-center gap-1 rounded-[6px]">
-                {active === t.path && <motion.span layoutId="tab" className="lamp-pool absolute inset-0 rounded-[6px]" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+              <a href={`#${t.path}`} onClick={go(t.path)} aria-current={active === t.path ? 'page' : undefined} className="press relative flex h-[60px] flex-col items-center justify-center gap-1 rounded-[6px]">
+                {active === t.path && <motion.span layoutId="tab" className="lamp-pool absolute inset-0 rounded-[6px]" transition={spring.firm} />}
                 <Icon name={t.icon} className={`relative ${active === t.path ? 'text-amber' : 'text-smoke'}`} weight={active === t.path ? 'fill' : 'bold'} />
                 <span className={`relative ${active === t.path ? 'stencil text-[14px] text-chalk' : 'text-[11px] font-semibold tracking-wide text-smoke'}`}>{t.label}</span>
               </a>
             </li>
           ))}
         </ul>
-      </nav>
+      </nav>}
     </div>
   );
 }

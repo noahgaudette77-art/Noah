@@ -133,7 +133,7 @@ export default function Settings() {
         </Card>
         <Card className="p-5 text-sm text-ash">
           <p className="label mb-2">Credits &amp; legal</p>
-          <p>Exercise data and videos provided by MuscleWiki.com. Demo videos stream from <a className="underline underline-offset-4" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored by this app.</p>
+          <p>Exercise data and videos provided by MuscleWiki.com. Demo videos stream from <a className="hit tall underline underline-offset-4" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored by this app.</p>
           <p className="mt-2">Textures and lighting from Poly Haven (CC0). Fonts: Big Shoulders, Special Elite, Instrument Sans (SIL Open Font License). The illustrated athlete, the room, the props and the sounds are original, made for Tempo.</p>
         </Card>
         <Card className="p-5 text-sm text-ash">

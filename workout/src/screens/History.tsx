@@ -37,7 +37,7 @@ export default function History() {
                 const isOpen = open === s.id;
                 return (
                   <li key={s.id} className="ledger-row">
-                    <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)} className="typed flex min-h-[56px] w-full items-baseline gap-3 py-2 text-left text-ink">
+                    <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)} className="press-row typed flex min-h-[56px] w-full items-baseline gap-3 py-2 text-left text-ink">
                       <span className="ledger-date w-[52px] shrink-0 text-[13px] text-ink-faded">{s.date.slice(5).replace('-', '/')}</span>
                       <span className="min-w-0 flex-1">
                         <span className="text-[17px] uppercase tracking-wide">{plan.title}</span>

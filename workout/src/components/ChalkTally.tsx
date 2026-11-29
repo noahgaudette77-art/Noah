@@ -51,7 +51,7 @@ export function ChalkTally({ count, longest }: { count: number; longest: number 
           <svg viewBox={`0 0 ${Math.max(1, groups) * W} ${H}`} className="h-[52px] max-w-full" style={{ width: Math.max(1, groups) * W }} aria-hidden="true">
             {strokes.map(({ d, i }) => (
               <path key={i} d={d} fill="none" stroke="rgba(244,239,228,0.9)" strokeWidth="3.2" strokeLinecap="round" pathLength={1}
-                className="chalk-stroke" style={{ strokeDasharray: 1, strokeDashoffset: i < from ? 0 : 1, animation: i < from ? undefined : `chalk-draw 0.11s ${delay(i)}s ease-out forwards` }} />
+                className="chalk-stroke" style={{ strokeDasharray: 1, strokeDashoffset: i < from ? 0 : 1, animation: i < from ? undefined : `chalk-draw 0.12s ${delay(i)}s var(--ease-decel) forwards` }} />
             ))}
           </svg>
         ) : <p className="typed text-sm text-ash">The first mark goes up after your next session.</p>}

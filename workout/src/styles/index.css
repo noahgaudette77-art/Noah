@@ -18,6 +18,8 @@
   --cream: #EDE3CC; --ink: #1E1A15; --ink-faded: #5E554A; --stamp: #B5482A;
   /* legacy names used across screens */
   --void: var(--soot); --smoke: var(--concrete); --ember: var(--amber); --ember-ink: var(--amber-ink);
+  /* motion tokens (mirrors src/lib/motion.ts) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1); --ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --paper: url('/assets/tex/paper-cream.webp');
@@ -27,6 +29,7 @@
   --lamp: 1;
 }
 html, body, #root { min-height: 100%; }
+html { overscroll-behavior-y: none; }
 body {
   @apply font-sans text-chalk antialiased;
   background: var(--soot);
@@ -106,7 +109,16 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   /* the play disc on the big Start button: plum with a sunset arrow */
   .lamp-btn .bg-ember-ink\/90 { background: #2A0F24; color: #FFB547; box-shadow: inset 0 0 0 2px rgba(255,211,107,0.35); }
   .ember-btn:hover, .lamp-btn:hover { filter: brightness(1.06); }
-  .ember-btn:active, .lamp-btn:active { filter: brightness(0.9); transform: translateY(2px); }
+  /* one press language: the surface dips under your thumb (100 ms, standard), lit from above so it darkens a touch */
+  .ember-btn, .lamp-btn, .press, .press-row { transition-property: transform, filter, background-color, color, box-shadow; transition-duration: 100ms; transition-timing-function: var(--ease-standard); }
+  .ember-btn:active, .lamp-btn:active, .press:active { filter: brightness(0.94); transform: scale(0.97); }
+  .press-row:active { filter: brightness(0.94); transform: scale(0.985); }
+  /* invisible hit area: grows small controls to a 44 px target without changing how they look */
+  .hit { position: relative; --hit: 20px; }
+  .hit::after { content: ''; position: absolute; inset: -10px -2px; }
+  .hit.tall { --hit: 26px; } .hit.tall::after { inset: -13px -2px; }
+  /* numbers that change in place keep their width */
+  .tnum { font-variant-numeric: tabular-nums; }
 
   /* aged paper: prints, ledger, punch card, posters */
   .print { background-color: var(--cream); background-image: var(--paper); background-size: 512px; color: var(--ink); border-radius: 2px; box-shadow: theme('boxShadow.paper'); position: relative; }
@@ -176,9 +188,9 @@ html.clean .paintover { -webkit-mask-image: none; mask-image: none; }
 .flap-half span { position: absolute; left: 0; right: 0; text-align: center; color: var(--chalk);
   font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 850; font-variant-numeric: tabular-nums; }
 .flap-axle { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(0,0,0,0.75); box-shadow: 0 1px 0 rgba(255,255,255,0.05); }
-.fold-top { animation: fold-top 0.22s cubic-bezier(.5,0,.9,.6) forwards; z-index: 2; }
-.fold-bottom { transform: rotateX(90deg); animation: fold-bottom 0.2s 0.2s cubic-bezier(.2,.6,.4,1.25) forwards; z-index: 2; }
-.settle { animation: settle-in 0.01s 0.4s forwards; opacity: 0; }
+.fold-top { animation: fold-top 0.2s var(--ease-accel) forwards; z-index: 2; }
+.fold-bottom { transform: rotateX(90deg); animation: fold-bottom 0.22s 0.2s var(--ease-decel) forwards; z-index: 2; }
+.settle { animation: settle-in 0.01s 0.42s forwards; opacity: 0; }
 @keyframes fold-top { to { transform: rotateX(-90deg); } }
 @keyframes fold-bottom { to { transform: rotateX(0deg); } }
 @keyframes settle-in { to { opacity: 1; } }
@@ -278,3 +290,8 @@ html.clean .flyer { background-image: none; }
   animation: mtv-dropout 3.7s steps(1) infinite; }
 @keyframes mtv-dropout { 0%, 100% { top: 22%; opacity: 0; } 14% { top: 22%; opacity: 0.9; } 16% { opacity: 0; } 47% { top: 61%; left: 30%; right: 12%; opacity: 0.8; } 49% { opacity: 0; } 78% { top: 38%; left: 15%; right: 40%; opacity: 0.7; } 80% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mtv-static, .mtv-dropout, .vhs-track, .vhs-video { animation: none; } }
+
+/* skeleton: a slow, low-contrast breath on the same surface (calmer than the 2 s default pulse) */
+.skeleton { animation: skeleton-breathe 1.6s var(--ease-standard) infinite alternate; }
+@keyframes skeleton-breathe { from { opacity: 1; } to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .press:active, .press-row:active, .ember-btn:active, .lamp-btn:active { transform: none; } }

@@ -13,6 +13,7 @@ import { recommendationFor, sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
+import { dur, tween } from '../lib/motion';
 
 export default function Summary({ id }: { id: string }) {
   const sessions = useStore((s) => s.sessions);
@@ -61,7 +62,7 @@ export default function Summary({ id }: { id: string }) {
         <Label>{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'} · {fmtLong(s.date)}</Label>
         <button type="button" onClick={() => navigate('/')} className="grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" /></button>
       </div>
-      <motion.div className="mt-6 flex items-center gap-4" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+      <motion.div className="mt-6 flex items-center gap-4" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', 0.12)}>
         <div>
           <p className="label">Session complete</p>
           <h1 className="display mt-1 text-[64px] sm:text-[88px]">{plan.title}</h1>
