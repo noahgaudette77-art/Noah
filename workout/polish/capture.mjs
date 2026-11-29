@@ -10,7 +10,7 @@ mkdirSync(OUT, { recursive: true });
 const VPS = [{ tag: '390', w: 390, h: 844 }, { tag: '430', w: 430, h: 932 }, { tag: '375', w: 375, h: 667 }].filter((v) => !process.env.VP || process.env.VP.split(',').includes(v.tag));
 const DSF = Number(process.env.DSF ?? 3);
 const STATES = [
-  ['today', '/'], ['week', '/week'], ['progress', '/body'], ['history', '/history', async (p) => { await p.getByRole('button', { expanded: false }).first().click(); }],
+  ['today', '/'], ['week', '/week'], ['progress', '/body'], ['history', '/history'],
   ['settings', '/settings'], ['exercise', '/exercise/bulgarian'], ['day-bike', '/day/2026-12-16'],
   ['workout', '/', async (p) => { await p.getByRole('button', { name: /Start Upper A/ }).click(); }],
   ['summary', '/summary/2026-12-10-upperB'],

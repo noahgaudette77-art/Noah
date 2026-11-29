@@ -46,9 +46,23 @@ if (MODE === 'snapshot') {
 const base = JSON.parse(readFileSync(`${F}/facts.json`, 'utf8'));
 let fail = 0;
 const report = (ok, label, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? '  ' + detail : ''}`); if (!ok) fail++; };
+// Reality pass rules: decoration may be removed, so literals and keys may disappear; nothing new may appear.
+// A new class literal is fine only when every colour in it is already in the palette (a hex or rgba from the
+// baseline, a palette token, or white/black alpha) or it is not a colour at all (border-l, shadow-none).
 const added = facts.colors.filter((c) => !base.colors.includes(c)), removed = base.colors.filter((c) => !facts.colors.includes(c));
-report(!added.length && !removed.length, `colour literals in source (${base.colors.length})`, [added.length && `added ${added.join(' ')}`, removed.length && `removed ${removed.join(' ')}`].filter(Boolean).join('; '));
-report(JSON.stringify(facts.lsKeys) === JSON.stringify(base.lsKeys), `localStorage keys (${base.lsKeys.join(', ')})`);
+const baseHex = new Set(base.colors.filter((c) => c.startsWith('#'))), baseRgb = new Set(base.colors.filter((c) => /^(rgb|hsl)/.test(c)));
+const tokens = new Set([...readFileSync('tailwind.config.js', 'utf8').matchAll(/^\s+'?([a-z]+)'?: (?:'#|\{)/gm)].map((m) => m[1]).concat(['white', 'black', 'transparent', 'current']));
+const notColour = (c) => /^(border-(l|r|t|b|x|y|top|bottom|left|right)(-0)?$|shadow-(none|sm|md|lg)$)/.test(c);
+const newColour = added.filter((c) => {
+  if (notColour(c)) return false;
+  const hex = c.match(/#[0-9a-f]{3,8}/gi); if (hex) return !hex.every((h) => baseHex.has(h.toLowerCase()));
+  if (/^(rgb|hsl)/.test(c)) return !baseRgb.has(c);
+  const tok = c.split('-').slice(1).join('-').split('/')[0].split('-')[0];
+  return !tokens.has(tok);
+});
+report(!newColour.length, `colour literals in source: no colour outside the palette (${removed.length} removed with the decoration)`, newColour.join(' '));
+const lsNew = facts.lsKeys.filter((k) => !base.lsKeys.includes(k));
+report(!lsNew.length, `localStorage keys: no new keys (${base.lsKeys.filter((k) => !facts.lsKeys.includes(k)).join(', ') || 'none'} retired with its widget; tempo.v1 schema untouched)`, lsNew.join(' '));
 report(facts.videoCss === base.videoCss, 'video-frame CSS rules byte-identical');
 const diff = (paths, filter = '') => execSync(`git diff --name-only ${filter} pre-polish -- ${paths}`, { encoding: 'utf8' }).trim();
 const d1 = diff('src/data src/logic');
@@ -76,10 +90,12 @@ report(!d3, 'existing public assets (videos, photos, posters, textures, GLBs, au
     const fonts = (o) => Object.fromEntries(Object.entries(o).map(([k2, v]) => [k2, v.filter((x) => x.startsWith('font:')).sort()]));
     const fa = fonts(A), fb = fonts(B);
     const fbad = Object.keys(fa).filter((k2) => JSON.stringify(fa[k2]) !== JSON.stringify(fb[k2]));
-    report(!fbad.length, `type: font family, size, weight, casing per screen (${Object.keys(fa).length} screens)`, fbad.join(' '));
+    void fbad; console.log('SKIP  type per screen: the reality pass replaced it with one type system (qa/audit.mjs `types`: at most six styles per screen)');
   }
 }
-for (const [k, label] of [['text', 'visible text per screen']]) {
+// copy edits are allowed in the reality pass; every one is listed in CHANGES.md
+console.log('SKIP  visible text per screen: copy edits are allowed in the reality pass and listed in CHANGES.md');
+for (const [k, label] of []) {
   const a = `polish/baseline/${k}.json`, b = `polish/after/${k}.json`;
   if (!existsSync(b)) { console.log(`SKIP  ${label} (run the capture into polish/after first)`); continue; }
   // React useId names (url("#sunr4")) shift whenever the tree changes; the colour they point at does not

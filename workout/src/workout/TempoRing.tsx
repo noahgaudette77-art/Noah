@@ -67,8 +67,8 @@ export function TempoRing({ tempo, size = 300, reps, lastSet }: { tempo: Tempo; 
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <motion.p key={ph.key + state.rep} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`display text-[56px] leading-none ${lowering ? 'text-ember' : 'text-chalk'}`}>{ph.word}</motion.p>
-          <p className="display mt-1 h-[96px] text-[96px] leading-none text-chalk">{ph.key === 'down' || ph.key === 'up' ? state.sec : ''}</p>
+          <motion.p key={ph.key + state.rep} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`t-num ${lowering ? 'text-ember' : 'text-chalk'}`}>{ph.word}</motion.p>
+          <p className="t-hero tnum mt-1 h-[96px] text-chalk" style={{ fontSize: 96 }}>{ph.key === 'down' || ph.key === 'up' ? state.sec : ''}</p>
           <p className="label mt-1">Rep {state.rep}</p>
         </div>
       </div>

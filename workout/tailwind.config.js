@@ -43,7 +43,10 @@ export default {
         ember: 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -3px 0 rgba(0,0,0,0.28), 0 10px 24px -10px rgba(0,0,0,0.9)',
         paper: '0 1px 0 rgba(255,255,255,0.4) inset, 0 18px 30px -18px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.5)',
       },
-      borderRadius: { plate: '6px', paper: '2px' },
+      borderRadius: { plate: '6px', paper: '2px', s: 'var(--r-s)', m: 'var(--r-m)', l: 'var(--r-l)' },
+      // the type scale: body 16 and caption 13 are the only two text sizes (DESIGN.md §3); every legacy
+      // text-xs/sm/base/lg maps onto them
+      fontSize: { xs: ['0.8125rem', '1.35'], sm: ['0.8125rem', '1.35'], base: ['1rem', '1.4'], lg: ['1rem', '1.4'], xl: ['1rem', '1.4'] },
       transitionTimingFunction: { snap: 'cubic-bezier(0.2, 0, 0, 1)', decel: 'cubic-bezier(0.05, 0.7, 0.1, 1)', accel: 'cubic-bezier(0.3, 0, 0.8, 0.15)' },
     },
   },
