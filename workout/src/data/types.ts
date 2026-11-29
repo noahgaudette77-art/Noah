@@ -78,7 +78,7 @@ export interface DayPlan {
 }
 
 export interface Habit {
-  id: 'kcal' | 'protein' | 'sleep' | 'fast';
+  id: 'kcal' | 'protein' | 'sleep' | 'fast' | 'read' | 'clean';
   label: string;
   target: string;
   detail: string;
