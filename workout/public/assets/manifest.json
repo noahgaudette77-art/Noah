@@ -1233,6 +1233,15 @@
       "file": "assets/audio/sfx-flare.mp3",
       "status": "done",
       "updated": "2026-11-29"
+    },
+    "tex-procedural-hd": {
+      "tool": "procedural (tools/gen-textures-hd.mjs, 2x)",
+      "files": [
+        "assets/tex/paper-cream.webp",
+        "assets/tex/paint-mask.png"
+      ],
+      "cost": "free",
+      "updated": "2026-11-29"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."
