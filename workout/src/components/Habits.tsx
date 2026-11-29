@@ -9,9 +9,9 @@ import { dur, spring, stagger, tween } from '../lib/motion';
 const EMPTY = {};
 // ring colour by how many are done: 1 yellow, 2 turquoise, 3 pink, 4 orange, 5 coral, all done the full sunset
 const TONES = ['rim', 'yellow', 'teal', 'pink', 'ember', 'coral'] as const;
-const NUM = ['', 'text-[#FFF07A]', 'text-[#7FFFEA]', 'text-[#FF9FCB]', 'text-[#FFC04D]', 'text-[#FF7A2F]'];
+const NUM = ['', 'text-[#FFF68E]', 'text-[#8CFFF0]', 'text-[#FFB0D8]', 'text-[#FFD45A]', 'text-[#FF8A33]'];
 // strike: the three sunset stripes from under the page titles, drawn one after another
-const STRIPES = ['#FFC23D', '#FF7A2F', '#FF3D7F'];
+const STRIPES = ['#FFD84A', '#FF8A33', '#FF4D94'];
 
 export function HabitsCard({ date }: { date: string }) {
   const reduce = useReducedMotion();
@@ -42,14 +42,14 @@ export function HabitsCard({ date }: { date: string }) {
               <motion.svg key="rays" viewBox="-50 -50 100 100" className="pointer-events-none absolute -inset-5 h-[calc(100%+40px)] w-[calc(100%+40px)]" aria-hidden="true"
                 initial={{ opacity: 0, scale: 0.8, rotate: -15 }} animate={{ opacity: [0, 1, 0.55], scale: 1, rotate: 0 }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} transition={tween(0.6, 'decel')}>
                 {Array.from({ length: 12 }, (_, i) => (
-                  <rect key={i} x="-1.6" y="-49" width="3.2" height="11" rx="1.6" fill={['#FFE07A', '#FF7A2F', '#FF3D7F'][i % 3]} transform={`rotate(${i * 30})`} />
+                  <rect key={i} x="-1.6" y="-49" width="3.2" height="11" rx="1.6" fill={['#FFEC8A', '#FF8A33', '#FF4D94'][i % 3]} transform={`rotate(${i * 30})`} />
                 ))}
               </motion.svg>
             )}
           </AnimatePresence>
           <motion.div animate={full && !reduce ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={tween(dur.l, 'standard')}>
             <Ring value={done / HABITS.length} size={64} stroke={6} tone={full ? 'sunset' : TONES[done]} glow={done > 0} label={`${done} of ${HABITS.length} habits done`}>
-              <motion.span key={done} className={`display text-[22px] transition-colors ${full ? 'text-[#FFE07A]' : NUM[done]}`} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={spring.firm}>{done}/{HABITS.length}</motion.span>
+              <motion.span key={done} className={`display text-[22px] transition-colors ${full ? 'text-[#FFEC8A]' : NUM[done]}`} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={spring.firm}>{done}/{HABITS.length}</motion.span>
             </Ring>
           </motion.div>
         </div>
@@ -67,7 +67,7 @@ export function HabitsCard({ date }: { date: string }) {
                 <span className="min-w-0 flex-1">
                   {/* three sunset stripes draw across the habit, one after another, when it is done */}
                   <span className="relative inline-block max-w-full">
-                    <span className={`block transition-colors duration-500 ${on ? 'text-[#F6E6CC]/45' : ''}`}>
+                    <span className={`block transition-colors duration-500 ${on ? 'text-[#FFF1DA]/45' : ''}`}>
                       <span className="font-semibold">{h.label}</span><span className={`ml-2 font-normal ${on ? '' : 'text-ash'}`}>{h.target}</span>
                     </span>
                     <span aria-hidden="true" className="pointer-events-none absolute -left-1 -right-1 top-1/2 flex -translate-y-1/2 -skew-y-[1.5deg] flex-col gap-[2px]">

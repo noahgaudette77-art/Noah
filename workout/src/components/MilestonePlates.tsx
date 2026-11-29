@@ -33,10 +33,10 @@ export function MilestonePlates({ date }: { date: string }) {
  *  Not yet earned: the same rings as thin outlines only, like an unprinted screen. */
 const RINGS = [
   { r: 48, c: '#6E3358' },
-  { r: 43, c: '#FF3D7F' },
-  { r: 38, c: '#FF7A2F' },
-  { r: 33, c: '#FFC23D' },
-  { r: 28, c: '#F6E6CC' },
+  { r: 43, c: '#FF4D94' },
+  { r: 38, c: '#FF8A33' },
+  { r: 33, c: '#FFD84A' },
+  { r: 28, c: '#FFF1DA' },
 ];
 function Plate({ earned, i = 0 }: { earned: boolean; i?: number }) {
   const id = `sheen${i}${earned ? 'e' : 'u'}`;
