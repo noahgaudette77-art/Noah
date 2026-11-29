@@ -107,7 +107,7 @@ export default function Body() {
                   <Line dataKey="projected" stroke={C.proj} strokeWidth={2} strokeDasharray="5 6" dot={false} activeDot={false} isAnimationActive animationDuration={900} legendType="none" />
                   <Line dataKey="weight" stroke="none" isAnimationActive={false} activeDot={false} legendType="none"
                     dot={(p: { cx?: number; cy?: number; value?: number; index?: number }) => (p.value == null ? <g key={p.index} /> : <circle key={p.index} cx={p.cx} cy={p.cy} r={3.5} fill={C.dot} stroke="#131316" strokeWidth={2} />)} />
-                  <Line dataKey="avg" stroke="url(#avgline)" strokeWidth={3} dot={false} connectNulls activeDot={{ r: 6, fill: C.avg, stroke: '#1A1714', strokeWidth: 2 }} isAnimationActive animationDuration={1200}
+                  <Line className="ink-line" dataKey="avg" stroke="url(#avgline)" strokeWidth={3} dot={false} connectNulls activeDot={{ r: 6, fill: C.avg, stroke: '#1A1714', strokeWidth: 2 }} isAnimationActive={false}
                     style={{ filter: 'drop-shadow(0 0 6px rgba(232,134,47,0.45))' }} />
                 </ComposedChart>
               </ResponsiveContainer>

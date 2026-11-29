@@ -129,3 +129,9 @@ fal.ai reconciliation: balance $15.319 at start, $12.919 after all generation = 
 | 2026-11-29 | fal.ai | depth/sun-wall | fal-ai/image-preprocessors/depth-anything/v2 | 1 | $0.000 | $7.80 |
 | 2026-11-29 | fal.ai | depth/sun-floor | fal-ai/image-preprocessors/depth-anything/v2 | 1 | $0.001 | $7.80 |
 | 2026-11-29 | fal.ai | depth/sun-ceiling | fal-ai/image-preprocessors/depth-anything/v2 | 1 | $0.000 | $7.80 |
+| 2026-11-29 | ElevenLabs | sfx-press | sound-generation v2 | 1 | 0 credits |  |
+| 2026-11-29 | ElevenLabs | sfx-tack | sound-generation v2 | 1 | 0 credits |  |
+| 2026-11-29 | ElevenLabs | sfx-whoosh | sound-generation v2 | 1 | 0 credits |  |
+| 2026-11-29 | ElevenLabs | sfx-roll | sound-generation v2 | 1 | 0 credits |  |
+| 2026-11-29 | ElevenLabs | sfx-peel | sound-generation v2 | 1 | 0 credits |  |
+| 2026-11-29 | ElevenLabs | sfx-flare | sound-generation v2 | 1 | 0 credits |  |

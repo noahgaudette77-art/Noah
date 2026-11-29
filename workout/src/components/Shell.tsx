@@ -29,7 +29,7 @@ export function Shell({ path, children, bare = false }: { path: string; children
   const showBar = !!live && active !== '/' && !path.startsWith('/workout');
   const go = (p: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(p); };
   return (
-    <div className={bare ? 'relative z-10 min-h-screen min-h-[100dvh]' : 'relative min-h-screen min-h-[100dvh] lg:flex'}>
+    <div data-shell className={bare ? 'relative z-10 min-h-screen min-h-[100dvh]' : 'relative min-h-screen min-h-[100dvh] lg:flex'}>
       {!bare && <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-[6px] focus:bg-chalk focus:px-4 focus:py-2 focus:text-void">Skip to content</a>
       <nav aria-label="Main" className="sticky top-0 z-30 hidden h-screen w-[248px] shrink-0 flex-col px-5 py-8 lg:flex">

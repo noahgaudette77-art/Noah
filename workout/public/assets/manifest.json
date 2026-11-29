@@ -1167,6 +1167,72 @@
         "assets/art/sun-ceiling.avif"
       ],
       "size": "768x1376"
+    },
+    "sfx-press": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single soft muted click of a worn bakelite push button pressed with a thumb, close up, dry, very short",
+      "seconds": 0.5,
+      "credits": 0,
+      "bytes": 6627,
+      "file": "assets/audio/sfx-press.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-tack": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A paper print slapped flat onto a plaster wall and a strip of masking tape pressed on, soft papery thud, close up",
+      "seconds": 0.6,
+      "credits": 0,
+      "bytes": 7881,
+      "file": "assets/audio/sfx-tack.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-whoosh": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A short low warm air whoosh, like walking quickly past a heavy curtain in a quiet room, soft, no hiss",
+      "seconds": 0.7,
+      "credits": 0,
+      "bytes": 9135,
+      "file": "assets/audio/sfx-whoosh.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-roll": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A tiny mechanical odometer wheel rolling over a few digits, quick soft ratchet clicks, close up, dry",
+      "seconds": 0.5,
+      "credits": 0,
+      "bytes": 6627,
+      "file": "assets/audio/sfx-roll.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-peel": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "An old paper poster being peeled slowly off a brick wall, dry crackling paper tear and flutter, close up",
+      "seconds": 1,
+      "credits": 0,
+      "bytes": 12897,
+      "file": "assets/audio/sfx-peel.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-flare": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "An old tungsten stage lamp surging brighter with a rising electrical hum swell and a soft filament ping",
+      "seconds": 1.2,
+      "credits": 0,
+      "bytes": 15091,
+      "file": "assets/audio/sfx-flare.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."

@@ -96,7 +96,7 @@ export function RoomCanvas() {
   const markReady = (zn: string) => setLayers((ls) => ls.map((l) => (l.zone === zn ? { ...l, ready: true } : l)));
   const settle = (zn: string) => setLayers((ls) => { const i = ls.findIndex((l) => l.zone === zn); return i > 0 && i === ls.length - 1 ? ls.slice(i) : ls; });
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-soot">
+    <div data-room aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-soot">
       {layers.map((l, i) => {
         const z = ZONE_FILES[l.zone];
         const first = i === 0 && layers.length === 1;

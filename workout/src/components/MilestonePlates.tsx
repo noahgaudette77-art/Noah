@@ -18,7 +18,7 @@ export function MilestonePlates({ date }: { date: string }) {
         {m.list.map((x) => (
           <li key={x.bf} className="flex flex-col items-center">
             <div className="relative aspect-square w-full">
-              <Plate earned={x.reached} />
+              <Plate earned={x.reached} i={m.list.indexOf(x)} />
               <p className={`stencil absolute inset-0 grid place-items-center text-[clamp(14px,4.4vw,24px)] ${x.reached ? 'text-[#3A1830]' : 'text-[#F3E3C3]/80'}`}>{x.bf}%</p>
             </div>
             <p className={`typed mt-2 text-center text-[12px] leading-tight ${x.reached ? 'text-amber' : 'text-ash'}`}>{x.reached ? 'earned' : `${fmtShort(x.date)}`}<br /><span className="text-ash">{x.weight.toFixed(0)} lb</span></p>
@@ -38,12 +38,22 @@ const RINGS = [
   { r: 33, c: '#F6B84B' },
   { r: 28, c: '#F6E6CC' },
 ];
-function Plate({ earned }: { earned: boolean }) {
+function Plate({ earned, i = 0 }: { earned: boolean; i?: number }) {
+  const id = `sheen${i}${earned ? 'e' : 'u'}`;
   return (
     <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0.35">
+          <stop offset="0" style={{ stopColor: 'var(--amber-ink)', stopOpacity: 0 }} />
+          <stop offset="0.5" style={{ stopColor: 'var(--amber-ink)', stopOpacity: earned ? 0.55 : 0.16 }} />
+          <stop offset="1" style={{ stopColor: 'var(--amber-ink)', stopOpacity: 0 }} />
+        </linearGradient>
+        <clipPath id={`${id}c`}><circle cx="50" cy="50" r="48" /></clipPath>
+      </defs>
       {earned
         ? RINGS.map((x) => <circle key={x.r} cx="50" cy="50" r={x.r} fill={x.c} />)
-        : RINGS.map((x, i) => <circle key={x.r} cx="50" cy="50" r={x.r - 0.6} fill="none" stroke="#F3E3C3" strokeOpacity={i === 0 ? 0.5 : 0.2} strokeWidth="1.2" />)}
+        : RINGS.map((x, k) => <circle key={x.r} cx="50" cy="50" r={x.r - 0.6} fill="none" stroke="#F3E3C3" strokeOpacity={k === 0 ? 0.5 : 0.2} strokeWidth="1.2" />)}
+      <g clipPath={`url(#${id}c)`}><rect className="plate-sheen" x="-60" y="-10" width="44" height="120" fill={`url(#${id})`} style={{ animationDelay: `${0.5 + i * 0.22}s` }} /></g>
     </svg>
   );
 }

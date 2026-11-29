@@ -179,7 +179,7 @@ html.clean .brickwall { background: linear-gradient(180deg, #221a15, #1a1411); }
 html.clean .paintover { -webkit-mask-image: none; mask-image: none; }
 
 /* ---- split-flap digits ---- */
-.flap { perspective: 400px; }
+.flap { perspective: 230px; }
 .flap-half { position: absolute; left: 0; right: 0; overflow: hidden; background: linear-gradient(180deg, #24201c, #191613); border-radius: 5px;
   box-shadow: inset 0 1px 0 rgba(255,214,160,0.08), 0 6px 14px -6px rgba(0,0,0,0.9); backface-visibility: hidden; }
 .flap-half.top { top: 0; border-bottom-left-radius: 1px; border-bottom-right-radius: 1px; transform-origin: 50% 100%; }
@@ -189,10 +189,17 @@ html.clean .paintover { -webkit-mask-image: none; mask-image: none; }
   font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 850; font-variant-numeric: tabular-nums; }
 .flap-axle { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(0,0,0,0.75); box-shadow: 0 1px 0 rgba(255,255,255,0.05); }
 .fold-top { animation: fold-top 0.2s var(--ease-accel) forwards; z-index: 2; }
-.fold-bottom { transform: rotateX(90deg); animation: fold-bottom 0.22s 0.2s var(--ease-decel) forwards; z-index: 2; }
+/* the falling leaf darkens as it turns away from the lamp, the landing leaf brightens as it faces it */
+.fold-top::after, .fold-bottom::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(0,0,0,0.75); }
+.fold-top::after { opacity: 0; animation: flap-shade-out 0.2s var(--ease-accel) forwards; }
+.fold-bottom::after { opacity: 0.75; animation: flap-shade-in 0.3s 0.2s var(--ease-decel) forwards; }
+@keyframes flap-shade-out { to { opacity: 0.75; } }
+@keyframes flap-shade-in { to { opacity: 0; } }
+.fold-bottom { transform: rotateX(90deg); animation: fold-bottom 0.3s 0.2s linear forwards; z-index: 2; }
 .settle { animation: settle-in 0.01s 0.42s forwards; opacity: 0; }
 @keyframes fold-top { to { transform: rotateX(-90deg); } }
-@keyframes fold-bottom { to { transform: rotateX(0deg); } }
+/* the leaf slaps onto its stop and rebounds once, like the real hinge */
+@keyframes fold-bottom { 0% { transform: rotateX(90deg); animation-timing-function: var(--ease-accel); } 62% { transform: rotateX(-9deg); animation-timing-function: var(--ease-decel); } 82% { transform: rotateX(3deg); } 100% { transform: rotateX(0deg); } }
 @keyframes settle-in { to { opacity: 1; } }
 
 /* ---- punch card, chalk slate ---- */
@@ -295,3 +302,55 @@ html.clean .flyer { background-image: none; }
 .skeleton { animation: skeleton-breathe 1.6s var(--ease-standard) infinite alternate; }
 @keyframes skeleton-breathe { from { opacity: 1; } to { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .press:active, .press-row:active, .ember-btn:active, .lamp-btn:active { transform: none; } }
+
+/* a print tacked to the wall: it drops in, swings on its tape and settles; the tape presses on at impact */
+.tack-in { animation: tack-drop 1s 0.35s both; }
+@keyframes tack-drop {
+  0% { transform: translateY(-70px) rotate(-7deg); opacity: 0; animation-timing-function: var(--ease-accel); }
+  30% { transform: translateY(0) rotate(0deg); opacity: 1; animation-timing-function: var(--ease-decel); }
+  48% { transform: translateY(-3px) rotate(-1.4deg); }
+  66% { transform: translateY(0) rotate(0.7deg); }
+  84% { transform: rotate(-0.3deg); }
+  100% { transform: rotate(0deg); }
+}
+.tack-in.tape::before { animation: tape-l 0.32s 0.62s both var(--ease-decel); }
+.tack-in.tape::after { animation: tape-r 0.32s 0.7s both var(--ease-decel); }
+@keyframes tape-l { from { opacity: 0; transform: rotate(-38deg) translateY(-10px) scale(1.35); } to { opacity: 1; transform: rotate(-38deg); } }
+@keyframes tape-r { from { opacity: 0; transform: rotate(36deg) translateY(-10px) scale(1.35); } to { opacity: 1; transform: rotate(36deg); } }
+@media (prefers-reduced-motion: reduce) { .tack-in, .tack-in.tape::before, .tack-in.tape::after { animation: none; } }
+
+/* kinetic type: a heading paints on left to right behind an angled brush edge (--paint: 115% hidden → -25% done) */
+.paint-on { --paint: -25%;
+  -webkit-mask-image: linear-gradient(100deg, #000 calc(100% - var(--paint) - 5%), transparent calc(100% - var(--paint) + 5%));
+  mask-image: linear-gradient(100deg, #000 calc(100% - var(--paint) - 5%), transparent calc(100% - var(--paint) + 5%)); }
+html.clean .paint-on { -webkit-mask-image: none; mask-image: none; }
+/* while the cold open plays, the app waits in the dark; it then makes its own entrance */
+html.cold [data-shell] { opacity: 0; }
+[data-shell] { transition: opacity 0.5s var(--ease-decel); }
+/* press light-bloom: a warm flash spreading from the touch point, lamp-coloured */
+.bloom { isolation: isolate; }
+.bloom::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--bx) var(--by), rgba(232,134,47,0.22), transparent 55%);
+  animation: bloom 0.6s var(--ease-decel) forwards; }
+@keyframes bloom { from { opacity: 1; transform: scale(0.7); } to { opacity: 0; transform: scale(1.25); } }
+.press, .press-row { position: relative; }
+
+/* Progress: flyers unroll off the wall from their top tape, in turn */
+.rolled { transform: rotateX(-82deg); opacity: 0; transform-origin: 50% 0; }
+.unroll { transform-origin: 50% 0; animation: unroll 0.9s both; }
+@keyframes unroll {
+  0% { transform: rotateX(-82deg); opacity: 0; animation-timing-function: var(--ease-accel); }
+  10% { opacity: 1; }
+  58% { transform: rotateX(6deg); animation-timing-function: var(--ease-decel); }
+  80% { transform: rotateX(-2deg); }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+/* milestone plates catch the lamp: a sheen sweeps across, again every few seconds */
+.plate-sheen { animation: plate-sheen 6.5s var(--ease-standard) infinite; transform: translateX(-20px); }
+@keyframes plate-sheen { 0% { transform: translateX(-20px); } 16% { transform: translateX(150px); } 100% { transform: translateX(150px); } }
+/* the 7-day line draws itself like ink, edge slightly bled */
+.ink-line path.recharts-curve { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: ink-draw 1.7s var(--ease-standard) 0.3s forwards; filter: url(#chalk-rough); }
+@keyframes ink-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .rolled, .unroll { transform: none; opacity: 1; animation: none; } .plate-sheen, .ink-line path.recharts-curve { animation: none; stroke-dashoffset: 0; } }
+html.clean .plate-sheen { display: none; }
+html.clean .ink-line path.recharts-curve { filter: none; }

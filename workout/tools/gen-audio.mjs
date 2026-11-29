@@ -17,6 +17,13 @@ export const SFX = {
   'sfx-stamp': { text: 'A rubber stamp pressed hard onto paper on a wooden desk, firm muffled thud, close up', dur: 0.8, lufs: -20 },
   'sfx-chalk-clap': { text: 'Two hands clapping chalk off once, a soft dry powdery clap with a puff of dust, in a brick room', dur: 1.0, lufs: -22 },
   'sfx-lamp-hum': { text: 'An old tungsten lamp switching on with a click, then a low electrical hum and a faint intermittent buzz', dur: 3.0, lufs: -24 },
+  // round 2 micro sounds (off by default, behind the audio switch)
+  'sfx-press': { text: 'A single soft muted click of a worn bakelite push button pressed with a thumb, close up, dry, very short', dur: 0.5, lufs: -26 },
+  'sfx-tack': { text: 'A paper print slapped flat onto a plaster wall and a strip of masking tape pressed on, soft papery thud, close up', dur: 0.6, lufs: -24 },
+  'sfx-whoosh': { text: 'A short low warm air whoosh, like walking quickly past a heavy curtain in a quiet room, soft, no hiss', dur: 0.7, lufs: -26 },
+  'sfx-roll': { text: 'A tiny mechanical odometer wheel rolling over a few digits, quick soft ratchet clicks, close up, dry', dur: 0.5, lufs: -28 },
+  'sfx-peel': { text: 'An old paper poster being peeled slowly off a brick wall, dry crackling paper tear and flutter, close up', dur: 1.0, lufs: -26 },
+  'sfx-flare': { text: 'An old tungsten stage lamp surging brighter with a rising electrical hum swell and a soft filament ping', dur: 1.2, lufs: -24 },
   'amb-room-tone': { text: 'Room tone of an empty underground brick gym at night: a low ventilation hum, a distant pipe tick, faint lamp buzz, no voices, no music, seamless loop', dur: 30, lufs: -32, loop: true },
 };
 export const LINES = {
@@ -38,7 +45,7 @@ function finish(raw, dst, lufs, { voice = false, loop = false } = {}) {
   const f = [];
   if (voice) f.push('silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02', 'areverse', 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.06', 'areverse');
   f.push(`loudnorm=I=${lufs}:TP=-1.5:LRA=11`);
-  if (!loop) f.push('afade=t=out:st=0:d=0.001'); // no-op guard keeps the chain valid
+  // (a former `afade=t=out:st=0:d=0.001` here faded everything out after 1 ms: that is why earlier files are near silent)
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af', f.join(','), '-ac', '1', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', loop ? '64k' : '96k', dst]);
   return statSync(dst).size;
 }

@@ -2,6 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App';
+import { installPressBloom } from './lib/fx';
+
+installPressBloom();
 import { registerSW } from 'virtual:pwa-register';
 
 // Offline copy for the gym, but never a stale one: when a new version is published the page swaps to it
