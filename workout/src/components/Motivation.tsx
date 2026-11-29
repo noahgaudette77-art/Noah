@@ -15,9 +15,9 @@ import { fmtVolume } from '../lib/format';
 export function TripleRing({ lift, cond, habits, size = 132 }: { lift: number; cond: number; habits: number; size?: number }) {
   const reduce = useReducedMotion();
   const rings = [
-    { v: lift, r: size / 2 - 8, c: ['#FFC04D', '#FF8A2A'] },
+    { v: lift, r: size / 2 - 8, c: ['#FFD45A', '#FF9A2E'] },
     { v: cond, r: size / 2 - 24, c: ['#F3EFE8', '#B8B3AA'] },
-    { v: habits, r: size / 2 - 40, c: ['#E8DFCF', '#A39C90'] },
+    { v: habits, r: size / 2 - 40, c: ['#E8DFCF', '#B5AEA2'] },
   ];
   return (
     <svg width={size} height={size} className="-rotate-90 shrink-0" aria-hidden="true">
@@ -99,7 +99,7 @@ export function NextMilestone({ date, compact }: { date: string; compact?: boole
         <Icon name="flag" size={26} className="mt-1 text-smoke" />
       </div>
       <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/[0.06]" role="img" aria-label={`${Math.round(m.progress * 100)}% of the way from 24% to 12%`}>
-        <motion.div className="h-full rounded-full bg-gradient-to-r from-[#FF3D7F] via-[#FF7A2F] to-[#FFC23D]" initial={{ width: 0 }} animate={{ width: `${Math.max(2, m.progress * 100)}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
+        <motion.div className="h-full rounded-full bg-gradient-to-r from-[#FF4D94] via-[#FF8A33] to-[#FFD84A]" initial={{ width: 0 }} animate={{ width: `${Math.max(2, m.progress * 100)}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
       </div>
       <div className="mt-2 flex justify-between text-xs text-smoke"><span>24% · 225 lb</span><span>12% · {(m.list.find((x) => x.bf === 12)?.weight ?? 200).toFixed(0)} lb</span></div>
     </Card>
@@ -138,23 +138,23 @@ export function Journey({ date }: { date: string }) {
       <div className="-mx-2 mt-2">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Checkpoints: ${m.list.map((x) => `${x.bf}% about ${x.weight.toFixed(0)} lb by ${fmtShort(x.date)}`).join('; ')}. You are at ${m.bf.toFixed(1)}%.`}>
           <defs>
-            <linearGradient id="jp" x1="0" x2="1"><stop offset="0" stopColor="#9A3D14" /><stop offset="1" stopColor="#FFC04D" /></linearGradient>
+            <linearGradient id="jp" x1="0" x2="1"><stop offset="0" stopColor="#9A3D14" /><stop offset="1" stopColor="#FFD45A" /></linearGradient>
           </defs>
           <path d={d} stroke="rgba(255,255,255,0.10)" strokeWidth="10" fill="none" strokeLinecap="round" />
           <motion.path d={d} stroke="url(#jp)" strokeWidth="10" fill="none" strokeLinecap="round"
             initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: Math.max(0.02, ((seg - 1) + frac) / (pts.length - 1)) }} transition={tween(dur.hero, 'standard', 0.15)} />
           {pts.map((p, i) => (
             <g key={i}>
-              <circle cx={xs[i]} cy={ys[i]} r={i === 0 ? 10 : 14} fill={p.reached ? '#FF8A2A' : '#1A1714'} stroke={p.reached ? '#FFC04D' : 'rgba(255,255,255,0.22)'} strokeWidth="3" />
-              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -36 : 66)} textAnchor="middle" fill="#F4EFE4" fontFamily="'Big Shoulders Display Variable', sans-serif" fontWeight="800" fontSize="52">{p.bf}%</text>
-              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -96 : 102)} textAnchor="middle" fill="#C9C1B4" fontSize="28" fontFamily="'Instrument Sans Variable', sans-serif">
+              <circle cx={xs[i]} cy={ys[i]} r={i === 0 ? 10 : 14} fill={p.reached ? '#FF9A2E' : '#1A1714'} stroke={p.reached ? '#FFD45A' : 'rgba(255,255,255,0.22)'} strokeWidth="3" />
+              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -36 : 66)} textAnchor="middle" fill="#FFFAF0" fontFamily="'Big Shoulders Display Variable', sans-serif" fontWeight="800" fontSize="52">{p.bf}%</text>
+              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -96 : 102)} textAnchor="middle" fill="#DAD3C7" fontSize="28" fontFamily="'Instrument Sans Variable', sans-serif">
                 {i === 0 ? 'Start · 225 lb' : `${fmtShort(p.date)} · ${p.weight.toFixed(0)} lb`}
               </text>
             </g>
           ))}
           <g transform={`translate(${meX} ${meY})`}>
             <circle r="22" fill="rgba(232,134,47,0.2)" />
-            <circle r="9" fill="#F4EFE4" />
+            <circle r="9" fill="#FFFAF0" />
           </g>
         </svg>
       </div>

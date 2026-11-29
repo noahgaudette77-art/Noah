@@ -11,10 +11,10 @@
 :root {
   color-scheme: dark;
   --soot: #0D0B09; --pit: #1A1714; --iron: #2A2622; --steelline: #3A342D;
-  --concrete: #A39C90; --chalk: #F4EFE4; --ash: #C9C1B4;
+  --concrete: #B5AEA2; --chalk: #FFFAF0; --ash: #DAD3C7;
   /* gym red (racks and benches in a 1980s gym); the token names stay for continuity */
-  --amber: #FF8A2A; --amber-core: #FFC04D; --amber-ink: #FFF4E6; --amber-deep: #9A3D14;
-  --rust: #9C4A22; --rust-hi: #FF6A3D; --brick: #7A3B2A;
+  --amber: #FF9A2E; --amber-core: #FFD45A; --amber-ink: #FFF4E6; --amber-deep: #9A3D14;
+  --rust: #9C4A22; --rust-hi: #FF7448; --brick: #7A3B2A;
   --cream: #EDE3CC; --ink: #1E1A15; --ink-faded: #5E554A; --stamp: #B5482A;
   /* legacy names used across screens */
   --void: var(--soot); --smoke: var(--concrete); --ember: var(--amber); --ember-ink: var(--amber-ink);
@@ -48,11 +48,11 @@ body {
 /* the room's scrim: the panorama reads as space and light behind content, never as a busy picture */
 .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(120% 55% at 50% 0%, rgba(255,70,120,0.16), rgba(255,140,40,0.08) 45%, transparent 70%),
+    radial-gradient(120% 55% at 50% 0%, rgba(255,70,140,0.22), rgba(255,150,40,0.12) 45%, transparent 70%),
     radial-gradient(120% 70% at 50% 0%, rgba(255,138,42,calc(0.08 * var(--lamp))), transparent 60%),
-    linear-gradient(180deg, rgba(13,11,9,0) 0%, rgba(13,11,9,0.48) 38%, rgba(13,11,9,0.9) 75%, var(--soot) 100%);
+    linear-gradient(180deg, rgba(13,11,9,0) 0%, rgba(13,11,9,0.42) 38%, rgba(13,11,9,0.86) 75%, var(--soot) 100%);
 }
-.room-photo { filter: brightness(0.86) saturate(1.3) contrast(1.06) sepia(0.04); }
+.room-photo { filter: brightness(0.98) saturate(1.5) contrast(1.08); }
 html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
 .vignette { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(140% 90% at 50% 40%, transparent 55%, rgba(0,0,0,0.65) 100%); }
 
@@ -63,32 +63,32 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   /* 1980s athletic lettering: heavy, italic, upright enough to read (was a 1970s stencil) */
   .stencil { font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 0.9; letter-spacing: 0; }
   /* painted wall lettering: stencil with paint grain eaten out of it */
-  .wallpaint { color: #F4EFE4; font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.01em; line-height: 0.85; }
+  .wallpaint { color: #FFFAF0; font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.01em; line-height: 0.85; }
   /* Florida Keys sunset stripes: gold, orange, coral */
   .stripes { height: 14px; background: linear-gradient(180deg, #F6B84B 0 4px, transparent 4px 5px, #F07F3C 5px 9px, transparent 9px 10px, #E2566E 10px 14px); }
   /* 70s poster lettering: cream with a stacked sunset (orange, then coral) offset shadow */
-  .retro { color: #F6E6CC; text-shadow: 0.035em 0.035em 0 #FF8A2A, 0.07em 0.07em 0 #FF3D7F, 0.07em 0.1em 0.12em rgba(0,0,0,0.55); padding-right: 0.08em; }
+  .retro { color: #FFF1DA; text-shadow: 0.035em 0.035em 0 #FF9A2E, 0.07em 0.07em 0 #FF4D94, 0.07em 0.1em 0.12em rgba(0,0,0,0.55); padding-right: 0.08em; }
   .typed { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; letter-spacing: 0.02em; }
   .label { font-family: 'Special Elite', 'Courier New', monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--concrete); line-height: 1.3; }
 
   /* a machined steel plate: everything functional sits on one */
-  .lit { --surface: linear-gradient(180deg, #221E1A 0%, #1A1714 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
-  .lit-raised { --surface: linear-gradient(180deg, #2E2924 0%, #221E1A 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
+  .lit { --surface: linear-gradient(180deg, #2A2420 0%, #201B18 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
+  .lit-raised { --surface: linear-gradient(180deg, #38302A 0%, #2A2420 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
   /* sunset racing stripes down the left edge of a card: gold, orange, coral, plum */
-  .band70 { --band: linear-gradient(90deg, #FFC94D 0 3px, #FF7A2F 3px 6px, #FF3D7F 6px 9px, #8A2F6E 9px 11px);
+  .band70 { --band: linear-gradient(90deg, #FFDA5C 0 3px, #FF8A33 3px 6px, #FF4D94 6px 9px, #A6388A 9px 11px);
     background: var(--band) left top / 11px 100% no-repeat, var(--surface); }
-  .band-teal { --band: linear-gradient(90deg, #8FF0DE 0 3px, #22C3B0 3px 6px, #138A80 6px 9px, #0E504B 9px 11px); }
-  .band-gold { --band: linear-gradient(90deg, #FFE07A 0 3px, #FFB52B 3px 6px, #D99018 6px 9px, #7A5412 9px 11px); }
-  .band-brown { --band: linear-gradient(90deg, #F2A8E0 0 3px, #C25AA8 3px 6px, #8E3480 6px 9px, #4E1F48 9px 11px); }
+  .band-teal { --band: linear-gradient(90deg, #A0FFF0 0 3px, #2EE0CA 3px 6px, #1AA89B 6px 9px, #126660 9px 11px); }
+  .band-gold { --band: linear-gradient(90deg, #FFEC8A 0 3px, #FFC93B 3px 6px, #F0A820 6px 9px, #94661A 9px 11px); }
+  .band-brown { --band: linear-gradient(90deg, #FFBCEE 0 3px, #DA6CC0 3px 6px, #A8409A 6px 9px, #62285C 9px 11px); }
   /* day-type tile colours */
-  .stage-orange { background: linear-gradient(180deg, #FF9A3D, #E4521F); color: #FFF4E0; }
-  .stage-teal { background: linear-gradient(180deg, #2FC7B5, #157A72); color: #F3E3C3; }
-  .stage-gold { background: linear-gradient(180deg, #FFD24D, #E0A01F); color: #3A2214; }
-  .stage-brown { background: linear-gradient(180deg, #B4579C, #6A2A60); color: #F6E6CC; }
+  .stage-orange { background: linear-gradient(180deg, #FFAA45, #FF6128); color: #FFF4E0; }
+  .stage-teal { background: linear-gradient(180deg, #38DEC9, #19958B); color: #F3E3C3; }
+  .stage-gold { background: linear-gradient(180deg, #FFE15C, #F5B52A); color: #3A2214; }
+  .stage-brown { background: linear-gradient(180deg, #CF68B5, #843576); color: #FFF1DA; }
   /* number tile: a 70s jersey, dusk plum with gold/orange/coral sunset stripes, cream numeral */
-  .tile70 { background: linear-gradient(180deg, #3A1B30 0 54%, #FFC23D 54% 64%, #FF7A2F 64% 74%, #FF3D7F 74% 84%, #3A1B30 84%); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.45), 0 6px 14px -8px rgba(0,0,0,0.9); }
-  .tile70.teal { background: linear-gradient(180deg, #123F3C 0 54%, #8FF0DE 54% 64%, #22C3B0 64% 74%, #138A80 74% 84%, #123F3C 84%); }
-  .tile-num { color: #F6E6CC; -webkit-text-stroke: 5px #24121D; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #24121D); }
+  .tile70 { background: linear-gradient(180deg, #45203A 0 54%, #FFD84A 54% 64%, #FF8A33 64% 74%, #FF4D94 74% 84%, #45203A 84%); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.45), 0 6px 14px -8px rgba(0,0,0,0.9); }
+  .tile70.teal { background: linear-gradient(180deg, #164C48 0 54%, #A0FFF0 54% 64%, #2EE0CA 64% 74%, #1AA89B 74% 84%, #164C48 84%); }
+  .tile-num { color: #FFF1DA; -webkit-text-stroke: 5px #24121D; paint-order: stroke fill; filter: drop-shadow(0 2px 0 #24121D); }
   .plate { @apply lit; position: relative; }
   .plate.rivets::before, .plate.rivets::after { content: ''; position: absolute; top: 9px; width: 6px; height: 6px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #6b625a, #2a2521 70%); box-shadow: 0 1px 0 rgba(0,0,0,0.6); }
@@ -102,8 +102,8 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
        logo's sun), dark plum lettering (about 7:1 on the gold-orange) */
     background:
       linear-gradient(180deg, transparent 0 83%, rgba(58,18,48,0.28) 83% 85%, transparent 85% 89%, rgba(58,18,48,0.28) 89% 91.5%, transparent 91.5% 95%, rgba(58,18,48,0.28) 95% 98%, transparent 98%),
-      linear-gradient(180deg, #FFE07A 0%, #FFB43F 36%, #FF7A2F 66%, #FF3D7F 100%);
-    color: #2A0F24; box-shadow: theme('boxShadow.ember'), 0 10px 32px -10px rgba(255,100,70,0.75); text-shadow: 0 1px 0 rgba(255,236,190,0.35);
+      linear-gradient(180deg, #FFEC8A 0%, #FFC54A 36%, #FF8A33 66%, #FF4D94 100%);
+    color: #2A0F24; box-shadow: theme('boxShadow.ember'), 0 10px 36px -8px rgba(255,110,70,0.9); text-shadow: 0 1px 0 rgba(255,236,190,0.35);
   }
   .lamp-btn .opacity-75, .ember-btn .opacity-75 { opacity: 0.82; }
   /* the play disc on the big Start button: plum with a sunset arrow */
@@ -224,7 +224,7 @@ html.clean .meshwall { background: linear-gradient(180deg, #24201c, #1a1714); }
 /* ---- tab bar: a strip of worn rubber floor; the active tab sits in a pool of lamp light ---- */
 .rubber { background: linear-gradient(180deg, rgba(20,18,16,0.94), rgba(14,12,10,0.97)), url('/assets/ph/rubber_tiles_diffuse_1k.webp'); background-size: 100% 100%, 180px;
   box-shadow: inset 0 1px 0 rgba(255,214,160,0.07), 0 -10px 30px -10px rgba(0,0,0,0.9); }
-.lamp-pool { background: linear-gradient(180deg, rgba(255,138,42,0.3), rgba(255,138,42,0.08)); box-shadow: inset 0 2px 0 #FF8A2A; }
+.lamp-pool { background: linear-gradient(180deg, rgba(255,138,42,0.3), rgba(255,138,42,0.08)); box-shadow: inset 0 2px 0 #FF9A2E; }
 html.clean .rubber { background: #141210; }
 
 /* ---- 80s photocopied flyer (Progress) ---- */
@@ -274,7 +274,7 @@ html.clean .flyer { background-image: none; }
    .vhs-fx, masked clear over the bottom-left corner so MuscleWiki's mark is never covered. ---- */
 .mtv-set { background: linear-gradient(180deg, #1a1412, #0c0a09); box-shadow: inset 0 1px 0 rgba(255,220,180,0.12), 0 18px 34px -16px rgba(0,0,0,0.95); }
 /* a rounded CRT screen with a sunset-gel edge */
-.mtv-screen { padding: 3px; border-radius: 16px; background: linear-gradient(135deg, #FF3D7F 0%, #FF7A2F 35%, #FFC23D 65%, #2EC4B6 100%);
+.mtv-screen { padding: 3px; border-radius: 16px; background: linear-gradient(135deg, #FF4D94 0%, #FF8A33 35%, #FFD84A 65%, #2EC4B6 100%);
   box-shadow: 0 0 22px -4px rgba(255,90,60,0.55); }
 .mtv-tube { border-radius: 13px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.9); }
 /* soft diffusion glow: the picture behind, blurred, brightened and laid back over itself */
@@ -330,7 +330,7 @@ html.cold [data-shell] { opacity: 0; }
 /* press light-bloom: a warm flash spreading from the touch point, lamp-coloured */
 .bloom { isolation: isolate; }
 .bloom::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; mix-blend-mode: screen;
-  background: radial-gradient(circle at var(--bx) var(--by), rgba(255,200,80,0.5), rgba(255,61,127,0.24) 35%, transparent 62%);
+  background: radial-gradient(circle at var(--bx) var(--by), rgba(255,215,90,0.65), rgba(255,77,148,0.32) 35%, transparent 62%);
   animation: bloom 0.6s var(--ease-decel) forwards; }
 @keyframes bloom { from { opacity: 1; transform: scale(0.7); } to { opacity: 0; transform: scale(1.25); } }
 .press, .press-row { position: relative; }

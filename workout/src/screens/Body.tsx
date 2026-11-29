@@ -17,7 +17,7 @@ import { MilestonePlates } from '../components/MilestonePlates';
 import { RollNum } from '../components/RollNum';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
-const C = { avg: '#FF8A2A', proj: '#A39C90', dot: '#C9C1B4', grid: 'rgba(255,255,255,0.06)', axis: '#A39C90' };
+const C = { avg: '#FF9A2E', proj: '#B5AEA2', dot: '#DAD3C7', grid: 'rgba(255,255,255,0.06)', axis: '#B5AEA2' };
 
 function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: { date: string; weight?: number; avg?: number; projected: number } }[] }) {
   if (!active || !payload?.length) return null;
@@ -99,7 +99,7 @@ export default function Body() {
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -14 }}>
                   <defs>
-                    <linearGradient id="avgline" x1="0" x2="1"><stop offset="0" stopColor="#FFC04D" /><stop offset="1" stopColor="#FF8A2A" /></linearGradient>
+                    <linearGradient id="avgline" x1="0" x2="1"><stop offset="0" stopColor="#FFD45A" /><stop offset="1" stopColor="#FF9A2E" /></linearGradient>
                   </defs>
                   <CartesianGrid stroke={C.grid} vertical={false} />
                   <XAxis dataKey="day" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, d))} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={28} />
