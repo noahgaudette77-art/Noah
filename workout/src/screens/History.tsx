@@ -9,6 +9,7 @@ import { volume } from '../logic/progression';
 import { sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
+import { fmtVolume } from '../lib/format';
 
 export default function History() {
   const sessions = useStore((s) => s.sessions);
@@ -18,7 +19,7 @@ export default function History() {
   const totalVol = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + volume(e), 0), 0);
   return (
     <div>
-      <PageHeader eyebrow={`${sessions.length} sessions · ${totalSets} sets · ${(totalVol / 1000).toFixed(1)}k lb lifted`} title="History" />
+      <PageHeader eyebrow={`${sessions.length} sessions · ${totalSets} sets · ${fmtVolume(totalVol)} lb lifted`} title="History" />
       <div className="gutter mx-auto max-w-5xl space-y-3">
         {list.length === 0 && (
           <Empty icon="history" title="Nothing logged yet" body="Finish a session and every set lands here, with your new bests marked."
@@ -41,7 +42,7 @@ export default function History() {
                       <span className="ledger-date w-[52px] shrink-0 text-[13px] text-ink-faded">{s.date.slice(5).replace('-', '/')}</span>
                       <span className="min-w-0 flex-1">
                         <span className="text-[17px] uppercase tracking-wide">{plan.title}</span>
-                        <span className="block text-[13px] text-ink-faded">{sets ? `${sets} sets · ${(vol / 1000).toFixed(1)}k lb` : 'cardio'}{mins ? <span className="whitespace-nowrap">{` · ${mins}′`}</span> : ''}</span>
+                        <span className="block text-[13px] text-ink-faded">{sets ? `${sets} sets · ${fmtVolume(vol)} lb` : 'cardio'}{mins ? <span className="whitespace-nowrap">{` · ${mins}′`}</span> : ''}</span>
                       </span>
                       {prs.length > 0 && <span className="stamp shrink-0 self-center text-[15px]" style={{ color: 'var(--stamp)', rotate: '-6deg', borderWidth: 2 }}>PR{prs.length > 1 ? ` ×${prs.length}` : ''}</span>}
                       <Icon name="chevD" size={18} className={`shrink-0 self-center text-ink-faded transition-transform ${isOpen ? 'rotate-180' : ''}`} />

@@ -35,7 +35,7 @@ export default function Today() {
   const eyebrow = fd.started
     ? `Day ${dayNumber(date)} of 365 · ${fmtLong(date)}`
     : `Starts ${fmtLong(META.startDate)} · in ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`;
-  const big = plan.title.length > 9;
+  const big = plan.title.length > 9, huge = plan.title.length > 11;
   return (
     <div>
       <header className="relative pt-[var(--safe-t)]">
@@ -50,7 +50,7 @@ export default function Today() {
           {/* the session name, stencilled on the wall of the entrance */}
           {/* wipes on once when the page opens; scrolls naturally with the page */}
           <div className="paint-on">
-            <WallText className={`mt-2 ${big ? 'text-[min(19vw,128px)]' : 'text-[min(27vw,176px)]'}`}>{plan.title}</WallText>
+            <WallText className={`mt-2 ${huge ? 'text-[min(16.5vw,112px)]' : big ? 'text-[min(19vw,128px)]' : 'text-[min(27vw,176px)]'}`}>{plan.title}</WallText>
           </div>
           <h1 className="sr-only">{plan.title}: {plan.subtitle}</h1>
           <p className="typed mt-2 text-[17px] text-ash">{plan.subtitle}</p>

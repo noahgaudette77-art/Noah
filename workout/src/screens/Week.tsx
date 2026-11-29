@@ -92,7 +92,7 @@ export default function Week() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="display retro text-[30px]">{pd.plan.title}</p>
-                    <p className="truncate text-sm text-smoke">
+                    <p className="text-sm text-smoke">
                       {isToday ? <span className="font-semibold text-chalk">Today · </span> : null}
                       {done ? 'Done' : past && diffDays(d, META.startDate) >= 0 ? 'Rest' : pd.plan.subtitle}
                       {est.totalMin > 0 && !done ? ` · ${est.totalMin} min` : ''}

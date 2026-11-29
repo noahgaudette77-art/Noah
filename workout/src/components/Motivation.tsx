@@ -9,6 +9,7 @@ import { PunchCard } from './PunchCard';
 import { Card, Label } from './ui';
 import { dur, spring, stagger, tween } from '../lib/motion';
 import { RollNum } from './RollNum';
+import { fmtVolume } from '../lib/format';
 
 /** Three concentric rings: lifting, conditioning, habits. */
 export function TripleRing({ lift, cond, habits, size = 132 }: { lift: number; cond: number; habits: number; size?: number }) {
@@ -173,7 +174,7 @@ export function ReviewCard({ date }: { date: string }) {
       <Label>Sunday review · week of {fmtShort(r.weekStart)}</Label>
       <div className="mt-4 grid grid-cols-3 gap-4">
         <div><p className="display text-[40px] leading-none">{r.sessionsDone}<span className="text-smoke">/{r.sessionsPlanned}</span></p><p className="mt-1 text-sm text-ash">sessions</p></div>
-        <div><p className="display text-[40px] leading-none">{(r.volume / 1000).toFixed(1)}k</p><p className="mt-1 text-sm text-ash">lb lifted{dv != null ? `, ${dv >= 0 ? '+' : ''}${dv}%` : ''}</p></div>
+        <div><p className="display text-[40px] leading-none">{fmtVolume(r.volume)}</p><p className="mt-1 text-sm text-ash">lb lifted{dv != null ? `, ${dv >= 0 ? '+' : ''}${dv}%` : ''}</p></div>
         <div><p className="display text-[40px] leading-none">{r.weightChange == null ? '–' : `${r.weightChange > 0 ? '+' : ''}${r.weightChange}`}</p><p className="mt-1 text-sm text-ash">lb, 7-day avg</p></div>
       </div>
       <div className="mt-5 flex gap-3 rounded-[6px] bg-white/[0.04] p-4">
