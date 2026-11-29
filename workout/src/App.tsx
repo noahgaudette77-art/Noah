@@ -15,17 +15,15 @@ import History from './screens/History';
 import Settings from './screens/Settings';
 import Summary from './screens/Summary';
 import Today from './screens/Today';
-import TodayAlt from './screens/TodayAlt';
 import Week from './screens/Week';
 import Workout from './screens/Workout';
 
 function screenFor(path: string) {
-  if (path === '/') return document.documentElement.classList.contains('next') ? <TodayAlt /> : <Today />;
+  if (path === '/') return <Today />;
   if (path === '/week') return <Week />;
   if (path === '/body') return <BodyPage />;
   if (path === '/history') return <History />;
   if (path === '/settings') return <Settings />;
-  if (path === '/mock/today') return <TodayAlt />;
   let m = match(path, '/exercise/:id');
   if (m) return <ExerciseDetail id={m.id} />;
   m = match(path, '/day/:date');

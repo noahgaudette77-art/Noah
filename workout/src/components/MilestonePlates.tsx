@@ -33,9 +33,9 @@ export function MilestonePlates({ date }: { date: string }) {
  *  Not yet earned: the same rings as thin outlines only, like an unprinted screen. */
 const RINGS = [
   { r: 48, c: '#6E3358' },
-  { r: 43, c: '#E2566E' },
-  { r: 38, c: '#F07F3C' },
-  { r: 33, c: '#F6B84B' },
+  { r: 43, c: '#FF3D7F' },
+  { r: 38, c: '#FF7A2F' },
+  { r: 33, c: '#FFC23D' },
   { r: 28, c: '#F6E6CC' },
 ];
 function Plate({ earned, i = 0 }: { earned: boolean; i?: number }) {
