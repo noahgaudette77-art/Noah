@@ -4,10 +4,11 @@ import { Icon, type IconName } from '../components/Icon';
 import { ReviewCard, WeekCard } from '../components/Motivation';
 import { PageHeader } from '../components/Shell';
 import { Card, Label } from '../components/ui';
-import { META } from '../data/program';
+import { META, dayByKey } from '../data/program';
+import type { DayPlan } from '../data/types';
 import { addDays, diffDays, fmtShort, fmtWeekday } from '../logic/dates';
 import { estimateDay } from '../logic/estimate';
-import { dayDone, dayNumber } from '../logic/motivation';
+import { WEEK_SESSIONS, dayDone, dayNumber, hasWork, weekDone } from '../logic/motivation';
 import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
@@ -31,6 +32,7 @@ export default function Week() {
   const goWeek = (n: number) => { const w = Math.max(1, Math.min(META.weeks, n)); if (w === week) return; setDir(w > week ? 1 : -1); setWeek(w); play('whoosh'); };
   const dates = useMemo(() => weekDates(addDays(META.startDate, (week - 1) * 7)), [week]);
   const sunday = dates[6];
+  const queue: DayPlan[] = [];
   const showReview = diffDays(t, sunday) >= 0 && diffDays(t, META.startDate) >= 6;
   return (
     <div>
@@ -51,13 +53,30 @@ export default function Week() {
         </div>
       </PageHeader>
       <div className="gutter mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="space-y-2.5">
+        {(() => {
+          const doneKeys = weekDone(sessions, dates[0]);
+          const left = WEEK_SESSIONS.filter((x) => !doneKeys.has(x.key));
+          return (
+            <p className="px-1 text-sm text-ash">
+              <span className="label mr-2">Left this week</span>
+              {left.length ? left.map((x) => x.title).join(' · ') : 'Nothing: all six done'}
+            </p>
+          );
+        })()}
         <motion.ol key={week} className="space-y-2.5 touch-pan-y" drag={reduceMotion ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.32} dragDirectionLock
           onDragEnd={(_, i) => { if (i.offset.x < -70 || i.velocity.x < -500) goWeek(week + 1); else if (i.offset.x > 70 || i.velocity.x > 500) goWeek(week - 1); }}
           initial={dir && !reduceMotion ? { x: dir * 70, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} transition={tween(dur.m, 'decel')}>
+          {(() => { const dk = weekDone(sessions, dates[0]); queue.length = 0; queue.push(...WEEK_SESSIONS.filter((x) => !dk.has(x.key))); return null; })()}
           {dates.map((d) => {
-            const pd = programDay(d);
+            const planned = programDay(d);
             const isToday = d === t;
             const done = dayDone(sessions, d);
+            // flexible weeks: a day shows the session you actually did there; otherwise the plan's suggestion
+            const logged = sessions.find((x) => x.date === d && hasWork(x));
+            // today and later: the sessions still left this week, in plan order; then rest
+            const ahead = !logged && diffDays(d, t) >= 0 ? queue.shift() ?? dayByKey('off') : null;
+            const pd = logged ? { ...planned, plan: dayByKey(logged.dayKey) } : ahead ? { ...planned, plan: ahead } : planned;
             const past = diffDays(d, t) < 0;
             const est = estimateDay(pd.plan);
             return (
@@ -75,7 +94,7 @@ export default function Week() {
                     <p className="display retro text-[30px]">{pd.plan.title}</p>
                     <p className="truncate text-sm text-smoke">
                       {isToday ? <span className="font-semibold text-chalk">Today · </span> : null}
-                      {done ? 'Done' : past && pd.plan.kind !== 'rest' && diffDays(d, META.startDate) >= 0 ? 'Missed' : pd.plan.subtitle}
+                      {done ? 'Done' : past && diffDays(d, META.startDate) >= 0 ? 'Rest' : pd.plan.subtitle}
                       {est.totalMin > 0 && !done ? ` · ${est.totalMin} min` : ''}
                     </p>
                   </div>
@@ -85,6 +104,7 @@ export default function Week() {
             );
           })}
         </motion.ol>
+        </div>
         <div className="space-y-5">
           {diffDays(t, META.startDate) >= 0 && <WeekCard date={week === curWeek ? t : sunday} />}
           {showReview && <ReviewCard date={week === curWeek ? t : sunday} />}

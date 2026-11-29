@@ -15,12 +15,30 @@ export function dayNumber(today: string): number {
   return d < 0 ? 0 : Math.min(PROGRAM_DAYS, d + 1);
 }
 
-const isTrainingDay = (date: string) => programDay(date).plan.kind !== 'rest';
+/** A session counts once it has logged work. */
+export const hasWork = (s: SessionLog) => s.exercises.some((e) => e.sets.some((x) => x.done)) || s.cardioDone.length > 0;
 
-/** A scheduled day counts as done when a session for that day's plan has logged work. */
+/** Flexible weeks: each program week holds the six sessions (rest is whichever day you skip), done in any order. */
+export const WEEK_SESSIONS = DAYS.filter((d) => d.kind !== 'rest');
+/** Session keys done in the program week containing `date`. */
+export function weekDone(sessions: SessionLog[], date: string): Set<string> {
+  const ds = new Set(weekDates(date));
+  return new Set(sessions.filter((s) => ds.has(s.date) && hasWork(s)).map((s) => s.dayKey));
+}
+/** Sessions still to do this program week, in plan order. */
+export const weekLeft = (sessions: SessionLog[], date: string) => { const d = weekDone(sessions, date); return WEEK_SESSIONS.filter((x) => !d.has(x.key)); };
+/** What Today suggests: what you already did today, else the planned session if it is still left, else the next one left. */
+export function suggestedKey(sessions: SessionLog[], date: string): string {
+  const doneToday = sessions.find((s) => s.date === date && hasWork(s));
+  if (doneToday) return doneToday.dayKey;
+  const planned = programDay(date).plan.key;
+  const left = weekLeft(sessions, date);
+  return left.some((x) => x.key === planned) ? planned : left[0]?.key ?? planned;
+}
+
+/** A day counts as done when any session that day has logged work (weeks are flexible). */
 export function dayDone(sessions: SessionLog[], date: string): boolean {
-  const key = programDay(date).plan.key;
-  return sessions.some((s) => s.date === date && s.dayKey === key && (s.exercises.some((e) => e.sets.some((x) => x.done)) || s.cardioDone.length > 0));
+  return sessions.some((s) => s.date === date && hasWork(s));
 }
 
 /**
@@ -29,20 +47,26 @@ export function dayDone(sessions: SessionLog[], date: string): boolean {
  */
 export function streak(sessions: SessionLog[], today: string): { current: number; longest: number } {
   if (diffDays(today, META.startDate) < 0) return { current: 0, longest: 0 };
+  // Consecutive days trained, counting back from today. Each program week allows one rest day on any day;
+  // a second empty day in the same week breaks it. An unfinished today never breaks it.
+  const worked = new Set(sessions.filter(hasWork).map((s) => s.date));
   let current = 0;
-  let counting = true;
+  const rest = new Map<number, number>();
   for (let d = today; diffDays(d, META.startDate) >= 0; d = addDays(d, -1)) {
-    if (!isTrainingDay(d)) continue;
-    const done = dayDone(sessions, d);
-    if (d === today && !done) continue;
-    if (done && counting) current++;
-    else if (!done) counting = false;
-    if (!counting) break;
+    if (worked.has(d)) { current++; continue; }
+    if (d === today) continue;
+    const w = programDay(d).week, used = rest.get(w) ?? 0;
+    if (used < 1) { rest.set(w, used + 1); continue; }
+    break;
   }
   let longest = 0, run = 0;
+  let restF = new Map<number, number>();
   for (let d = META.startDate; diffDays(today, d) >= 0; d = addDays(d, 1)) {
-    if (!isTrainingDay(d)) continue;
-    if (dayDone(sessions, d)) { run++; longest = Math.max(longest, run); } else if (d !== today) run = 0;
+    if (worked.has(d)) { run++; longest = Math.max(longest, run); continue; }
+    if (d === today) continue;
+    const w = programDay(d).week, used = restF.get(w) ?? 0;
+    if (used < 1) { restF.set(w, used + 1); continue; }
+    run = 0; restF = new Map([[w, 1]]);
   }
   return { current, longest: Math.max(longest, current) };
 }
@@ -56,13 +80,11 @@ export interface WeekRings {
 /** Rings for the program week containing `date`. */
 export function weekRings(sessions: SessionLog[], habits: Record<string, HabitDay>, date: string): WeekRings {
   const dates = weekDates(date);
-  let lift = 0, cond = 0, h = 0;
-  for (const d of dates) {
-    const kind = programDay(d).plan.kind;
-    if (kind === 'strength' && dayDone(sessions, d)) lift++;
-    if (kind === 'conditioning' && dayDone(sessions, d)) cond++;
-    h += HABITS.filter((x) => habits[d]?.[x.id]).length;
-  }
+  const done = weekDone(sessions, date);
+  const lift = DAYS.filter((x) => x.kind === 'strength' && done.has(x.key)).length;
+  const cond = DAYS.filter((x) => x.kind === 'conditioning' && done.has(x.key)).length;
+  let h = 0;
+  for (const d of dates) h += HABITS.filter((x) => habits[d]?.[x.id]).length;
   return {
     lift: { done: lift, goal: DAYS.filter((x) => x.kind === 'strength').length },
     conditioning: { done: cond, goal: DAYS.filter((x) => x.kind === 'conditioning').length },
@@ -81,15 +103,13 @@ export function consistency(sessions: SessionLog[], habits: Record<string, Habit
     const d = addDays(today, -i);
     if (diffDays(d, META.startDate) < 0) break;
     const isToday = i === 0;
-    if (isTrainingDay(d)) {
-      const ok = dayDone(sessions, d);
-      if (!isToday || ok) { scheduled++; if (ok) done++; }
-    }
+    const ok = dayDone(sessions, d);
+    if (!isToday || ok) { scheduled += 6 / 7; if (ok) done++; }
     const checks = HABITS.filter((x) => habits[d]?.[x.id]).length;
     if (!isToday || checks > 0) { hDays++; hDone += checks; }
   }
   if (scheduled === 0 && hDays === 0) return null;
-  const s = scheduled ? done / scheduled : 1;
+  const s = scheduled ? Math.min(1, done / scheduled) : 1;
   const h = hDays ? hDone / (hDays * HABITS.length) : 0;
   return Math.round(100 * (0.7 * s + 0.3 * h));
 }
@@ -210,9 +230,11 @@ function topSet(log: ExerciseLog) {
 export function weeklyReview(sessions: SessionLog[], body: BodyEntry[], habits: Record<string, HabitDay>, date: string): WeeklyReview {
   const dates = weekDates(date);
   const prev = dates.map((d) => addDays(d, -7));
-  const planned = dates.filter((d) => isTrainingDay(d) && diffDays(d, META.startDate) >= 0);
-  const done = planned.filter((d) => dayDone(sessions, d));
-  const missed = planned.filter((d) => diffDays(date, d) >= 0 && !dayDone(sessions, d));
+  const started = diffDays(dates[6], META.startDate) >= 0;
+  const doneKeys = weekDone(sessions, date);
+  const done = WEEK_SESSIONS.filter((x) => doneKeys.has(x.key));
+  const planned = started ? WEEK_SESSIONS : [];
+  const missed = started && diffDays(date, dates[6]) >= 0 ? WEEK_SESSIONS.filter((x) => !doneKeys.has(x.key)) : [];
   const end = dates[6];
   const a = avg7(body, end);
   const b = avg7(body, addDays(end, -7));
@@ -220,7 +242,7 @@ export function weeklyReview(sessions: SessionLog[], body: BodyEntry[], habits: 
 
   let focus = '';
   if (missed.length) {
-    const names = [...new Set(missed.map((d) => programDay(d).plan.title))];
+    const names = missed.map((x) => x.title);
     focus = `You missed ${names.join(' and ')}. Keep the same days next week; if a morning slips, do the session that evening rather than skipping it.`;
   }
   if (!focus) {

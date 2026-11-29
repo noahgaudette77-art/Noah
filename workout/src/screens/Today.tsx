@@ -4,18 +4,32 @@ import { HabitsCard } from '../components/Habits';
 import { WallText } from '../components/iron';
 import { Icon } from '../components/Icon';
 import { NextMilestone, ReviewCard, StreakChip, WeekCard } from '../components/Motivation';
-import { META } from '../data/program';
+import { META, dayByKey } from '../data/program';
+import { useState } from 'react';
+import { useStore } from '../logic/store';
+import { WEEK_SESSIONS, suggestedKey, weekDone } from '../logic/motivation';
 import { estimateDay } from '../logic/estimate';
 import { fmtLong, fmtShort } from '../logic/dates';
 import { dayNumber } from '../logic/motivation';
+import { WeekPicker } from '../components/WeekPicker';
 import { featuredDay, programWeekday } from '../logic/schedule';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
 
+const PICK = (d: string) => `tempo-pick-${d}`;
+
 export default function Today() {
   const date = today();
   const fd = featuredDay(date);
-  const plan = fd.plan;
+  const sessions = useStore((s) => s.sessions);
+  const active = useStore((s) => s.active);
+  // flexible weeks: you choose which of this week's sessions to do today (a running session always wins)
+  const [chosen, setChosen] = useState<string | null>(() => { try { return sessionStorage.getItem(PICK(date)); } catch { return null; } });
+  const pickKey = active?.dayKey ?? chosen ?? (fd.started ? suggestedKey(sessions, date) : fd.plan.key);
+  const choose = (k: string) => { setChosen(k); try { sessionStorage.setItem(PICK(date), k); } catch { /* private mode */ } };
+  const plan = dayByKey(pickKey);
+  const done = weekDone(sessions, fd.started ? date : META.startDate);
+  const left = WEEK_SESSIONS.filter((x) => !done.has(x.key));
   const est = estimateDay(plan);
   const sessionDate = fd.started ? date : META.startDate;
   const eyebrow = fd.started
@@ -55,6 +69,7 @@ export default function Today() {
 
       <div className="gutter relative mx-auto mt-6 max-w-5xl space-y-5">
         {!fd.started && <p className="text-center text-sm text-ash">Day one is {fmtShort(META.startDate)}. You can run it early to learn the movements.</p>}
+        <WeekPicker sessions={WEEK_SESSIONS} done={done} left={left.length} pick={pickKey} locked={!!active} onPick={choose} />
         <StartButton plan={plan} date={sessionDate} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="space-y-5">
