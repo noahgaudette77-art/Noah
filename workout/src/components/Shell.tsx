@@ -1,4 +1,4 @@
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { navigate } from '../lib/router';
 import { useStore } from '../logic/store';
@@ -81,21 +81,9 @@ export function Shell({ path, children, bare = false }: { path: string; children
 }
 
 export function PageHeader({ eyebrow, title, right, back, children }: { eyebrow?: ReactNode; title: ReactNode; right?: ReactNode; back?: string; children?: ReactNode }) {
-  const reduce = useReducedMotion();
-  // scroll-driven: the header drifts slower than the page (depth), shrinks and dims as it goes; past it, a compact
-  // bar with the title slides in at the top (its text comes from a CSS attribute, so nothing new is added)
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 300], [0, reduce ? 0 : 105]);
-  const scale = useTransform(scrollY, [0, 220], [1, reduce ? 1 : 0.88]);
-  const fade = useTransform(scrollY, [30, 230], [1, reduce ? 1 : 0.2]);
-  const barIn = useTransform(scrollY, [150, 210], [0, 1]);
-  const barY = useTransform(scrollY, [150, 210], [-10, 0]);
   return (
     <>
-      {typeof title === 'string' && (
-        <motion.div aria-hidden="true" data-title={title} className="compact-bar pointer-events-none fixed inset-x-0 top-0 z-30 bg-gradient-to-b from-void via-void/95 to-void/0 pb-4 pt-[calc(10px+var(--safe-t))] lg:hidden" style={{ opacity: barIn, y: barY }} />
-      )}
-      <motion.header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-6 pt-[calc(20px+var(--safe-t))] lg:pt-14" style={{ y, opacity: fade, transformOrigin: '0% 100%' }}>
+      <header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-6 pt-[calc(20px+var(--safe-t))] lg:pt-14">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
             {back && (
@@ -104,12 +92,12 @@ export function PageHeader({ eyebrow, title, right, back, children }: { eyebrow?
               </a>
             )}
             {eyebrow && <p className="label mb-3">{eyebrow}</p>}
-            <motion.h1 className="display retro paint-on text-[56px] sm:text-[80px]" style={{ scale, transformOrigin: '0% 100%' }}>{title}</motion.h1>
+            <h1 className="display retro paint-on text-[56px] sm:text-[80px]">{title}</h1>
           </div>
           {right}
         </div>
         {children}
-      </motion.header>
+      </header>
     </>
   );
 }
