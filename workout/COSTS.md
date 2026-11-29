@@ -135,3 +135,8 @@ fal.ai reconciliation: balance $15.319 at start, $12.919 after all generation = 
 | 2026-11-29 | ElevenLabs | sfx-roll | sound-generation v2 | 1 | 0 credits |  |
 | 2026-11-29 | ElevenLabs | sfx-peel | sound-generation v2 | 1 | 0 credits |  |
 | 2026-11-29 | ElevenLabs | sfx-flare | sound-generation v2 | 1 | 0 credits |  |
+| 2026-11-29 | fal.ai | upscale/sun-entrance | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
+| 2026-11-29 | fal.ai | upscale/sun-bench | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
+| 2026-11-29 | fal.ai | upscale/sun-wall | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
+| 2026-11-29 | fal.ai | upscale/sun-floor | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
+| 2026-11-29 | fal.ai | upscale/sun-ceiling | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
