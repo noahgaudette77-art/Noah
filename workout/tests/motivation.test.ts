@@ -49,14 +49,14 @@ describe('streak', () => {
 describe('rings and consistency', () => {
   it('fills weekly rings from logged days and habits', () => {
     const s = days(7);
-    const habits = { [S]: { kcal: true, protein: true }, [addDays(S, 1)]: { steps: true } };
+    const habits = { [S]: { kcal: true, protein: true }, [addDays(S, 1)]: { sleep: true, steps: true } };
     const r = weekRings(s, habits, addDays(S, 3));
     expect(r.lift).toEqual({ done: 4, goal: 4 });
     expect(r.conditioning).toEqual({ done: 2, goal: 2 });
-    expect(r.habits).toEqual({ done: 3, goal: 35 });
+    expect(r.habits).toEqual({ done: 3, goal: 28 }); // an old 'steps' tick is ignored
   });
   it('scores 100 for a perfect fortnight and lower with misses', () => {
-    const full = { ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [addDays(S, i), { kcal: true, protein: true, steps: true, sleep: true, fast: true }])) };
+    const full = { ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [addDays(S, i), { kcal: true, protein: true, sleep: true, fast: true }])) };
     expect(consistency(days(14), full, addDays(S, 13))).toBe(100);
     expect(consistency(days(14, [2, 3, 9]), full, addDays(S, 13))!).toBeLessThan(90);
     expect(consistency([], {}, addDays(S, -1))).toBeNull();

@@ -388,7 +388,6 @@ export const DAYS: DayPlan[] = [
 export const HABITS: Habit[] = [
   { id: 'kcal', label: 'Calories', target: '2,300 to 2,500 kcal', detail: 'Same range every day' },
   { id: 'protein', label: 'Protein', target: '170 to 200 g', detail: 'About 40 g per meal' },
-  { id: 'steps', label: 'Steps', target: '8,000 to 10,000', detail: 'Walks count, incline walks too' },
   { id: 'sleep', label: 'Sleep', target: '7 to 8 hours', detail: 'Lights out on time for 5 a.m. starts' },
   { id: 'fast', label: 'Fasting', target: '14 to 16 hours', detail: 'Last meal by 8 p.m., first meal 10 a.m. to noon' },
 ];

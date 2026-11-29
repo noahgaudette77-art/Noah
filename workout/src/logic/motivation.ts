@@ -262,9 +262,7 @@ export function weeklyReview(sessions: SessionLog[], body: BodyEntry[], habits: 
   }
   if (!focus) {
     const protein = dates.filter((d) => habits[d]?.protein).length;
-    const steps = dates.filter((d) => habits[d]?.steps).length;
     if (protein < 5) focus = `Protein was logged on ${protein} of 7 days. Hit 170 g every day next week: about 40 g at each of four meals.`;
-    else if (steps < 5) focus = `Steps hit 8,000 on ${steps} of 7 days. Add a 15 minute walk after lunch on rest and bike days.`;
   }
   if (!focus && weightChange != null && diffDays(date, META.startDate) >= 21 && weightChange > -0.3) {
     focus = `The 7-day average moved ${weightChange >= 0 ? '+' : ''}${weightChange} lb. Weigh every morning and keep calories at 2,300 to 2,500, every day including weekends.`;
