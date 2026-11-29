@@ -199,7 +199,7 @@ export default function Settings() {
       <Sheet open={over} onClose={() => setOver(false)} title="Start over?">
         <p className="text-ash">Your workouts, the session in progress and habit check-offs are cleared, so you are back on Day 1. Settings stay.</p>
         <label className="mt-4 flex min-h-[48px] items-center gap-3 text-ash">
-          <input type="checkbox" className="h-5 w-5 accent-[#F07F3C]" checked={clearBody} onChange={(e) => setClearBody(e.target.checked)} />
+          <input type="checkbox" className="h-5 w-5 accent-[#FF7A2F]" checked={clearBody} onChange={(e) => setClearBody(e.target.checked)} />
           Also clear my weigh-ins ({counts.body})
         </label>
         <div className="mt-5 grid gap-3">

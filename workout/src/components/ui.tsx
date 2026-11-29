@@ -51,10 +51,10 @@ export function Ring({ value, size = 56, stroke = 5, children, label, tone = 'em
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
-  const stops = { ember: ['#F2B04A', '#E8862F'], chalk: ['#FFFFFF', '#CFC9C0'], rim: ['#E8DFCF', '#A39C90'], sunset: ['#FFD36B', '#E2566E'], yellow: ['#FFE97A', '#F6B84B'], teal: ['#6FE6D6', '#2E9A92'], pink: ['#FF8FBF', '#E2566E'], coral: ['#F07F3C', '#E2566E'] }[tone];
+  const stops = { ember: ['#FFC04D', '#FF8A2A'], chalk: ['#FFFFFF', '#CFC9C0'], rim: ['#E8DFCF', '#A39C90'], sunset: ['#FFE07A', '#FF3D7F'], yellow: ['#FFF07A', '#FFC23D'], teal: ['#7FFFEA', '#22C3B0'], pink: ['#FF9FCB', '#FF3D7F'], coral: ['#FF7A2F', '#FF3D7F'] }[tone];
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true" style={glow && v > 0 ? { filter: `drop-shadow(0 0 ${stroke * 1.6}px ${tone === 'ember' || tone === 'sunset' ? 'rgba(240,127,60,0.55)' : 'rgba(255,255,255,0.18)'})` } : undefined}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true" style={glow && v > 0 ? { filter: `drop-shadow(0 0 ${stroke * 1.6}px ${tone === 'ember' || tone === 'sunset' ? 'rgba(255,120,70,0.7)' : 'rgba(255,255,255,0.18)'})` } : undefined}>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={stops[0]} /><stop offset="1" stopColor={stops[1]} /></linearGradient>
         </defs>
