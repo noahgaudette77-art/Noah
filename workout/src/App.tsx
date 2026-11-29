@@ -20,7 +20,7 @@ import Week from './screens/Week';
 import Workout from './screens/Workout';
 
 function screenFor(path: string) {
-  if (path === '/') return <Today />;
+  if (path === '/') return document.documentElement.classList.contains('next') ? <TodayAlt /> : <Today />;
   if (path === '/week') return <Week />;
   if (path === '/body') return <BodyPage />;
   if (path === '/history') return <History />;

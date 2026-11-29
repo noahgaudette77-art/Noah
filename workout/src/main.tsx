@@ -6,6 +6,13 @@ import { startAutoBackup } from './lib/backup';
 import { installPressBloom } from './lib/fx';
 
 installPressBloom();
+// PREVIEW ONLY: ?skin=next anywhere in the URL turns on the preview skin for this tab (skin=live turns it off)
+try {
+  const u = location.href;
+  if (u.includes('skin=next')) sessionStorage.setItem('tempo-skin', 'next');
+  if (u.includes('skin=live')) sessionStorage.removeItem('tempo-skin');
+  if (sessionStorage.getItem('tempo-skin') === 'next') document.documentElement.classList.add('next');
+} catch { /* private mode */ }
 import { registerSW } from 'virtual:pwa-register';
 
 // Offline copy for the gym, but never a stale one: when a new version is published the page swaps to it

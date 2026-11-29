@@ -386,3 +386,56 @@ html.clean .print .stamp, html.clean .flyer .stamp { filter: none; }
 .alt-today .lit, .alt-today .lit-raised { border-radius: 14px; }
 .alt-today section .retro { text-shadow: none; padding-right: 0; }
 .alt-today section .display.text-\[40px\] { font-size: 28px; }
+
+/* ======================================================================================================
+   PREVIEW SKIN "next" (only with ?skin=next in the URL; not the live look). Same theme (room photo, sunset
+   colours, 3D titles, script logo, numbered tiles) with Apple / WHOOP discipline: rounder flat cards with a
+   hairline, no stripe on every card, sans labels, glass tab bar, brighter and more saturated colour, and a
+   stronger colour flash on press.
+   ====================================================================================================== */
+html.next {
+  --amber: #FF8A2A; --amber-core: #FFC04D; --rust-hi: #FF6A3D; --stamp: #FF5A3C;
+}
+html.next .room-photo { filter: brightness(0.86) saturate(1.35) contrast(1.08); }
+html.next .ambient { background:
+  radial-gradient(120% 55% at 50% 0%, rgba(255,70,120,0.16), rgba(255,140,40,0.08) 45%, transparent 70%),
+  linear-gradient(180deg, rgba(10,8,8,0) 0%, rgba(10,8,8,0.5) 36%, rgba(10,8,8,0.93) 72%, #0A0808 100%); }
+html.next body { background: #0A0808; }
+/* cards: one surface, 20px corners, hairline, no racing stripe */
+html.next .lit, html.next .lit-raised, html.next .plate {
+  --surface: rgba(28,24,24,0.82); background: var(--surface) !important;
+  border-radius: 20px !important; box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.10), 0 12px 30px -18px rgba(0,0,0,0.9) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+html.next .lit-raised { --surface: rgba(44,38,38,0.86); }
+html.next .band70 { background: var(--surface) !important; }
+html.next .plate.rivets::before, html.next .plate.rivets::after { display: none; }
+html.next .rounded-\[6px\] { border-radius: 14px; }
+/* labels: small caps sans (WHOOP / Apple Health) instead of the typewriter */
+html.next .label { font-family: 'Instrument Sans Variable', system-ui, sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.09em; color: rgba(255,255,255,0.55); }
+html.next .print .label { color: var(--ink-faded); }
+/* titles: the 3D lettering stays on the big page titles, brighter */
+html.next .retro { color: #FFF3DD; text-shadow: 0.035em 0.035em 0 #FF8A2A, 0.07em 0.07em 0 #FF3D7F, 0.07em 0.1em 0.16em rgba(0,0,0,0.5); }
+html.next section .retro, html.next li .retro { text-shadow: none; color: #FFF3DD; }
+/* brighter sunset everywhere: buttons, tiles, stage chips, bands */
+html.next .ember-btn, html.next .lamp-btn {
+  background: linear-gradient(180deg, #FFE07A 0%, #FFB43F 34%, #FF7A2F 66%, #FF3D7F 100%);
+  border-radius: 999px !important; text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 10px 34px -10px rgba(255,100,70,0.75), 0 0 0 0.5px rgba(255,255,255,0.2); }
+html.next .tile70 { background: linear-gradient(180deg, #3A1B30 0 54%, #FFC23D 54% 64%, #FF7A2F 64% 74%, #FF3D7F 74% 84%, #3A1B30 84%); border-radius: 12px; }
+html.next .tile70.teal { background: linear-gradient(180deg, #123F3C 0 54%, #8FF0DE 54% 64%, #22C3B0 64% 74%, #138A80 74% 84%, #123F3C 84%); }
+html.next .stage-orange { background: linear-gradient(180deg, #FF9A3D, #FF4F2E); }
+html.next .stage-teal { background: linear-gradient(180deg, #2FD3C0, #158E85); }
+html.next .stage-gold { background: linear-gradient(180deg, #FFD24D, #FFA51F); }
+html.next .stage-brown { background: linear-gradient(180deg, #C25AA8, #7A2E6E); }
+/* glass tab bar (iOS) with a bright selected pill */
+html.next .rubber { background: rgba(24,20,20,0.72) !important; -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  border-radius: 26px !important; box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.12), 0 14px 40px -14px rgba(0,0,0,0.9); }
+html.next .lamp-pool { background: rgba(255,138,42,0.16); box-shadow: none; border-radius: 20px; }
+html.next nav .stencil { font-family: 'Instrument Sans Variable', system-ui, sans-serif; font-style: normal; font-weight: 700; text-transform: none; font-size: 11px; letter-spacing: 0.02em; color: #FFB43F; }
+/* paper prints stay (theme) but with softer corners */
+html.next .print, html.next .flyer { border-radius: 14px; overflow: hidden; }
+/* rings and bars glow (WHOOP) */
+html.next svg circle[stroke^="url"] { filter: drop-shadow(0 0 5px rgba(255,120,80,0.65)); }
+/* the press flash: brighter, sunset coloured, a touch longer */
+html.next .bloom::before { background: radial-gradient(circle at var(--bx) var(--by), rgba(255,200,80,0.55), rgba(255,61,127,0.28) 35%, transparent 62%); animation-duration: 0.75s; }
+html.next .grain { opacity: 0.015; }
