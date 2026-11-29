@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App';
+import { startAutoBackup } from './lib/backup';
 import { installPressBloom } from './lib/fx';
 
 installPressBloom();
@@ -18,6 +19,8 @@ const updateSW = registerSW({
   },
 });
 void updateSW;
+
+startAutoBackup();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

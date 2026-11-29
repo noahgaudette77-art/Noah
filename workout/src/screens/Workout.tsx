@@ -11,6 +11,7 @@ import {
 } from '../logic/session';
 import { getState, useStore } from '../logic/store';
 import { navigate } from '../lib/router';
+import { useWakeLock } from '../lib/wakeLock';
 import { buzz, play } from '../lib/sfx';
 import { today } from '../lib/today';
 import { cuesFor } from '../data/musclewiki';
@@ -255,6 +256,8 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
 // ---------------------------------------------------------------- screen
 export default function Workout() {
   const session = useStore((s) => s.active);
+  // the screen stays on while a session runs (no unlocking the phone between sets)
+  useWakeLock(!!session);
   // the rest screen's dumbbell is 3D: warm the engine once this screen has settled, not at the first rest
   useEffect(() => { const t = setTimeout(() => prewarmRoom(['dumbbell']), 900); return () => clearTimeout(t); }, []);
   const [rest, setRest] = useState<RestState | null>(null);
