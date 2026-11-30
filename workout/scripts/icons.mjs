@@ -18,3 +18,15 @@ await sharp(SRC).resize(512, 512).png().toFile('public/icons/icon-maskable-512.p
 const fav = (await rounded(96)).toString('base64');
 writeFileSync('public/icons/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><image width="96" height="96" href="data:image/png;base64,${fav}"/></svg>`);
 console.log('icons written');
+
+// iOS launch screens: the bright icon centred on the app background, with a warm sunset glow behind it
+const SPLASH = [[1320, 2868], [1206, 2622], [1290, 2796], [1179, 2556], [1284, 2778], [1170, 2532], [1125, 2436], [1242, 2688], [828, 1792], [750, 1334]];
+for (const [w, h] of SPLASH) {
+  const size = Math.round(w * 0.3);
+  const glow = Buffer.from(`<svg width="${w}" height="${h}"><defs><radialGradient id="g" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FF9A2E" stop-opacity="0.55"/><stop offset="0.45" stop-color="#FF4D94" stop-opacity="0.22"/><stop offset="1" stop-color="#0D0B09" stop-opacity="0"/></radialGradient></defs>
+    <rect width="${w}" height="${h}" fill="#0D0B09"/><circle cx="${w / 2}" cy="${h / 2}" r="${size * 1.35}" fill="url(#g)"/></svg>`);
+  await sharp(glow).composite([{ input: await rounded(size), left: Math.round((w - size) / 2), top: Math.round((h - size) / 2) }])
+    .png({ compressionLevel: 9 }).toFile(`public/splash/splash-${w}x${h}.png`);
+}
+console.log('splash written');
