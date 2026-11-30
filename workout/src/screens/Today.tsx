@@ -3,7 +3,7 @@ import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { HabitsCard } from '../components/Habits';
 import { WallText } from '../components/iron';
 import { Icon } from '../components/Icon';
-import { NextMilestone, ReviewCard, StreakChip, WeekCard } from '../components/Motivation';
+import { ReviewCard, StreakChip, WeekCard } from '../components/Motivation';
 import { META, dayByKey } from '../data/program';
 import { useState } from 'react';
 import { useStore } from '../logic/store';
@@ -79,7 +79,6 @@ export default function Today() {
           </div>
           <div className="space-y-5">
             {fd.started && <WeekCard date={date} />}
-            <NextMilestone date={date} />
             <HabitsCard date={date} />
           </div>
         </div>
