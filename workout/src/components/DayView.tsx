@@ -125,11 +125,6 @@ export function DayExtras({ plan }: { plan: DayPlan }) {
           <p className="mt-2 text-ash">No training. Hit protein, walk for steps, sleep 7 to 8 hours. The work from this week is consolidated today.</p>
         </Card>
       )}
-      {plan.notes.length > 0 && (
-        <ul className="space-y-2 px-1 text-sm text-smoke">
-          {plan.notes.map((n) => <li key={n} className="flex gap-2"><Icon name="info" size={16} className="mt-0.5 shrink-0" />{n}</li>)}
-        </ul>
-      )}
     </>
   );
 }

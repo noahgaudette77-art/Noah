@@ -6,6 +6,7 @@ import { useStore } from '../logic/store';
 import { ChalkTally } from './ChalkTally';
 import { Icon } from './Icon';
 import { PunchCard } from './PunchCard';
+import { GlassWeekA, GlassWeekB } from './GlassWeek';
 import { Card, Label } from './ui';
 import { dur, spring, stagger, tween } from '../lib/motion';
 import { RollNum } from './RollNum';
@@ -47,8 +48,9 @@ export function WeekCard({ date }: { date: string }) {
   const score = useMemo(() => consistency(sessions, habits, date), [sessions, habits, date]);
   return (
     <section className="space-y-3" aria-label="This week">
+      {location.href.includes('wk=A') ? <GlassWeekA date={date} /> : location.href.includes('wk=B') ? <GlassWeekB date={date} /> : <>
       <PunchCard date={date} />
-      <ChalkTally count={st.current} longest={st.longest} />
+      <ChalkTally count={st.current} longest={st.longest} /></>}
       <Card className="grid grid-cols-3 divide-x divide-white/5 p-1">
         {[
           { k: 'Lifting', v: `${r.lift.done}/${r.lift.goal}` },
