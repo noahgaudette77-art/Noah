@@ -73,7 +73,7 @@ function EditSet({ log, idx, onClose }: { log: ExerciseLog; idx: number; onClose
         <div className="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Reps in reserve">
           {[0, 1, 2, 3].map((r) => (
             <button key={r} type="button" role="radio" aria-checked={s.rir === r} onClick={() => updateSet(log.exerciseId, idx, { rir: r })}
-              className={`h-12 rounded-[6px] font-semibold ${s.rir === r ? 'bg-chalk text-void' : 'bg-white/[0.05] text-ash shadow-lit'}`}>{r === 3 ? '3+' : r}</button>
+              className={`h-12 rounded-[14px] font-semibold ${s.rir === r ? 'bg-chalk text-void' : 'bg-white/[0.05] text-ash shadow-lit'}`}>{r === 3 ? '3+' : r}</button>
           ))}
         </div>
       </div>
@@ -154,7 +154,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
           <VideoPrint key={slot.exerciseId} id={slot.exerciseId} tempo={tempo} suspended={covered || phase !== 'idle'} onFilm={setFilm} compact />
         </div>
         {block.kind === 'superset' && (
-          <div className="mx-4 mt-3 flex w-fit gap-1 rounded-[6px] p-1 glass sm:mx-0" role="tablist" aria-label="Superset exercise">
+          <div className="mx-4 mt-3 flex w-fit gap-1 rounded-[14px] p-1 glass sm:mx-0" role="tablist" aria-label="Superset exercise">
             {block.slots.map((s, i) => (
               <button key={s.exerciseId} type="button" role="tab" aria-selected={focus === i} onClick={() => { setFocus(i); setReplay((r) => r + 1); }}
                 className={`press h-11 rounded-full px-4 text-sm font-semibold ${focus === i ? 'bg-chalk text-void' : 'text-ash hover:text-chalk'}`}>
@@ -174,7 +174,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
         {rec.stage !== 'load' && <p className="mt-1 text-sm font-semibold text-chalk">{STAGE_LABEL[rec.stage]} this session</p>}
 
         {allDone ? (
-          <div className="mt-8 rounded-[6px] p-6 lit band70">
+          <div className="mt-8 rounded-[14px] p-6 lit band70">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-chalk text-void"><Icon name="check" size={28} /></span>
             <p className="display mt-4 text-[40px]">{block.kind === 'superset' ? 'Superset done' : 'Exercise done'}</p>
             <div className="mt-3"><SetChips log={log} onEdit={(i) => setEdit({ log, idx: i })} /></div>
@@ -195,11 +195,11 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
                 )}
               </AnimatePresence>
               {!bw && (
-                <div className="rounded-[6px] px-2 py-3 lit">
+                <div className="rounded-[14px] px-2 py-3 lit">
                   <Stepper value={cur.weight} onChange={(v) => updateWeight(ex.id, setIdx, v)} step={5} max={50} unit={ex.load === 'pair' ? 'lb each' : 'lb'} label="Weight" size="xl" />
                 </div>
               )}
-              <div className="rounded-[6px] px-2 py-3 lit">
+              <div className="rounded-[14px] px-2 py-3 lit">
                 <Stepper value={cur.reps} onChange={(v) => updateSet(ex.id, setIdx, { reps: Math.round(v) })} step={1} max={50} unit={ex.perSide ? 'reps each side' : 'reps'} label="Reps" size="xl" />
               </div>
             </div>
@@ -210,13 +210,13 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
             {/* the one action: pinned to the bottom on phones so it is always in reach */}
             <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto] gap-3 bg-gradient-to-t from-void via-void/95 to-void/0 px-4 pb-[calc(16px+var(--safe-b))] pt-8 lg:static lg:mt-6 lg:bg-none lg:p-0">
               <Button variant="primary" size="xl" icon="play" onClick={() => setPhase('countdown')}>Start set</Button>
-              <button type="button" onClick={logSet} className="press grid h-[72px] w-[72px] place-items-center rounded-[6px] text-chalk lit-raised hover:brightness-110" aria-label={`Log set ${setIdx + 1} without the timer`}>
+              <button type="button" onClick={logSet} className="press grid h-[72px] w-[72px] place-items-center rounded-[14px] text-chalk lit-raised hover:brightness-110" aria-label={`Log set ${setIdx + 1} without the timer`}>
                 <Icon name="check" size={28} />
               </button>
             </div>
           </>
         )}
-        <details className="group mt-6 rounded-[6px] lit">
+        <details className="group mt-6 rounded-[14px] lit">
           <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between px-5 font-semibold">
             How to do it<Icon name="chevD" size={18} className="transition-transform group-open:rotate-180" />
           </summary>
@@ -241,7 +241,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
               <div className="mt-4"><TempoRing tempo={tempo} reps={cur.reps} lastSet={log.sets.slice(setIdx + 1).every((x) => x.done)} size={Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 64 : 300)} /></div>
               <p className="mt-4 text-center text-ash">{bw ? '' : `${cur.weight} lb · `}target {cur.reps} reps{ex.perSide ? ' each side' : ''}. Stop 1 to 2 short of failure.</p>
               <div className="flex-1" />
-              <button type="button" onClick={logSet} className="ember-btn mt-6 h-[72px] w-full rounded-[6px] text-lg font-semibold">Done · log {cur.reps} reps</button>
+              <button type="button" onClick={logSet} className="ember-btn mt-6 h-[72px] w-full rounded-[14px] text-lg font-semibold">Done · log {cur.reps} reps</button>
             </div>
           </motion.div>
         )}
@@ -395,8 +395,8 @@ export default function Workout() {
       <Sheet open={finishOpen} onClose={() => setFinishOpen(false)} title="Finish session">
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-[6px] p-4 lit-raised"><Label>Sets</Label><p className="display mt-1 text-[40px] leading-none">{done}<span className="text-smoke">/{total}</span></p></div>
-            <div className="rounded-[6px] p-4 lit-raised"><Label>Time</Label><p className="display mt-1 text-[40px] leading-none">{Math.round((now - session.startedAt) / 60000)}<span className="text-xl text-smoke"> min</span></p></div>
+            <div className="rounded-[14px] p-4 lit-raised"><Label>Sets</Label><p className="display mt-1 text-[40px] leading-none">{done}<span className="text-smoke">/{total}</span></p></div>
+            <div className="rounded-[14px] p-4 lit-raised"><Label>Time</Label><p className="display mt-1 text-[40px] leading-none">{Math.round((now - session.startedAt) / 60000)}<span className="text-xl text-smoke"> min</span></p></div>
           </div>
           {done < total && <p className="text-ash">{total - done} sets not logged. They won't count toward progression.</p>}
           <Button variant="primary" size="lg" icon="check" className="w-full" onClick={finish}>Save session</Button>

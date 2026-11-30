@@ -31,7 +31,7 @@ function CloudBackup({ onRestore }: { onRestore: (s: AppState, code: string) => 
       <p className="mt-2 text-ash">Everything is backed up automatically after each change, with a copy for every day of the last 90. Last backup: <span className="text-chalk">{ago(info.lastAt)}</span>.</p>
       {info.error && <p className="mt-2 text-sm text-caution">{info.error}</p>}
       <p className="label mt-5">Your recovery code</p>
-      <p className="typed mt-1 select-all break-all rounded-[6px] bg-white/[0.05] px-3 py-2 text-[14px] text-chalk">{mine}</p>
+      <p className="typed mt-1 select-all break-all rounded-[14px] bg-white/[0.05] px-3 py-2 text-[14px] text-chalk">{mine}</p>
       <p className="mt-2 text-sm text-smoke">Keep it somewhere safe (a note or a screenshot). On a new phone, enter it below to bring everything back.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Button icon="upload" disabled={busy === 'up'} onClick={async () => { setBusy('up'); const ok = await backupNow(true); setBusy(''); setNote(ok ? 'Backed up.' : 'Could not back up right now; it will retry.'); }}>{busy === 'up' ? 'Backing up…' : 'Back up now'}</Button>
@@ -40,7 +40,7 @@ function CloudBackup({ onRestore }: { onRestore: (s: AppState, code: string) => 
       <label className="mt-5 block">
         <span className="label">Restore from a code</span>
         <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Paste a recovery code" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-          className="mt-2 h-12 w-full rounded-[6px] bg-white/[0.05] px-4 text-chalk shadow-lit placeholder:text-smoke" />
+          className="mt-2 h-12 w-full rounded-[14px] bg-white/[0.05] px-4 text-chalk shadow-lit placeholder:text-smoke" />
       </label>
       <Button icon="download" className="mt-3 w-full" disabled={!code.trim() || busy === 'down'}
         onClick={async () => { setBusy('down'); setNote(''); try { const b = await fetchBackup(code); onRestore(b.state, code.trim()); setNote(`Found a backup from ${new Date(b.savedAt).toLocaleString()}.`); } catch (e) { setNote(e instanceof Error ? e.message : 'Could not restore.'); } setBusy(''); }}>
@@ -102,7 +102,7 @@ export default function Settings() {
           <p className="mt-2 text-sm text-ash">Day 1 runs Upper A, and your weeks run from that weekday. Back from a trip on a Saturday? Make that Saturday Day 1 and the week goes Saturday to Friday.</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={() => { setDay1(todayISO()); setMsg(`Day 1 is today, ${fmtLong(todayISO())}.`); }}>Day 1 is today</Button>
-            <label className="lit-raised relative grid h-12 cursor-pointer place-items-center rounded-[6px] px-3 text-sm font-semibold text-chalk">
+            <label className="lit-raised relative grid h-12 cursor-pointer place-items-center rounded-[14px] px-3 text-sm font-semibold text-chalk">
               Pick a date
               <input type="date" aria-label="Pick your Day 1" className="absolute inset-0 cursor-pointer opacity-0" value={pick || day1}
                 onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { setPick(v); setDay1(v); setMsg(`Day 1 is ${fmtLong(v)}.`); } }} />
@@ -124,7 +124,7 @@ export default function Settings() {
             <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Battery saver">
               {(['auto', 'on', 'off'] as const).map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={settings.battery === v} onClick={() => set('battery')(v)}
-                  className={`h-12 rounded-[6px] font-semibold capitalize ${settings.battery === v ? 'bg-chalk text-void' : 'lit-raised text-ash'}`}>{v}</button>
+                  className={`h-12 rounded-[14px] font-semibold capitalize ${settings.battery === v ? 'bg-chalk text-void' : 'lit-raised text-ash'}`}>{v}</button>
               ))}
             </div>
           </div>

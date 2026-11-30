@@ -21,7 +21,7 @@ function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: 
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="rounded-[6px] px-3.5 py-2.5 text-xs glass">
+    <div className="rounded-[14px] px-3.5 py-2.5 text-xs glass">
       <p className="mb-1 font-semibold text-chalk">{fmtShort(p.date)}</p>
       {p.weight != null && <p className="text-ash">Weigh-in <span className="text-chalk">{p.weight.toFixed(1)}</span></p>}
       {p.avg != null && <p className="text-ash"><span className="mr-1.5 inline-block h-0.5 w-3 bg-ember align-middle" />7-day average <span className="text-chalk">{p.avg.toFixed(1)}</span></p>}
@@ -130,7 +130,7 @@ export default function Body() {
               <div className="mt-4"><ScaleDial value={weight} avg={avgNow} /></div>
               <label className="mt-4 block">
                 <span className="label">Date</span>
-                <input type="date" value={date} max={t} onChange={(e) => setDate(e.target.value)} className="mt-2 h-12 w-full rounded-[6px] bg-white/[0.05] px-4 text-chalk shadow-lit [color-scheme:dark]" />
+                <input type="date" value={date} max={t} onChange={(e) => setDate(e.target.value)} className="mt-2 h-12 w-full rounded-[14px] bg-white/[0.05] px-4 text-chalk shadow-lit [color-scheme:dark]" />
               </label>
               <div className="mt-5 space-y-5">
                 <div><span className="label">Weight</span><div className="mt-2"><Stepper value={weight} onChange={setWeight} step={0.2} min={120} max={350} unit="lb" label="Body weight" /></div></div>

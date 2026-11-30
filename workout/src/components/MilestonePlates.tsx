@@ -9,7 +9,7 @@ export function MilestonePlates({ date }: { date: string }) {
   const body = useStore((s) => s.body);
   const m = useMemo(() => milestones(body, date), [body, date]);
   return (
-    <section className="lit band70 rounded-[6px] p-4 pl-5" aria-label="Milestone plates">
+    <section className="lit band70 rounded-[14px] p-4 pl-5" aria-label="Milestone plates">
       <div className="flex items-end justify-between">
         <h2 className="display retro text-[28px]">Milestone plates</h2>
         <p className="typed text-sm text-ash">{m.list.filter((x) => x.reached).length} of {m.list.length} earned</p>
