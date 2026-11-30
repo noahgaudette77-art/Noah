@@ -10,7 +10,6 @@ import { addDays, diffDays, fmtShort } from '../logic/dates';
 import { setState, useStore } from '../logic/store';
 import { today } from '../lib/today';
 import { ScaleDial } from '../components/ScaleDial';
-import { MilestonePlates } from '../components/MilestonePlates';
 import { RollNum } from '../components/RollNum';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
@@ -72,7 +71,6 @@ export default function Body() {
     <div>
       <PageHeader eyebrow={`Start ${META.start.weightLb} lb · ${META.start.bodyFat}% · 5'11"`} title="Progress" />
       <div className="gutter mx-auto max-w-5xl space-y-5">
-        <MilestonePlates date={t} />
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Card className="p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
