@@ -3,12 +3,11 @@ import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { HabitsCard } from '../components/Habits';
 import { WallText } from '../components/iron';
 import { Icon } from '../components/Icon';
-import { ReviewCard, StreakChip, WeekCard } from '../components/Motivation';
+import { ReviewCard, WeekCard } from '../components/Motivation';
 import { META, dayByKey } from '../data/program';
 import { useState } from 'react';
 import { useStore } from '../logic/store';
 import { WEEK_SESSIONS, suggestedKey, weekDone } from '../logic/motivation';
-import { estimateDay } from '../logic/estimate';
 import { fmtLong, fmtShort } from '../logic/dates';
 import { dayNumber } from '../logic/motivation';
 import { WeekPicker } from '../components/WeekPicker';
@@ -30,7 +29,6 @@ export default function Today() {
   const plan = dayByKey(pickKey);
   const done = weekDone(sessions, fd.started ? date : META.startDate);
   const left = WEEK_SESSIONS.filter((x) => !done.has(x.key));
-  const est = estimateDay(plan);
   const sessionDate = fd.started ? date : META.startDate;
   const eyebrow = fd.started
     ? `Day ${dayNumber(date)} of 365 · ${fmtLong(date)}`
@@ -55,12 +53,8 @@ export default function Today() {
           <h1 className="sr-only">{plan.title}: {plan.subtitle}</h1>
           <p className="typed mt-2 text-[17px] text-ash">{plan.subtitle}</p>
         </div>
-        <div className="gutter mx-auto mt-6 max-w-5xl">
-          <div className="flex flex-wrap gap-1.5">
-            {fd.started && <span className="dymo amber"><StreakChip date={date} /></span>}
-            {plan.slots.length > 0 && <span className="dymo">Lift {est.liftMin} min</span>}
-            {est.cardioMin > 0 && <span className="dymo">{plan.slots.length ? 'Walk' : 'Cardio'} {est.cardioMin} min</span>}
-            {est.sets > 0 && <span className="dymo">{est.sets} sets</span>}
+        <div className="gutter mx-auto max-w-5xl">
+          <div className="flex flex-wrap gap-1.5 empty:hidden [&:not(:empty)]:mt-6">
             {plan.sauna && <span className="dymo">Sauna {plan.sauna} min</span>}
             {plan.kind === 'rest' && <span className="dymo">Rest day</span>}
           </div>
