@@ -4,7 +4,7 @@ import { PageHeader } from '../components/Shell';
 import { Button, Card, Label, Stepper } from '../components/ui';
 import { META } from '../data/program';
 import type { BodyEntry } from '../data/types';
-import { avg7, chartSeries } from '../logic/body';
+import { avg7 } from '../logic/body';
 import { addDays, diffDays, fmtShort } from '../logic/dates';
 
 import { setState, useStore } from '../logic/store';
@@ -16,14 +16,14 @@ import { RollNum } from '../components/RollNum';
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
 const C = { avg: '#FF9A2E', dot: '#DAD3C7', grid: 'rgba(255,255,255,0.06)', axis: '#B5AEA2' };
 
-function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: { date: string; weight?: number; avg?: number; projected: number } }[] }) {
+function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: { date: string; weight?: number; waist?: number } }[] }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
     <div className="rounded-[14px] px-3.5 py-2.5 text-xs glass">
       <p className="mb-1 font-semibold text-chalk">{fmtShort(p.date)}</p>
-      {p.weight != null && <p className="text-ash">Weigh-in <span className="text-chalk">{p.weight.toFixed(1)}</span></p>}
-      {p.avg != null && <p className="text-ash"><span className="mr-1.5 inline-block h-0.5 w-3 bg-ember align-middle" />7-day average <span className="text-chalk">{p.avg.toFixed(1)}</span></p>}
+      {p.weight != null && <p className="text-ash">Weight <span className="text-chalk">{p.weight} lb</span></p>}
+      {p.waist != null && <p className="text-ash">Waist <span className="text-chalk">{p.waist} in</span></p>}
     </div>
   );
 }
@@ -47,20 +47,26 @@ export default function Body() {
   };
   const remove = (d: string) => setState((s) => ({ ...s, body: s.body.filter((b) => b.date !== d) }));
 
-  const startDay = Math.max(0, diffDays(t, META.startDate));
-  const days = RANGES.find((r) => r.k === range)!.days;
-  const to = addDays(META.startDate, Math.max(startDay + 14, Math.min(days, 364)));
-  const from = addDays(to, -days);
-  const data = useMemo(() => chartSeries(body, diffDays(from, META.startDate) < 0 ? META.startDate : from, to), [body, from, to]);
   const avgNow = avg7(body, t);
-  // the axis fits your own numbers (no plan line), with the start weight as a fallback before the first weigh-in
-  const ys0 = data.flatMap((d) => [d.weight, d.avg].filter((v): v is number => v != null));
-  const ys = ys0.length ? ys0 : [META.start.weightLb];
-  // even y-ticks: a step of 2 or 5 lb, the domain snapped to whole steps
-  const lo = Math.min(...ys) - 1, hi = Math.max(...ys) + 1;
-  const step = hi - lo > 14 ? 5 : 2;
+  // your weigh-ins in the chosen window (ending today), joined by a line; each dot is labelled with weight and waist
+  const days = RANGES.find((r) => r.k === range)!.days;
+  const from = addDays(t, -days);
+  const data = useMemo(() => body.filter((b) => b.weight != null && b.date >= from && b.date <= t)
+    .map((b) => ({ date: b.date, day: diffDays(b.date, META.startDate), weight: b.weight!, waist: b.waist })), [body, from, t]);
+  const weighed = body.filter((b) => b.weight != null);
+  const latest = weighed[weighed.length - 1];
+  const firstEver = weighed[0];
+  const change = latest && firstEver && latest !== firstEver ? +(latest.weight! - firstEver.weight!).toFixed(1) : null;
+  // label every point when there are few; with many, the first, the lowest and the latest
+  const lowest = data.reduce<number>((m, d, i) => (d.weight < data[m].weight ? i : m), 0);
+  const labelled = new Set(data.length <= 8 ? data.map((_, i) => i) : [0, lowest, data.length - 1]);
+  const ys = data.length ? data.map((d) => d.weight) : [META.start.weightLb];
+  // even y-ticks: a step of 1, 2 or 5 lb, the domain snapped to whole steps, with room above for the labels
+  const lo = Math.min(...ys) - 1, hi = Math.max(...ys) + 2;
+  const step = hi - lo > 14 ? 5 : hi - lo > 6 ? 2 : 1;
   const domain: [number, number] = [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
   const yTicks = Array.from({ length: Math.round((domain[1] - domain[0]) / step) + 1 }, (_, i) => domain[0] + i * step);
+  const xd: [number, number] = data.length ? [data[0].day - 2, data[data.length - 1].day + 2] : [0, 7];
 
   return (
     <div>
@@ -72,11 +78,12 @@ export default function Body() {
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <Label>Scale weight, lb</Label>
-                <p className="mt-2 flex items-baseline gap-2"><span className="display text-[52px] leading-none">{avgNow ? <RollNum value={avgNow.toFixed(1)} /> : '–'}</span><span className="text-ash">7-day average</span></p>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ash" aria-label="Legend">
-                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ash" />Weigh-ins</span>
-                  <span className="inline-flex items-center gap-1.5"><span className="h-[3px] w-4 rounded-full bg-ember" />7-day average</span>
-                </div>
+                <p className="mt-2 flex items-baseline gap-2"><span className="display text-[52px] leading-none">{latest ? <RollNum value={String(latest.weight)} /> : '–'}</span><span className="text-ash">{latest ? `lb · ${fmtShort(latest.date)}` : 'No weigh-ins yet'}</span></p>
+                {change != null && (
+                  <p className={`mt-1.5 text-sm font-semibold ${change <= 0 ? 'text-[#8CFFF0]' : 'text-amber'}`}>
+                    {change <= 0 ? '▼' : '▲'} {Math.abs(change)} lb since {fmtShort(firstEver!.date)}
+                  </p>
+                )}
               </div>
               <div className="flex rounded-full p-1 glass" role="radiogroup" aria-label="Chart range">
                 {RANGES.map((r) => (
@@ -85,22 +92,40 @@ export default function Body() {
                 ))}
               </div>
             </div>
-            <div className="h-[260px] sm:h-[300px]" role="img" aria-label={`Weight chart: 7-day average ${avgNow ? avgNow.toFixed(1) + ' lb' : 'not enough data yet'}. Table below.`}>
+            <div className="h-[260px] sm:h-[300px]" role="img" aria-label={`Weight chart: ${data.length} weigh-ins${latest ? `, latest ${latest.weight} lb` : ''}. Table below.`}>
+              {data.length === 0 ? (
+                <p className="grid h-full place-items-center text-center text-sm text-ash">Save your first weigh-in below and it shows up here.</p>
+              ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -14 }}>
+                <ComposedChart data={data} margin={{ top: 26, right: 30, bottom: 0, left: -14 }}>
                   <defs>
-                    <linearGradient id="avgline" x1="0" x2="1"><stop offset="0" stopColor="#FFD45A" /><stop offset="1" stopColor="#FF9A2E" /></linearGradient>
+                    <linearGradient id="wline" x1="0" x2="1"><stop offset="0" stopColor="#FFD45A" /><stop offset="1" stopColor="#FF9A2E" /></linearGradient>
                   </defs>
                   <CartesianGrid stroke={C.grid} vertical={false} />
-                  <XAxis dataKey="day" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, d))} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={28} />
+                  <XAxis dataKey="day" type="number" domain={xd} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, Math.round(d)))} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={28} allowDecimals={false} />
                   <YAxis domain={domain} ticks={yTicks} interval={0} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} width={44} allowDecimals={false} />
                   <Tooltip content={<ChartTip />} cursor={{ stroke: 'rgba(255,255,255,0.25)', strokeWidth: 1 }} />
-                  <Line dataKey="weight" stroke="none" isAnimationActive={false} activeDot={false} legendType="none"
-                    dot={(p: { cx?: number; cy?: number; value?: number; index?: number }) => (p.value == null ? <g key={p.index} /> : <circle key={p.index} cx={p.cx} cy={p.cy} r={3.5} fill={C.dot} stroke="#131316" strokeWidth={2} />)} />
-                  <Line className="ink-line" dataKey="avg" stroke="url(#avgline)" strokeWidth={3} dot={false} connectNulls activeDot={{ r: 6, fill: C.avg, stroke: '#1A1714', strokeWidth: 2 }} isAnimationActive={false}
-                    style={{ filter: 'drop-shadow(0 0 6px rgba(232,134,47,0.45))' }} />
+                  <Line dataKey="weight" stroke="url(#wline)" strokeWidth={3} isAnimationActive={false} activeDot={{ r: 6, fill: C.avg, stroke: '#1A1714', strokeWidth: 2 }} legendType="none"
+                    style={{ filter: 'drop-shadow(0 0 6px rgba(232,134,47,0.45))' }}
+                    dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
+                      <g key={p.index}>
+                        <circle cx={p.cx} cy={p.cy} r={4.5} fill="#FFF8E8" stroke="#1A1714" strokeWidth={2} />
+                      </g>
+                    )} />
+                  {/* labels drawn last, so no dot or line covers them */}
+                  <Line dataKey="weight" stroke="none" isAnimationActive={false} activeDot={false} legendType="none" tooltipType="none"
+                    dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
+                      <g key={p.index}>
+                        {labelled.has(p.index ?? -1) && p.payload && (
+                          <text x={(p.cx ?? 0) + (data.length > 1 && p.index === 0 ? -6 : data.length > 1 && p.index === data.length - 1 ? 6 : 0)} y={(p.cy ?? 0) - 11} textAnchor={data.length > 1 && p.index === 0 ? 'start' : data.length > 1 && p.index === data.length - 1 ? 'end' : 'middle'} fontSize={11} fontWeight={600} fill="#FFF8E8" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.75)', strokeWidth: 3 }}>
+                            {p.payload.weight} lb{p.payload.waist != null ? ` · ${p.payload.waist} in` : ''}
+                          </text>
+                        )}
+                      </g>
+                    )} />
                 </ComposedChart>
               </ResponsiveContainer>
+              )}
             </div>
             <details className="mt-3">
               <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-ash hover:text-chalk">Table view</summary>
