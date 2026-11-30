@@ -4,7 +4,7 @@ import { PageHeader } from '../components/Shell';
 import { Button, Card, Label, Stepper } from '../components/ui';
 import { META } from '../data/program';
 import type { BodyEntry } from '../data/types';
-import { avg7, chartSeries, leanAt, projectedWeight } from '../logic/body';
+import { avg7, chartSeries } from '../logic/body';
 import { addDays, diffDays, fmtShort } from '../logic/dates';
 
 import { setState, useStore } from '../logic/store';
@@ -14,7 +14,7 @@ import { MilestonePlates } from '../components/MilestonePlates';
 import { RollNum } from '../components/RollNum';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
-const C = { avg: '#FF9A2E', proj: '#B5AEA2', dot: '#DAD3C7', grid: 'rgba(255,255,255,0.06)', axis: '#B5AEA2' };
+const C = { avg: '#FF9A2E', dot: '#DAD3C7', grid: 'rgba(255,255,255,0.06)', axis: '#B5AEA2' };
 
 function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: { date: string; weight?: number; avg?: number; projected: number } }[] }) {
   if (!active || !payload?.length) return null;
@@ -24,7 +24,6 @@ function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: 
       <p className="mb-1 font-semibold text-chalk">{fmtShort(p.date)}</p>
       {p.weight != null && <p className="text-ash">Weigh-in <span className="text-chalk">{p.weight.toFixed(1)}</span></p>}
       {p.avg != null && <p className="text-ash"><span className="mr-1.5 inline-block h-0.5 w-3 bg-ember align-middle" />7-day average <span className="text-chalk">{p.avg.toFixed(1)}</span></p>}
-      <p className="text-ash"><span className="mr-1.5 inline-block w-3 border-t border-dashed border-smoke align-middle" />Plan <span className="text-chalk">{p.projected.toFixed(1)}</span></p>
     </div>
   );
 }
@@ -54,7 +53,9 @@ export default function Body() {
   const from = addDays(to, -days);
   const data = useMemo(() => chartSeries(body, diffDays(from, META.startDate) < 0 ? META.startDate : from, to), [body, from, to]);
   const avgNow = avg7(body, t);
-  const ys = data.flatMap((d) => [d.weight, d.avg, d.projected].filter((v): v is number => v != null));
+  // the axis fits your own numbers (no plan line), with the start weight as a fallback before the first weigh-in
+  const ys0 = data.flatMap((d) => [d.weight, d.avg].filter((v): v is number => v != null));
+  const ys = ys0.length ? ys0 : [META.start.weightLb];
   // even y-ticks: a step of 2 or 5 lb, the domain snapped to whole steps
   const lo = Math.min(...ys) - 1, hi = Math.max(...ys) + 1;
   const step = hi - lo > 14 ? 5 : 2;
@@ -75,7 +76,6 @@ export default function Body() {
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ash" aria-label="Legend">
                   <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ash" />Weigh-ins</span>
                   <span className="inline-flex items-center gap-1.5"><span className="h-[3px] w-4 rounded-full bg-ember" />7-day average</span>
-                  <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-smoke" />Plan</span>
                 </div>
               </div>
               <div className="flex rounded-full p-1 glass" role="radiogroup" aria-label="Chart range">
@@ -85,7 +85,7 @@ export default function Body() {
                 ))}
               </div>
             </div>
-            <div className="h-[260px] sm:h-[300px]" role="img" aria-label={`Weight chart: 7-day average ${avgNow ? avgNow.toFixed(1) + ' lb' : 'not enough data yet'}, plan ${projectedWeight(startDay).toFixed(1)} lb today. Table below.`}>
+            <div className="h-[260px] sm:h-[300px]" role="img" aria-label={`Weight chart: 7-day average ${avgNow ? avgNow.toFixed(1) + ' lb' : 'not enough data yet'}. Table below.`}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -14 }}>
                   <defs>
@@ -95,7 +95,6 @@ export default function Body() {
                   <XAxis dataKey="day" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, d))} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={28} />
                   <YAxis domain={domain} ticks={yTicks} interval={0} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} width={44} allowDecimals={false} />
                   <Tooltip content={<ChartTip />} cursor={{ stroke: 'rgba(255,255,255,0.25)', strokeWidth: 1 }} />
-                  <Line dataKey="projected" stroke={C.proj} strokeWidth={2} strokeDasharray="5 6" dot={false} activeDot={false} isAnimationActive animationDuration={900} legendType="none" />
                   <Line dataKey="weight" stroke="none" isAnimationActive={false} activeDot={false} legendType="none"
                     dot={(p: { cx?: number; cy?: number; value?: number; index?: number }) => (p.value == null ? <g key={p.index} /> : <circle key={p.index} cx={p.cx} cy={p.cy} r={3.5} fill={C.dot} stroke="#131316" strokeWidth={2} />)} />
                   <Line className="ink-line" dataKey="avg" stroke="url(#avgline)" strokeWidth={3} dot={false} connectNulls activeDot={{ r: 6, fill: C.avg, stroke: '#1A1714', strokeWidth: 2 }} isAnimationActive={false}
@@ -107,12 +106,11 @@ export default function Body() {
               <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-ash hover:text-chalk">Table view</summary>
               <div className="overflow-x-auto">
                 <table className="tnum mt-2 w-full text-left text-sm">
-                  <thead className="text-smoke"><tr><th className="py-1.5 font-normal">Date</th><th className="font-normal">Weight</th><th className="font-normal">7-day</th><th className="font-normal">Waist</th><th className="font-normal">Plan</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                  <thead className="text-smoke"><tr><th className="py-1.5 font-normal">Date</th><th className="font-normal">Weight</th><th className="font-normal">7-day</th><th className="font-normal">Waist</th><th><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody>
                     {[...body].reverse().slice(0, 30).map((b: BodyEntry) => (
                       <tr key={b.date} className="border-t border-white/5">
                         <td className="py-1.5">{fmtShort(b.date)}</td><td>{b.weight?.toFixed(1) ?? '–'}</td><td>{avg7(body, b.date)?.toFixed(1) ?? '–'}</td><td>{b.waist ?? '–'}</td>
-                        <td className="text-smoke">{projectedWeight(diffDays(b.date, META.startDate)).toFixed(1)}</td>
                         <td className="text-right"><button type="button" onClick={() => remove(b.date)} className="hit h-9 rounded-lg px-2 text-xs text-smoke hover:text-chalk" aria-label={`Delete entry for ${fmtShort(b.date)}`}>Delete</button></td>
                       </tr>
                     ))}
@@ -137,7 +135,6 @@ export default function Body() {
               <Button variant="primary" icon={saved ? 'check' : undefined} className="mt-6 w-full" onClick={save}>{saved ? 'Saved' : 'Save entry'}</Button>
               <p className="mt-3 text-xs text-smoke">Weigh after waking, before food. Only the 7-day average matters.</p>
             </Card>
-            <p className="px-1 text-xs text-smoke">Plan weights model lean mass rising from 171 lb to about 176 lb with training (now about {leanAt(startDay).toFixed(0)} lb): weight = lean mass ÷ (1 − body fat).</p>
           </div>
         </div>
       </div>
