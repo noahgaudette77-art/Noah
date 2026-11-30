@@ -81,12 +81,12 @@ export default function Week() {
             return (
               <li key={d}>
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
-                  className={`group flex min-h-[92px] items-center gap-4 rounded-[6px] p-4 pl-5 press-row band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
+                  className={`group flex min-h-[92px] items-center gap-4 rounded-[14px] p-4 pl-5 press-row band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
                   <div className="w-12 text-center">
                     <p className="label">{fmtWeekday(d)}</p>
                     <p className="display text-[34px] leading-none">{Number(d.slice(8))}</p>
                   </div>
-                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[6px] ${done ? 'bg-chalk text-void' : KIND_STAGE[pd.plan.kind] ?? 'bg-white/[0.05] text-ash shadow-lit'}`}>
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-chalk text-void' : KIND_STAGE[pd.plan.kind] ?? 'bg-white/[0.05] text-ash shadow-lit'}`}>
                     <Icon name={done ? 'check' : KIND_ICON[pd.plan.kind]} />
                   </span>
                   <div className="min-w-0 flex-1">

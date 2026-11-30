@@ -157,7 +157,7 @@ export function ReviewCard({ date }: { date: string }) {
         <div><p className="display text-[40px] leading-none">{fmtVolume(r.volume)}</p><p className="mt-1 text-sm text-ash">lb lifted{dv != null ? `, ${dv >= 0 ? '+' : ''}${dv}%` : ''}</p></div>
         <div><p className="display text-[40px] leading-none">{r.weightChange == null ? '–' : `${r.weightChange > 0 ? '+' : ''}${r.weightChange}`}</p><p className="mt-1 text-sm text-ash">lb, 7-day avg</p></div>
       </div>
-      <div className="mt-5 flex gap-3 rounded-[6px] bg-white/[0.04] p-4">
+      <div className="mt-5 flex gap-3 rounded-[14px] bg-white/[0.04] p-4">
         <Icon name="target" size={22} className="mt-0.5 shrink-0 text-ember" />
         <p><span className="font-semibold">Next week: </span><span className="text-ash">{r.focus}</span></p>
       </div>

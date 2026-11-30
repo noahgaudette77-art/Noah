@@ -67,7 +67,7 @@ export function SessionList({ plan }: { plan: DayPlan }) {
         {blocks.map((b, bi) => {
           if (b.kind === 'cardio') {
             return (
-              <li key={bi} className="flex items-center gap-4 rounded-[6px] p-2.5">
+              <li key={bi} className="flex items-center gap-4 rounded-[14px] p-2.5">
                 <Thumb cardio={b.cardio.demo} />
                 <div className="min-w-0 flex-1">
                   <p className="display retro text-[24px]">{b.cardio.name}</p>
@@ -77,7 +77,7 @@ export function SessionList({ plan }: { plan: DayPlan }) {
             );
           }
           return (
-            <li key={bi} className={b.kind === 'superset' ? 'my-1 rounded-[6px] bg-white/[0.025] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]' : ''}>
+            <li key={bi} className={b.kind === 'superset' ? 'my-1 rounded-[14px] bg-white/[0.025] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]' : ''}>
               {b.kind === 'superset' && <p className="label px-3 pt-2">Superset {b.group} · back to back</p>}
               {b.slots.map((s, si) => {
                 const ex = EXERCISES[s.exerciseId];
@@ -85,7 +85,7 @@ export function SessionList({ plan }: { plan: DayPlan }) {
                 const t = tempoForStage(s.tempo, rec.stage);
                 return (
                   <a key={s.exerciseId} href={`#/exercise/${s.exerciseId}`} onClick={(e) => { e.preventDefault(); navigate(`/exercise/${s.exerciseId}`); }}
-                    className="press-row group flex items-center gap-4 rounded-[6px] p-2.5 hover:bg-white/[0.03]">
+                    className="press-row group flex items-center gap-4 rounded-[14px] p-2.5 hover:bg-white/[0.03]">
                     <Thumb n={++station} />
                     <div className="min-w-0 flex-1">
                       <p className="display retro text-[24px] leading-[0.95]">{b.kind === 'superset' && <span className="mr-1.5">{b.group}{si + 1}</span>}{ex.name}</p>
@@ -112,7 +112,7 @@ export function DayExtras({ plan }: { plan: DayPlan }) {
     <>
       {plan.sauna && (
         <Card className="flex items-center gap-4 p-5">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[6px] bg-white/[0.05] text-ash shadow-lit"><Icon name="heat" /></span>
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-white/[0.05] text-ash shadow-lit"><Icon name="heat" /></span>
           <div>
             <p className="font-semibold">Sauna · {plan.sauna} min</p>
             <p className="text-sm text-smoke">500 ml of water before and after. Step out if you feel light-headed.</p>

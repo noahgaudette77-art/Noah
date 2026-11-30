@@ -57,7 +57,7 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
       <div className="gutter relative mx-auto flex min-h-full max-w-xl flex-col pb-[calc(24px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">
         <div className="flex items-center justify-between">
           <p className="label text-ash">Rest · after {rest.logged.label}</p>
-          <button type="button" onClick={onEnd} className="h-11 rounded-[6px] px-4 text-sm font-semibold text-ash hover:text-chalk" aria-label="Skip rest">Skip</button>
+          <button type="button" onClick={onEnd} className="h-11 rounded-[14px] px-4 text-sm font-semibold text-ash hover:text-chalk" aria-label="Skip rest">Skip</button>
         </div>
         <div className="mt-6 grid place-items-center">
           <div className="plate rivets px-4 pb-3 pt-6">
@@ -66,8 +66,8 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
           </div>
         </div>
         <div className="mt-4 flex justify-center gap-2">
-          <button type="button" className="h-12 w-20 rounded-[6px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt - 15000 })}>−15 s</button>
-          <button type="button" className="h-12 w-20 rounded-[6px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })}>+15 s</button>
+          <button type="button" className="h-12 w-20 rounded-[14px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt - 15000 })}>−15 s</button>
+          <button type="button" className="h-12 w-20 rounded-[14px] font-semibold lit-raised" onClick={() => onChange({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })}>+15 s</button>
         </div>
         {/* the 3D dumbbell joins once the rest panel has arrived, so its first draw never lands mid-transition */}
         {propReady ? <PropBox kind="dumbbell" spin={0.35} className="mx-auto mt-2 h-[120px] w-[200px]" label="A rusted cast-iron dumbbell turning in the lamp light" />
@@ -77,7 +77,7 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
           <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Reps in reserve">
             {RIR.map((r) => (
               <button key={r} type="button" role="radio" aria-checked={rir === r} onClick={() => { setRir(r); onRir(r); }}
-                className={`press h-14 rounded-[6px] text-lg font-semibold ${rir === r ? 'bg-chalk text-void' : 'lit-raised text-ash hover:text-chalk'}`}>
+                className={`press h-14 rounded-[14px] text-lg font-semibold ${rir === r ? 'bg-chalk text-void' : 'lit-raised text-ash hover:text-chalk'}`}>
                 {r === 3 ? '3+' : r}
               </button>
             ))}

@@ -41,7 +41,7 @@ export default function Today() {
       <header className="relative pt-[var(--safe-t)]">
         <div className="gutter mx-auto flex max-w-5xl items-center justify-between pt-4">
           <span className="lg:invisible"><Wordmark /></span>
-          <a href="#/settings" onClick={(e) => { e.preventDefault(); navigate('/settings'); }} className="grid h-11 w-11 place-items-center rounded-[6px] glass lg:hidden" aria-label="Settings">
+          <a href="#/settings" onClick={(e) => { e.preventDefault(); navigate('/settings'); }} className="grid h-11 w-11 place-items-center rounded-[14px] glass lg:hidden" aria-label="Settings">
             <Icon name="settings" />
           </a>
         </div>
