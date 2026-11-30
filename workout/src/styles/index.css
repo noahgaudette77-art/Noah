@@ -72,11 +72,17 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   .label { font-family: 'Special Elite', 'Courier New', monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--concrete); line-height: 1.3; }
 
   /* a machined steel plate: everything functional sits on one */
-  .lit { --surface: linear-gradient(180deg, #2A2420 0%, #201B18 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
-  .lit-raised { --surface: linear-gradient(180deg, #38302A 0%, #2A2420 100%); background: var(--surface); box-shadow: theme('boxShadow.lit'); border-radius: 6px; }
+  /* clear glossy glass: the room shows through; a soft top sheen and a hairline edge; text gets a faint shadow so it
+     stays legible over busy parts of the photo */
+  .lit { --surface: linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.06) 38%, rgba(255,255,255,0.05) 100%);
+    background: var(--surface); border-radius: 6px; text-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 0 10px rgba(0,0,0,0.35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 0.5px rgba(255,255,255,0.14), 0 14px 30px -20px rgba(0,0,0,0.6); }
+  .lit-raised { --surface: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.09) 40%, rgba(255,255,255,0.08) 100%);
+    background: var(--surface); border-radius: 6px; text-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 0 10px rgba(0,0,0,0.35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.26), inset 0 0 0 0.5px rgba(255,255,255,0.16), 0 14px 30px -20px rgba(0,0,0,0.6); }
   /* sunset racing stripes down the left edge of a card: gold, orange, coral, plum */
   .band70 { --band: linear-gradient(90deg, #FFDA5C 0 3px, #FF8A33 3px 6px, #FF4D94 6px 9px, #A6388A 9px 11px);
-    background: var(--band) left top / 11px 100% no-repeat, var(--surface); }
+    background: var(--surface); /* glass cards: no side stripe */ }
   .band-teal { --band: linear-gradient(90deg, #A0FFF0 0 3px, #2EE0CA 3px 6px, #1AA89B 6px 9px, #126660 9px 11px); }
   .band-gold { --band: linear-gradient(90deg, #FFEC8A 0 3px, #FFC93B 3px 6px, #F0A820 6px 9px, #94661A 9px 11px); }
   .band-brown { --band: linear-gradient(90deg, #FFBCEE 0 3px, #DA6CC0 3px 6px, #A8409A 6px 9px, #62285C 9px 11px); }
