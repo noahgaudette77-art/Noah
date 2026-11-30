@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Journey } from '../components/Motivation';
 import { PageHeader } from '../components/Shell';
 import { Button, Card, Label, Stepper } from '../components/ui';
 import { META } from '../data/program';
@@ -66,7 +65,6 @@ export default function Body() {
     <div>
       <PageHeader eyebrow={`Start ${META.start.weightLb} lb · ${META.start.bodyFat}% · 5'11"`} title="Progress" />
       <div className="gutter mx-auto max-w-5xl space-y-5">
-        <Journey date={t} />
         <MilestonePlates date={t} />
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Card className="p-5 sm:p-6">
