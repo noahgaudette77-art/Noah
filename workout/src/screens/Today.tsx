@@ -2,7 +2,6 @@ import { Wordmark } from '../components/Brand';
 import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { HabitsCard } from '../components/Habits';
 import { WallText } from '../components/iron';
-import { Icon } from '../components/Icon';
 import { ReviewCard, WeekCard } from '../components/Motivation';
 import { META, dayByKey } from '../data/program';
 import { useState } from 'react';
@@ -12,7 +11,6 @@ import { fmtLong, fmtShort } from '../logic/dates';
 import { dayNumber } from '../logic/motivation';
 import { WeekPicker } from '../components/WeekPicker';
 import { featuredDay, programWeekday } from '../logic/schedule';
-import { navigate } from '../lib/router';
 import { today } from '../lib/today';
 
 const PICK = (d: string) => `tempo-pick-${d}`;
@@ -39,9 +37,6 @@ export default function Today() {
       <header className="relative pt-[var(--safe-t)]">
         <div className="gutter mx-auto flex max-w-5xl items-center justify-between pt-4">
           <span className="lg:invisible"><Wordmark /></span>
-          <a href="#/settings" onClick={(e) => { e.preventDefault(); navigate('/settings'); }} className="grid h-11 w-11 place-items-center rounded-[14px] glass lg:hidden" aria-label="Settings">
-            <Icon name="settings" />
-          </a>
         </div>
         <div className="gutter mx-auto max-w-5xl">
           <p className="label mt-4 text-ash">{eyebrow}</p>

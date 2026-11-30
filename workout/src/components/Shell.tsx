@@ -12,6 +12,8 @@ const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: '/body', label: 'Progress', icon: 'progress' },
   { path: '/history', label: 'History', icon: 'history' },
 ];
+// phones: Settings is the fifth tab, at the bottom right next to History
+const MOBILE_TABS = [...TABS, { path: '/settings', label: 'Settings', icon: 'settings' as IconName }];
 
 export function tabFor(path: string) {
   if (path.startsWith('/day')) return '/week';
@@ -64,8 +66,8 @@ export function Shell({ path, children, bare = false }: { path: string; children
             <Icon name="play" size={16} weight="fill" /> Back to session
           </a>
         )}
-        <ul className="rubber relative mx-3 mb-2 grid grid-cols-4 rounded-[28px] p-1.5">
-          {TABS.map((t) => (
+        <ul className="rubber relative mx-3 mb-2 grid grid-cols-5 rounded-[28px] p-1.5">
+          {MOBILE_TABS.map((t) => (
             <li key={t.path}>
               <a href={`#${t.path}`} onClick={go(t.path)} aria-current={active === t.path ? 'page' : undefined} className="press relative flex h-[60px] flex-col items-center justify-center gap-1 rounded-[22px]">
                 {active === t.path && <motion.span layoutId="tab" className="lamp-pool absolute inset-0 rounded-[22px]" transition={spring.firm} />}
