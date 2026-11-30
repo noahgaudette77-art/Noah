@@ -1,17 +1,17 @@
 // One icon set: Phosphor (bold weight). Names stay stable across the app.
 import {
   ArrowCounterClockwise, ArrowUp, Barbell, Bicycle, CalendarBlank, CaretDown, CaretLeft, CaretRight, Check,
-  ClockCounterClockwise, Crosshair, DeviceMobile, DownloadSimple, Export, Fire, FlagCheckered, GearSix, HandSwipeRight,
+  ClockCounterClockwise, Crosshair, DeviceMobile, DownloadSimple, Export, Fire, FlagCheckered, HandSwipeRight,
   Info, Lightning, Link, Minus, Moon, Path, Pause, PersonSimple, PersonSimpleWalk, Play, Plus, SkipForward,
   SpeakerHigh, SpeakerSlash, Stack, SunHorizon, ThermometerHot, Timer, Trophy, UploadSimple, Vibrate, Warning,
-  Waveform, X, Eye, FilmStrip, Compass, Microphone, Wind, type IconWeight,
+  Waveform, X, Eye, FilmStrip, Compass, Microphone, Wind, SlidersHorizontal, type IconWeight,
 } from '@phosphor-icons/react';
 import type { SVGProps } from 'react';
 
 const MAP = {
   play: Play, pause: Pause, replay: ArrowCounterClockwise, check: Check, chevR: CaretRight, chevL: CaretLeft, chevD: CaretDown,
   plus: Plus, minus: Minus, close: X, today: SunHorizon, week: CalendarBlank, body: Path, progress: Path, history: ClockCounterClockwise,
-  settings: GearSix, timer: Timer, download: DownloadSimple, upload: UploadSimple, dumbbell: Barbell, walk: PersonSimpleWalk,
+  settings: SlidersHorizontal, timer: Timer, download: DownloadSimple, upload: UploadSimple, dumbbell: Barbell, walk: PersonSimpleWalk,
   bike: Bicycle, heat: ThermometerHot, moon: Moon, bolt: Lightning, info: Info, alert: Warning, spine: PersonSimple,
   target: Crosshair, sound: SpeakerHigh, mute: SpeakerSlash, skip: SkipForward, up: ArrowUp, flag: FlagCheckered,
   install: DeviceMobile, link: Link, layers: Stack, flame: Fire, trophy: Trophy, share: Export, ticks: Waveform,

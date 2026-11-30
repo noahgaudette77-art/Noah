@@ -93,7 +93,7 @@ export default function Settings() {
   };
   return (
     <div>
-      <PageHeader eyebrow="N/G12 Iron Room" title="Settings" back="/" />
+      <PageHeader eyebrow="N/G12 Iron Room" title="Settings" />
       <div className="mx-auto max-w-3xl space-y-5 px-4 sm:px-8">
         {msg && <p className="typed text-sm text-amber" role="status">{msg}</p>}
         <Card className="p-5">
