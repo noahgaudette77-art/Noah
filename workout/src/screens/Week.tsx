@@ -1,14 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
-import { ReviewCard, WeekCard } from '../components/Motivation';
+import { ReviewCard } from '../components/Motivation';
 import { PageHeader } from '../components/Shell';
-import { Card, Label } from '../components/ui';
 import { META, dayByKey } from '../data/program';
 import type { DayPlan } from '../data/types';
 import { addDays, diffDays, fmtShort, fmtWeekday } from '../logic/dates';
 import { estimateDay } from '../logic/estimate';
-import { WEEK_SESSIONS, dayDone, dayNumber, hasWork, weekDone } from '../logic/motivation';
+import { WEEK_SESSIONS, dayDone, hasWork, weekDone } from '../logic/motivation';
 import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
@@ -106,13 +105,7 @@ export default function Week() {
         </motion.ol>
         </div>
         <div className="space-y-5">
-          {diffDays(t, META.startDate) >= 0 && <WeekCard date={week === curWeek ? t : sunday} />}
           {showReview && <ReviewCard date={week === curWeek ? t : sunday} />}
-          <Card className="p-6">
-            <Label>Weekly rhythm</Label>
-            <p className="mt-3 text-ash">Four lifting sessions, each followed by a 20 minute incline walk at 15% and 3.0 mph. Bike intervals on Wednesday, a long easy session on Saturday, a full rest day on Sunday. Sauna Wednesday and Sunday.</p>
-            {dayNumber(t) === 0 && <p className="mt-3 text-sm text-smoke">Day one is {fmtShort(META.startDate)}.</p>}
-          </Card>
         </div>
       </div>
     </div>
