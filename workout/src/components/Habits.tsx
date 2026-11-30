@@ -29,7 +29,7 @@ export function HabitsCard({ date }: { date: string }) {
           <h2 className="display retro mt-2 text-[40px]">Fuel and recover</h2>
           <AnimatePresence>
             {full && (
-              <motion.p key="all" className="sunset-script mt-1 text-[24px]" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} transition={tween(dur.m, 'decel', reduce ? 0 : 0.3)}>
+              <motion.p key="all" className="sunset-script sun mt-1 text-[34px]" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} transition={tween(dur.m, 'decel', reduce ? 0 : 0.3)}>
                 All done today
               </motion.p>
             )}
@@ -65,17 +65,18 @@ export function HabitsCard({ date }: { date: string }) {
                   <motion.span initial={false} animate={{ scale: on ? 1 : 0.4, opacity: on ? 1 : 0, rotate: on ? 0 : -30 }} transition={spring.firm}><Icon name="check" size={20} /></motion.span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  {/* three sunset stripes draw across the habit, one after another, when it is done */}
-                  <span className="relative inline-block max-w-full">
-                    <span className={`block transition-colors duration-500 ${on ? 'text-[#FFF1DA]/45' : ''}`}>
-                      <span className="font-semibold">{h.label}</span><span className={`ml-2 font-normal ${on ? '' : 'text-ash'}`}>{h.target}</span>
-                    </span>
-                    <span aria-hidden="true" className="pointer-events-none absolute -left-1 -right-1 top-1/2 flex -translate-y-1/2 -skew-y-[1.5deg] flex-col gap-[2px]">
-                      {STRIPES.map((c, i) => (
-                        <motion.span key={c} className="block h-[2px] rounded-full" style={{ background: c, transformOrigin: 'left center' }}
-                          initial={false} animate={{ scaleX: on ? 1 : 0 }}
-                          transition={reduce ? { duration: 0 } : on ? tween(0.5, 'standard', 0.04 + stagger(i)) : tween(dur.s, 'accel', (2 - i) * 0.03)} />
-                      ))}
+                  {/* the name in the big lettering; three sunset stripes draw across the target when it is done */}
+                  <span className="block">
+                    <span className="display retro text-[26px]">{h.label}</span>
+                    <span className="relative ml-2 inline-block align-[3px]">
+                      <span className={`font-normal transition-colors duration-500 ${on ? 'text-[#FFF1DA]/50' : 'text-ash'}`}>{h.target}</span>
+                      <span aria-hidden="true" className="pointer-events-none absolute -left-1 -right-1 top-1/2 flex -translate-y-1/2 -skew-y-[1.5deg] flex-col gap-[2px]">
+                        {STRIPES.map((c, i) => (
+                          <motion.span key={c} className="block h-[2px] rounded-full" style={{ background: c, transformOrigin: 'left center' }}
+                            initial={false} animate={{ scaleX: on ? 1 : 0 }}
+                            transition={reduce ? { duration: 0 } : on ? tween(0.5, 'standard', 0.04 + stagger(i)) : tween(dur.s, 'accel', (2 - i) * 0.03)} />
+                        ))}
+                      </span>
                     </span>
                   </span>
                   <span className="block text-sm text-smoke">{h.detail}</span>

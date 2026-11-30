@@ -70,7 +70,7 @@ export function SessionList({ plan }: { plan: DayPlan }) {
               <li key={bi} className="flex items-center gap-4 rounded-[6px] p-2.5">
                 <Thumb cardio={b.cardio.demo} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{b.cardio.name}</p>
+                  <p className="display retro text-[24px]">{b.cardio.name}</p>
                   <p className="text-sm text-smoke">{b.cardio.range ? `${b.cardio.range[0]}–${b.cardio.range[1]}` : b.cardio.minutes} min · {b.cardio.details[0]}</p>
                 </div>
               </li>
@@ -88,7 +88,7 @@ export function SessionList({ plan }: { plan: DayPlan }) {
                     className="press-row group flex items-center gap-4 rounded-[6px] p-2.5 hover:bg-white/[0.03]">
                     <Thumb n={++station} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold leading-snug">{b.kind === 'superset' && <span className="mr-1.5 text-ash">{b.group}{si + 1}</span>}{ex.name}</p>
+                      <p className="display retro text-[24px] leading-[0.95]">{b.kind === 'superset' && <span className="mr-1.5">{b.group}{si + 1}</span>}{ex.name}</p>
                       <p className="mt-0.5 text-sm text-smoke">
                         {rec.sets} × {repStr(s.reps)}{ex.perSide ? ' each side' : ''} · {ex.load === 'bodyweight' ? 'bodyweight' : `${rec.weight} lb`}
                         {t.down !== 3 ? ` · ${t.down} s down` : ''}{t.bottom ? ` · ${t.bottom} s pause` : ''}{s.dropSetOnLast ? ' · drop set' : ''}
