@@ -27,7 +27,7 @@ export default function History() {
         )}
         {list.length > 0 && (
           <div className="print ledger relative overflow-hidden pb-4 pl-12 pr-4 pt-5">
-            <p className="typed text-[13px] uppercase tracking-[0.14em] text-ink-faded">Training log · Tempo iron room · 1974</p>
+            <p className="typed text-[13px] uppercase tracking-[0.14em] text-ink-faded">Training log · N/G12 Iron Room · 1974</p>
             <ol className="mt-3">
               {list.map((s) => {
                 const plan = dayByKey(s.dayKey);

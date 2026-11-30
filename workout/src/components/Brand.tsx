@@ -28,12 +28,12 @@ export function Sun({ className = '' }: { className?: string }) {
   );
 }
 
-/** 'Tempo Iron Room' in the sunset brush script, as on the demo videos. */
+/** 'N/G12 Iron Room' in the sunset brush script, as on the demo videos. */
 export function SunsetLogo({ className = '', sun = 'h-[14px] w-[24px]', text = 'text-[24px]' }: { className?: string; sun?: string; text?: string }) {
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
       <Sun className={sun} />
-      <span className={`sunset-script whitespace-nowrap ${text}`}>Tempo Iron Room</span>
+      <span className={`sunset-script whitespace-nowrap ${text}`}>N/G12 Iron Room</span>
     </span>
   );
 }

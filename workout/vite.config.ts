@@ -28,8 +28,8 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
-        name: 'Tempo — Iron Room',
-        short_name: 'Tempo',
+        name: 'N/G12 Iron Room',
+        short_name: 'N/G12',
         description: 'A 12-month dumbbell program in a 1974 iron gym.',
         theme_color: '#0D0B09',
         background_color: '#0D0B09',

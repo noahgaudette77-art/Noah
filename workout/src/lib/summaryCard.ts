@@ -39,7 +39,7 @@ export async function drawSummaryCard(d: CardData): Promise<Blob> {
   roundRect(g, pad + 12, pad + 14, 32, 7, 3.5); g.fill();
   roundRect(g, pad + 24.5, pad + 24.5, 7, 20, 3.5); g.fill();
   g.fillStyle = '#F3EFE8'; g.font = `800 52px ${DISPLAY}`; g.textBaseline = 'middle';
-  g.fillText('TEMPO', pad + 76, pad + 30);
+  g.fillText('N/G12 IRON ROOM', pad + 76, pad + 30);
   g.fillStyle = '#B8B3AA'; g.font = `600 26px ${SANS}`; g.textAlign = 'right';
   g.fillText(d.date.toUpperCase(), W - pad, pad + 30);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
@@ -86,7 +86,7 @@ export async function shareOrDownload(blob: Blob, name: string): Promise<'shared
   const file = new File([blob], name, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
   if (nav.canShare?.({ files: [file] }) && nav.share) {
-    try { await nav.share({ files: [file], title: 'Tempo session' }); return 'shared'; } catch { /* cancelled: fall through to download */ }
+    try { await nav.share({ files: [file], title: 'N/G12 Iron Room session' }); return 'shared'; } catch { /* cancelled: fall through to download */ }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; a.click();

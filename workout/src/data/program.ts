@@ -7,7 +7,7 @@ import type { CardioBlock, DayPlan, Exercise, Habit, ProgramMeta, Tempo } from '
 export const DEFAULT_START = '2026-11-30';
 
 export const META: ProgramMeta = {
-  name: 'Tempo',
+  name: 'N/G12 Iron Room',
   get startDate() { return getState().settings.startDate || DEFAULT_START; },
   weeks: 52,
   maxDumbbell: 50,
