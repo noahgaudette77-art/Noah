@@ -24,7 +24,7 @@ const SCREENS = [
   ['today', 'mid-program', '/'], ['today-first', 'first-run', '/'], ['today-empty', 'empty-started', '/'], ['today-active', 'active-session', '/'],
   ['today-12m', 'twelve-months', '/'],
   ['session', 'active-session', '/workout'],
-  ['rest', 'active-session', '/workout', async (p) => { await p.getByRole('button', { name: /without the timer/ }).click(); await p.waitForTimeout(1600); }],
+  ['rest', 'active-session', '/workout', async (p) => { await p.getByRole('button', { name: /^Log set/ }).click(); await p.waitForTimeout(1600); }],
   ['week', 'mid-program', '/week'], ['week-active', 'active-session', '/week'], ['week-first', 'first-run', '/week'],
   ['progress', 'mid-program', '/body'], ['progress-empty', 'first-run', '/body'], ['progress-12m', 'twelve-months', '/body'], ['progress-extremes', 'extremes', '/body'],
   ['history', 'mid-program', '/history'], ['history-empty', 'first-run', '/history'], ['history-12m', 'twelve-months', '/history'],
