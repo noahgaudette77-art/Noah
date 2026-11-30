@@ -1,11 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo } from 'react';
 import { fmtShort } from '../logic/dates';
-import { consistency, milestones, streak, weekRings, weeklyReview } from '../logic/motivation';
+import { milestones, streak, weekRings, weeklyReview } from '../logic/motivation';
 import { useStore } from '../logic/store';
-import { ChalkTally } from './ChalkTally';
 import { Icon } from './Icon';
-import { PunchCard } from './PunchCard';
+import { GlassWeek } from './GlassWeek';
 import { Card, Label } from './ui';
 import { dur, spring, stagger, tween } from '../lib/motion';
 import { RollNum } from './RollNum';
@@ -43,12 +42,9 @@ export function WeekCard({ date }: { date: string }) {
   const sessions = useStore((s) => s.sessions);
   const habits = useStore((s) => s.habits);
   const r = useMemo(() => weekRings(sessions, habits, date), [sessions, habits, date]);
-  const st = useMemo(() => streak(sessions, date), [sessions, date]);
-  const score = useMemo(() => consistency(sessions, habits, date), [sessions, habits, date]);
   return (
     <section className="space-y-3" aria-label="This week">
-      <PunchCard date={date} />
-      <ChalkTally count={st.current} longest={st.longest} />
+      <GlassWeek date={date} />
       <Card className="grid grid-cols-3 divide-x divide-white/5 p-1">
         {[
           { k: 'Lifting', v: `${r.lift.done}/${r.lift.goal}` },
@@ -61,7 +57,6 @@ export function WeekCard({ date }: { date: string }) {
           </div>
         ))}
       </Card>
-      {score != null && <p className="typed px-1 text-[13px] text-ash">Consistency score {score} of 100.</p>}
     </section>
   );
 }
