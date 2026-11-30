@@ -72,7 +72,7 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   .label { font-family: 'Special Elite', 'Courier New', monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--concrete); line-height: 1.3; }
 
   /* a machined steel plate: everything functional sits on one */
-  /* clear glossy glass with a light turquoise tint: the room shows through. A bright specular sheen across the top, a glossy diagonal glint,
+  /* clear glossy glass with a black tint: the room shows through. A bright specular sheen across the top, a glossy diagonal glint,
      a lit top edge and a darker bottom lip make the card stand off the wall; a deep drop shadow lifts it. Text inside
      gets a crisp dark halo and brighter greys so it reads clearly over the photo. */
   .lit, .lit-raised { border-radius: 6px;
@@ -80,16 +80,16 @@ html.clean .room-photo { filter: brightness(0.45) saturate(0.7); }
   .lit { --surface:
       linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.12) 9%, rgba(255,255,255,0.05) 32%, rgba(255,255,255,0.04) 70%, rgba(255,255,255,0.10) 100%),
       linear-gradient(115deg, transparent 0 20%, rgba(255,255,255,0.10) 26%, transparent 34%),
-      linear-gradient(180deg, rgba(90,225,215,0.2), rgba(40,180,170,0.15)), rgba(8,20,20,0.12);
+      linear-gradient(180deg, rgba(0,0,0,0.26), rgba(0,0,0,0.34));
     background: var(--surface);
-    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.55), inset 0 0 0 1px rgba(150,245,235,0.3), inset 0 -2px 0 rgba(0,0,0,0.28),
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.55), inset 0 0 0 1px rgba(255,255,255,0.2), inset 0 -2px 0 rgba(0,0,0,0.28),
       inset 0 -14px 24px -18px rgba(255,255,255,0.22), 0 2px 4px rgba(0,0,0,0.35), 0 22px 40px -18px rgba(0,0,0,0.85); }
   .lit-raised { --surface:
       linear-gradient(180deg, rgba(255,255,255,0.36) 0%, rgba(255,255,255,0.16) 10%, rgba(255,255,255,0.08) 34%, rgba(255,255,255,0.07) 70%, rgba(255,255,255,0.13) 100%),
       linear-gradient(115deg, transparent 0 20%, rgba(255,255,255,0.12) 26%, transparent 34%),
-      linear-gradient(180deg, rgba(100,232,222,0.24), rgba(45,186,176,0.19)), rgba(8,20,20,0.14);
+      linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.3));
     background: var(--surface);
-    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.62), inset 0 0 0 1px rgba(150,245,235,0.34), inset 0 -2px 0 rgba(0,0,0,0.3),
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.62), inset 0 0 0 1px rgba(255,255,255,0.24), inset 0 -2px 0 rgba(0,0,0,0.3),
       inset 0 -14px 24px -18px rgba(255,255,255,0.26), 0 2px 4px rgba(0,0,0,0.35), 0 22px 40px -18px rgba(0,0,0,0.85); }
   /* brighter secondary text inside the glass */
   :is(.lit, .lit-raised) :is(.text-smoke, .text-ash) { color: #F1EAE0; }
