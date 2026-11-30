@@ -14,17 +14,14 @@ import { navigate } from '../lib/router';
 import { useWakeLock } from '../lib/wakeLock';
 import { buzz, play } from '../lib/sfx';
 import { today } from '../lib/today';
-import { cuesFor } from '../data/musclewiki';
 import { VideoPrint } from '../demo/VideoPrint';
 import { setRoom } from '../room/state';
 import { Stamp } from '../components/iron';
 import { say } from '../lib/audio';
 import { CardioPanel } from '../workout/CardioPanel';
-import { Countdown } from '../workout/Countdown';
 import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../workout/plan';
 import { PRMoment } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
-import { TempoRing } from '../workout/TempoRing';
 import { dur, tween } from '../lib/motion';
 import { STAMP_IMPACT } from '../components/iron';
 import { prewarmRoom } from '../room/RoomCanvas';
@@ -95,7 +92,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   const [focus, setFocus] = useState(ns?.i ?? 0);
   useEffect(() => { if (ns) setFocus(ns.i); }, [ns?.i, ns?.s]); // eslint-disable-line react-hooks/exhaustive-deps
   const [, setReplay] = useState(0);
-  const [film, setFilm] = useState(false);
+  
   const [stamp, setStamp] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'countdown' | 'set'>('idle');
   const [edit, setEdit] = useState<{ log: ExerciseLog; idx: number } | null>(null);
@@ -151,7 +148,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
       {/* demo: huge, pinned on phones */}
       <div className="relative -mx-4 sm:mx-0 lg:sticky lg:top-24 lg:self-start">
         <div className="mx-4 sm:mx-0">
-          <VideoPrint key={slot.exerciseId} id={slot.exerciseId} tempo={tempo} suspended={covered || phase !== 'idle'} onFilm={setFilm} compact />
+          <VideoPrint key={slot.exerciseId} id={slot.exerciseId} tempo={tempo} suspended={covered || phase !== 'idle'} compact />
         </div>
         {block.kind === 'superset' && (
           <div className="mx-4 mt-3 flex w-fit gap-1 rounded-[14px] p-1 glass sm:mx-0" role="tablist" aria-label="Superset exercise">
@@ -204,48 +201,14 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
               </div>
             </div>
             <p className="mt-4 hidden items-start gap-2.5 text-[17px] font-semibold lg:flex"><Icon name="target" size={22} className="mt-0.5 shrink-0 text-ember" />{beatLine(slot, prev, setIdx, cur, today())}</p>
-            {cuesFor(ex.id, ex, film).cues.filter((c) => c.priority).map((c) => (
-              <p key={c.text} className="mt-3 flex items-start gap-2.5 text-sm text-ash"><Icon name="spine" size={18} className="mt-0.5 shrink-0 text-rim" />{c.text}</p>
-            ))}
             {/* the one action: pinned to the bottom on phones so it is always in reach */}
             <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto] gap-3 bg-gradient-to-t from-void via-void/95 to-void/0 px-4 pb-[calc(16px+var(--safe-b))] pt-8 lg:static lg:mt-6 lg:bg-none lg:p-0">
-              <Button variant="primary" size="xl" icon="play" onClick={() => setPhase('countdown')}>Start set</Button>
-              <button type="button" onClick={logSet} className="press grid h-[72px] w-[72px] place-items-center rounded-[14px] text-chalk lit-raised hover:brightness-110" aria-label={`Log set ${setIdx + 1} without the timer`}>
-                <Icon name="check" size={28} />
-              </button>
+              <Button variant="primary" size="xl" icon="check" className="col-span-2" onClick={logSet}>Log set {setIdx + 1}</Button>
             </div>
           </>
         )}
-        <details className="group mt-6 rounded-[14px] lit">
-          <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between px-5 font-semibold">
-            How to do it<Icon name="chevD" size={18} className="transition-transform group-open:rotate-180" />
-          </summary>
-          <ol className="space-y-2.5 px-5 pb-5 text-ash">
-            {cuesFor(ex.id, ex, film).cues.filter((c) => !c.priority).map((c, i) => <li key={c.text} className="flex gap-3"><span className="display w-4 shrink-0 text-[20px] text-smoke">{i + 1}</span>{c.text}</li>)}
-            <li className="flex gap-3 text-amber-core"><Icon name="alert" size={18} className="mt-0.5 shrink-0" />Avoid: {cuesFor(ex.id, ex, film).mistake}</li>
-          </ol>
-        </details>
       </div>
 
-      <AnimatePresence>{phase === 'countdown' && <Countdown onDone={() => setPhase('set')} onCancel={() => setPhase('idle')} />}</AnimatePresence>
-      <AnimatePresence>
-        {phase === 'set' && cur && (
-          <motion.div role="dialog" aria-modal="true" aria-label={`${ex.name}, set in progress`} className="fixed inset-0 z-[65] overflow-y-auto bg-soot"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="gutter mx-auto flex min-h-full max-w-xl flex-col items-center pb-[calc(24px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">
-              <div className="flex w-full items-center justify-between">
-                <p className="label">{ex.short} · {cur.drop ? 'drop set' : `set ${setIdx + 1} of ${working}`}</p>
-                <button type="button" onClick={() => setPhase('idle')} className="h-11 rounded-full px-4 text-sm font-semibold text-ash hover:text-chalk">Cancel</button>
-              </div>
-              <p className="display mt-6 text-center text-[34px]">{ex.name}</p>
-              <div className="mt-4"><TempoRing tempo={tempo} reps={cur.reps} lastSet={log.sets.slice(setIdx + 1).every((x) => x.done)} size={Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 64 : 300)} /></div>
-              <p className="mt-4 text-center text-ash">{bw ? '' : `${cur.weight} lb · `}target {cur.reps} reps{ex.perSide ? ' each side' : ''}. Stop 1 to 2 short of failure.</p>
-              <div className="flex-1" />
-              <button type="button" onClick={logSet} className="ember-btn mt-6 h-[72px] w-full rounded-[14px] text-lg font-semibold">Done · log {cur.reps} reps</button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `Edit set ${edit.idx + 1}` : 'Edit set'}>
         {edit && <EditSet log={logsOf(block, getState().active ?? session)[block.slots.findIndex((s) => s.exerciseId === edit.log.exerciseId)]} idx={edit.idx} onClose={() => setEdit(null)} />}
       </Sheet>
