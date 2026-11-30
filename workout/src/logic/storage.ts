@@ -58,7 +58,7 @@ const isISO = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.tes
 
 /** Validate and normalise anything that claims to be app data. Throws with a readable message. */
 export function parseState(raw: unknown): AppState {
-  if (!isObj(raw)) throw new Error('File is not a Tempo backup.');
+  if (!isObj(raw)) throw new Error('File is not an N/G12 Iron Room backup.');
   const base = emptyState();
   const v = typeof raw.version === 'number' ? raw.version : 0;
   if (v > SCHEMA_VERSION) throw new Error('This backup is from a newer version of the app.');

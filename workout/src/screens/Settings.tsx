@@ -93,7 +93,7 @@ export default function Settings() {
   };
   return (
     <div>
-      <PageHeader eyebrow="Tempo" title="Settings" back="/" />
+      <PageHeader eyebrow="N/G12 Iron Room" title="Settings" back="/" />
       <div className="mx-auto max-w-3xl space-y-5 px-4 sm:px-8">
         {msg && <p className="typed text-sm text-amber" role="status">{msg}</p>}
         <Card className="p-5">
@@ -169,7 +169,7 @@ export default function Settings() {
         <CloudBackup onRestore={(st, code) => { setPending(st); if (code !== recoveryCode()) adoptCode(code); }} />
         <Card className="p-6">
           <p className="label">Install</p>
-          <p className="mt-2 text-ash">{isStandalone() ? 'Installed. Works fully offline.' : 'Add Tempo to your home screen. It works offline in the gym.'}</p>
+          <p className="mt-2 text-ash">{isStandalone() ? 'Installed. Works fully offline.' : 'Add N/G12 Iron Room to your home screen. It works offline in the gym.'}</p>
           {installable ? <Button variant="primary" icon="install" className="mt-4" onClick={install}>Install app</Button>
             : !isStandalone() && <p className="mt-2 text-sm text-smoke">iPhone: Share, then Add to Home Screen. Android: menu, then Install app.</p>}
         </Card>

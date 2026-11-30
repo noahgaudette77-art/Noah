@@ -48,7 +48,7 @@ export function ColdOpen() {
             initial={{ opacity: 0 }} animate={{ opacity: reduce || clean ? 1 : [0, 1, 0.1, 1, 0.3, 1, 0.85] }} transition={{ duration: reduce ? 0.1 : 1.1, times: [0, 0.1, 0.18, 0.3, 0.36, 0.5, 1], delay: reduce ? 0 : 0.15 }} />
           {/* the title: a slow camera push while it paints on with a brush edge */}
           <motion.div className="relative text-center" initial={{ scale: reduce ? 1 : 1.12 }} animate={{ scale: 1 }} transition={tween(reduce ? 0 : 2.6, 'decel')}>
-            <motion.p className="wallpaint retro paint-on paint-late uppercase text-[min(27vw,164px)]">Tempo</motion.p>
+            <motion.p className="wallpaint retro paint-on paint-late uppercase text-[min(27vw,164px)]">N/G12</motion.p>
             <motion.p className="typed mt-2 text-[15px] tracking-[0.3em] text-ash" initial={{ opacity: 0, letterSpacing: '0.6em' }} animate={{ opacity: 1, letterSpacing: '0.3em' }} transition={tween(0.7, 'decel', reduce ? 0 : 1.55)}>IRON ROOM · EST. 1986</motion.p>
           </motion.div>
           <p className="typed absolute bottom-[calc(24px+var(--safe-b))] text-[12px] text-concrete">tap to skip</p>

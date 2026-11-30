@@ -95,7 +95,7 @@ export default function App() {
   useEffect(() => { setRoom({ ...zoneForPath(path), override: null, still: false }); }, [path]);
   useEffect(() => {
     const titles: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };
-    document.title = `${titles[path] ?? (path.startsWith('/summary') ? 'Session complete' : 'Tempo')} · Tempo`;
+    document.title = `${titles[path] ?? (path.startsWith('/summary') ? 'Session complete' : 'N/G12 Iron Room')} · N/G12`;
   }, [path]);
 
   const page = (
