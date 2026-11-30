@@ -3,7 +3,8 @@
 // rounded-corner versions with transparency for the standard manifest icons and the favicon.
 import { writeFileSync } from 'node:fs';
 import sharp from 'sharp';
-const SRC = 'tools/assets/logo-d.webp';
+// brightened so the icon pops on the home screen next to other apps (warmer, more saturated, lighter)
+const SRC = await sharp('tools/assets/logo-d.webp').modulate({ brightness: 1.35, saturation: 1.6 }).linear(1.12, -8).png().toBuffer();
 const rounded = async (size) => {
   const r = Math.round(size * 0.22);
   const mask = Buffer.from(`<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${r}" ry="${r}"/></svg>`);
