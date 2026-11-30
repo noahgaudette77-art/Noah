@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo } from 'react';
 import { fmtShort } from '../logic/dates';
-import { milestones, streak, weekRings, weeklyReview } from '../logic/motivation';
+import { milestones, streak, weeklyReview } from '../logic/motivation';
 import { useStore } from '../logic/store';
 import { Icon } from './Icon';
 import { GlassWeek } from './GlassWeek';
@@ -39,24 +39,9 @@ export function TripleRing({ lift, cond, habits, size = 132 }: { lift: number; c
 }
 
 export function WeekCard({ date }: { date: string }) {
-  const sessions = useStore((s) => s.sessions);
-  const habits = useStore((s) => s.habits);
-  const r = useMemo(() => weekRings(sessions, habits, date), [sessions, habits, date]);
   return (
-    <section className="space-y-3" aria-label="This week">
+    <section aria-label="This week">
       <GlassWeek date={date} />
-      <Card className="grid grid-cols-3 divide-x divide-white/5 p-1">
-        {[
-          { k: 'Lifting', v: `${r.lift.done}/${r.lift.goal}` },
-          { k: 'Conditioning', v: `${r.conditioning.done}/${r.conditioning.goal}` },
-          { k: 'Habits', v: `${Math.round((100 * r.habits.done) / r.habits.goal)}%` },
-        ].map((x) => (
-          <div key={x.k} className="px-3 py-3 text-center">
-            <p className="display text-[30px] leading-none"><RollNum value={x.v} /></p>
-            <p className="label mt-1.5 text-[12px]">{x.k}</p>
-          </div>
-        ))}
-      </Card>
     </section>
   );
 }
