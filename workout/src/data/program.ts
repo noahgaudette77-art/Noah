@@ -12,16 +12,19 @@ export const META: ProgramMeta = {
   weeks: 52,
   maxDumbbell: 50,
   increment: 5,
-  start: { weightLb: 225, bodyFat: 24, heightIn: 71 },
-  // Lean mass starts at 171 lb (225 lb at 24%) and rises to about 176 lb with training.
-  // weight = lean / (1 - bf): Dec 30 22% ~220, Mar 1 19% ~215, May 1 15.5% ~208, Aug 31 12% ~200.
+  // The American Psycho Physique plan (Dec 2, 2026): 220 lb at about 23.5% body fat (estimated 22-25%), 5'11.75".
+  start: { weightLb: 220, bodyFat: 23.5, heightIn: 71.75 },
+  // Done cutting at about 185 lb and 10-12% body fat, or when the waist is 31-32 in and the abs show in morning light.
+  goal: { weightLb: 185, bodyFat: 11, waistIn: [31, 32] },
+  // Checkpoints from the plan at about 1.1 lb a week, lean mass easing from 168.3 to about 164.7 lb (water, glycogen,
+  // a little muscle): weight = lean / (1 - bf). Early Feb 210, early Apr 200, early Jun 190, July 185.
   projection: [
-    { month: 0, bf: 24, lean: 171 },
-    { month: 1, bf: 22, lean: 171.6 },
-    { month: 3, bf: 19, lean: 174.2 },
-    { month: 5, bf: 15.5, lean: 175.8 },
-    { month: 9, bf: 12, lean: 176 },
-    { month: 12, bf: 12, lean: 176 },
+    { month: 0, bf: 23.5, lean: 168.3 },
+    { month: 2, bf: 20, lean: 168 },
+    { month: 4, bf: 16.5, lean: 167 },
+    { month: 6, bf: 12.5, lean: 166.25 },
+    { month: 7.5, bf: 11, lean: 164.65 },
+    { month: 12, bf: 11, lean: 164.65 },
   ],
   incline: { gradePct: 15, mph: 3 },
   sessionMinutes: 45,
@@ -564,10 +567,17 @@ export const ARCHIVED_PROGRAMS: { id: string; name: string; until: string; days:
   { id: 'iron-room-v1', name: 'Iron Room, 6 sessions a week', until: '2026-12-02', days: DAYS_V1 },
 ];
 
+/** The plan's daily calorie target by body weight: it steps down as you get lighter (maintenance falls). */
+export const CALORIE_STEPS: [number, number][] = [[220, 2400], [210, 2300], [200, 2250], [190, 2200], [185, 2150]];
+export const calorieTarget = (weight: number) =>
+  CALORIE_STEPS.reduce((best, s) => (Math.abs(s[0] - weight) < Math.abs(best[0] - weight) ? s : best))[1];
+/** Daily macros from the plan: 195 g protein, 70 g fat, the rest carbs. */
+export const MACROS = { protein: 195, fat: 70 };
+
 export const HABITS: Habit[] = [
-  { id: 'kcal', label: 'Calories', target: '2,300 to 2,500 kcal', detail: 'Same range every day' },
-  { id: 'protein', label: 'Protein', target: '170 to 200 g', detail: 'About 40 g per meal' },
-  { id: 'sleep', label: 'Sleep', target: '7 to 8 hours', detail: 'Lights out on time for 5 a.m. starts' },
+  { id: 'kcal', label: 'Calories', target: '2,400 kcal', detail: '195 g protein, 70 g fat, the rest carbs' },
+  { id: 'protein', label: 'Protein', target: '195 g', detail: 'Four meals of 40 to 50 g, food first' },
+  { id: 'sleep', label: 'Sleep', target: '7 to 9 hours', detail: 'Short sleep on a cut costs muscle' },
   { id: 'fast', label: 'Fasting', target: '14 to 16 hours', detail: 'Last meal by 8 p.m., first meal 10 a.m. to noon' },
   { id: 'read', label: 'Reading', target: '20 min', detail: 'A book, not a screen' },
   { id: 'clean', label: 'No junk', target: 'Zero treats', detail: 'No muffins, chocolate or snacks you have to go buy' },

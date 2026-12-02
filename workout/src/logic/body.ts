@@ -19,9 +19,9 @@ function along(day: number, key: 'bf' | 'lean'): number {
   return pts[0][key];
 }
 
-/** Lean mass at the start: 225 lb at 24% body fat = 171 lb. */
+/** Lean mass at the start: 220 lb at 23.5% body fat = about 168 lb. */
 export const LEAN_MASS = META.start.weightLb * (1 - META.start.bodyFat / 100);
-/** Modelled lean mass at a program day: 171 lb rising to about 176 lb by month 9. */
+/** Modelled lean mass at a program day: about 168 lb easing to about 165 lb by the goal (the plan's assumption). */
 export const leanAt = (day: number) => along(day, 'lean');
 /** Projected body-fat % at a given program day, linear between the plan's checkpoints. */
 export const projectedBodyFat = (day: number) => along(day, 'bf');
@@ -76,4 +76,26 @@ export function ruleCheck(entries: BodyEntry[], today: string): RuleState {
   const then = avg7(entries, addDays(today, -28)) ?? META.start.weightLb;
   const drop = +(then - now).toFixed(1);
   return drop < 2 ? { state: 'adjust', drop } : { state: 'on-track', drop };
+}
+
+export type PaceState =
+  | { state: 'early'; daysLeft: number }
+  | { state: 'slow' | 'on' | 'fast'; perWeek: number };
+
+/**
+ * The plan's adjustment rule, checked weekly once there are two weeks of weigh-ins: compare this week's 7-day average
+ * with the one two weeks earlier. Losing under 0.8 lb a week: cut 150-200 kcal, mostly carbs. Over 2 lb a week: add
+ * 150-200 kcal. Between: on pace (aim 1.0 to 1.5).
+ */
+export function paceCheck(entries: BodyEntry[], today: string): PaceState {
+  const weighed = entries.filter((e) => e.weight != null).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const first = weighed[0]?.date;
+  const span = first ? diffDays(today, first) : 0;
+  const ago = addDays(today, -14);
+  // two weeks back: that week's average, else the nearest weigh-in on or before it
+  const now = avg7(entries, today) ?? weighed[weighed.length - 1]?.weight ?? null;
+  const then = avg7(entries, ago) ?? [...weighed].reverse().find((e) => e.date <= ago)?.weight ?? null;
+  if (!first || span < 14 || now == null || then == null) return { state: 'early', daysLeft: Math.max(1, 14 - span) };
+  const perWeek = +((then - now) / 2).toFixed(1);
+  return { state: perWeek < 0.8 ? 'slow' : perWeek > 2 ? 'fast' : 'on', perWeek };
 }

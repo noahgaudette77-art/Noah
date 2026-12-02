@@ -4,7 +4,7 @@ import { PageHeader } from '../components/Shell';
 import { Button, Card, Label, Stepper } from '../components/ui';
 import { META } from '../data/program';
 import type { BodyEntry } from '../data/types';
-import { avg7 } from '../logic/body';
+import { avg7, paceCheck } from '../logic/body';
 import { addDays, diffDays, fmtShort } from '../logic/dates';
 
 import { setState, useStore } from '../logic/store';
@@ -31,6 +31,14 @@ function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: 
 
 /** The executive ledger: every weigh-in as a hairline row of tabular figures, newest first, with the change since the
  *  entry before it, and the weight and waist trend since the first entry. Read-only; entries are edited below. */
+/** The plan's weekly rule, in one line: the 2-week trend in lb a week, and what to do about it. */
+function PaceLine({ body, today: t }: { body: BodyEntry[]; today: string }) {
+  const p = paceCheck(body, t);
+  if (p.state === 'early') return <p className="mt-1 text-sm text-ash">Pace check in {p.daysLeft} day{p.daysLeft === 1 ? '' : 's'}: weigh in every morning. Aim for 1.0 to 1.5 lb a week.</p>;
+  const msg = p.state === 'slow' ? 'Under 0.8 a week: cut 150 to 200 kcal, mostly carbs.' : p.state === 'fast' ? 'Over 2 a week: add 150 to 200 kcal to protect muscle.' : 'On pace. Keep going.';
+  return <p className={`mt-1 text-sm font-semibold ${p.state === 'on' ? 'text-[#8CFFF0]' : 'text-amber'}`}>{p.perWeek > 0 ? `−${p.perWeek}` : `+${Math.abs(p.perWeek)}`} lb a week. {msg}</p>;
+}
+
 function Ledger({ body }: { body: BodyEntry[] }) {
   const [all, setAll] = useState(false);
   const rows = [...body].filter((b) => b.weight != null || b.waist != null).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -134,7 +142,7 @@ export default function Body() {
 
   return (
     <div>
-      <PageHeader eyebrow={`Start ${META.start.weightLb} lb · ${META.start.bodyFat}% · 5'11"`} title="Progress" />
+      <PageHeader eyebrow={`Start ${META.start.weightLb} lb · goal ${META.goal.weightLb} lb · waist ${META.goal.waistIn[0]} to ${META.goal.waistIn[1]} in`} title="Progress" />
       <div className="gutter mx-auto max-w-5xl space-y-5">
         {exec !== 'off' && <div className="spot"><Ledger body={body} /></div>}
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -148,6 +156,8 @@ export default function Body() {
                     {change <= 0 ? '▼' : '▲'} {Math.abs(change)} lb since {fmtShort(firstEver!.date)}
                   </p>
                 )}
+                {latest && latest.weight! > META.goal.weightLb && <p className="mt-1 text-sm text-ash tabular-nums">{(latest.weight! - META.goal.weightLb).toFixed(1)} lb to {META.goal.weightLb}</p>}
+                <PaceLine body={body} today={t} />
               </div>
               <div className="flex rounded-full p-1 glass" role="radiogroup" aria-label="Chart range">
                 {RANGES.map((r) => (

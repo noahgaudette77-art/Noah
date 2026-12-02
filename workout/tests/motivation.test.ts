@@ -75,22 +75,20 @@ describe('rings and consistency', () => {
 });
 
 describe('milestones', () => {
-  it('starts at 24% with the 22% checkpoint next', () => {
+  it('starts at 23.5% with the 210 lb checkpoint next', () => {
     const m = milestones([], S);
-    expect(bodyFatAt(225)).toBeCloseTo(24, 5);
-    expect(m.next!.bf).toBe(22);
-    // fat now (225 - 171 lean) minus fat at 22% (220 - 171.6 lean)
-    expect(m.fatToNext).toBeCloseTo((225 - 171) - (171.6 / 0.78 - 171.6), 1);
-    expect(m.list.map((x) => Math.round(x.weight))).toEqual([220, 215, 208, 200]);
-    expect(m.list.map((x) => x.bf)).toEqual([22, 19, 15.5, 12]);
+    expect(bodyFatAt(220)).toBeCloseTo(23.5, 1);
+    expect(m.next!.bf).toBe(20);
+    expect(m.list.map((x) => Math.round(x.weight))).toEqual([210, 200, 190, 185]);
+    expect(m.list.map((x) => x.bf)).toEqual([20, 16.5, 12.5, 11]);
     expect(physiqueStage([], S)).toBe(0);
   });
   it('advances the physique stage at each checkpoint', () => {
     const at = (w: number) => Array.from({ length: 7 }, (_, i) => ({ date: addDays(S, 60 + i), weight: w }));
-    expect(physiqueStage(at(219.5), addDays(S, 66))).toBe(1);
-    expect(physiqueStage(at(214.5), addDays(S, 66))).toBe(2);
-    expect(physiqueStage(at(207.5), addDays(S, 66))).toBe(3);
-    expect(milestones(at(214.5), addDays(S, 66)).next!.bf).toBe(15.5);
+    expect(physiqueStage(at(209.5), addDays(S, 66))).toBe(1);
+    expect(physiqueStage(at(199.5), addDays(S, 66))).toBe(2);
+    expect(physiqueStage(at(189.5), addDays(S, 66))).toBe(3);
+    expect(milestones(at(199.5), addDays(S, 66)).next!.weight).toBeCloseTo(190, 0);
   });
 });
 

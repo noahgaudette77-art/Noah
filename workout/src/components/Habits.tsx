@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { HABITS } from '../data/program';
+import { HABITS, calorieTarget } from '../data/program';
+import { currentWeight } from '../logic/motivation';
 import { habitStreak } from '../logic/habitStreak';
 import { fmtLong } from '../logic/dates';
 import { setState, useStore } from '../logic/store';
@@ -19,6 +20,9 @@ export function HabitsCard({ date, today }: { date: string; today?: string }) {
   const past = !!today && date !== today;
   const reduce = useReducedMotion();
   const all = useStore((s) => s.habits);
+  const body = useStore((s) => s.body);
+  // the calorie target steps down with your weight, as the plan's table says
+  const targetFor = (h: (typeof HABITS)[number]) => (h.id === 'kcal' ? `${calorieTarget(currentWeight(body, date)).toLocaleString('en-US')} kcal` : h.target);
   const day = (all[date] ?? EMPTY) as Record<string, boolean | undefined>;
   const done = HABITS.filter((h) => day[h.id]).length;
   const full = done === HABITS.length;
@@ -91,7 +95,7 @@ export function HabitsCard({ date, today }: { date: string; today?: string }) {
                   {/* the name lights up in the sunset when done; the target stays readable */}
                   <span className="block">
                     <span className={`display text-[26px] transition-[filter] duration-500 ${on ? 'habit-lit' : 'retro'}`}>{h.label}</span>
-                    <span className={`ml-2 inline-block align-[3px] font-normal transition-colors duration-500 ${on ? 'text-chalk' : 'text-ash'}`}>{h.target}</span>
+                    <span className={`ml-2 inline-block align-[3px] font-normal transition-colors duration-500 ${on ? 'text-chalk' : 'text-ash'}`}>{targetFor(h)}</span>
                   </span>
                   <span className="block text-sm text-smoke">{h.detail}</span>
                   <span className={`mt-0.5 flex items-center gap-1 text-[12px] ${streak ? 'text-amber' : 'text-smoke/70'}`}>

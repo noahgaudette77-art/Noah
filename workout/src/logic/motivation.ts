@@ -145,7 +145,7 @@ export function milestones(body: BodyEntry[], today: string) {
   const day = Math.max(0, diffDays(today, META.startDate));
   const bf = bodyFatAt(w, day);
   const list: Milestone[] = META.projection
-    .filter((p) => p.month > 0 && p.month <= 9)
+    .filter((p, i, a) => p.month > 0 && p.month <= 9 && !(i > 0 && a[i - 1].bf === p.bf))
     .map((p) => {
       const weight = weightAtBodyFat(p.bf, p.lean);
       return { bf: p.bf, lean: p.lean, month: p.month, date: addDays(META.startDate, Math.round(p.month * DAYS_PER_MONTH)), weight, reached: w <= weight + 0.05 };
@@ -154,16 +154,16 @@ export function milestones(body: BodyEntry[], today: string) {
   // fat to lose = fat now minus fat at the checkpoint (lean mass grows in between)
   const fatNow = w - leanAt(day);
   const fatToNext = next ? Math.max(0, fatNow - (next.weight - next.lean)) : 0;
-  const goal = META.projection.find((p) => p.month === 9)!;
+  const goal = [...META.projection].reverse().find((p) => p.month <= 9)!;
   const total = META.start.weightLb - weightAtBodyFat(goal.bf, goal.lean);
   const progress = Math.max(0, Math.min(1, (META.start.weightLb - w) / total));
   return { weight: w, bf, list, next, fatToNext, progress, start: { bf: META.start.bodyFat, weight: META.start.weightLb } };
 }
 
-/** Target physique stage 0..3: one step per checkpoint reached at 22%, 19% and 15.5%. */
+/** Target physique stage 0..3: one step per checkpoint reached (210, 200, 190 lb on the plan). */
 export function physiqueStage(body: BodyEntry[], today: string): number {
   const { list } = milestones(body, today);
-  return list.filter((m) => m.bf >= 15.5 && m.reached).length;
+  return Math.min(3, list.filter((m) => m.reached).length);
 }
 
 // ---------------------------------------------------------------- personal records

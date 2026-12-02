@@ -101,16 +101,32 @@ describe('estimates', () => {
 
 describe('body', () => {
   it('projects the planned body-fat checkpoints', () => {
-    expect(projectedBodyFat(0)).toBeCloseTo(24);
-    expect(projectedBodyFat(30.44)).toBeCloseTo(22);
-    expect(projectedBodyFat(30.44 * 9)).toBeCloseTo(12);
-    expect(projectedWeight(0)).toBeCloseTo(225, 0);
-    expect(projectedWeight(30.44 * 9)).toBeCloseTo(200, 0);
+    expect(projectedBodyFat(0)).toBeCloseTo(23.5);
+    expect(projectedBodyFat(30.44 * 2)).toBeCloseTo(20);
+    expect(projectedBodyFat(30.44 * 7.5)).toBeCloseTo(11);
+    expect(projectedWeight(0)).toBeCloseTo(220, 0);
+    expect(projectedWeight(30.44 * 7.5)).toBeCloseTo(185, 0);
   });
-  it('models lean mass rising: the plan checkpoints', () => {
-    expect(projectedWeight(30.44)).toBeCloseTo(220, 0);
-    expect(projectedWeight(30.44 * 3)).toBeCloseTo(215, 0);
-    expect(projectedWeight(30.44 * 5)).toBeCloseTo(208, 0);
+  it('hits the plan checkpoints: 210 early Feb, 200 early Apr, 190 early Jun', () => {
+    expect(projectedWeight(30.44 * 2)).toBeCloseTo(210, 0);
+    expect(projectedWeight(30.44 * 4)).toBeCloseTo(200, 0);
+    expect(projectedWeight(30.44 * 6)).toBeCloseTo(190, 0);
+  });
+  it('steps the calorie target down with weight, as the plan says', async () => {
+    const { calorieTarget } = await import('../src/data/program');
+    expect(calorieTarget(220)).toBe(2400);
+    expect(calorieTarget(211)).toBe(2300);
+    expect(calorieTarget(199)).toBe(2250);
+    expect(calorieTarget(190)).toBe(2200);
+    expect(calorieTarget(184)).toBe(2150);
+  });
+  it('checks the weekly pace against the plan rule', async () => {
+    const { paceCheck } = await import('../src/logic/body');
+    const days = (perDay: number) => Array.from({ length: 21 }, (_, i) => ({ date: addDays('2026-12-01', i), weight: +(220 - i * perDay).toFixed(2) }));
+    expect(paceCheck(days(0.16).slice(0, 10), '2026-12-10').state).toBe('early');
+    expect(paceCheck(days(0.16), '2026-12-21')).toMatchObject({ state: 'on' });
+    expect(paceCheck(days(0.05), '2026-12-21')).toMatchObject({ state: 'slow' });
+    expect(paceCheck(days(0.4), '2026-12-21')).toMatchObject({ state: 'fast' });
   });
   it('the 12-month plan weight never rises', () => {
     let prev = Infinity;
