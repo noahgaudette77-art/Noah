@@ -18,11 +18,17 @@ describe('schedule', () => {
   it('maps weekdays to the plan', () => {
     expect(programDay('2026-11-30').plan.key).toBe('upperA');
     expect(programDay('2026-12-01').plan.key).toBe('lowerA');
-    expect(programDay('2026-12-02').plan.key).toBe('bike');
+    expect(programDay('2026-12-02').plan.key).toBe('walk');
     expect(programDay('2026-12-03').plan.key).toBe('upperB');
     expect(programDay('2026-12-04').plan.key).toBe('lowerB');
-    expect(programDay('2026-12-05').plan.key).toBe('easy');
+    expect(programDay('2026-12-05').plan.key).toBe('restSat');
     expect(programDay('2026-12-06').plan.key).toBe('off');
+  });
+  it('keeps the archived program resolvable, so old sessions keep their names', () => {
+    expect(dayByKey('bike').title).toBe('Conditioning');
+    expect(dayByKey('easy').title).toBe('Easy Cardio');
+    expect(dayByKey('upperA').slots.map((x) => x.exerciseId)).toContain('flatFly');
+    expect(dayByKey('nope').key).toBe('off');
   });
   it('counts weeks and the pre-start countdown', () => {
     expect(programDay('2026-11-30').week).toBe(1);
@@ -73,8 +79,8 @@ describe('progression', () => {
     expect(r.kind).toBe('hold');
   });
   it('bodyweight moves use the ladder directly', () => {
-    const rc = EXERCISES.reverseCrunch;
-    const r = recommend(rc, slotOf('lowerB', 'reverseCrunch'), hist(log('reverseCrunch', 0, [15, 15, 15])));
+    const lr = EXERCISES.legRaise;
+    const r = recommend(lr, slotOf('lowerB', 'legRaise'), hist(log('legRaise', 0, [15, 15, 15])));
     expect(r.stage).toBe('tempo4');
   });
   it('reads history newest first', () => {
@@ -148,5 +154,15 @@ describe('upgrade from the first release', () => {
     expect(s.sessions).toHaveLength(1);
     expect(s.body[0].weight).toBe(225);
     expect(s.settings).toMatchObject({ sound: true, haptics: false, audio: false, clean: false, gyro: false, battery: 'auto', dataSaver: false });
+  });
+});
+
+describe('program switch', () => {
+  it('opens a session started under the archived program against its own exercises', async () => {
+    const { dayForSession } = await import('../src/data/program');
+    const old = { dayKey: 'upperA', exercises: ['inclinePress', 'chestSupportedRow', 'pullover', 'inclineFly', 'lateralRaise', 'inclineReverseFly'].map((exerciseId) => ({ exerciseId })) };
+    expect(dayForSession(old).slots.map((x) => x.exerciseId)).toContain('inclineReverseFly');
+    const fresh = { dayKey: 'upperA', exercises: dayByKey('upperA').slots.map((x) => ({ exerciseId: x.exerciseId })) };
+    expect(dayForSession(fresh).slots.map((x) => x.exerciseId)).toContain('flatFly');
   });
 });

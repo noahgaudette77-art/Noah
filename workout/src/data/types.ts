@@ -1,7 +1,8 @@
 // Core program types. Everything the app knows about the plan is typed here
 // and instantiated in program.ts.
 
-export type DayKey = 'upperA' | 'lowerA' | 'bike' | 'upperB' | 'lowerB' | 'easy' | 'off';
+/** 'bike' and 'easy' belong to the archived first program; 'walk' and 'restSat' to the active one. */
+export type DayKey = 'upperA' | 'lowerA' | 'bike' | 'upperB' | 'lowerB' | 'easy' | 'off' | 'walk' | 'restSat';
 export type DayKind = 'strength' | 'conditioning' | 'recovery' | 'rest';
 export type HeroArt = 'upper' | 'lower' | 'cardio' | 'recovery' | 'rest';
 

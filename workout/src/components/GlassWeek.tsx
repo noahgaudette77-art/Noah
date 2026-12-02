@@ -1,7 +1,7 @@
 // This week in one glass card: a row of day circles (a finished day fills with the sunset) and the streak underneath.
 import { useMemo } from 'react';
 import { fmtWeekday } from '../logic/dates';
-import { dayDone, streak } from '../logic/motivation';
+import { WEEK_SESSIONS, dayDone, streak, weekDone } from '../logic/motivation';
 import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { Icon, type IconName } from './Icon';
@@ -15,8 +15,10 @@ function useWeek(date: string) {
   const sessions = useStore((s) => s.sessions);
   const days = useMemo(() => weekDates(date).map((d) => ({ d, plan: programDay(d).plan, done: dayDone(sessions, d) })), [sessions, date]);
   const st = useMemo(() => streak(sessions, date), [sessions, date]);
-  const done = days.filter((x) => x.done && x.plan.kind !== 'rest').length;
-  const planned = days.filter((x) => x.plan.kind !== 'rest').length;
+  // flexible weeks: a session counts whichever day you did it on
+  const doneKeys = useMemo(() => weekDone(sessions, date), [sessions, date]);
+  const done = WEEK_SESSIONS.filter((x) => doneKeys.has(x.key)).length;
+  const planned = WEEK_SESSIONS.length;
   return { days, st, done, planned };
 }
 

@@ -20,7 +20,8 @@ export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
   const week = weekDates(date);
   const finished = useStore((s) => s.sessions.find((x) => week.includes(x.date) && x.dayKey === plan.key && (x.exercises.some((e) => e.sets.some((y) => y.done)) || x.cardioDone.length)));
   const est = estimateDay(plan);
-  if (plan.kind === 'rest') return null;
+  // rest days only start when they hold a walk
+  if (plan.kind === 'rest' && !plan.cardio.length) return null;
   if (finished) {
     return (
       <Card className="flex items-center gap-4 p-5">
@@ -42,7 +43,7 @@ export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
   return (
     <button type="button" onClick={begin} className="lamp-btn group flex h-[76px] w-full items-center justify-between rounded-full px-7 text-left">
       <span>
-        <span className="block text-[19px] font-semibold">{active ? 'Back to your session' : `Start ${plan.title}`}</span>
+        <span className="block text-[19px] font-semibold">{active ? 'Back to your session' : plan.kind === 'rest' ? 'Start the incline walk' : `Start ${plan.title}`}</span>
         <span className="block text-[13px] font-medium opacity-75">{n ? `${n} exercises · ` : ''}about {est.totalMin} min</span>
       </span>
       <span className="grid h-12 w-12 place-items-center rounded-full bg-ember-ink/90 text-ember transition-transform group-hover:translate-x-0.5"><Icon name="play" size={20} weight="fill" /></span>
@@ -122,7 +123,7 @@ export function DayExtras({ plan }: { plan: DayPlan }) {
       {plan.kind === 'rest' && (
         <Card className="p-6">
           <Label>Recovery day</Label>
-          <p className="mt-2 text-ash">No training. Hit protein, walk for steps, sleep 7 to 8 hours. The work from this week is consolidated today.</p>
+          <p className="mt-2 text-ash">{plan.cardio.length ? `No lifting today. ${plan.subtitle}: 20 minutes at 15% and 3.0 mph.` : 'No training today.'} Hit protein and sleep 7 to 9 hours; this is when the week's work turns into muscle.</p>
         </Card>
       )}
     </>

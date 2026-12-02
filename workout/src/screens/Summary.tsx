@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { WeekCard } from '../components/Motivation';
 import { STAMP_IMPACT, Stamp } from '../components/iron';
 import { Button, Card, Label } from '../components/ui';
-import { EXERCISES, dayByKey } from '../data/program';
+import { EXERCISES, dayForSession } from '../data/program';
 import { fmtLong } from '../logic/dates';
 import { dayNumber, sessionPRs, streak } from '../logic/motivation';
 import { volume } from '../logic/progression';
@@ -39,7 +39,7 @@ export default function Summary({ id }: { id: string }) {
   const [saving, setSaving] = useState<'' | 'busy' | 'shared' | 'downloaded'>('');
   const data = useMemo(() => {
     if (!s) return null;
-    const plan = dayByKey(s.dayKey);
+    const plan = dayForSession(s);
     const sets = s.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
     const vol = s.exercises.reduce((a, e) => a + volume(e), 0);
     const mins = sessionMinutes(s);

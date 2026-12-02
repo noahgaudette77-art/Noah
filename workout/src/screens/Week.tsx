@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { ReviewCard } from '../components/Motivation';
 import { PageHeader } from '../components/Shell';
-import { META, dayByKey } from '../data/program';
+import { META, dayByKey, dayForSession } from '../data/program';
 import type { DayPlan } from '../data/types';
 import { addDays, diffDays, fmtShort, fmtWeekday } from '../logic/dates';
 import { estimateDay } from '../logic/estimate';
@@ -59,7 +59,7 @@ export default function Week() {
           return (
             <p className="px-1 text-sm text-ash">
               <span className="label mr-2">Left this week</span>
-              {left.length ? left.map((x) => x.title).join(' · ') : 'Nothing: all six done'}
+              {left.length ? left.map((x) => x.title).join(' · ') : 'Nothing: all done this week'}
             </p>
           );
         })()}
@@ -75,7 +75,7 @@ export default function Week() {
             const logged = sessions.find((x) => x.date === d && hasWork(x));
             // today and later: the sessions still left this week, in plan order; then rest
             const ahead = !logged && diffDays(d, t) >= 0 ? queue.shift() ?? dayByKey('off') : null;
-            const pd = logged ? { ...planned, plan: dayByKey(logged.dayKey) } : ahead ? { ...planned, plan: ahead } : planned;
+            const pd = logged ? { ...planned, plan: dayForSession(logged) } : ahead ? { ...planned, plan: ahead } : planned;
             const past = diffDays(d, t) < 0;
             const est = estimateDay(pd.plan);
             return (

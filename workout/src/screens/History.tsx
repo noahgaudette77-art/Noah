@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
 import { Button, Empty } from '../components/ui';
-import { CARDIO, EXERCISES, dayByKey } from '../data/program';
+import { CARDIO, EXERCISES, dayForSession } from '../data/program';
 import { sessionPRs } from '../logic/motivation';
 import { volume } from '../logic/progression';
 import { sessionMinutes } from '../logic/session';
@@ -49,7 +49,7 @@ export default function History() {
             <p className="typed text-[13px] uppercase tracking-[0.14em] text-ink-faded">Training log · N/G12 Iron Room · 1974</p>
             <ol className="mt-3">
               {list.map((s) => {
-                const plan = dayByKey(s.dayKey);
+                const plan = dayForSession(s);
                 const sets = s.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
                 const vol = s.exercises.reduce((a, e) => a + volume(e), 0);
                 const mins = s.finishedAt ? sessionMinutes(s) ?? 0 : 0;

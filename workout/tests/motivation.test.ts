@@ -7,14 +7,14 @@ import {
 } from '../src/logic/motivation';
 
 const S = META.startDate; // Mon 2026-11-30
-const keyFor = ['off', 'upperA', 'lowerA', 'bike', 'upperB', 'lowerB', 'easy'] as const;
+const keyFor = ['off', 'upperA', 'lowerA', 'walk', 'upperB', 'lowerB', 'restSat'] as const;
 const dow = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
 function sess(date: string, sets: [string, number, number][] = [['inclinePress', 40, 10]], id?: string): SessionLog {
   const k = keyFor[dow(date)];
   return {
     id: id ?? `${date}-${k}`, date, dayKey: k as SessionLog['dayKey'], startedAt: Date.parse(date), finishedAt: Date.parse(date) + 3e6,
     exercises: sets.map(([e, w, r]) => ({ exerciseId: e, stage: 'load', sets: [{ weight: w, reps: r, rir: 2, done: true }] })),
-    cardioDone: k === 'bike' || k === 'easy' ? ['x'] : [],
+    cardioDone: k === 'walk' || k === 'restSat' ? ['x'] : [],
   };
 }
 const days = (n: number, skip: number[] = []) => Array.from({ length: n }, (_, i) => addDays(S, i)).filter((d, i) => !skip.includes(i) && dow(d) !== 0).map((d) => sess(d));
@@ -34,14 +34,14 @@ describe('streak', () => {
     expect(streak(s, addDays(S, 13)).current).toBe(12);
     expect(streak(s, addDays(S, 14)).current).toBe(12); // Monday of week 3, not done yet
   });
-  it('one rest day per week can be any day; a second empty day in a week breaks it', () => {
+  it('a week allows its rest days (three) on any days; one more empty day breaks it', () => {
     // week 2: Wednesday missed but Sunday trained (flexible) -> still unbroken
     const flex = [...days(14, [9]), sess(addDays(S, 13))];
-    expect(streak(flex, addDays(S, 13)).current).toBe(12); // 12 days trained, one rest in each week
-    // week 2: Wednesday and Thursday missed -> broken after Thursday
-    const r = streak(days(14, [9, 10]), addDays(S, 13));
-    expect(r.current).toBe(2);
-    expect(r.longest).toBe(8);
+    expect(streak(flex, addDays(S, 13)).current).toBe(12);
+    // week 2: Tuesday to Friday missed (four empty days plus Sunday) -> broken
+    const r = streak(days(14, [8, 9, 10, 11]), addDays(S, 13));
+    expect(r.current).toBe(1);
+    expect(r.longest).toBe(7);
   });
   it('is zero before the start', () => expect(streak([], addDays(S, -2)).current).toBe(0));
 });
@@ -52,13 +52,13 @@ describe('rings and consistency', () => {
     const habits = { [S]: { kcal: true, protein: true }, [addDays(S, 1)]: { sleep: true, steps: true } };
     const r = weekRings(s, habits, addDays(S, 3));
     expect(r.lift).toEqual({ done: 4, goal: 4 });
-    expect(r.conditioning).toEqual({ done: 2, goal: 2 });
+    expect(r.conditioning).toEqual({ done: 0, goal: 0 }); // the active program has no conditioning days
     expect(r.habits).toEqual({ done: 3, goal: 42 }); // an old 'steps' tick is ignored
   });
   it('scores 100 for a perfect fortnight and lower with misses', () => {
     const full = { ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [addDays(S, i), { kcal: true, protein: true, sleep: true, fast: true, read: true, clean: true }])) };
     expect(consistency(days(14), full, addDays(S, 13))).toBe(100);
-    expect(consistency(days(14, [2, 3, 9]), full, addDays(S, 13))!).toBeLessThan(90);
+    expect(consistency(days(14, [0, 1, 3, 4, 7, 8]), full, addDays(S, 13))!).toBeLessThan(90);
     expect(consistency([], {}, addDays(S, -1))).toBeNull();
   });
   it('a day is done when any session that day has logged work (flexible weeks)', () => {
@@ -68,7 +68,8 @@ describe('rings and consistency', () => {
   });
   it('tracks what is left in the week whatever order it is done in', () => {
     const s = [{ ...sess(S), dayKey: 'lowerB' as SessionLog['dayKey'] }, { ...sess(addDays(S, 1)), dayKey: 'upperA' as SessionLog['dayKey'] }];
-    expect(weekLeft(s, addDays(S, 4)).map((x) => x.key)).toEqual(['lowerA', 'bike', 'upperB', 'easy']);
+    expect(weekLeft(s, addDays(S, 4)).map((x) => x.key)).toEqual(['lowerA', 'upperB']);
+    expect(suggestedKey([], addDays(S, 2))).toBe('walk'); // a planned rest day stays a rest day
     expect(suggestedKey(s, addDays(S, 4))).toBe('lowerA'); // Friday's plan (Lower B) is done, so the next one left
   });
 });
@@ -112,7 +113,7 @@ describe('personal records', () => {
 describe('weekly review', () => {
   it('names missed sessions first', () => {
     const r = weeklyReview(days(7, [1]), [], {}, addDays(S, 6));
-    expect(r.sessionsDone).toBe(5);
+    expect(r.sessionsDone).toBe(3);
     expect(r.focus).toMatch(/missed Lower A/);
   });
   it('flags a stalled lift with a specific action', () => {

@@ -1,6 +1,6 @@
 import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { PageHeader } from '../components/Shell';
-import { META } from '../data/program';
+import { META, dayForSession } from '../data/program';
 import { diffDays, fmtLong } from '../logic/dates';
 import { HabitsCard } from '../components/Habits';
 import { today } from '../lib/today';
@@ -16,7 +16,7 @@ export default function DayScreen({ date }: { date: string }) {
   // flexible weeks: the session done that day, or, if the planned one is already done this week, the next one left
   const logged = sessions.find((x) => x.date === date && hasWork(x));
   const fallback = weekDone(sessions, date).has(planned.plan.key) ? weekLeft(sessions, date)[0] ?? dayByKey('off') : planned.plan;
-  const pd = { ...planned, plan: logged ? dayByKey(logged.dayKey) : fallback };
+  const pd = { ...planned, plan: logged ? dayForSession(logged) : fallback };
   return (
     <div>
       <PageHeader back="/week" eyebrow={`${pd.started ? `Day ${dayNumber(date)} of 365 · week ${pd.week} of ${META.weeks}` : 'Before day one'} · ${fmtLong(date)}`} title={pd.plan.title}>
