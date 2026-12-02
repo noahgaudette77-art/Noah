@@ -59,6 +59,8 @@ export function Ring({ value, size = 56, stroke = 5, children, label, tone = 'em
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={stops[0]} /><stop offset="1" stopColor={stops[1]} /></linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" />
+        {/* executive layer: a cold chrome rim just outside the track */}
+        <circle className="ring-chrome" cx={size / 2} cy={size / 2} r={r + stroke / 2 + 1} stroke="rgba(214,222,228,0.55)" strokeWidth={1} fill="none" />
         <motion.circle
           cx={size / 2} cy={size / 2} r={r} stroke={`url(#${id})`} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c} initial={false} animate={{ strokeDashoffset: c * (1 - v) }}
