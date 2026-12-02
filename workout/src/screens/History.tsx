@@ -3,24 +3,43 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
 import { Button, Empty } from '../components/ui';
-import { CARDIO, EXERCISES, dayByKey } from '../data/program';
+import { CARDIO, EXERCISES, dayForSession } from '../data/program';
 import { sessionPRs } from '../logic/motivation';
 import { volume } from '../logic/progression';
 import { sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { fmtVolume } from '../lib/format';
+import { ExecNum } from '../components/ExecNum';
+import { execLevel } from '../logic/storage';
 
 export default function History() {
   const sessions = useStore((s) => s.sessions);
+  const exec = useStore((s) => execLevel(s.settings));
   const [open, setOpen] = useState<string | null>(null);
   const list = useMemo(() => [...sessions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.startedAt - a.startedAt)), [sessions]);
   const totalSets = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.filter((x) => x.done).length, 0), 0);
   const totalVol = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + volume(e), 0), 0);
   return (
     <div>
-      <PageHeader eyebrow={`${sessions.length} sessions · ${totalSets} sets · ${fmtVolume(totalVol)} lb lifted`} title="History" />
+      <PageHeader eyebrow={exec === 'off' ? `${sessions.length} sessions · ${totalSets} sets · ${fmtVolume(totalVol)} lb lifted` : undefined} title="History" />
       <div className="gutter mx-auto max-w-5xl space-y-3">
+        {exec !== 'off' && list.length > 0 && (
+          // the record, on card stock: three figures, counted up slowly
+          <section className="spot exec-in" aria-label="Record of work">
+            <div className="lit biz-card p-5">
+              <p className="label">Record of work</p>
+              <div className="mt-3 grid grid-cols-3">
+                {([['Sessions', sessions.length, 0, ''], ['Sets', totalSets, 0, ''], ['Lifted', totalVol >= 1e6 ? totalVol / 1e6 : totalVol >= 1000 ? totalVol / 1000 : totalVol, totalVol >= 1000 ? 1 : 0, totalVol >= 1e6 ? 'M' : totalVol >= 1000 ? 'k' : '']] as const).map(([k, v, d, suf], i) => (
+                  <div key={k} className={`min-w-0 ${i ? 'border-l border-current/[0.14] pl-3' : ''}`}>
+                    <ExecNum className="block truncate text-[clamp(24px,8vw,34px)] leading-none" value={v} decimals={d} suffix={suf} />
+                    <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ash">{k}{k === 'Lifted' ? ' · lb' : ''}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
         {list.length === 0 && (
           <Empty icon="history" title="Nothing logged yet" body="Finish a session and every set lands here, with your new bests marked."
             action={<Button variant="primary" onClick={() => navigate('/')}>Go to Today</Button>} />
@@ -30,7 +49,7 @@ export default function History() {
             <p className="typed text-[13px] uppercase tracking-[0.14em] text-ink-faded">Training log · N/G12 Iron Room · 1974</p>
             <ol className="mt-3">
               {list.map((s) => {
-                const plan = dayByKey(s.dayKey);
+                const plan = dayForSession(s);
                 const sets = s.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
                 const vol = s.exercises.reduce((a, e) => a + volume(e), 0);
                 const mins = s.finishedAt ? sessionMinutes(s) ?? 0 : 0;

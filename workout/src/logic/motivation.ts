@@ -18,8 +18,10 @@ export function dayNumber(today: string): number {
 /** A session counts once it has logged work. */
 export const hasWork = (s: SessionLog) => s.exercises.some((e) => e.sets.some((x) => x.done)) || s.cardioDone.length > 0;
 
-/** Flexible weeks: each program week holds the six sessions (rest is whichever day you skip), done in any order. */
+/** Flexible weeks: each program week holds the program's sessions (rest days are the ones you skip), in any order. */
 export const WEEK_SESSIONS = DAYS.filter((d) => d.kind !== 'rest');
+/** Rest days a program week allows before a streak breaks: the days that hold no session. */
+export const REST_PER_WEEK = 7 - WEEK_SESSIONS.length;
 /** Session keys done in the program week containing `date`. */
 export function weekDone(sessions: SessionLog[], date: string): Set<string> {
   const ds = new Set(weekDates(date));
@@ -31,9 +33,11 @@ export const weekLeft = (sessions: SessionLog[], date: string) => { const d = we
 export function suggestedKey(sessions: SessionLog[], date: string): string {
   const doneToday = sessions.find((s) => s.date === date && hasWork(s));
   if (doneToday) return doneToday.dayKey;
-  const planned = programDay(date).plan.key;
+  const plan = programDay(date).plan;
+  // a planned rest day stays a rest day (the week picker still lets you choose a session)
+  if (plan.kind === 'rest') return plan.key;
   const left = weekLeft(sessions, date);
-  return left.some((x) => x.key === planned) ? planned : left[0]?.key ?? planned;
+  return left.some((x) => x.key === plan.key) ? plan.key : left[0]?.key ?? plan.key;
 }
 
 /** A day counts as done when any session that day has logged work (weeks are flexible). */
@@ -47,8 +51,8 @@ export function dayDone(sessions: SessionLog[], date: string): boolean {
  */
 export function streak(sessions: SessionLog[], today: string): { current: number; longest: number } {
   if (diffDays(today, META.startDate) < 0) return { current: 0, longest: 0 };
-  // Consecutive days trained, counting back from today. Each program week allows one rest day on any day;
-  // a second empty day in the same week breaks it. An unfinished today never breaks it.
+  // Consecutive days trained, counting back from today. Each program week allows its rest days (REST_PER_WEEK)
+  // on any days; one more empty day in the same week breaks it. An unfinished today never breaks it.
   const worked = new Set(sessions.filter(hasWork).map((s) => s.date));
   let current = 0;
   const rest = new Map<number, number>();
@@ -56,7 +60,7 @@ export function streak(sessions: SessionLog[], today: string): { current: number
     if (worked.has(d)) { current++; continue; }
     if (d === today) continue;
     const w = programDay(d).week, used = rest.get(w) ?? 0;
-    if (used < 1) { rest.set(w, used + 1); continue; }
+    if (used < REST_PER_WEEK) { rest.set(w, used + 1); continue; }
     break;
   }
   let longest = 0, run = 0;
@@ -65,7 +69,7 @@ export function streak(sessions: SessionLog[], today: string): { current: number
     if (worked.has(d)) { run++; longest = Math.max(longest, run); continue; }
     if (d === today) continue;
     const w = programDay(d).week, used = restF.get(w) ?? 0;
-    if (used < 1) { restF.set(w, used + 1); continue; }
+    if (used < REST_PER_WEEK) { restF.set(w, used + 1); continue; }
     run = 0; restF = new Map([[w, 1]]);
   }
   return { current, longest: Math.max(longest, current) };
@@ -104,7 +108,7 @@ export function consistency(sessions: SessionLog[], habits: Record<string, Habit
     if (diffDays(d, META.startDate) < 0) break;
     const isToday = i === 0;
     const ok = dayDone(sessions, d);
-    if (!isToday || ok) { scheduled += 6 / 7; if (ok) done++; }
+    if (!isToday || ok) { scheduled += WEEK_SESSIONS.length / 7; if (ok) done++; }
     const checks = HABITS.filter((x) => habits[d]?.[x.id]).length;
     if (!isToday || checks > 0) { hDays++; hDone += checks; }
   }
@@ -141,7 +145,7 @@ export function milestones(body: BodyEntry[], today: string) {
   const day = Math.max(0, diffDays(today, META.startDate));
   const bf = bodyFatAt(w, day);
   const list: Milestone[] = META.projection
-    .filter((p) => p.month > 0 && p.month <= 9)
+    .filter((p, i, a) => p.month > 0 && p.month <= 9 && !(i > 0 && a[i - 1].bf === p.bf))
     .map((p) => {
       const weight = weightAtBodyFat(p.bf, p.lean);
       return { bf: p.bf, lean: p.lean, month: p.month, date: addDays(META.startDate, Math.round(p.month * DAYS_PER_MONTH)), weight, reached: w <= weight + 0.05 };
@@ -150,16 +154,16 @@ export function milestones(body: BodyEntry[], today: string) {
   // fat to lose = fat now minus fat at the checkpoint (lean mass grows in between)
   const fatNow = w - leanAt(day);
   const fatToNext = next ? Math.max(0, fatNow - (next.weight - next.lean)) : 0;
-  const goal = META.projection.find((p) => p.month === 9)!;
+  const goal = [...META.projection].reverse().find((p) => p.month <= 9)!;
   const total = META.start.weightLb - weightAtBodyFat(goal.bf, goal.lean);
   const progress = Math.max(0, Math.min(1, (META.start.weightLb - w) / total));
   return { weight: w, bf, list, next, fatToNext, progress, start: { bf: META.start.bodyFat, weight: META.start.weightLb } };
 }
 
-/** Target physique stage 0..3: one step per checkpoint reached at 22%, 19% and 15.5%. */
+/** Target physique stage 0..3: one step per checkpoint reached (210, 200, 190 lb on the plan). */
 export function physiqueStage(body: BodyEntry[], today: string): number {
   const { list } = milestones(body, today);
-  return list.filter((m) => m.bf >= 15.5 && m.reached).length;
+  return Math.min(3, list.filter((m) => m.reached).length);
 }
 
 // ---------------------------------------------------------------- personal records

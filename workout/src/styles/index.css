@@ -3,6 +3,7 @@
 @import '@fontsource/special-elite/latin-400';
 @import '@fontsource/vt323/latin-400';
 @import '@fontsource/mr-dafoe/latin-400';
+@import '@fontsource-variable/bodoni-moda/opsz.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -415,3 +416,81 @@ html.clean .ink-line path.recharts-curve { filter: none; }
 .tape::before, .tape::after { box-shadow: 0 2px 4px rgba(0,0,0,0.35); }
 .print .stamp, .flyer .stamp { filter: url(#chalk-rough); }
 html.clean .print .stamp, html.clean .flyer .stamp { filter: none; }
+
+
+/* ======================================================================================================
+   THE EXECUTIVE LAYER: 1980s Wall Street minimalism over the Iron Room. Cold, precise, disciplined.
+   The dark brick gym, the amber lamps and the grunge stay underneath; this only adds. Dialled by
+   html[data-exec] = off | subtle | full (Settings > Look > Executive layer):
+     off    everything below is inert; the app looks exactly as before
+     subtle serif figures, chrome edges, ledger, quiet motion; cards stay dark glass
+     full   + bone business-card stock on hero cards, cold gallery spotlight and vignette, one glass sheen
+   ====================================================================================================== */
+:root {
+  --bone: #EEE9DE; --bone-2: #E2DBCC; --ink-black: #100F0E; --ink-soft: #4A453E;
+  --chrome: #9EA6AD; --chrome-hi: #E6EBEF; --steel: #F4F8FB;
+  --serif: 'Bodoni Moda Variable', 'Bodoni 72', 'Didot', Georgia, serif;
+  /* fine card-stock grain, drawn in place (no file) */
+  --stock-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.22  0 0 0 0 0.18  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* a hairline rule: 1px of the current ink */
+.hairline { height: 1px; background: currentColor; opacity: 0.16; }
+
+/* serif figures and titles (high contrast, lining tabular numerals). With the layer off they fall back to the gym's
+   display face, so nothing looks broken. */
+.serif { font-family: 'Big Shoulders Display Variable', Impact, sans-serif; font-weight: 850; text-transform: uppercase; line-height: 0.95; }
+html:not([data-exec='off']) .serif {
+  /* a small optical size keeps Bodoni's hairlines sturdy, so figures read evenly at display sizes */
+  font-family: var(--serif); font-weight: 540; font-variation-settings: 'opsz' 14; text-transform: none; letter-spacing: -0.005em; line-height: 1.05;
+  font-variant-numeric: lining-nums proportional-nums; }
+/* columns of figures line up: tabular lining numerals */
+html:not([data-exec='off']) .serif .tab, html:not([data-exec='off']) .tab.serif { font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1; }
+html:not([data-exec='off']) .serif-num {
+  font-family: var(--serif) !important; font-style: normal; font-weight: 560; font-variation-settings: 'opsz' 14; text-transform: none; letter-spacing: -0.01em;
+  /* big single figures read best proportional (Bodoni's tabular 1 leaves a gap); columns use .tab */
+  font-variant-numeric: lining-nums proportional-nums;
+  color: var(--steel); text-shadow: 0 1px 0 rgba(0,0,0,0.55), 0 0 18px rgba(214,232,255,0.18); padding-right: 0; }
+
+/* chrome edges: buttons, rings and the glass pills catch a cold metal rim */
+html:not([data-exec='off']) :is(.ember-btn, .lamp-btn) {
+  box-shadow: 0 0 0 1px rgba(214,222,228,0.7), inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -3px 0 rgba(0,0,0,0.26),
+    0 10px 24px -10px rgba(0,0,0,0.9), 0 10px 36px -8px rgba(255,110,70,0.75); }
+html:not([data-exec='off']) .pill-glass { box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), inset 0 0 0 1px rgba(214,222,228,0.42), 0 6px 14px -8px rgba(0,0,0,0.8); }
+.ring-chrome { opacity: 0; }
+html:not([data-exec='off']) .ring-chrome { opacity: 1; }
+html:not([data-exec='off']) .biz-card { box-shadow: inset 0 1.5px 0 rgba(234,242,248,0.6), inset 0 0 0 1px rgba(214,222,228,0.34), inset 0 -2px 0 rgba(0,0,0,0.28), 0 22px 40px -18px rgba(0,0,0,0.85); }
+
+/* FULL: heavy-stock business cards for hero items. Bone, grain, embossed edge, ink type, a soft vignette. */
+html[data-exec='full'] .biz-card {
+  background: radial-gradient(130% 90% at 25% 0%, rgba(255,255,255,0.55), transparent 55%), var(--stock-grain), linear-gradient(180deg, #F2EDE3 0%, #E6DFD1 100%) !important;
+  background-size: auto, 160px 160px, auto;
+  color: var(--ink-black); text-shadow: none; border-radius: 12px;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.14), inset 0 0 0 1px rgba(0,0,0,0.06),
+    inset 0 0 46px rgba(80,70,55,0.12), 0 1px 0 rgba(255,255,255,0.05), 0 2px 3px rgba(0,0,0,0.4), 0 28px 54px -24px rgba(0,0,0,0.95) !important; }
+html[data-exec='full'] .biz-card :is(.text-ash, .text-smoke, .text-chalk, .label) { color: var(--ink-soft); text-shadow: none; }
+html[data-exec='full'] .biz-card .label { color: #6A6359; letter-spacing: 0.16em; }
+html[data-exec='full'] .biz-card .serif-num, html[data-exec='full'] .biz-card .serif { color: var(--ink-black); text-shadow: 0 1px 0 rgba(255,255,255,0.7); }
+html[data-exec='full'] .biz-card .retro { color: var(--ink-black); text-shadow: 0 1px 0 rgba(255,255,255,0.7); }
+html[data-exec='full'] .biz-card .pill-glass { background: transparent; color: var(--ink-black); text-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(16,15,14,0.28), 0 1px 0 rgba(255,255,255,0.8); }
+html[data-exec='full'] .biz-card .border-white\/10 { border-color: rgba(16,15,14,0.14); }
+/* one glass sheen, on the day's hero card only */
+html[data-exec='full'] .biz-card.sheen { position: relative; overflow: hidden; }
+html[data-exec='full'] .biz-card.sheen::after { content: ''; position: absolute; inset: -40% -10%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 0 38%, rgba(255,255,255,0.38) 44%, transparent 52%); }
+/* the cold gallery spotlight from above, and a vignette around the hero */
+html[data-exec='full'] .spot { position: relative; isolation: isolate; }
+html[data-exec='full'] .spot::before { content: ''; position: absolute; inset: -56px 0 -20px; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 60% at 50% 0%, rgba(226,238,255,0.24), rgba(226,238,255,0.06) 45%, transparent 72%),
+    radial-gradient(90% 80% at 50% 50%, transparent 55%, rgba(0,0,0,0.38) 100%); }
+
+/* motion: slow, measured, exact. A soft rise, no bounce. */
+html:not([data-exec='off']) .exec-in { animation: exec-in 0.9s cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes exec-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-exec='off']) .exec-in { animation: none; } }
+/* the ledger: hairline rows of tabular figures */
+.ledger-x td, .ledger-x th { border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+/* ledger deltas: down is good on a cut */
+.delta-down { color: #8CFFF0; } .delta-up { color: #FFC54A; }
+html[data-exec='full'] .biz-card .delta-down { color: #17614F; } html[data-exec='full'] .biz-card .delta-up { color: #9A3D14; }

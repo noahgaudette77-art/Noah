@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { ReviewCard } from '../components/Motivation';
 import { PageHeader } from '../components/Shell';
-import { META, dayByKey } from '../data/program';
+import { META, dayByKey, dayForSession } from '../data/program';
 import type { DayPlan } from '../data/types';
 import { addDays, diffDays, fmtShort, fmtWeekday } from '../logic/dates';
 import { estimateDay } from '../logic/estimate';
@@ -59,7 +59,7 @@ export default function Week() {
           return (
             <p className="px-1 text-sm text-ash">
               <span className="label mr-2">Left this week</span>
-              {left.length ? left.map((x) => x.title).join(' · ') : 'Nothing: all six done'}
+              {left.length ? left.map((x) => x.title).join(' · ') : 'Nothing: all done this week'}
             </p>
           );
         })()}
@@ -75,16 +75,16 @@ export default function Week() {
             const logged = sessions.find((x) => x.date === d && hasWork(x));
             // today and later: the sessions still left this week, in plan order; then rest
             const ahead = !logged && diffDays(d, t) >= 0 ? queue.shift() ?? dayByKey('off') : null;
-            const pd = logged ? { ...planned, plan: dayByKey(logged.dayKey) } : ahead ? { ...planned, plan: ahead } : planned;
+            const pd = logged ? { ...planned, plan: dayForSession(logged) } : ahead ? { ...planned, plan: ahead } : planned;
             const past = diffDays(d, t) < 0;
             const est = estimateDay(pd.plan);
             return (
-              <li key={d}>
+              <li key={d} className={isToday ? "spot" : undefined}>
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
                   className={`group flex min-h-[92px] items-center gap-4 rounded-[14px] p-4 pl-5 press-row band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
                   <div className="w-12 text-center">
                     <p className="label">{fmtWeekday(d)}</p>
-                    <p className="display text-[34px] leading-none">{Number(d.slice(8))}</p>
+                    <p className="display serif-num text-[34px] leading-none">{Number(d.slice(8))}</p>
                   </div>
                   <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-chalk text-void' : KIND_STAGE[pd.plan.kind] ?? 'bg-white/[0.05] text-ash shadow-lit'}`}>
                     <Icon name={done ? 'check' : KIND_ICON[pd.plan.kind]} />

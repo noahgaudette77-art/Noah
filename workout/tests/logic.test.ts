@@ -18,11 +18,17 @@ describe('schedule', () => {
   it('maps weekdays to the plan', () => {
     expect(programDay('2026-11-30').plan.key).toBe('upperA');
     expect(programDay('2026-12-01').plan.key).toBe('lowerA');
-    expect(programDay('2026-12-02').plan.key).toBe('bike');
+    expect(programDay('2026-12-02').plan.key).toBe('walk');
     expect(programDay('2026-12-03').plan.key).toBe('upperB');
     expect(programDay('2026-12-04').plan.key).toBe('lowerB');
-    expect(programDay('2026-12-05').plan.key).toBe('easy');
+    expect(programDay('2026-12-05').plan.key).toBe('restSat');
     expect(programDay('2026-12-06').plan.key).toBe('off');
+  });
+  it('keeps the archived program resolvable, so old sessions keep their names', () => {
+    expect(dayByKey('bike').title).toBe('Conditioning');
+    expect(dayByKey('easy').title).toBe('Easy Cardio');
+    expect(dayByKey('upperA').slots.map((x) => x.exerciseId)).toContain('flatFly');
+    expect(dayByKey('nope').key).toBe('off');
   });
   it('counts weeks and the pre-start countdown', () => {
     expect(programDay('2026-11-30').week).toBe(1);
@@ -73,8 +79,8 @@ describe('progression', () => {
     expect(r.kind).toBe('hold');
   });
   it('bodyweight moves use the ladder directly', () => {
-    const rc = EXERCISES.reverseCrunch;
-    const r = recommend(rc, slotOf('lowerB', 'reverseCrunch'), hist(log('reverseCrunch', 0, [15, 15, 15])));
+    const lr = EXERCISES.legRaise;
+    const r = recommend(lr, slotOf('lowerB', 'legRaise'), hist(log('legRaise', 0, [15, 15, 15])));
     expect(r.stage).toBe('tempo4');
   });
   it('reads history newest first', () => {
@@ -95,16 +101,32 @@ describe('estimates', () => {
 
 describe('body', () => {
   it('projects the planned body-fat checkpoints', () => {
-    expect(projectedBodyFat(0)).toBeCloseTo(24);
-    expect(projectedBodyFat(30.44)).toBeCloseTo(22);
-    expect(projectedBodyFat(30.44 * 9)).toBeCloseTo(12);
-    expect(projectedWeight(0)).toBeCloseTo(225, 0);
-    expect(projectedWeight(30.44 * 9)).toBeCloseTo(200, 0);
+    expect(projectedBodyFat(0)).toBeCloseTo(23.5);
+    expect(projectedBodyFat(30.44 * 2)).toBeCloseTo(20);
+    expect(projectedBodyFat(30.44 * 7.5)).toBeCloseTo(11);
+    expect(projectedWeight(0)).toBeCloseTo(220, 0);
+    expect(projectedWeight(30.44 * 7.5)).toBeCloseTo(185, 0);
   });
-  it('models lean mass rising: the plan checkpoints', () => {
-    expect(projectedWeight(30.44)).toBeCloseTo(220, 0);
-    expect(projectedWeight(30.44 * 3)).toBeCloseTo(215, 0);
-    expect(projectedWeight(30.44 * 5)).toBeCloseTo(208, 0);
+  it('hits the plan checkpoints: 210 early Feb, 200 early Apr, 190 early Jun', () => {
+    expect(projectedWeight(30.44 * 2)).toBeCloseTo(210, 0);
+    expect(projectedWeight(30.44 * 4)).toBeCloseTo(200, 0);
+    expect(projectedWeight(30.44 * 6)).toBeCloseTo(190, 0);
+  });
+  it('steps the calorie target down with weight, as the plan says', async () => {
+    const { calorieTarget } = await import('../src/data/program');
+    expect(calorieTarget(220)).toBe(2400);
+    expect(calorieTarget(211)).toBe(2300);
+    expect(calorieTarget(199)).toBe(2250);
+    expect(calorieTarget(190)).toBe(2200);
+    expect(calorieTarget(184)).toBe(2150);
+  });
+  it('checks the weekly pace against the plan rule', async () => {
+    const { paceCheck } = await import('../src/logic/body');
+    const days = (perDay: number) => Array.from({ length: 21 }, (_, i) => ({ date: addDays('2026-12-01', i), weight: +(220 - i * perDay).toFixed(2) }));
+    expect(paceCheck(days(0.16).slice(0, 10), '2026-12-10').state).toBe('early');
+    expect(paceCheck(days(0.16), '2026-12-21')).toMatchObject({ state: 'on' });
+    expect(paceCheck(days(0.05), '2026-12-21')).toMatchObject({ state: 'slow' });
+    expect(paceCheck(days(0.4), '2026-12-21')).toMatchObject({ state: 'fast' });
   });
   it('the 12-month plan weight never rises', () => {
     let prev = Infinity;
@@ -148,5 +170,15 @@ describe('upgrade from the first release', () => {
     expect(s.sessions).toHaveLength(1);
     expect(s.body[0].weight).toBe(225);
     expect(s.settings).toMatchObject({ sound: true, haptics: false, audio: false, clean: false, gyro: false, battery: 'auto', dataSaver: false });
+  });
+});
+
+describe('program switch', () => {
+  it('opens a session started under the archived program against its own exercises', async () => {
+    const { dayForSession } = await import('../src/data/program');
+    const old = { dayKey: 'upperA', exercises: ['inclinePress', 'chestSupportedRow', 'pullover', 'inclineFly', 'lateralRaise', 'inclineReverseFly'].map((exerciseId) => ({ exerciseId })) };
+    expect(dayForSession(old).slots.map((x) => x.exerciseId)).toContain('inclineReverseFly');
+    const fresh = { dayKey: 'upperA', exercises: dayByKey('upperA').slots.map((x) => ({ exerciseId: x.exerciseId })) };
+    expect(dayForSession(fresh).slots.map((x) => x.exerciseId)).toContain('flatFly');
   });
 });

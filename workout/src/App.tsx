@@ -8,7 +8,8 @@ import { RoomCanvas } from './room/RoomCanvas';
 import { ColdOpen } from './components/ColdOpen';
 import { setRoom, zoneForPath } from './room/state';
 import { match, useRoute } from './lib/router';
-import { useStore } from './logic/store';
+import { getState, useStore } from './logic/store';
+import { execLevel } from './logic/storage';
 import DayScreen from './screens/DayScreen';
 import ExerciseDetail from './screens/ExerciseDetail';
 import History from './screens/History';
@@ -76,7 +77,12 @@ const pageMotion: Variants = {
     : { opacity: 0, x: k === 'push' ? -12 : k === 'pop' ? 12 : 0, transition: { duration: dur.xs, ease: ease.accel } },
 };
 
+// the executive layer dial (Settings > Look): html[data-exec] = off | subtle | full, set before the first paint
+document.documentElement.dataset.exec = execLevel(getState().settings);
+
 export default function App() {
+  const exec = useStore((s) => execLevel(s.settings));
+  useEffect(() => { document.documentElement.dataset.exec = exec; }, [exec]);
   const path = useRoute();
   const prev = useRef(path);
   // reduced motion: every route is a plain crossfade (no push, no reveal)

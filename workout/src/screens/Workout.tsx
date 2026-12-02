@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Button, Label, Ring, Sheet, Stepper } from '../components/ui';
-import { EXERCISES, dayByKey } from '../data/program';
+import { EXERCISES, dayForSession } from '../data/program';
 import type { ExerciseLog, SessionLog, SetLog } from '../data/types';
 import { type PR, prFor } from '../logic/motivation';
 import { STAGE_LABEL, tempoForStage } from '../logic/progression';
@@ -231,7 +231,7 @@ export default function Workout() {
   const now = useNow(1000, !!session);
   const reduce = useReducedMotion();
 
-  const day = session ? dayByKey(session.dayKey) : null;
+  const day = session ? dayForSession(session) : null;
   const blocks = useMemo(() => (day ? blocksFor(day) : []), [day]);
   const cursor = session ? Math.min(session.cursor ?? 0, Math.max(0, blocks.length - 1)) : 0;
   const block = blocks[cursor];

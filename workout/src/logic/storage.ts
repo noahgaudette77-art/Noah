@@ -33,7 +33,12 @@ export interface Settings {
   coldOpen: string;
   /** the user's own Day 1 (any weekday); empty = the program default */
   startDate?: string;
+  /** the executive layer over the Iron Room (bone cards, serif numbers, chrome, cold light); missing = 'full' */
+  exec?: ExecLevel;
 }
+
+export type ExecLevel = 'off' | 'subtle' | 'full';
+export const execLevel = (s: Settings): ExecLevel => (s.exec === 'off' || s.exec === 'subtle' ? s.exec : 'full');
 
 export interface AppState {
   version: number;

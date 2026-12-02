@@ -1,7 +1,8 @@
 // Core program types. Everything the app knows about the plan is typed here
 // and instantiated in program.ts.
 
-export type DayKey = 'upperA' | 'lowerA' | 'bike' | 'upperB' | 'lowerB' | 'easy' | 'off';
+/** 'bike' and 'easy' belong to the archived first program; 'walk' and 'restSat' to the active one. */
+export type DayKey = 'upperA' | 'lowerA' | 'bike' | 'upperB' | 'lowerB' | 'easy' | 'off' | 'walk' | 'restSat';
 export type DayKind = 'strength' | 'conditioning' | 'recovery' | 'rest';
 export type HeroArt = 'upper' | 'lower' | 'cardio' | 'recovery' | 'rest';
 
@@ -91,6 +92,8 @@ export interface ProgramMeta {
   maxDumbbell: number;
   increment: number;
   start: { weightLb: number; bodyFat: number; heightIn: number };
+  /** where the cut ends: weight, body fat and the waist range at the navel */
+  goal: { weightLb: number; bodyFat: number; waistIn: [number, number] };
   /** body-fat projection: month -> percent */
   /** lean mass (lb) is modelled rising with training: weight = lean / (1 - bf) */
   projection: { month: number; bf: number; lean: number }[];

@@ -4,7 +4,7 @@ import { PageHeader } from '../components/Shell';
 import { Button, Card, Sheet, Toggle } from '../components/ui';
 import { META } from '../data/program';
 import { fmtLong, todayISO } from '../logic/dates';
-import { type AppState, emptyState, mergeStates, parseState } from '../logic/storage';
+import { type AppState, emptyState, execLevel, mergeStates, parseState } from '../logic/storage';
 import { getState, replaceState, setState, useStore } from '../logic/store';
 import { canInstall, install, isStandalone, onInstallChange } from '../lib/install';
 import { setVolume, unlockAudio, cue } from '../lib/audio';
@@ -125,6 +125,16 @@ export default function Settings() {
               {(['auto', 'on', 'off'] as const).map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={settings.battery === v} onClick={() => set('battery')(v)}
                   className={`h-12 rounded-[14px] font-semibold capitalize ${settings.battery === v ? 'bg-chalk text-void' : 'lit-raised text-ash'}`}>{v}</button>
+              ))}
+            </div>
+          </div>
+          <div className="py-3">
+            <p className="font-semibold">Executive layer</p>
+            <p className="text-sm text-smoke">Bone business cards, serif figures, chrome edges and a cold gallery light over the Iron Room. Subtle keeps the dark cards.</p>
+            <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Executive layer">
+              {(['off', 'subtle', 'full'] as const).map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={execLevel(settings) === v} onClick={() => set('exec')(v)}
+                  className={`h-12 rounded-[14px] font-semibold capitalize ${execLevel(settings) === v ? 'bg-chalk text-void' : 'lit-raised text-ash'}`}>{v}</button>
               ))}
             </div>
           </div>

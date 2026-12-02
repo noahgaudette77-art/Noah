@@ -1,4 +1,4 @@
-// Flexible weeks: this program week's six sessions as one swipeable row of pills. Done ones get a check; tap any
+// Flexible weeks: this program week's sessions as one swipeable row of pills. Done ones get a check; tap any
 // one to make it today's session. The order is yours (rest is whichever day you skip).
 import type { DayPlan } from '../data/types';
 import { Icon } from './Icon';
@@ -9,7 +9,7 @@ export function WeekPicker({ sessions, done, left, pick, locked, onPick }: { ses
       <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
         <p className="label">This week</p>
         <p className="text-[13px] text-ash">
-          {locked ? 'Finish the session you started first' : left === 0 ? 'All six done' : `${left} left · tap to switch`}
+          {locked ? 'Finish the session you started first' : left === 0 ? 'All done this week' : `${left} left · tap to switch`}
         </p>
       </div>
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label="Today's workout">
