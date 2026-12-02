@@ -6,6 +6,7 @@ import { ReviewCard, WeekCard } from '../components/Motivation';
 import { META, dayByKey } from '../data/program';
 import { useState } from 'react';
 import { useStore } from '../logic/store';
+import { execLevel } from '../logic/storage';
 import { WEEK_SESSIONS, suggestedKey, weekDone } from '../logic/motivation';
 import { addDays, diffDays, fmtLong, fmtShort } from '../logic/dates';
 import { Icon } from '../components/Icon';
@@ -60,6 +61,8 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
     ? `Day ${dayNumber(date)} of 365 · ${fmtLong(date)}`
     : `Starts ${fmtLong(META.startDate)} · in ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`;
   const big = plan.title.length > 9, huge = plan.title.length > 11;
+  const exec = useStore((s) => execLevel(s.settings));
+  const longDate = new Date(`${sessionDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   return (
     <div>
       <header className="relative pt-[var(--safe-t)]">
@@ -80,7 +83,9 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
               <button type="button" onClick={onToday} className="rounded-full bg-white/[0.08] px-4 py-2 text-sm font-semibold text-chalk hover:bg-white/[0.14]">Back to today</button>
             </div>
           )}
-          <p className="label mt-4 text-ash">{eyebrow}</p>
+          {/* with the executive layer on, the day and date move onto the appointment card below */}
+          {exec === 'off' && <p className="label mt-4 text-ash">{eyebrow}</p>}
+          {exec !== 'off' && <div className="mt-4" />}
           {/* the session name, stencilled on the wall of the entrance */}
           {/* wipes on once when the page opens; scrolls naturally with the page */}
           <div className="paint-on">
@@ -100,7 +105,20 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
       <div className="gutter relative mx-auto mt-6 max-w-5xl space-y-5">
         {!fd.started && <p className="text-center text-sm text-ash">Day one is {fmtShort(META.startDate)}. You can run it early to learn the movements.</p>}
         <WeekPicker sessions={WEEK_SESSIONS} done={done} left={left.length} pick={pickKey} locked={!!mine} onPick={choose} />
-        <StartButton plan={plan} date={sessionDate} />
+        {exec === 'off' ? <StartButton plan={plan} date={sessionDate} /> : (
+          // the day's hero: a heavy-stock business card with the date in serif, the start button set into it
+          <section className="spot exec-in" aria-label="Today's appointment">
+            <div className="lit biz-card sheen p-5">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="label">{past ? 'Logging a past day' : fd.started ? "Today's appointment" : 'First appointment'}</p>
+                <p className="label tabular-nums">{fd.started ? `No. ${dayNumber(date)} of 365` : `In ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`}</p>
+              </div>
+              <p className="serif mt-3 text-[31px]">{longDate}</p>
+              <div className="hairline my-4" />
+              <StartButton plan={plan} date={sessionDate} />
+            </div>
+          </section>
+        )}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="space-y-5">
             {fd.started && programWeekday(date) === 0 && <ReviewCard date={date} />}

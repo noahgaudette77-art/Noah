@@ -11,6 +11,7 @@ import { dayNumber, sessionPRs, streak } from '../logic/motivation';
 import { volume } from '../logic/progression';
 import { recommendationFor, sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
+import { execLevel } from '../logic/storage';
 import { navigate } from '../lib/router';
 import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
 import { dur, ease, tween } from '../lib/motion';
@@ -24,6 +25,7 @@ const STAMP_AT = CARDS_AT + 3 * 0.09 + 0.5;
 
 export default function Summary({ id }: { id: string }) {
   const sessions = useStore((s) => s.sessions);
+  const exec = useStore((s) => execLevel(s.settings));
   const s = sessions.find((x) => x.id === id);
   const reduce = useReducedMotion();
   const stampEl = useRef<HTMLDivElement>(null);
@@ -82,6 +84,7 @@ export default function Summary({ id }: { id: string }) {
         <div className="min-w-0">
           <p className="label">Session complete</p>
           <h1 className="display mt-1 text-[64px] sm:text-[88px]">{plan.title}</h1>
+          {exec !== 'off' && <p className="serif exec-in mt-2 text-[22px] text-chalk">Standards met.</p>}
         </div>
         <div ref={stampEl} className="ml-auto shrink-0" aria-hidden="true"><Stamp land delay={reduce ? 0 : STAMP_AT} size={46} angle={-8} color="var(--amber)">Complete</Stamp></div>
       </motion.div>
@@ -96,19 +99,19 @@ export default function Summary({ id }: { id: string }) {
           <motion.div key={x.l} initial={reduce ? false : { opacity: 0, y: -40, rotate: i % 2 ? 1.6 : -1.6 }}
             animate={reduce ? { opacity: 1 } : { opacity: [0, 1, 1, 1], y: [-40, 0, -2, 0], rotate: [i % 2 ? 1.6 : -1.6, 0, 0, 0] }}
             transition={reduce ? { duration: 0 } : { duration: 0.5, times: [0, 0.56, 0.78, 1], ease: [ease.accel, ease.decel, ease.standard], delay: CARDS_AT + i * 0.09 }}>
-            <Card className="h-full p-5"><Label>{x.l}</Label><p className="mt-2 flex items-baseline gap-1"><span className="display text-[64px] leading-none">{x.v}</span>{x.u && <span className="text-ash">{x.u}</span>}</p></Card>
+            <Card className="h-full p-5"><Label>{x.l}</Label><p className="mt-2 flex items-baseline gap-1"><span className="display serif-num text-[64px] leading-none">{x.v}</span>{x.u && <span className="text-ash">{x.u}</span>}</p></Card>
           </motion.div>
         ))}
       </div>
       <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', reduce ? 0 : STAMP_AT + 0.25)}>
       {prs.length > 0 && (
-        <Card className="mt-5 p-6">
+        <Card className="biz-card exec-in mt-5 p-6">
           <Label>New bests</Label>
           <ul className="mt-3 space-y-3">
             {prs.map((p) => (
               <li key={p.exerciseId} className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-3"><Icon name="trophy" weight="fill" className="text-ember" />{EXERCISES[p.exerciseId].name}</span>
-                <span className="text-right"><span className="display text-[28px]">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="block text-xs text-smoke">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
+                <span className="text-right"><span className="display serif-num text-[28px]">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="block text-xs text-smoke">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
               </li>
             ))}
           </ul>

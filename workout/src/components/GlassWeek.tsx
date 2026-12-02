@@ -6,6 +6,7 @@ import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { Icon, type IconName } from './Icon';
 import { Label } from './ui';
+import { ExecNum } from './ExecNum';
 
 const KIND_ICON: Record<string, IconName> = { strength: 'dumbbell', conditioning: 'bike', recovery: 'heat', rest: 'moon' };
 const SUN = 'linear-gradient(180deg, #FFEC8A 0%, #FFC54A 35%, #FF8A33 70%, #FF4D94 100%)';
@@ -22,7 +23,7 @@ function useWeek(date: string) {
 export function GlassWeek({ date }: { date: string }) {
   const { days, st, done, planned } = useWeek(date);
   return (
-    <section className="lit p-5" aria-label={`This week: ${done} of ${planned} sessions done, ${st.current}-day streak`}>
+    <section className="lit biz-card exec-in p-5" aria-label={`This week: ${done} of ${planned} sessions done, ${st.current}-day streak`}>
       <div className="flex items-baseline justify-between">
         <Label>This week</Label>
         <p className="text-[14px] font-semibold text-ash">{done} of {planned} sessions</p>
@@ -41,10 +42,10 @@ export function GlassWeek({ date }: { date: string }) {
       <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
         <div className="flex items-center gap-3">
           <Icon name="flame" size={34} weight="fill" className="text-ember drop-shadow-[0_0_12px_rgba(255,140,50,0.75)]" />
-          <p className="display retro text-[48px] leading-none">{st.current}</p>
+          <p className="display retro serif-num text-[48px] leading-none"><ExecNum value={st.current} /></p>
           <p className="text-[15px] font-semibold leading-tight">day<br />streak</p>
         </div>
-        <p className="text-right text-[13px] text-ash">Longest<br /><span className="display text-[24px] text-chalk">{st.longest}</span></p>
+        <p className="text-right text-[13px] text-ash">Longest<br /><span className="display serif-num text-[24px] text-chalk"><ExecNum value={st.longest} /></span></p>
       </div>
     </section>
   );

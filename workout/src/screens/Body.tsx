@@ -11,6 +11,8 @@ import { setState, useStore } from '../logic/store';
 import { today } from '../lib/today';
 import { ScaleDial } from '../components/ScaleDial';
 import { RollNum } from '../components/RollNum';
+import { ExecNum } from '../components/ExecNum';
+import { execLevel } from '../logic/storage';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
 const C = { avg: '#FF9A2E', dot: '#DAD3C7', grid: 'rgba(255,255,255,0.06)', axis: '#B5AEA2' };
@@ -27,8 +29,71 @@ function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: 
   );
 }
 
+/** The executive ledger: every weigh-in as a hairline row of tabular figures, newest first, with the change since the
+ *  entry before it, and the weight and waist trend since the first entry. Read-only; entries are edited below. */
+function Ledger({ body }: { body: BodyEntry[] }) {
+  const [all, setAll] = useState(false);
+  const rows = [...body].filter((b) => b.weight != null || b.waist != null).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const w = rows.filter((b) => b.weight != null), wa = rows.filter((b) => b.waist != null);
+  const trend = (list: BodyEntry[], k: 'weight' | 'waist') => list.length > 1 ? +((list[list.length - 1][k] as number) - (list[0][k] as number)).toFixed(2) : null;
+  const tw = trend(w, 'weight'), twa = trend(wa, 'waist');
+  // change since the previous entry that had the same measure
+  const delta = (i: number, k: 'weight' | 'waist') => {
+    const v = rows[i][k]; if (v == null) return null;
+    for (let j = i - 1; j >= 0; j--) { const p = rows[j][k]; if (p != null) return +(v - p).toFixed(2); }
+    return null;
+  };
+  const Delta = ({ d }: { d: number | null }) => d == null || d === 0 ? <span className="opacity-40">–</span>
+    : <span className={d < 0 ? 'delta-down' : 'delta-up'}>{d < 0 ? '▼' : '▲'} {Math.abs(d)}</span>;
+  const shown = rows.map((r, i) => ({ r, i })).reverse().slice(0, all ? undefined : 7);
+  return (
+    <section className="lit biz-card exec-in p-5" aria-label="The ledger">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="label">The ledger</p>
+        <p className="label tabular-nums">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</p>
+      </div>
+      {rows.length === 0 ? <p className="mt-3 text-ash">Nothing on the books yet. The first weigh-in opens the ledger.</p> : (
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            {([['Weight', w, 'weight', 'lb', tw], ['Waist', wa, 'waist', 'in', twa]] as const).map(([label, list, k, unit, t]) => (
+              <div key={label}>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ash">{label}</p>
+                <p className="mt-1 flex items-baseline gap-1.5">
+                  {list.length ? <ExecNum className="text-[40px] leading-none" value={list[list.length - 1][k] as number} decimals={Number.isInteger(list[list.length - 1][k]) ? 0 : k === 'waist' ? 2 : 1} /> : <span className="serif-num text-[40px] leading-none">–</span>}
+                  <span className="text-ash">{unit}</span>
+                </p>
+                <p className="mt-1 text-[13px] text-ash tabular-nums">{t == null ? 'One entry so far' : <><Delta d={t} /> {unit} since {fmtShort(list[0].date)}</>}</p>
+              </div>
+            ))}
+          </div>
+          <div className="hairline my-4" />
+          <table className="ledger-x serif w-full text-left text-[15px]">
+            <thead><tr className="text-[11px] uppercase tracking-[0.14em] text-ash">
+              <th className="py-1.5 font-sans font-semibold">Date</th><th className="text-right font-sans font-semibold">Weight</th><th className="text-right font-sans font-semibold">+/−</th>
+              <th className="text-right font-sans font-semibold">Waist</th><th className="text-right font-sans font-semibold">+/−</th>
+            </tr></thead>
+            <tbody>
+              {shown.map(({ r, i }) => (
+                <tr key={r.date}>
+                  <td className="py-2">{fmtShort(r.date)}</td>
+                  <td className="tab text-right">{r.weight != null ? r.weight.toFixed(1) : '–'}</td>
+                  <td className="tab text-right text-[13px]"><Delta d={delta(i, 'weight')} /></td>
+                  <td className="tab text-right">{r.waist != null ? r.waist : '–'}</td>
+                  <td className="tab text-right text-[13px]"><Delta d={delta(i, 'waist')} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length > 7 && <button type="button" onClick={() => setAll(!all)} className="mt-3 min-h-[44px] text-sm font-semibold underline underline-offset-4">{all ? 'Show the last 7' : `Show all ${rows.length}`}</button>}
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function Body() {
   const t = today();
+  const exec = useStore((st) => execLevel(st.settings));
   const body = useStore((s) => s.body);
   const last = [...body].reverse().find((b) => b.weight != null);
   const lastWaist = [...body].reverse().find((b) => b.waist != null);
@@ -71,12 +136,13 @@ export default function Body() {
     <div>
       <PageHeader eyebrow={`Start ${META.start.weightLb} lb · ${META.start.bodyFat}% · 5'11"`} title="Progress" />
       <div className="gutter mx-auto max-w-5xl space-y-5">
+        {exec !== 'off' && <div className="spot"><Ledger body={body} /></div>}
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Card className="p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <Label>Scale weight, lb</Label>
-                <p className="mt-2 flex items-baseline gap-2"><span className="display text-[52px] leading-none">{latest ? <RollNum value={String(latest.weight)} /> : '–'}</span><span className="text-ash">{latest ? `lb · ${fmtShort(latest.date)}` : 'No weigh-ins yet'}</span></p>
+                <p className="mt-2 flex items-baseline gap-2"><span className="display text-[52px] leading-none">{latest ? (exec === 'off' ? <RollNum value={String(latest.weight)} /> : <ExecNum value={latest.weight!} decimals={Number.isInteger(latest.weight) ? 0 : 1} />) : '–'}</span><span className="text-ash">{latest ? `lb · ${fmtShort(latest.date)}` : 'No weigh-ins yet'}</span></p>
                 {change != null && (
                   <p className={`mt-1.5 text-sm font-semibold ${change <= 0 ? 'text-[#8CFFF0]' : 'text-amber'}`}>
                     {change <= 0 ? '▼' : '▲'} {Math.abs(change)} lb since {fmtShort(firstEver!.date)}
@@ -126,7 +192,7 @@ export default function Body() {
               )}
             </div>
             <details className="mt-3">
-              <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-ash hover:text-chalk">Table view</summary>
+              <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-ash hover:text-chalk">{exec === 'off' ? 'Table view' : 'Edit entries'}</summary>
               <div className="overflow-x-auto">
                 <table className="tnum mt-2 w-full text-left text-sm">
                   <thead className="text-smoke"><tr><th className="py-1.5 font-normal">Date</th><th className="font-normal">Weight</th><th className="font-normal">7-day</th><th className="font-normal">Waist</th><th><span className="sr-only">Actions</span></th></tr></thead>
