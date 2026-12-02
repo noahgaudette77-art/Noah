@@ -494,3 +494,25 @@ html:not([data-exec='off']) .exec-in { animation: exec-in 0.9s cubic-bezier(0.2,
 /* ledger deltas: down is good on a cut */
 .delta-down { color: #8CFFF0; } .delta-up { color: #FFC54A; }
 html[data-exec='full'] .biz-card .delta-down { color: #17614F; } html[data-exec='full'] .biz-card .delta-up { color: #9A3D14; }
+
+/* ---- BLOOD (executive layer, Full): a blood-red accent, ink splatter on the business cards, the stock tape ---- */
+:root { --blood: #8A0611; --blood-hi: #B3121B; --blood-dark: #4A0006; }
+html[data-exec='full'] { --stamp: var(--blood-hi); --exec-stamp: var(--blood-hi); }
+html[data-exec='full'] .biz-card { position: relative; overflow: hidden; }
+html[data-exec='full'] .biz-card .hairline { background: var(--blood); opacity: 0.55; }
+.blood { filter: drop-shadow(0 1px 0 rgba(0,0,0,0.25)); mix-blend-mode: multiply; }
+/* the tape: a dark terminal strip, amber-on-black figures, green for good, blood for bad */
+.ticker { overflow: hidden; border-block: 1px solid rgba(214,222,228,0.22); background: linear-gradient(180deg, #0B0A09, #121010);
+  font-family: 'VT323', 'Courier New', monospace; font-size: 18px; letter-spacing: 0.06em; color: #FFC04D; white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker-track { display: inline-flex; padding: 6px 0; animation: tape 42s linear infinite; }
+.ticker-item { padding: 0 18px; border-right: 1px solid rgba(214,222,228,0.14); }
+.ticker-item b { color: #E6EBEF; font-weight: 400; margin-right: 6px; }
+.ticker-item em { font-style: normal; } .ticker-item .up { color: #5CFF9D; } .ticker-item .down { color: #FF3B3B; }
+@keyframes tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } .ticker { overflow-x: auto; } }
+/* the summary's verdict gets a blood underline */
+html[data-exec='full'] .verdict { text-decoration: underline; text-decoration-color: var(--blood-hi); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* blood stays under the words: every other child of a business card sits above it */
+html[data-exec='full'] .biz-card > .blood { z-index: 0; }
+html[data-exec='full'] .biz-card > :not(.blood) { position: relative; z-index: 1; }

@@ -13,6 +13,7 @@ import { ScaleDial } from '../components/ScaleDial';
 import { RollNum } from '../components/RollNum';
 import { ExecNum } from '../components/ExecNum';
 import { execLevel } from '../logic/storage';
+import { Splatter } from '../components/Blood';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
 const C = { avg: '#FF9A2E', dot: '#DAD3C7', grid: 'rgba(255,255,255,0.06)', axis: '#B5AEA2' };
@@ -56,6 +57,7 @@ function Ledger({ body }: { body: BodyEntry[] }) {
   const shown = rows.map((r, i) => ({ r, i })).reverse().slice(0, all ? undefined : 7);
   return (
     <section className="lit biz-card exec-in p-5" aria-label="The ledger">
+      <Splatter seed={23} size={96} className="absolute -bottom-6 -right-4 rotate-[160deg]" />
       <div className="flex items-baseline justify-between gap-3">
         <p className="label">The ledger</p>
         <p className="label tabular-nums">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</p>

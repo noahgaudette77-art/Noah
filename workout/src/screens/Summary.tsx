@@ -17,6 +17,7 @@ import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
 import { dur, ease, tween } from '../lib/motion';
 import { shake } from '../lib/fx';
 import { buzz, play } from '../lib/sfx';
+import { Splatter } from '../components/Blood';
 
 // the reveal: title (0.08 s), the four totals drop in turn, then the COMPLETE stamp lands with a jolt
 const CARDS_AT = 0.24;
@@ -84,9 +85,9 @@ export default function Summary({ id }: { id: string }) {
         <div className="min-w-0">
           <p className="label">Session complete</p>
           <h1 className="display mt-1 text-[64px] sm:text-[88px]">{plan.title}</h1>
-          {exec !== 'off' && <p className="serif exec-in mt-2 text-[22px] text-chalk">Standards met.</p>}
+          {exec !== 'off' && <p className="serif verdict exec-in mt-2 text-[22px] text-chalk">Standards met.</p>}
         </div>
-        <div ref={stampEl} className="ml-auto shrink-0" aria-hidden="true"><Stamp land delay={reduce ? 0 : STAMP_AT} size={46} angle={-8} color="var(--amber)">Complete</Stamp></div>
+        <div ref={stampEl} className="ml-auto shrink-0" aria-hidden="true"><Stamp land delay={reduce ? 0 : STAMP_AT} size={46} angle={-8} color="var(--exec-stamp, var(--amber))">Complete</Stamp></div>
       </motion.div>
       <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -106,6 +107,7 @@ export default function Summary({ id }: { id: string }) {
       <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', reduce ? 0 : STAMP_AT + 0.25)}>
       {prs.length > 0 && (
         <Card className="biz-card exec-in mt-5 p-6">
+          <Splatter seed={5} size={110} className="absolute -right-5 -top-7" />
           <Label>New bests</Label>
           <ul className="mt-3 space-y-3">
             {prs.map((p) => (

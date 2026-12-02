@@ -15,6 +15,7 @@ import { dayNumber } from '../logic/motivation';
 import { WeekPicker } from '../components/WeekPicker';
 import { featuredDay, programWeekday } from '../logic/schedule';
 import { today } from '../lib/today';
+import { Splatter, Ticker } from '../components/Blood';
 
 const PICK = (d: string) => `tempo-pick-${d}`;
 // the day being viewed when you step back to log a missed day; remembered for the tab, only for this calendar day
@@ -102,6 +103,7 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
         </div>
       </header>
 
+      {fd.started && <div className="mt-5"><Ticker date={date} /></div>}
       <div className="gutter relative mx-auto mt-6 max-w-5xl space-y-5">
         {!fd.started && <p className="text-center text-sm text-ash">Day one is {fmtShort(META.startDate)}. You can run it early to learn the movements.</p>}
         <WeekPicker sessions={WEEK_SESSIONS} done={done} left={left.length} pick={pickKey} locked={!!mine} onPick={choose} />
@@ -109,6 +111,7 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
           // the day's hero: a heavy-stock business card with the date in serif, the start button set into it
           <section className="spot exec-in" aria-label="Today's appointment">
             <div className="lit biz-card sheen p-5">
+              <Splatter seed={11} size={96} className="absolute -right-7 top-[calc(50%-58px)] rotate-[12deg]" />
               <div className="flex items-baseline justify-between gap-3">
                 <p className="label">{past ? 'Logging a past day' : fd.started ? "Today's appointment" : 'First appointment'}</p>
                 <p className="label tabular-nums">{fd.started ? `No. ${dayNumber(date)} of 365` : `In ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`}</p>

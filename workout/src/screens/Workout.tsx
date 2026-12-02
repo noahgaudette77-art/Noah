@@ -187,7 +187,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
               <AnimatePresence>
                 {stamp > 0 && (
                   <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10 grid place-items-center" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
-                    <Stamp land size={64} angle={-9} color="var(--amber)">Done</Stamp>
+                    <Stamp land size={64} angle={-9} color="var(--exec-stamp, var(--amber))">Done</Stamp>
                   </motion.div>
                 )}
               </AnimatePresence>

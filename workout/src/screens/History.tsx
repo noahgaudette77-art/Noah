@@ -12,6 +12,7 @@ import { navigate } from '../lib/router';
 import { fmtVolume } from '../lib/format';
 import { ExecNum } from '../components/ExecNum';
 import { execLevel } from '../logic/storage';
+import { Splatter } from '../components/Blood';
 
 export default function History() {
   const sessions = useStore((s) => s.sessions);
@@ -28,6 +29,7 @@ export default function History() {
           // the record, on card stock: three figures, counted up slowly
           <section className="spot exec-in" aria-label="Record of work">
             <div className="lit biz-card p-5">
+              <Splatter seed={41} size={84} className="absolute -right-6 -top-7 rotate-[200deg]" />
               <p className="label">Record of work</p>
               <div className="mt-3 grid grid-cols-3">
                 {([['Sessions', sessions.length, 0, ''], ['Sets', totalSets, 0, ''], ['Lifted', totalVol >= 1e6 ? totalVol / 1e6 : totalVol >= 1000 ? totalVol / 1000 : totalVol, totalVol >= 1000 ? 1 : 0, totalVol >= 1e6 ? 'M' : totalVol >= 1000 ? 'k' : '']] as const).map(([k, v, d, suf], i) => (
