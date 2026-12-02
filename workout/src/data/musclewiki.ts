@@ -68,6 +68,23 @@ export const MW: Record<string, MwDemo> = {
     ],
     mistake: 'Swinging the legs instead of curling the pelvis up.',
   },
+  // added with the American Psycho Physique plan (Dec 2, 2026), matched through the MuscleWiki API.
+  // ballRollout has no MuscleWiki film (no stability-ball rollout in their library): it shows the form card.
+  flatFly: { mwId: 379, mwName: 'Dumbbell Chest Fly', match: 'exact' },
+  rearDeltRaise: { mwId: 21, mwName: 'Dumbbell Rear Delt Fly', match: 'exact' },
+  latRow: { mwId: 282, mwName: 'Dumbbell Row Unilateral', match: 'exact' },
+  pushUp: { mwId: 182, mwName: 'Push Up', match: 'exact' },
+  hammerCurl: { mwId: 3, mwName: 'Dumbbell Hammer Curl', match: 'exact' },
+  lyingExtension: { mwId: 285, mwName: 'Dumbbell Skullcrusher', match: 'exact' },
+  legRaise: {
+    mwId: 37, mwName: 'Laying Leg Raises', match: 'close',
+    cues: [
+      { text: 'Lie on your back on the floor, arms flat at your sides, palms down, legs straight together.' },
+      { text: 'Raise the legs to about 90 degrees without swinging, and pause.' },
+      { text: 'Lower slowly for 3 s, lower back pressed into the floor. On the bench, hold it behind your head.' },
+    ],
+    mistake: 'Dropping the legs fast and letting the lower back arch.',
+  },
 };
 
 /** Form cues to show beside an exercise: the variant's wording when its video is the one on screen. */

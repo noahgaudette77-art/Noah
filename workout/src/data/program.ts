@@ -294,6 +294,105 @@ export const EXERCISES: Record<string, Exercise> = {
     harderVariation: 'Reverse crunch on the bench, holding the bench behind your head',
     load: 'bodyweight', perSide: false, startWeight: 0, view: 'Side view',
   },
+  // ---- added with the American Psycho Physique plan (Dec 2, 2026). Never remove an exercise: history links by id.
+  flatFly: {
+    id: 'flatFly', name: 'Flat Dumbbell Fly', short: 'Flat Fly',
+    muscles: { primary: ['Chest'], secondary: ['Front delts'] },
+    cues: [
+      { text: 'Lie flat, dumbbells over the chest, palms facing, a soft bend in the elbows that never changes.' },
+      { text: 'Open the arms wide for 3 s into a deep chest stretch; stop before the shoulder complains.' },
+      { text: 'Bring the dumbbells back up in an arc, as if hugging a barrel.' },
+    ],
+    mistake: 'Bending and straightening the elbows, which turns the fly into a press.',
+    harderVariation: 'Add a 2 s pause in the stretch',
+    load: 'pair', perSide: false, startWeight: 20, view: 'Front view',
+  },
+  rearDeltRaise: {
+    id: 'rearDeltRaise', name: 'Bent-Over Rear-Delt Raise', short: 'Rear-Delt Raise',
+    muscles: { primary: ['Rear delts'], secondary: ['Upper back'] },
+    cues: [
+      NEUTRAL_SPINE,
+      { text: 'Hinge forward until the torso is nearly parallel to the floor, dumbbells hanging under the chest.' },
+      { text: 'Thumbs forward; lead with the elbows and raise the arms out to the sides to shoulder height.' },
+      { text: 'Lower for 3 s. No swinging; light weight, strict reps.' },
+    ],
+    mistake: 'Squeezing the shoulder blades together and turning it into a row; keep the work in the back of the shoulders.',
+    harderVariation: 'Add a 1 s hold at the top of every rep',
+    load: 'pair', perSide: false, startWeight: 10, view: 'Front view',
+  },
+  ballRollout: {
+    id: 'ballRollout', name: 'Stability-Ball Rollout', short: 'Ball Rollout',
+    muscles: { primary: ['Abs'], secondary: ['Lats', 'Hip flexors'] },
+    cues: [
+      { text: 'Kneel in front of the stability ball, forearms on top of it, body straight from knees to head.' },
+      { text: 'Ribs down and glutes squeezed. Roll the ball out slowly, letting the body follow in one straight line.' },
+      { text: 'Go only as far as the lower back stays flat, then pull the ball back with the abs.' },
+    ],
+    mistake: 'Letting the hips sag so the lower back arches at the far end of the roll.',
+    harderVariation: 'Roll out further, or from the toes instead of the knees',
+    load: 'bodyweight', perSide: false, startWeight: 0, view: 'Side view',
+  },
+  latRow: {
+    id: 'latRow', name: 'One-Arm Dumbbell Row to the Hip', short: 'Row to Hip',
+    muscles: { primary: ['Lats'], secondary: ['Mid back', 'Rear delts'] },
+    cues: [
+      NEUTRAL_SPINE,
+      { text: 'Free hand on the bench, torso close to parallel, dumbbell hanging straight down.' },
+      { text: 'Keep the elbow tucked to your side and sweep it back toward the hip, not up toward the ceiling.' },
+      { text: 'Lower for 3 s to a full lat stretch. All reps on one arm, then switch.' },
+    ],
+    mistake: 'Flaring the elbow out and rowing to the chest, which shifts the work to the upper back.',
+    harderVariation: 'Add a 2 s squeeze at the hip',
+    load: 'single', perSide: true, startWeight: 40, view: 'Side view',
+  },
+  pushUp: {
+    id: 'pushUp', name: 'Push-Up', short: 'Push-Up',
+    muscles: { primary: ['Chest'], secondary: ['Triceps', 'Front delts', 'Abs'] },
+    cues: [
+      { text: 'Hands just wider than the shoulders, body straight from heels to head, glutes and abs tight.' },
+      { text: 'Lower for 3 s until the chest is a fist from the floor, elbows about 45 degrees from the body.' },
+      { text: 'Push the floor away. Stop each set 1 to 2 reps short of failure.' },
+    ],
+    mistake: 'Letting the hips sag or the head drop toward the floor.',
+    harderVariation: 'Feet-elevated push-up on the bench',
+    load: 'bodyweight', perSide: false, startWeight: 0, view: 'Side view',
+  },
+  hammerCurl: {
+    id: 'hammerCurl', name: 'Dumbbell Hammer Curl', short: 'Hammer Curl',
+    muscles: { primary: ['Biceps', 'Brachialis'], secondary: ['Forearms'] },
+    cues: [
+      { text: 'Stand tall, dumbbells at your sides, palms facing each other.' },
+      { text: 'Curl up without moving the elbows forward; thumbs lead.' },
+      { text: 'Lower for 3 s to straight arms.' },
+    ],
+    mistake: 'Swinging the torso to get the weight moving.',
+    harderVariation: 'Alternate arms with a 1 s squeeze at the top',
+    load: 'pair', perSide: false, startWeight: 25, view: 'Front view',
+  },
+  lyingExtension: {
+    id: 'lyingExtension', name: 'Lying Dumbbell Triceps Extension', short: 'Lying Extension',
+    muscles: { primary: ['Triceps'], secondary: [] },
+    cues: [
+      { text: 'Lie on the bench, dumbbells over the shoulders, palms facing each other.' },
+      { text: 'Keep the upper arms still and bend only at the elbows, lowering the dumbbells beside your head for 3 s.' },
+      { text: 'Straighten the arms and squeeze the triceps. Switch to the overhead version if your elbows object.' },
+    ],
+    mistake: 'Letting the elbows flare and drift, which turns it into a press.',
+    harderVariation: 'Add a 1 s pause at the bottom',
+    load: 'pair', perSide: false, startWeight: 15, view: 'Side view',
+  },
+  legRaise: {
+    id: 'legRaise', name: 'Lying Leg Raise', short: 'Leg Raise',
+    muscles: { primary: ['Lower abs'], secondary: ['Hip flexors'] },
+    cues: [
+      { text: 'Lie on the bench and hold it behind your head, legs straight together.' },
+      { text: 'Raise the legs to vertical without swinging.' },
+      { text: 'Lower slowly for 3 s, keeping the lower back pressed down.' },
+    ],
+    mistake: 'Dropping the legs fast and letting the lower back arch off the bench.',
+    harderVariation: 'Lift the hips off the bench at the top of each rep',
+    load: 'bodyweight', perSide: false, startWeight: 0, view: 'Side view',
+  },
 };
 
 const INCLINE_WALK: CardioBlock = {
@@ -318,7 +417,8 @@ const s = (exerciseId: string, sets: number, reps: [number, number], rest: numbe
   exerciseId, sets, reps, rest, tempo: BASE_TEMPO, ...extra,
 });
 
-export const DAYS: DayPlan[] = [
+// ARCHIVED: the first program (Nov 30 to Dec 2, 2026), 6 sessions a week. Kept so old sessions keep their names.
+export const DAYS_V1: DayPlan[] = [
   {
     key: 'upperA', weekday: 1, title: 'Upper A', subtitle: 'Chest, back, shoulders', kind: 'strength', art: 'upper',
     slots: [
@@ -385,6 +485,85 @@ export const DAYS: DayPlan[] = [
   },
 ];
 
+/** THE ACTIVE PROGRAM: the American Psycho Physique plan (from Dec 2, 2026). Four lifts a week, every lift followed
+ *  by the 20-minute incline walk; Wednesday, Saturday and Sunday are rest days (incline walk only, optional at the
+ *  weekend). Pairs sharing a letter are supersets. Rests are capped at 60 s (the owner's rule). */
+export const DAYS: DayPlan[] = [
+  {
+    key: 'upperA', weekday: 1, title: 'Upper A', subtitle: 'Chest, back, shoulders', kind: 'strength', art: 'upper',
+    slots: [
+      s('inclinePress', 4, [8, 12], 60, { superset: 'A' }),
+      s('oneArmRow', 4, [10, 12], 60, { superset: 'A', tempo: SQUEEZE }),
+      s('flatFly', 3, [12, 15], 45, { superset: 'B' }),
+      s('rearDeltRaise', 3, [12, 20], 45, { superset: 'B' }),
+      s('seatedPress', 3, [8, 12], 60, { superset: 'C' }),
+      s('lateralRaise', 3, [12, 20], 45, { superset: 'C' }),
+    ],
+    cardio: [INCLINE_WALK],
+    notes: ['Pairs marked A1/A2 are supersets: one set of each back to back, then rest.'],
+  },
+  {
+    key: 'lowerA', weekday: 2, title: 'Lower A', subtitle: 'Quads, hamstrings, abs', kind: 'strength', art: 'lower',
+    slots: [
+      s('bulgarian', 3, [8, 12], 60),
+      s('rdl', 3, [10, 12], 60),
+      s('stepUp', 3, [10, 10], 60),
+      s('ballRollout', 3, [10, 15], 30),
+    ],
+    cardio: [INCLINE_WALK],
+    notes: ['Reps are per leg on the split squat and step-up.'],
+  },
+  {
+    key: 'walk', weekday: 3, title: 'Rest Day', subtitle: 'Incline walk only', kind: 'rest', art: 'recovery',
+    slots: [], cardio: [INCLINE_WALK],
+    notes: ['No lifting. The incline walk is the only work today.'],
+  },
+  {
+    key: 'upperB', weekday: 4, title: 'Upper B', subtitle: 'Back, shoulders, arms, chest', kind: 'strength', art: 'upper',
+    slots: [
+      s('pullover', 4, [10, 15], 45, { superset: 'A' }),
+      s('flatPress', 4, [10, 12], 60, { superset: 'A' }),
+      s('chestSupportedRow', 4, [10, 12], 60, { superset: 'B', tempo: SQUEEZE }),
+      s('lateralRaise', 4, [15, 20], 45, { superset: 'B' }),
+      s('inclineCurl', 3, [10, 12], 45, { superset: 'C' }),
+      s('overheadExtension', 3, [10, 12], 45, { superset: 'C' }),
+      s('latRow', 3, [12, 15], 45),
+    ],
+    cardio: [INCLINE_WALK],
+    notes: ['The row to the hip is last: skip it if you are short on time.'],
+  },
+  {
+    key: 'lowerB', weekday: 5, title: 'Lower B', subtitle: 'Glutes, legs, side delts, arms', kind: 'strength', art: 'lower',
+    slots: [
+      s('gobletSquat', 3, [12, 15], 60),
+      s('singleLegRdl', 3, [10, 10], 60),
+      s('hipThrust', 3, [12, 15], 60, { tempo: SQUEEZE }),
+      s('pushUp', 2, [8, 20], 45, { superset: 'A' }),
+      s('lateralRaise', 3, [15, 20], 45, { superset: 'A' }),
+      s('hammerCurl', 3, [10, 12], 45, { superset: 'B' }),
+      s('lyingExtension', 3, [10, 12], 45, { superset: 'B' }),
+      s('legRaise', 3, [10, 15], 30),
+    ],
+    cardio: [INCLINE_WALK],
+    notes: ['Push-ups: stop each set 1 to 2 reps short of failure.'],
+  },
+  {
+    key: 'restSat', weekday: 6, title: 'Rest Day', subtitle: 'Incline walk, optional', kind: 'rest', art: 'recovery',
+    slots: [], cardio: [INCLINE_WALK],
+    notes: ['Rest. Walk if you want to.'],
+  },
+  {
+    key: 'off', weekday: 0, title: 'Rest Day', subtitle: 'Incline walk, optional', kind: 'rest', art: 'recovery',
+    slots: [], cardio: [INCLINE_WALK],
+    notes: ['Rest. Walk if you want to. Prep food for the week.'],
+  },
+];
+
+/** Archived programs, newest first. Old logged sessions resolve their day through these. */
+export const ARCHIVED_PROGRAMS: { id: string; name: string; until: string; days: DayPlan[] }[] = [
+  { id: 'iron-room-v1', name: 'Iron Room, 6 sessions a week', until: '2026-12-02', days: DAYS_V1 },
+];
+
 export const HABITS: Habit[] = [
   { id: 'kcal', label: 'Calories', target: '2,300 to 2,500 kcal', detail: 'Same range every day' },
   { id: 'protein', label: 'Protein', target: '170 to 200 g', detail: 'About 40 g per meal' },
@@ -394,5 +573,16 @@ export const HABITS: Habit[] = [
   { id: 'clean', label: 'No junk', target: 'Zero treats', detail: 'No muffins, chocolate or snacks you have to go buy' },
 ];
 
-export const dayByKey = (key: string) => DAYS.find((d) => d.key === key)!;
+/** The plan a logged or in-progress session was built from: the active day if its exercises match what was logged,
+ *  else the archived day with the same key whose exercises do, so a session started under an old program still
+ *  opens, totals and summarises against its own exercises. */
+export function dayForSession(s: { dayKey: string; exercises: { exerciseId: string }[] }): DayPlan {
+  const logged = new Set(s.exercises.map((e) => e.exerciseId));
+  const fits = (d: DayPlan) => d.slots.every((x) => logged.has(x.exerciseId));
+  const candidates = [...DAYS, ...ARCHIVED_PROGRAMS.flatMap((p) => p.days)].filter((d) => d.key === s.dayKey);
+  return candidates.find(fits) ?? dayByKey(s.dayKey);
+}
+
+/** A day by key: the active program first, then the archive, so sessions from an old program keep their name. */
+export const dayByKey = (key: string) => DAYS.find((d) => d.key === key) ?? ARCHIVED_PROGRAMS.flatMap((p) => p.days).find((d) => d.key === key) ?? DAYS.find((d) => d.key === 'off')!;
 export const dayForWeekday = (weekday: number) => DAYS.find((d) => d.weekday === weekday)!;
