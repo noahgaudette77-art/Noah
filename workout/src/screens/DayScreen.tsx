@@ -1,7 +1,9 @@
 import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { PageHeader } from '../components/Shell';
 import { META } from '../data/program';
-import { fmtLong } from '../logic/dates';
+import { diffDays, fmtLong } from '../logic/dates';
+import { HabitsCard } from '../components/Habits';
+import { today } from '../lib/today';
 import { dayNumber } from '../logic/motivation';
 import { programDay } from '../logic/schedule';
 import { hasWork, weekDone, weekLeft } from '../logic/motivation';
@@ -24,6 +26,8 @@ export default function DayScreen({ date }: { date: string }) {
         <StartButton plan={pd.plan} date={date} />
         <SessionList plan={pd.plan} />
         <DayExtras plan={pd.plan} />
+        {/* a past day (or today) opened from the week: its basics can still be checked off */}
+        {pd.started && diffDays(date, today()) <= 0 && <HabitsCard date={date} today={today()} />}
       </div>
     </div>
   );

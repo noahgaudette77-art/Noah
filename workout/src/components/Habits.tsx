@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { HABITS } from '../data/program';
 import { habitStreak } from '../logic/habitStreak';
+import { fmtLong } from '../logic/dates';
 import { setState, useStore } from '../logic/store';
 import { Icon } from './Icon';
 import { Card, Label, Ring } from './ui';
@@ -14,7 +15,8 @@ const NUM = ['', 'text-[#FFF68E]', 'text-[#8CFFF0]', 'text-[#FFB0D8]', 'text-[#F
 // the sparks that fly when a habit is checked: eight directions, sunset colours
 const SPARKS: [number, number, string][] = [[0, -30, '#FFEC8A'], [21, -21, '#FFD45A'], [30, 0, '#FF8A33'], [21, 21, '#FF4D94'], [0, 30, '#FFD45A'], [-21, 21, '#FF8A33'], [-30, 0, '#FF4D94'], [-21, -21, '#FFEC8A']];
 
-export function HabitsCard({ date }: { date: string }) {
+export function HabitsCard({ date, today }: { date: string; today?: string }) {
+  const past = !!today && date !== today;
   const reduce = useReducedMotion();
   const all = useStore((s) => s.habits);
   const day = (all[date] ?? EMPTY) as Record<string, boolean | undefined>;
@@ -26,12 +28,12 @@ export function HabitsCard({ date }: { date: string }) {
     <Card className="p-6">
       <div className="mb-2 flex items-center justify-between">
         <div>
-          <Label>Today's basics</Label>
+          <Label>{past ? `Basics for ${fmtLong(date)}` : "Today's basics"}</Label>
           <h2 className="display retro mt-2 text-[40px]">Fuel and recover</h2>
           <AnimatePresence>
             {full && (
               <motion.p key="all" className="sunset-script sun mt-1 text-[34px]" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} transition={tween(dur.m, 'decel', reduce ? 0 : 0.3)}>
-                All done today
+                {past ? 'All done that day' : 'All done today'}
               </motion.p>
             )}
           </AnimatePresence>
