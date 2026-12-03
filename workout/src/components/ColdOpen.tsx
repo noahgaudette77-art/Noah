@@ -1,4 +1,4 @@
-// The entrance, by vibe. Cold Open: a title sequence (CutOpen), full on the first open of each day, a short cut after.
+// The entrance, by setting. Full: a short rings intro (CutOpen), with a tap on the first open of each day, 1 s after.
 // Classic: no entrance at all; Replay intro shows the mark on black for a moment.
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
@@ -7,6 +7,7 @@ import { getState, setState } from '../logic/store';
 import { dur, tween } from '../lib/motion';
 import { vibeOf } from '../logic/storage';
 import { CutOpen } from '../coldopen/CutOpen';
+import { AppMark } from './Brand';
 
 /** Settings > Replay intro fires this. */
 export const replayIntro = () => window.dispatchEvent(new Event('replay-intro'));
@@ -54,11 +55,11 @@ function ClassicOpen({ onDone }: { onDone: () => void }) {
   return (
     <AnimatePresence onExitComplete={onDone}>
       {show && (
-        <motion.div key="co" className="co fixed inset-0 z-[90] grid place-items-center" style={{ background: '#0B0A09' }} onClick={() => setShow(false)}
+        <motion.div key="co" className="co fixed inset-0 z-[90] grid place-items-center bg-black" onClick={() => setShow(false)}
           role="presentation" exit={{ opacity: 0, transition: tween(reduce ? dur.s : 0.6, 'accel') }}>
           <motion.div className="flex flex-col items-center" initial={{ opacity: 0, filter: 'blur(8px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={tween(reduce ? 0 : 0.8, 'decel')}>
-            <p className="co-serif text-[54px] leading-none text-chalk">N/G12</p>
-            <p className="mt-4 text-[10px] font-medium uppercase tracking-[0.42em] text-chalk/60" style={{ marginRight: '-0.42em' }}>Iron Room</p>
+            <AppMark size={72} />
+            <p className="mt-6 text-[20px] font-bold tracking-[-0.02em]">N/G12 <span className="font-medium text-ash">Iron Room</span></p>
           </motion.div>
         </motion.div>
       )}

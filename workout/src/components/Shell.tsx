@@ -40,9 +40,9 @@ export function Shell({ path, children, bare = false }: { path: string; children
           {[...TABS, { path: '/settings', label: 'Settings', icon: 'settings' as IconName }].map((t) => (
             <li key={t.path}>
               <a href={`#${t.path}`} onClick={go(t.path)} aria-current={active === t.path ? 'page' : undefined}
-                className={`relative flex h-11 items-center gap-3 rounded-[12px] px-3.5 text-[15px] font-medium transition-colors ${active === t.path ? 'text-chalk' : 'text-smoke hover:text-ash'}`}>
-                {active === t.path && <motion.span layoutId="rail" className="absolute inset-0 rounded-[12px] lamp-pool" transition={spring.firm} />}
-                <Icon name={t.icon} className="relative" weight={active === t.path ? 'regular' : 'light'} />
+                className={`relative flex h-11 items-center gap-3 rounded-[12px] px-3.5 text-[15px] font-semibold transition-colors ${active === t.path ? 'text-chalk' : 'text-smoke hover:text-ash'}`}>
+                {active === t.path && <motion.span layoutId="rail" className="absolute inset-0 rounded-[12px] bg-iron" transition={spring.firm} />}
+                <Icon name={t.icon} className={`relative ${active === t.path ? 'text-accent' : ''}`} weight={active === t.path ? 'fill' : 'regular'} />
                 <span className="relative">{t.label}</span>
               </a>
             </li>
@@ -60,22 +60,19 @@ export function Shell({ path, children, bare = false }: { path: string; children
         <main id="main" className={bare ? undefined : `${showBar ? 'pb-[calc(164px+var(--safe-b))]' : 'pb-[calc(104px+var(--safe-b))]'} lg:pb-16`}>{children}</main>
       </div>
       {!bare && <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 pb-[var(--safe-b)] lg:hidden">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void via-void/70 to-transparent" />
         {showBar && (
-          <a href="#/workout" onClick={go('/workout')} className="lamp-btn relative mx-4 mb-2 flex h-12 items-center justify-center gap-2.5 rounded-full text-[15px] font-semibold">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red" /> Back to session
+          <a href="#/workout" onClick={go('/workout')} className="lamp-btn relative mx-4 mb-2 flex h-12 items-center justify-center gap-2.5 rounded-full text-[15px] font-semibold shadow-float">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-void" /> Back to session
           </a>
         )}
-        <ul className="rubber relative mx-3 mb-2 grid grid-cols-5 rounded-[26px] p-1">
+        <ul className="rubber relative grid grid-cols-5 px-1 pt-1.5">
           {MOBILE_TABS.map((t) => {
             const on = active === t.path;
             return (
               <li key={t.path}>
-                <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined} className="press relative flex h-[58px] flex-col items-center justify-center gap-[5px] rounded-[22px]">
-                  {on && <motion.span layoutId="tab" className="lamp-pool absolute inset-0 rounded-[22px]" transition={spring.firm} />}
-                  <Icon name={t.icon} size={21} className={`relative ${on ? 'text-chalk' : 'text-smoke'}`} weight={on ? 'regular' : 'light'} />
-                  <span className={`relative text-[10.5px] font-semibold tracking-[0.02em] ${on ? 'text-chalk' : 'text-smoke'}`}>{t.label}</span>
-                  {on && <motion.span layoutId="tab-tick" className="absolute top-[5px] h-[2px] w-4 rounded-full bg-red" transition={spring.firm} />}
+                <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined} className="press relative flex h-[52px] flex-col items-center justify-center gap-1">
+                  <Icon name={t.icon} size={25} className={`relative transition-colors ${on ? 'text-accent' : 'text-smoke'}`} weight={on ? 'fill' : 'regular'} />
+                  <span className={`relative text-[10.5px] font-semibold tracking-[0.005em] transition-colors ${on ? 'text-accent' : 'text-smoke'}`}>{t.label}</span>
                 </a>
               </li>
             );
@@ -88,17 +85,16 @@ export function Shell({ path, children, bare = false }: { path: string; children
 
 export function PageHeader({ eyebrow, title, right, back, children }: { eyebrow?: ReactNode; title: ReactNode; right?: ReactNode; back?: string; children?: ReactNode }) {
   return (
-    <header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-7 pt-[calc(28px+var(--safe-t))] lg:pt-14">
+    <header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-6 pt-[calc(20px+var(--safe-t))] lg:pt-14">
       {back && (
-        <a href={`#${back}`} onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); }} className="press -ml-2 mb-5 inline-flex h-11 items-center gap-1 rounded-[12px] pr-3 text-[15px] font-medium text-ash hover:text-chalk">
-          <Icon name="chevL" size={18} weight="regular" /> Back
+        <a href={`#${back}`} onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); }} className="press -ml-2 mb-3 inline-flex h-11 items-center gap-0.5 rounded-[12px] pr-3 text-[17px] font-normal text-accent">
+          <Icon name="chevL" size={22} weight="bold" /> Back
         </a>
       )}
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
-          <h1 className="display title-in text-[46px] leading-[0.98] sm:text-[64px]">{title}</h1>
-          <span className="rule rule-in mt-5" aria-hidden="true" />
+          {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
+          <h1 className="display title-in text-[34px] leading-[1.08] sm:text-[44px]">{title}</h1>
         </div>
         {right}
       </div>

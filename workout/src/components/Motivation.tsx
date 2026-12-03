@@ -1,47 +1,64 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo } from 'react';
 import { fmtShort } from '../logic/dates';
-import { milestones, streak, weeklyReview } from '../logic/motivation';
+import { WEEK_SESSIONS, consistency, milestones, streak, weekDone, weeklyReview } from '../logic/motivation';
+import { HABITS } from '../data/program';
 import { useStore } from '../logic/store';
 import { Icon } from './Icon';
 import { GlassWeek } from './GlassWeek';
-import { Card, Label } from './ui';
-import { dur, spring, stagger, tween } from '../lib/motion';
+import { ActivityRings, Card, Label } from './ui';
+import { dur, tween } from '../lib/motion';
 import { RollNum } from './RollNum';
 import { fmtVolume } from '../lib/format';
 
 /** Three concentric rings: lifting, conditioning, habits. */
 export function TripleRing({ lift, cond, habits, size = 132 }: { lift: number; cond: number; habits: number; size?: number }) {
-  const reduce = useReducedMotion();
-  const rings = [
-    { v: lift, r: size / 2 - 8, c: ['#E2383F', '#E2383F'] },
-    { v: cond, r: size / 2 - 24, c: ['#ECE6DB', '#ECE6DB'] },
-    { v: habits, r: size / 2 - 40, c: ['#8E877C', '#8E877C'] },
+  return <ActivityRings size={size} stroke={Math.round(size / 9)} rings={[{ value: lift, tone: 'move' }, { value: cond, tone: 'habit' }, { value: habits, tone: 'streak' }]} />;
+}
+
+/** Today's summary, in the manner of a fitness app's front page: three rings (the week's training, today's habits,
+ *  28-day consistency), what each means, and the streak. */
+export function ActivityCard({ date }: { date: string }) {
+  const sessions = useStore((s) => s.sessions);
+  const habits = useStore((s) => s.habits);
+  const doneKeys = useMemo(() => weekDone(sessions, date), [sessions, date]);
+  const score = useMemo(() => consistency(sessions, habits, date), [sessions, habits, date]);
+  const st = useMemo(() => streak(sessions, date), [sessions, date]);
+  const trained = WEEK_SESSIONS.filter((x) => doneKeys.has(x.key)).length;
+  const day = (habits[date] ?? {}) as Record<string, boolean | undefined>;
+  const checks = HABITS.filter((h) => day[h.id]).length;
+  const rows = [
+    { name: 'Training', value: <>{trained}<span className="text-[17px]">/{WEEK_SESSIONS.length}</span></>, unit: 'this week', col: 'text-move', f: trained / WEEK_SESSIONS.length },
+    { name: 'Habits', value: <>{checks}<span className="text-[17px]">/{HABITS.length}</span></>, unit: 'today', col: 'text-accent', f: checks / HABITS.length },
+    { name: 'Consistency', value: <>{score ?? 0}<span className="text-[17px]">%</span></>, unit: '28 days', col: 'text-sky', f: (score ?? 0) / 100 },
   ];
   return (
-    <svg width={size} height={size} className="-rotate-90 shrink-0" aria-hidden="true">
-      <defs>
-        {rings.map((g, i) => <linearGradient key={i} id={`tr${i}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={g.c[0]} /><stop offset="1" stopColor={g.c[1]} /></linearGradient>)}
-      </defs>
-      {rings.map((g, i) => {
-        const c = 2 * Math.PI * g.r;
-        return (
-          <g key={i}>
-            <circle cx={size / 2} cy={size / 2} r={g.r} stroke="rgba(255,255,255,0.07)" strokeWidth="5" fill="none" />
-            <motion.circle cx={size / 2} cy={size / 2} r={g.r} stroke={`url(#tr${i})`} strokeWidth="5" fill="none" strokeLinecap="round" strokeDasharray={c}
-              initial={reduce ? false : { strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, g.v))) }}
-              transition={{ ...spring.soft, delay: reduce ? 0 : 0.12 + stagger(i) }} />
-          </g>
-        );
-      })}
-    </svg>
+    <Card className="p-5" as="section">
+      <h2 className="text-[20px] font-bold tracking-[-0.02em]">Summary</h2>
+      <div className="mt-4 flex items-center gap-6">
+        <ActivityRings size={132} stroke={16} label={`Training ${trained} of ${WEEK_SESSIONS.length} this week, habits ${checks} of ${HABITS.length} today, consistency ${score ?? 0}%`}
+          rings={[{ value: rows[0].f, tone: 'move' }, { value: rows[1].f, tone: 'habit' }, { value: rows[2].f, tone: 'streak' }]} />
+        <dl className="min-w-0 flex-1 space-y-2">
+          {rows.map((r) => (
+            <div key={r.name}>
+              <dt className="text-[13px] font-semibold text-chalk">{r.name}</dt>
+              <dd className={`tnum text-[24px] font-bold leading-tight tracking-[-0.02em] ${r.col}`}>{r.value} <span className="text-[12.5px] font-semibold tracking-normal text-smoke">{r.unit}</span></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="mt-4 flex items-center gap-2 border-t border-white/[0.07] pt-3.5 text-[14px] text-ash">
+        <Icon name="flame" size={17} weight="fill" className={st.current ? 'text-move' : 'text-smoke'} />
+        <span><span className="font-semibold text-chalk">{st.current}-day streak</span> · best {st.longest}</span>
+      </div>
+    </Card>
   );
 }
 
-export function WeekCard({ date }: { date: string }) {
+export function WeekCard({ date, streak: showStreak }: { date: string; streak?: boolean }) {
   return (
     <section aria-label="This week">
-      <GlassWeek date={date} />
+      <GlassWeek date={date} showStreak={showStreak} />
     </section>
   );
 }
@@ -51,7 +68,7 @@ export function StreakChip({ date }: { date: string }) {
   const st = useMemo(() => streak(sessions, date), [sessions, date]);
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Icon name="flame" size={16} weight="fill" className={st.current ? 'text-ember' : 'text-smoke'} />
+      <Icon name="flame" size={16} weight="fill" className={st.current ? 'text-move' : 'text-smoke'} />
       <span>{st.current} day streak</span>
     </span>
   );
@@ -62,7 +79,7 @@ export function NextMilestone({ date, compact }: { date: string; compact?: boole
   const m = useMemo(() => milestones(body, date), [body, date]);
   if (!m.next) {
     return (
-      <Card className="p-6"><Label>Milestones</Label><p className="display mt-3 text-[40px]">12% reached</p><p className="mt-1 text-ash">Every checkpoint is behind you. Hold it.</p></Card>
+      <Card className="p-6"><Label>Milestones</Label><p className="display mt-2 text-[34px]">12% reached</p><p className="mt-1 text-ash">Every checkpoint is behind you. Hold it.</p></Card>
     );
   }
   return (
@@ -71,15 +88,15 @@ export function NextMilestone({ date, compact }: { date: string; compact?: boole
         <div>
           <Label>Next milestone · {fmtShort(m.next.date)}</Label>
           <p className="mt-3 flex items-baseline gap-2">
-            <span className="display text-[56px] leading-none"><RollNum value={m.fatToNext.toFixed(1)} /></span>
+            <span className="display text-[44px] leading-none"><RollNum value={m.fatToNext.toFixed(1)} /></span>
             <span className="text-ash">lb of fat to {m.next.bf}%</span>
           </p>
           {!compact && <p className="mt-2 text-sm text-smoke">Now about {m.bf.toFixed(1)}% at {m.weight.toFixed(1)} lb. Target {m.next.weight.toFixed(0)} lb.</p>}
         </div>
         <Icon name="flag" size={26} className="mt-1 text-smoke" />
       </div>
-      <div className="mt-5 h-[3px] overflow-hidden rounded-full bg-white/[0.07]" role="img" aria-label={`${Math.round(m.progress * 100)}% of the way from 24% to 12%`}>
-        <motion.div className="h-full rounded-full bg-red" initial={{ width: 0 }} animate={{ width: `${Math.max(2, m.progress * 100)}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
+      <div className="mt-5 h-2 overflow-hidden rounded-full bg-accent/20" role="img" aria-label={`${Math.round(m.progress * 100)}% of the way from 24% to 12%`}>
+        <motion.div className="h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${Math.max(2, m.progress * 100)}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
       </div>
       <div className="mt-2 flex justify-between text-xs text-smoke"><span>24% · 225 lb</span><span>12% · {(m.list.find((x) => x.bf === 12)?.weight ?? 200).toFixed(0)} lb</span></div>
     </Card>
@@ -111,30 +128,30 @@ export function Journey({ date }: { date: string }) {
       <div className="flex items-end justify-between gap-4">
         <div>
           <Label>The 12-month path</Label>
-          <h2 className="display mt-2 text-[44px]">24% to 12%</h2>
+          <h2 className="display mt-1 text-[30px]">24% to 12%</h2>
         </div>
-        <p className="text-right text-sm text-ash">Now <span className="display text-[28px] text-chalk">{m.bf.toFixed(1)}%</span></p>
+        <p className="text-right text-sm text-ash">Now <span className="display text-[24px] text-chalk">{m.bf.toFixed(1)}%</span></p>
       </div>
       <div className="-mx-2 mt-2">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Checkpoints: ${m.list.map((x) => `${x.bf}% about ${x.weight.toFixed(0)} lb by ${fmtShort(x.date)}`).join('; ')}. You are at ${m.bf.toFixed(1)}%.`}>
           <defs>
-            <linearGradient id="jp" x1="0" x2="1"><stop offset="0" stopColor="#7A1418" /><stop offset="1" stopColor="#E2383F" /></linearGradient>
+            <linearGradient id="jp" x1="0" x2="1"><stop offset="0" stopColor="#8DB52E" /><stop offset="1" stopColor="#C6F24E" /></linearGradient>
           </defs>
-          <path d={d} stroke="rgba(236,230,219,0.08)" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <motion.path d={d} stroke="url(#jp)" strokeWidth="3" fill="none" strokeLinecap="round"
+          <path d={d} stroke="rgba(255,255,255,0.1)" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <motion.path d={d} stroke="url(#jp)" strokeWidth="6" fill="none" strokeLinecap="round"
             initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: Math.max(0.02, ((seg - 1) + frac) / (pts.length - 1)) }} transition={tween(dur.hero, 'standard', 0.15)} />
           {pts.map((p, i) => (
             <g key={i}>
-              <circle cx={xs[i]} cy={ys[i]} r={i === 0 ? 10 : 14} fill={p.reached ? '#E2383F' : '#131210'} stroke={p.reached ? '#E2383F' : 'rgba(236,230,219,0.3)'} strokeWidth="2" />
-              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -36 : 66)} textAnchor="middle" fill="#ECE6DB" fontFamily="'Bodoni Moda Variable', Didot, serif" fontWeight="500" fontSize="48">{p.bf}%</text>
-              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -96 : 102)} textAnchor="middle" fill="#8E877C" fontSize="26" fontFamily="'Instrument Sans Variable', sans-serif">
+              <circle cx={xs[i]} cy={ys[i]} r={i === 0 ? 10 : 14} fill={p.reached ? '#C6F24E' : '#131315'} stroke={p.reached ? '#C6F24E' : 'rgba(255,255,255,0.25)'} strokeWidth="2" />
+              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -36 : 66)} textAnchor="middle" fill="#F5F5F7" fontFamily="-apple-system, 'SF Pro Display', 'Inter Variable', sans-serif" fontWeight="700" fontSize="44">{p.bf}%</text>
+              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -96 : 102)} textAnchor="middle" fill="#8A8A91" fontSize="26" fontFamily="-apple-system, 'SF Pro Text', 'Inter Variable', sans-serif">
                 {i === 0 ? 'Start · 225 lb' : `${fmtShort(p.date)} · ${p.weight.toFixed(0)} lb`}
               </text>
             </g>
           ))}
           <g transform={`translate(${meX} ${meY})`}>
-            <circle r="18" fill="rgba(236,230,219,0.1)" />
-            <circle r="7" fill="#ECE6DB" />
+            <circle r="18" fill="rgba(198,242,78,0.18)" />
+            <circle r="8" fill="#F5F5F7" />
           </g>
         </svg>
       </div>
@@ -153,12 +170,12 @@ export function ReviewCard({ date }: { date: string }) {
     <Card className="p-6">
       <Label>Sunday review · week of {fmtShort(r.weekStart)}</Label>
       <div className="mt-4 grid grid-cols-3 gap-4">
-        <div><p className="display text-[40px] leading-none">{r.sessionsDone}<span className="text-smoke">/{r.sessionsPlanned}</span></p><p className="mt-1 text-sm text-ash">sessions</p></div>
-        <div><p className="display text-[40px] leading-none">{fmtVolume(r.volume)}</p><p className="mt-1 text-sm text-ash">lb lifted{dv != null ? `, ${dv >= 0 ? '+' : ''}${dv}%` : ''}</p></div>
-        <div><p className="display text-[40px] leading-none">{r.weightChange == null ? '–' : `${r.weightChange > 0 ? '+' : ''}${r.weightChange}`}</p><p className="mt-1 text-sm text-ash">lb, 7-day avg</p></div>
+        <div><p className="display text-[32px] leading-none">{r.sessionsDone}<span className="text-smoke">/{r.sessionsPlanned}</span></p><p className="mt-1 text-sm text-ash">sessions</p></div>
+        <div><p className="display text-[32px] leading-none">{fmtVolume(r.volume)}</p><p className="mt-1 text-sm text-ash">lb lifted{dv != null ? `, ${dv >= 0 ? '+' : ''}${dv}%` : ''}</p></div>
+        <div><p className="display text-[32px] leading-none">{r.weightChange == null ? '–' : `${r.weightChange > 0 ? '+' : ''}${r.weightChange}`}</p><p className="mt-1 text-sm text-ash">lb, 7-day avg</p></div>
       </div>
-      <div className="mt-5 flex gap-3 border-t border-white/[0.08] pt-4">
-        <Icon name="target" size={22} className="mt-0.5 shrink-0 text-ember" />
+      <div className="mt-5 flex gap-3 border-t border-white/[0.07] pt-4">
+        <Icon name="target" size={22} weight="fill" className="mt-0.5 shrink-0 text-accent" />
         <p><span className="font-semibold">Next week: </span><span className="text-ash">{r.focus}</span></p>
       </div>
     </Card>

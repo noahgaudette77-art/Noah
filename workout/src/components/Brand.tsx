@@ -38,13 +38,23 @@ export function SunsetLogo({ className = '', sun = 'h-[14px] w-[24px]', text = '
   );
 }
 
-/** The wordmark: N/G12 set in the Didone, a red stroke, IRON ROOM in tracked capitals. */
+/** The app mark: a volt tile with an open ring, the shape of a day not yet closed. */
+export function AppMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="6.5" fill="#C6F24E" />
+      <circle cx="12" cy="12" r="6" fill="none" stroke="#0A0A0A" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="28 37.7" transform="rotate(-90 12 12)" />
+    </svg>
+  );
+}
+
+/** The wordmark: the mark, N/G12 in bold, Iron Room in grey. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`} aria-label="N/G12 Iron Room">
-      <span className="font-serif text-[19px] font-medium leading-none tracking-[-0.01em]" aria-hidden="true">N/G12</span>
-      <span className="h-[13px] w-px rotate-[20deg] bg-red" aria-hidden="true" />
-      <span className="eyebrow text-[9.5px] tracking-[0.32em] text-ash" aria-hidden="true">Iron Room</span>
+    <span className={`inline-flex items-center gap-2 ${className}`} aria-label="N/G12 Iron Room">
+      <AppMark size={22} />
+      <span className="text-[17px] font-bold leading-none tracking-[-0.02em]" aria-hidden="true">N/G12</span>
+      <span className="text-[17px] font-medium leading-none tracking-[-0.02em] text-ash" aria-hidden="true">Iron Room</span>
     </span>
   );
 }
