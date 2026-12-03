@@ -1242,6 +1242,74 @@
       ],
       "cost": "free",
       "updated": "2026-11-29"
+    },
+    "co-voice": {
+      "tool": "ElevenLabs voice design",
+      "description": "A calm, detached American male baritone in his late twenties. Low, smooth and very even, precise diction, unhurried, quiet and close to the microphone, polished like a late-night corporate voicemail. Composed, faintly amused, never warm, never shouting. Studio quality, dry, no reverb.",
+      "voiceId": "iDsIyWotc0sRbVx7zHNA",
+      "previews": 3,
+      "updated": "2026-12-02"
+    },
+    "co-bleed": {
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "Macro photograph of deep crimson ink blooming through clear water against a pure black background, soft billowing tendrils spreading from the centre, silky and elegant, high contrast, dark red and black only. No text.",
+      "file": "assets/coldopen/bleed.webp",
+      "updated": "2026-12-02"
+    },
+    "ph-studio_small_09": {
+      "envLdr": "assets/ph/studio_small_09_env.webp",
+      "updated": "2026-12-02",
+      "tool": "Poly Haven (CC0)",
+      "author": "Poly Haven",
+      "license": "CC0"
+    },
+    "co-lines": {
+      "tool": "ElevenLabs TTS",
+      "voice": "co-voice",
+      "count": 40,
+      "updated": "2026-12-02"
+    },
+    "co-bed": {
+      "tool": "ElevenLabs music",
+      "prompt": "An original, instrumental dark 1980s analog synth bed at 72 bpm. A cold, minimal arpeggio on a detuned polysynth, a slow sustained pad underneath, sparse drum-machine rimshots, a deep sub-bass pulse. Corporate night, polished and quietly menacing. No vocals. Steady from start to end so it can loop.",
+      "file": "assets/coldopen/bed.mp3",
+      "updated": "2026-12-02"
+    },
+    "co-corridor": {
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "Cinematic 35mm film still. The 40th floor of a 1980s Manhattan corporate tower at night: a long, empty corridor of polished black marble with brushed chrome elevator doors on one side and tall frosted glass panels on the other. Cold blue-white fluorescent light pools on the mirror-like floor, deep shadows between the pools. At the very end of the corridor a single thin horizontal line of red light. Perfectly symmetrical one-point perspective, vertical composition, low camera height. Sterile, expensive, silent, quietly menacing. Fine film grain, anamorphic lens, shallow haze. No people, no text, no letters, no signage, no logos.",
+      "file": "assets/coldopen/corridor.webp",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab4de65/7XkWNj5XGcJNFqwaNx8G8_ltOjqhfm.png",
+      "updated": "2026-12-02"
+    },
+    "co-blade": {
+      "tool": "Tripo3D text_to_model",
+      "prompt": "A modern luxury hatchet: a mirror-polished chrome steel head with a long razor-sharp bevelled cutting edge, and a slim straight handle in glossy black lacquered wood with a small chrome end cap. Sleek minimalist executive design, immaculate and clean, single object, no text, no logo, no blood.",
+      "file": "assets/coldopen/blade.glb",
+      "bytes": 151548,
+      "updated": "2026-12-02"
+    },
+    "co-sfx": {
+      "tool": "ElevenLabs sound effects",
+      "ids": [
+        "drone",
+        "tick",
+        "heart",
+        "rise",
+        "hit",
+        "slash",
+        "click",
+        "strike",
+        "low",
+        "wipe"
+      ],
+      "updated": "2026-12-02"
+    },
+    "co-clip": {
+      "tool": "fal.ai kling/v4/image-to-video",
+      "prompt": "An extremely slow, perfectly steady dolly push-in straight down the empty marble corridor toward the thin red light at the end. Smooth, no shake, no cuts. The fluorescent light hums and dims very slightly once, then holds. Faint haze drifts. No people appear. Nothing else moves.",
+      "file": "assets/coldopen/push.mp4",
+      "updated": "2026-12-03"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."

@@ -1,11 +1,12 @@
 // Shrinks the Poly Haven HDRI (1.7 MB .hdr) to a 512x256 tone-mapped WebP used only to light the small
-// props. Decodes Radiance RGBE (new-style RLE) in plain JS. Usage: node tools/hdr-to-env.mjs
+// props. Decodes Radiance RGBE (new-style RLE) in plain JS. Usage: [HDRI=<polyhaven id>] [EXPOSURE=1.6] node tools/hdr-to-env.mjs
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ASSETS, RAW, record } from './lib.mjs';
 
-const src = join(RAW, 'ph', 'industrial_pipe_and_valve_01_1k.hdr'); // the downloaded original (not shipped)
+const NAME = process.env.HDRI ?? 'industrial_pipe_and_valve_01';
+const src = join(RAW, 'ph', `${NAME}_1k.hdr`); // the downloaded original (not shipped)
 const buf = readFileSync(src);
 let p = 0;
 const line = () => { let s = ''; while (buf[p] !== 0x0a) s += String.fromCharCode(buf[p++]); p++; return s; };
@@ -27,7 +28,7 @@ for (let y = 0; y < H; y++) {
   rgbe.set(row, y * W * 4);
 }
 const out = Buffer.alloc(W * H * 3);
-const exposure = 1.6;
+const exposure = Number(process.env.EXPOSURE ?? 1.6);
 for (let i = 0; i < W * H; i++) {
   const e = rgbe[i * 4 + 3];
   const f = e ? Math.pow(2, e - 136) * exposure : 0;
@@ -37,7 +38,7 @@ for (let i = 0; i < W * H; i++) {
     out[i * 3 + c] = Math.round(255 * Math.pow(t, 1 / 2.2));
   }
 }
-const dst = join(ASSETS, 'ph', 'industrial_pipe_and_valve_01_env.webp');
+const dst = join(ASSETS, 'ph', `${NAME}_env.webp`);
 await sharp(out, { raw: { width: W, height: H, channels: 3 } }).resize(512, 256).webp({ quality: 80 }).toFile(dst);
-record('ph-industrial_pipe_and_valve_01', { envLdr: 'assets/ph/industrial_pipe_and_valve_01_env.webp' });
+record(`ph-${NAME}`, { envLdr: `assets/ph/${NAME}_env.webp` });
 console.log(`env ${W}x${H} -> 512x256 webp`);

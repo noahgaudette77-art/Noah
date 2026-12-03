@@ -35,7 +35,18 @@ export interface Settings {
   startDate?: string;
   /** the executive layer over the Iron Room (bone cards, serif numbers, chrome, cold light); missing = 'full' */
   exec?: ExecLevel;
+  /** the vibe over everything: 'cold' = the Cold Open (corporate horror layer), 'classic' = the Iron Room as it was; missing = 'cold' */
+  vibe?: Vibe;
+  /** Cold Open narrator voice; missing = on */
+  narrator?: boolean;
+  /** mutes every Cold Open sound (drone, hits, ticks, narrator); missing = sound on */
+  vibeMute?: boolean;
+  /** last day the full Cold Open played (then a 1.5 s cut for the rest of that day) */
+  vibeDay?: string;
 }
+
+export type Vibe = 'cold' | 'classic';
+export const vibeOf = (s: Settings): Vibe => (s.vibe === 'classic' ? 'classic' : 'cold');
 
 export type ExecLevel = 'off' | 'subtle' | 'full';
 export const execLevel = (s: Settings): ExecLevel => (s.exec === 'off' || s.exec === 'subtle' ? s.exec : 'full');

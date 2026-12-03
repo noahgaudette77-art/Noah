@@ -45,7 +45,7 @@ export default defineConfig({
       },
       workbox: {
         // precache the app shell, fonts, textures, phone-size rooms, posters and sounds (small, needed offline)
-        globPatterns: ['**/*.{js,css,html,woff2,svg}', 'icons/*.png', 'assets/tex/*', 'assets/room/*-2k.webp', 'assets/art/*.{webp,avif}', 'assets/audio/*.mp3'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg}', 'icons/*.png', 'assets/tex/*', 'assets/room/*-2k.webp', 'assets/art/*.{webp,avif}', 'assets/audio/*.mp3', 'assets/coldopen/*.{webp,mp4,mp3,glb}', 'assets/coldopen/*/*.mp3', 'assets/ph/studio_small_09_env.webp'],
         globIgnores: ['**/node_modules/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',

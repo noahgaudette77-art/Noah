@@ -33,6 +33,12 @@ export function unlockAudio() {
   master.connect(ctx.destination);
 }
 
+/** The shared context and master gain (the Volume slider), for the Cold Open engine (lib/vibe.ts). */
+export function audioGraph(): { ctx: AudioContext; master: GainNode } | null {
+  unlockAudio();
+  return ctx && master ? { ctx, master } : null;
+}
+
 export function setVolume(v: number) {
   if (master && ctx) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
 }

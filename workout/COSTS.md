@@ -140,3 +140,19 @@ fal.ai reconciliation: balance $15.319 at start, $12.919 after all generation = 
 | 2026-11-29 | fal.ai | upscale/sun-wall | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
 | 2026-11-29 | fal.ai | upscale/sun-floor | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
 | 2026-11-29 | fal.ai | upscale/sun-ceiling | fal-ai/esrgan (RealESRGAN_x4plus, 2x) | 1 | $0.000 | $7.80 |
+| 2026-12-02 | fal.ai | co-bleed | blackforestlabs/flux-3/text-to-image | 1 | $0.048 | $7.85 |
+| 2026-12-02 | ElevenLabs | co-narrator-lines | TTS multilingual v2 | 1 | 40 lines |  |
+| 2026-12-02 | ElevenLabs | co-sfx-drone | sound-generation v2 | 1 | 400 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-tick | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-heart | sound-generation v2 | 1 | 48 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-rise | sound-generation v2 | 1 | 120 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-hit | sound-generation v2 | 1 | 104 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-slash | sound-generation v2 | 1 | 36 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-bed | music v1 (24 s) | 1 | credits |  |
+| 2026-12-02 | fal.ai | co-corridor | blackforestlabs/flux-3/text-to-image | 1 | $0.048 | $7.90 |
+| 2026-12-02 | Tripo3D | co-blade | text_to_model (texture, PBR) | 1 | 20 credits |  |
+| 2026-12-02 | ElevenLabs | co-sfx-click | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-strike | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-low | sound-generation v2 | 1 | 60 credits (est.) |  |
+| 2026-12-02 | ElevenLabs | co-sfx-wipe | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-03 | fal.ai | co-clip | kling/v4/image-to-video (5 s, 1080p) | 1 | $0.785 | $8.68 |
