@@ -7,6 +7,8 @@ import { blocksFor, recommendationFor, sessionMinutes, startSession } from '../l
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { play } from '../lib/sfx';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useState } from 'react';
 import { Icon } from './Icon';
 import { Thumb } from './Thumb';
 import { Button, Card, Label } from './ui';
@@ -14,7 +16,8 @@ import { Button, Card, Label } from './ui';
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
 
 /** Start (or resume) the day's session; strength and conditioning days both run in workout mode. */
-export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
+/** `hero`: the big warm-white button that sits in Today's sky. */
+export function StartButton({ plan, date, hero = false }: { plan: DayPlan; date: string; hero?: boolean }) {
   const active = useStore((s) => s.active);
   // flexible weeks: a session counts as done if you did it on any day of this program week
   const week = weekDates(date);
@@ -40,31 +43,50 @@ export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
     navigate('/workout');
   };
   const n = plan.slots.length;
+  const label = active ? 'Back to your session' : plan.kind === 'rest' ? 'Start the incline walk' : 'Start workout';
+  const meta = `${n ? `${n} exercises, ` : ''}about ${est.totalMin} min`;
+  if (hero) {
+    return (
+      <button type="button" onClick={begin} className="press group flex h-[72px] w-full items-center justify-between rounded-full bg-chalk pl-7 pr-2.5 text-left text-void shadow-[0_24px_50px_-24px_rgba(6,8,24,0.9)]">
+        <span>
+          <span className="block text-[18px] font-bold tracking-[-0.01em]">{label}</span>
+          <span className="mt-0.5 block text-[13.5px] font-medium text-void/65">{meta}</span>
+        </span>
+        <span className="grid h-[54px] w-[54px] place-items-center rounded-full text-void transition-transform duration-300 group-hover:scale-105" style={{ background: 'linear-gradient(135deg, var(--sky-b), var(--sky-a))' }}><Icon name="play" size={20} weight="fill" /></span>
+      </button>
+    );
+  }
   return (
     <button type="button" onClick={begin} className="lamp-btn group flex h-[64px] w-full items-center justify-between rounded-[20px] pl-5 pr-3 text-left">
       <span>
-        <span className="block text-[17px] font-semibold tracking-[-0.01em]">{active ? 'Back to your session' : plan.kind === 'rest' ? 'Start the incline walk' : `Start ${plan.title}`}</span>
-        <span className="mt-0.5 block text-[13px] font-medium opacity-75">{n ? `${n} exercises · ` : ''}about {est.totalMin} min</span>
+        <span className="block text-[17px] font-semibold tracking-[-0.01em]">{active ? label : plan.kind === 'rest' ? label : `Start ${plan.title}`}</span>
+        <span className="mt-0.5 block text-[13px] font-medium opacity-75">{meta}</span>
       </span>
       <span className="grid h-11 w-11 place-items-center rounded-full bg-void/90 text-accent"><Icon name="play" size={16} weight="fill" /></span>
     </button>
   );
 }
 
-export function SessionList({ plan }: { plan: DayPlan }) {
+/** `foldable`: only the header shows until you open it (Today). */
+export function SessionList({ plan, foldable = false }: { plan: DayPlan; foldable?: boolean }) {
+  const [open, setOpen] = useState(!foldable);
   const blocks = blocksFor(plan);
   let station = 0;
   const est = estimateDay(plan);
   if (!plan.slots.length && !plan.cardio.length) return null;
   return (
     <Card className="p-3 sm:p-4">
-      <div className="flex items-end justify-between px-3 pb-2 pt-2">
+      <div className="relative flex items-center justify-between gap-3 px-3 pb-2 pt-2">
+        {foldable && <button type="button" className="absolute inset-0 z-[1] rounded-[16px]" aria-expanded={open} aria-label={open ? 'Hide exercises' : 'Show exercises'} onClick={() => setOpen((v) => !v)} />}
         <div>
-          <h2 className="text-[20px] font-bold tracking-[-0.02em]">Workout</h2>
+          <h2 className="text-[20px] font-bold tracking-[-0.02em]">{foldable ? 'Exercises' : 'Workout'}</h2>
           <p className="mt-0.5 text-[14px] text-ash">{plan.slots.length ? `${est.liftMin} min lifting at a 3 s lowering, then ${est.cardioMin} min walking` : plan.cardio[0]?.details[0]}</p>
         </div>
+        {foldable && <motion.span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-iron text-ash" animate={{ rotate: open ? 90 : 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}><Icon name="chevR" size={15} weight="bold" /></motion.span>}
       </div>
-      <ol>
+      <AnimatePresence initial={false}>
+      {open && (
+      <motion.ol key="list" className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
         {blocks.map((b, bi) => {
           if (b.kind === 'cardio') {
             return (
@@ -103,7 +125,9 @@ export function SessionList({ plan }: { plan: DayPlan }) {
             </li>
           );
         })}
-      </ol>
+      </motion.ol>
+      )}
+      </AnimatePresence>
     </Card>
   );
 }

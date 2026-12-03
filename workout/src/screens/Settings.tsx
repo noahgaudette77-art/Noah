@@ -119,7 +119,7 @@ export default function Settings() {
                 <input type="range" min={0} max={1} step={0.05} value={settings.volume} disabled={!!settings.vibeMute}
                   onChange={(e) => { const v = Number(e.target.value); unlockAudio(); set('volume')(v); setVolume(v); }}
                   onPointerUp={() => void vfx('click')}
-                  className="mt-3 h-11 w-full accent-[#C6F24E]" aria-label="Master volume" />
+                  className="mt-3 h-11 w-full accent-[#FF8A4C]" aria-label="Master volume" />
               </label>
             </>
           )}
@@ -150,7 +150,7 @@ export default function Settings() {
             <span className="flex items-center justify-between font-semibold">Volume <span className="tnum text-ash">{Math.round(settings.volume * 100)}%</span></span>
             <input type="range" min={0} max={1} step={0.05} value={settings.volume} disabled={!settings.audio}
               onChange={(e) => { const v = Number(e.target.value); set('volume')(v); setVolume(v); }}
-              className="mt-3 h-11 w-full accent-[#C6F24E]" aria-label="Volume" />
+              className="mt-3 h-11 w-full accent-[#FF8A4C]" aria-label="Volume" />
           </label>
           <Toggle icon="voice" checked={settings.voice} onChange={set('voice')} label="Coach voice" detail="Lower, press, last rep, rest, three-two-one" />
           <Toggle icon="ticks" checked={settings.ticks} onChange={set('ticks')} label="Stopwatch ticks" detail="A tick for each second of the lowering" />
@@ -190,7 +190,7 @@ export default function Settings() {
         <Card className="p-5 text-sm text-ash">
           <p className="label mb-2">Credits &amp; legal</p>
           <p>Exercise data and videos provided by MuscleWiki.com. Demo videos stream from <a className="hit xtall underline underline-offset-4" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored by this app.</p>
-          <p className="mt-2">Type: the system font on Apple devices, Inter elsewhere (SIL Open Font License); the TV uses Big Shoulders, Special Elite, VT323 and Mr Dafoe. The narrator, sounds and music are original, made for this app with ElevenLabs.</p>
+          <p className="mt-2">Type: Archivo by Omnibus-Type (SIL Open Font License); the TV uses Big Shoulders, Special Elite, VT323 and Mr Dafoe. The narrator, sounds and music are original, made for this app with ElevenLabs.</p>
         </Card>
         <Card className="p-5 text-sm text-ash">
           <p className="label mb-2">Program</p>
@@ -213,7 +213,7 @@ export default function Settings() {
       <Sheet open={over} onClose={() => setOver(false)} title="Start over?">
         <p className="text-ash">Your workouts, the session in progress and habit check-offs are cleared, so you are back on Day 1. Settings stay.</p>
         <label className="mt-4 flex min-h-[48px] items-center gap-3 text-ash">
-          <input type="checkbox" className="h-5 w-5 accent-[#C6F24E]" checked={clearBody} onChange={(e) => setClearBody(e.target.checked)} />
+          <input type="checkbox" className="h-5 w-5 accent-[#FF8A4C]" checked={clearBody} onChange={(e) => setClearBody(e.target.checked)} />
           Also clear my weigh-ins ({counts.body})
         </label>
         <div className="mt-5 grid gap-3">

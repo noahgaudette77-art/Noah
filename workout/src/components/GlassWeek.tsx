@@ -32,7 +32,7 @@ export function GlassWeek({ date, showStreak = false }: { date: string; showStre
         {days.map(({ d, plan, done: ok }) => (
           <div key={d} className="flex flex-col items-center gap-2">
             <span className={`text-[12px] font-semibold ${d === date ? 'text-accent' : 'text-smoke'}`}>{fmtWeekday(d).slice(0, 1)}</span>
-            <span className={`grid h-10 w-10 place-items-center rounded-full ${ok ? 'bg-accent text-void' : plan.kind === 'rest' ? 'bg-iron/50 text-smoke/70' : 'bg-iron text-smoke'} ${d === date && !ok ? 'ring-2 ring-accent ring-offset-2 ring-offset-[#131315]' : ''}`}>
+            <span className={`grid h-10 w-10 place-items-center rounded-full ${ok ? 'bg-accent text-void' : plan.kind === 'rest' ? 'bg-iron/50 text-smoke/70' : 'bg-iron text-smoke'} ${d === date && !ok ? 'ring-2 ring-accent ring-offset-2 ring-offset-[#1B1F3B]' : ''}`}>
               <Icon name={ok ? 'check' : KIND_ICON[plan.kind]} size={ok ? 17 : 15} weight={ok ? 'bold' : 'fill'} />
             </span>
           </div>

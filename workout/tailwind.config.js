@@ -1,52 +1,54 @@
 /** @type {import('tailwindcss').Config} */
-// CLEAN tokens (DESIGN.md): pure black, graphite cards, white type, one volt accent, three metric colours.
+// DAYBREAK tokens: indigo night, warm white type, one dawn accent, and a living sky coloured by the day.
 // Legacy names (void, chalk, ember, amber, red, ink…) are remapped onto this palette so every screen agrees.
-const ACCENT = { DEFAULT: '#C6F24E', hi: '#D9FF73', ink: '#0A0A0A', deep: '#2B3510' };
+const ACCENT = { DEFAULT: '#FF8A4C', hi: '#FFA66E', ink: '#1A1024', deep: '#4A2414' };
+const NIGHT = '#12152B', S1 = '#1B1F3B', S2 = '#252A4D', S3 = '#313761';
+const BONE = '#F7F2EC', BONE2 = '#B3B6D1', BONE3 = '#8A8FB3';
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        soot: '#000000',
-        pit: '#131315',
-        iron: '#1D1D20',
-        steelline: '#2A2A2E',
-        concrete: '#8A8A91',
-        chalk: '#F5F5F7',
-        ash: '#A1A1A6',
+        soot: NIGHT,
+        pit: S1,
+        iron: S2,
+        steelline: S3,
+        concrete: BONE3,
+        chalk: BONE,
+        ash: BONE2,
         amber: { ...ACCENT, core: ACCENT.hi },
         rust: { DEFAULT: ACCENT.deep, hi: ACCENT.DEFAULT },
-        brick: '#2A2A2E',
+        brick: S3,
         cream: '#EDE3CC', // the TV's paper
-        ink: { DEFAULT: '#F5F5F7', faded: '#A1A1A6' },
+        ink: { DEFAULT: BONE, faded: BONE2 },
         stamp: ACCENT.DEFAULT,
         red: ACCENT, // "red" was the old accent: it is now the volt accent
         accent: ACCENT,
-        alert: { DEFAULT: '#FF5D55', hi: '#FF7A73' },
-        move: '#FF4F6E',
-        sky: { DEFAULT: '#4CC9FF' },
-        void: '#000000',
-        carbon: '#0A0A0B',
-        graphite: '#131315',
-        slate: '#2A2A2E',
-        steel: '#2A2A2E',
-        smoke: '#8A8A91',
+        alert: { DEFAULT: '#FF5D6E', hi: '#FF7A88' },
+        move: '#FF6B7A',
+        sky: { DEFAULT: '#8C9BFF' },
+        void: NIGHT,
+        carbon: NIGHT,
+        graphite: S1,
+        slate: S3,
+        steel: S3,
+        smoke: BONE3,
         ember: ACCENT,
-        rim: '#A1A1A6',
-        good: '#5FE08F',
-        caution: '#FFB547',
+        rim: BONE2,
+        good: '#5FE0A0',
+        caution: '#FFC857',
       },
       fontFamily: {
-        display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter Variable"', 'system-ui', 'sans-serif'],
-        serif: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter Variable"', 'system-ui', 'sans-serif'],
-        stencil: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter Variable"', 'system-ui', 'sans-serif'],
-        typed: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter Variable"', 'system-ui', 'sans-serif'],
-        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter Variable"', 'system-ui', 'Segoe UI', 'sans-serif'],
-        mono: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        serif: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        stencil: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        typed: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Archivo Variable"', 'system-ui', 'Segoe UI', 'sans-serif'],
+        mono: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         lit: 'none',
-        float: '0 24px 60px -20px rgba(0,0,0,0.9)',
+        float: '0 24px 60px -20px rgba(6,8,24,0.9)',
         ember: 'none',
         paper: 'none',
       },

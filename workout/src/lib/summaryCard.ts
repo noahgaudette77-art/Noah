@@ -8,9 +8,9 @@ export interface CardData {
   streak: number;
 }
 
-const SERIF = '-apple-system, "SF Pro Display", "Inter Variable", system-ui, sans-serif';
-const SANS = '-apple-system, "SF Pro Text", "Inter Variable", system-ui, sans-serif';
-const BG = '#000000', BONE = '#F5F5F7', BONE2 = '#A1A1A6', BONE3 = '#8A8A91', RED = '#C6F24E', LINE = 'rgba(255,255,255,0.1)';
+const SERIF = '"Archivo Variable", system-ui, sans-serif';
+const SANS = '"Archivo Variable", system-ui, sans-serif';
+const BG = '#12152B', BONE = '#F7F2EC', BONE2 = '#B3B6D1', BONE3 = '#8A8FB3', RED = '#FF8A4C', LINE = 'rgba(255,255,255,0.1)';
 
 /** Letter-spaced caps, which canvas does not do on its own everywhere. */
 function caps(g: CanvasRenderingContext2D, t: string, x: number, y: number, track: number, align: 'left' | 'right' = 'left') {
@@ -36,7 +36,7 @@ export async function drawSummaryCard(d: CardData): Promise<Blob> {
   // black with a faint top light
   g.fillStyle = BG; g.fillRect(0, 0, W, H);
   const key = g.createRadialGradient(W / 2, -200, 0, W / 2, -200, 1100);
-  key.addColorStop(0, 'rgba(198,242,78,0.08)'); key.addColorStop(1, 'rgba(198,242,78,0)');
+  key.addColorStop(0, 'rgba(255,138,76,0.1)'); key.addColorStop(1, 'rgba(255,138,76,0)');
   g.fillStyle = key; g.fillRect(0, 0, W, H);
 
   const pad = 96;
@@ -60,7 +60,7 @@ export async function drawSummaryCard(d: CardData): Promise<Blob> {
   d.stats.slice(0, 4).forEach((s, i) => {
     const x = pad + (i % 2) * colW + (i % 2 ? 36 : 0), y = top + Math.floor(i / 2) * rowH;
     g.fillStyle = BONE2; g.font = `600 28px ${SANS}`; caps(g, s.label, x, y + 54, 0);
-    g.fillStyle = ['#FF4F6E', '#C6F24E', '#4CC9FF', '#FFB547'][i]; g.font = `700 104px ${SERIF}`; g.fillText(s.value, x - 2, y + 160);
+    g.fillStyle = ['#FF6B7A', '#FF8A4C', '#8C9BFF', '#FFC857'][i]; g.font = `700 104px ${SERIF}`; g.fillText(s.value, x - 2, y + 160);
     if (s.unit) {
       const w = g.measureText(s.value).width;
       g.font = `600 30px ${SANS}`; g.fillText(s.unit, x + w + 12, y + 158);
@@ -69,7 +69,7 @@ export async function drawSummaryCard(d: CardData): Promise<Blob> {
 
   // new bests, then the streak
   let y = top + rowH * 2 + 84;
-  if (d.prs.length) { g.fillStyle = '#FFB547'; g.font = `600 28px ${SANS}`; caps(g, 'New bests', pad, y, 0); y += 50; }
+  if (d.prs.length) { g.fillStyle = '#FFC857'; g.font = `600 28px ${SANS}`; caps(g, 'New bests', pad, y, 0); y += 50; }
   g.font = `500 30px ${SANS}`;
   for (const p of d.prs.slice(0, 2)) { g.fillStyle = BONE; g.fillText(p, pad, y); y += 44; }
   g.fillStyle = BONE3; g.font = `600 26px ${SANS}`;

@@ -30,7 +30,7 @@ export function PRMoment({ pr, onDone }: { pr: PR; onDone: () => void }) {
   const step = (d: number) => (reduce ? { duration: 0 } : tween(dur.l, 'decel', d));
   return (
     <motion.div role="alertdialog" aria-label={`New best: ${ex.name} ${fmt(pr.set.weight, pr.set.reps)}`} onClick={onDone}
-      className="fixed inset-0 z-[80] grid place-items-center bg-black/[0.94] px-8 text-center backdrop-blur-md"
+      className="fixed inset-0 z-[80] grid place-items-center bg-[#0A0C1E]/[0.94] px-8 text-center backdrop-blur-md"
       initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }}>
       <div className="w-full max-w-sm">
         <motion.span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-caution/15 text-caution" initial={reduce ? false : { scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 18, delay: 0.1 }}>
