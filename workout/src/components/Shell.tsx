@@ -57,7 +57,7 @@ export function Shell({ path, children, bare = false }: { path: string; children
       </nav>
       </>}
       <div className={bare ? 'relative' : 'relative z-10 min-w-0 flex-1'}>
-        <main id="main" className={bare ? undefined : `${showBar ? 'pb-[calc(164px+var(--safe-b))]' : 'pb-[calc(104px+var(--safe-b))]'} lg:pb-16`}>{children}</main>
+        <main id="main" className={bare ? undefined : `${showBar ? 'pb-[calc(170px+var(--safe-b))]' : 'pb-[calc(110px+var(--safe-b))]'} lg:pb-16`}>{children}</main>
       </div>
       {!bare && <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 pb-[var(--safe-b)] lg:hidden">
         {showBar && (
@@ -65,14 +65,17 @@ export function Shell({ path, children, bare = false }: { path: string; children
             <span className="h-2 w-2 animate-pulse rounded-full bg-void" /> Back to session
           </a>
         )}
-        <ul className="rubber relative grid grid-cols-5 px-1 pt-1.5">
+        {/* a floating capsule; the active tab wears a dawn pill that slides to wherever you tap, with its name */}
+        <ul className="rubber relative mx-auto mb-2.5 flex h-[64px] w-[calc(100%-24px)] max-w-[420px] items-center justify-between rounded-full px-1.5">
           {MOBILE_TABS.map((t) => {
             const on = active === t.path;
             return (
-              <li key={t.path}>
-                <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined} className="press relative flex h-[52px] flex-col items-center justify-center gap-1">
-                  <Icon name={t.icon} size={25} className={`relative transition-colors ${on ? 'text-accent' : 'text-smoke'}`} weight={on ? 'fill' : 'regular'} />
-                  <span className={`relative text-[10.5px] font-semibold tracking-[0.005em] transition-colors ${on ? 'text-accent' : 'text-smoke'}`}>{t.label}</span>
+              <li key={t.path} className={on ? 'flex-[1.9]' : 'flex-1'} style={{ transition: 'flex-grow 420ms cubic-bezier(0.16, 1, 0.3, 1)' }}>
+                <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined} aria-label={t.label}
+                  className={`press relative flex h-[52px] items-center justify-center gap-1.5 rounded-full ${on ? 'text-[var(--on-accent)]' : 'text-smoke'}`}>
+                  {on && <motion.span layoutId="tabpill" className="absolute inset-0 rounded-full" style={{ background: 'linear-gradient(135deg, var(--sky-b), var(--accent))' }} transition={spring.soft} />}
+                  <Icon name={t.icon} size={23} className="relative" weight={on ? 'fill' : 'regular'} />
+                  {on && <motion.span className="relative text-[13px] font-bold tracking-[-0.01em]" initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: 0.08 }}>{t.label}</motion.span>}
                 </a>
               </li>
             );

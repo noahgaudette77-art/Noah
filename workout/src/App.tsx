@@ -1,7 +1,7 @@
 import { AnimatePresence, MotionConfig, type Variants, motion, useReducedMotion } from 'framer-motion';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { dur, ease, lastTap } from './lib/motion';
-import { choreograph } from './lib/choreo';
+import { setSky, skyForPath } from './lib/sky';
 import { Skeleton } from './components/ui';
 import { Shell } from './components/Shell';
 import { ColdOpen } from './components/ColdOpen';
@@ -40,41 +40,50 @@ const BodyPage = () => (
 
 const FULLSCREEN = (p: string) => p === '/workout' || p.startsWith('/summary');
 
-// Route choreography. Tabs are peers: a quick crossfade, nothing moves. Detail pages push in from the right
-// and back out to it. The session grows out of the Start button you tapped; the summary rises from below.
-// The old page never blocks the new one: it pops out of layout and fades in 100 ms.
-const TABS = ['/', '/week', '/body', '/history'];
+// Route motion. Tabs are peers laid out left to right: the new page slides in from the side you moved toward
+// while the old one drifts out the other way, over the sky that keeps its place and changes colour. Detail pages
+// push in over the page you came from (it slides back a little and dims), and slide away again on the way
+// back. The session grows out of the Start button you tapped; the summary rises from below.
+const TABS = ['/', '/week', '/body', '/history', '/settings'];
 type Kind = 'tab' | 'push' | 'pop' | 'session' | 'summary';
-function kindOf(from: string, to: string): Kind {
-  if (to === '/workout') return 'session';
-  if (to.startsWith('/summary')) return 'summary';
-  if (TABS.includes(to) && TABS.includes(from)) return 'tab';
-  if (TABS.includes(to)) return 'pop';
-  return 'push';
+type Move = { k: Kind; dir: number };
+function moveOf(from: string, to: string): Move {
+  if (to === '/workout') return { k: 'session', dir: 1 };
+  if (to.startsWith('/summary')) return { k: 'summary', dir: 1 };
+  if (TABS.includes(to) && TABS.includes(from)) return { k: 'tab', dir: Math.sign(TABS.indexOf(to) - TABS.indexOf(from)) || 1 };
+  if (TABS.includes(to)) return { k: 'pop', dir: -1 };
+  return { k: 'push', dir: 1 };
 }
+const EXPO = [0.16, 1, 0.3, 1] as const;
+const SHEET = [0.32, 0.72, 0, 1] as const;
+const OUT = [0.4, 0, 1, 1] as const;
 /** radius that just covers the farthest screen corner from the tap */
 const revealRadius = () => Math.ceil(Math.hypot(Math.max(lastTap.x, innerWidth - lastTap.x), Math.max(lastTap.y, innerHeight - lastTap.y))) + 8;
 const pageMotion: Variants = {
-  initial: (k: Kind) =>
-    k === 'tab' ? { opacity: 0, y: 6 }
-    : k === 'push' ? { opacity: 0, x: 24 }
-    : k === 'pop' ? { opacity: 0, x: -24 }
+  initial: ({ k, dir }: Move) =>
+    k === 'tab' ? { opacity: 0, x: 72 * dir, scale: 0.98 }
+    : k === 'push' ? { x: '100%', zIndex: 2 }
+    : k === 'pop' ? { x: '-24%', opacity: 0.4, zIndex: 0 }
     // clip-path, not transform: the workout pins its Log button with position: fixed
     : k === 'session' ? { opacity: 0.4, clipPath: `circle(28px at ${Math.round(lastTap.x)}px ${Math.round(lastTap.y)}px)` }
-    : { opacity: 0, y: 28 },
-  enter: (k: Kind) => ({
-    opacity: 1, x: 0, y: 0,
+    : { opacity: 0, y: 40 },
+  enter: ({ k }: Move) => ({
+    opacity: 1, x: 0, y: 0, scale: 1,
     ...(k === 'session' ? { clipPath: `circle(${revealRadius()}px at ${Math.round(lastTap.x)}px ${Math.round(lastTap.y)}px)`, transitionEnd: { clipPath: 'none' } } : {}),
-    transition: k === 'tab' ? { duration: 0.42, ease: ease.decel }
+    transition: k === 'tab' ? { duration: 0.62, ease: EXPO }
+      : k === 'push' || k === 'pop' ? { duration: 0.52, ease: SHEET }
       : k === 'session' ? { duration: 0.6, ease: ease.standard, delay: 0.16 }
-      : k === 'summary' ? { duration: dur.l, ease: ease.decel }
-      : { duration: dur.m, ease: ease.decel },
+      : { duration: dur.l, ease: EXPO },
   }),
-  // leaving for the session, Today rushes past the camera as it moves forward through the room
-  exit: (k: Kind) => k === 'session'
-    ? { opacity: 0, scale: 1.1, transition: { duration: 0.32, ease: ease.accel } }
-    : { opacity: 0, x: k === 'push' ? -12 : k === 'pop' ? 12 : 0, transition: { duration: dur.xs, ease: ease.accel } },
+  exit: ({ k, dir }: Move) =>
+    k === 'session' ? { opacity: 0, scale: 1.06, transition: { duration: 0.32, ease: ease.accel } }
+    : k === 'tab' ? { opacity: 0, x: -72 * dir, scale: 0.98, transition: { duration: 0.26, ease: OUT } }
+    : k === 'push' ? { x: '-24%', opacity: 0.4, transition: { duration: 0.52, ease: SHEET } }
+    : k === 'pop' ? { x: '100%', zIndex: 2, transition: { duration: 0.46, ease: SHEET } }
+    : { opacity: 0, transition: { duration: dur.s, ease: ease.accel } },
 };
+// detail pages slide over the page below, so they carry their own night (with a hint of the sky)
+const DETAIL_BG = { background: 'radial-gradient(130% 46% at 50% -8%, color-mix(in oklab, var(--sky-a) 20%, transparent), transparent 62%), var(--bg)', minHeight: '100dvh', boxShadow: '-28px 0 60px -30px rgba(6, 8, 24, 0.9)' };
 
 // the executive layer dial (Settings > Look): html[data-exec] = off | subtle | full, set before the first paint
 document.documentElement.dataset.exec = execLevel(getState().settings);
@@ -90,17 +99,12 @@ export default function App() {
   const prev = useRef(path);
   // reduced motion: every route is a plain crossfade (no push, no reveal)
   const reduceMotion = useReducedMotion();
-  const kind: Kind = reduceMotion ? 'tab' : kindOf(prev.current, path);
+  const move: Move = reduceMotion ? { k: 'tab', dir: 0 } : moveOf(prev.current, path);
   useEffect(() => { prev.current = path; }, [path]);
   // Day 1 can move (Settings); re-mount the page so every date-based view recomputes
   const day1 = useStore((s) => s.settings.startDate ?? '');
-  // each page's surfaces enter by kind and settle in as they scroll into view (the session choreographs itself)
-  useEffect(() => {
-    if (path === '/workout' || path.startsWith('/summary')) return;
-    let off = () => {};
-    const t = setTimeout(() => { off = choreograph(); }, 0);
-    return () => { clearTimeout(t); off(); };
-  }, [path, day1]);
+  // the sky: Today colours it by the day's training; every other page has its own
+  useEffect(() => { const k = skyForPath(path); if (k) setSky(k.name, k.o); }, [path]);
   useEffect(() => { setRoom({ ...zoneForPath(path), override: null, still: false }); }, [path]);
   useEffect(() => {
     const titles: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };
@@ -108,10 +112,11 @@ export default function App() {
   }, [path]);
 
   const page = (
-    <AnimatePresence mode="popLayout" initial={false} custom={kind}>
+    <AnimatePresence mode="popLayout" initial={false} custom={move}>
       <motion.div
         key={path === "/settings" ? path : `${path}|${day1}`}
-        custom={kind} variants={pageMotion} initial="initial" animate="enter" exit="exit"
+        custom={move} variants={pageMotion} initial="initial" animate="enter" exit="exit"
+        className="relative" style={!TABS.includes(path) && !FULLSCREEN(path) ? DETAIL_BG : undefined}
       >
         {path === '/workout' ? <Workout /> : screenFor(path)}
       </motion.div>
