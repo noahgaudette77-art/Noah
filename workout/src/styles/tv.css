@@ -26,7 +26,7 @@
   -webkit-mask-image: radial-gradient(ellipse 40% 34% at 0% 100%, transparent 62%, #000 100%);
   mask-image: radial-gradient(ellipse 40% 34% at 0% 100%, transparent 62%, #000 100%); overflow: hidden; }
 .vhs-lines { background: repeating-linear-gradient(180deg, rgba(0,0,0,0.28) 0 1px, rgba(255,255,255,0.03) 1px 2px, transparent 2px 3px); mix-blend-mode: multiply; }
-.vhs-noise { background-image: var(--grain-img); background-size: 180px; opacity: 0.22; mix-blend-mode: overlay; animation: grain 0.5s steps(5) infinite; }
+.vhs-noise { background-image: url('/assets/tex/grain.webp'); background-size: 180px; opacity: 0.22; mix-blend-mode: overlay; animation: grain 0.5s steps(5) infinite; }
 .vhs-bleed { box-shadow: inset 4px 0 10px rgba(255,20,70,0.22), inset -4px 0 10px rgba(0,210,255,0.18), inset 0 0 40px rgba(0,0,0,0.55);
   background: radial-gradient(120% 90% at 85% -10%, rgba(255,255,240,0.12), transparent 55%); }
 .vhs-track { height: 16%; top: -20%;
@@ -69,7 +69,7 @@
   filter: drop-shadow(1.5px 2px 0 #2A0B2E) drop-shadow(0 0 10px rgba(255,190,80,0.75)) drop-shadow(0 0 22px rgba(255,90,120,0.55)); }
 /* grunge: a worn, many-times-dubbed tape */
 .mtv-dirt { background-image: url('/assets/tex/paper-crease.webp'); background-size: 340px; opacity: 0.22; mix-blend-mode: multiply; }
-.mtv-static { background-image: var(--grain-img); background-size: 120px; opacity: 0.34; mix-blend-mode: overlay; animation: grain 0.3s steps(4) infinite; }
+.mtv-static { background-image: url('/assets/tex/grain.webp'); background-size: 120px; opacity: 0.34; mix-blend-mode: overlay; animation: grain 0.3s steps(4) infinite; }
 .mtv-crush { background: radial-gradient(120% 110% at 50% 45%, transparent 45%, rgba(12,4,8,0.62) 100%); mix-blend-mode: multiply; }
 .mtv-dropout { height: 2px; left: 8%; right: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85) 20%, rgba(255,255,255,0.6) 70%, transparent); opacity: 0;
   animation: mtv-dropout 3.7s steps(1) infinite; }
