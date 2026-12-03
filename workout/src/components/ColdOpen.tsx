@@ -55,7 +55,7 @@ function ClassicOpen({ onDone }: { onDone: () => void }) {
   return (
     <AnimatePresence onExitComplete={onDone}>
       {show && (
-        <motion.div key="co" className="co fixed inset-0 z-[90] grid place-items-center bg-black" onClick={() => setShow(false)}
+        <motion.div key="co" className="co fixed inset-0 z-[90] grid place-items-center bg-[#12152B]" onClick={() => setShow(false)}
           role="presentation" exit={{ opacity: 0, transition: tween(reduce ? dur.s : 0.6, 'accel') }}>
           <motion.div className="flex flex-col items-center" initial={{ opacity: 0, filter: 'blur(8px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={tween(reduce ? 0 : 0.8, 'decel')}>
             <AppMark size={72} />

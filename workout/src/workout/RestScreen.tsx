@@ -75,7 +75,7 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
     return () => window.removeEventListener('keydown', k);
   }, [onEnd]);
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label="Rest" className="fixed inset-0 z-[60] overflow-y-auto bg-[#000000]/[0.97]"
+    <motion.div role="dialog" aria-modal="true" aria-label="Rest" className="fixed inset-0 z-[60] overflow-y-auto bg-[#12152B]/[0.97]"
       // rest rises from the Log button you just pressed, and drops away when you go again
       initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: tween(dur.l, 'decel') }} exit={{ opacity: 0, y: 12, transition: tween(dur.s, 'accel') }}>
       <div className="gutter relative mx-auto flex min-h-full max-w-xl flex-col pb-[calc(24px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">

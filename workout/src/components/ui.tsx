@@ -44,8 +44,8 @@ export function Num({ value, className = '', slot = 0.56 }: { value: string | nu
 }
 
 const TONE: Record<string, string> = {
-  ember: '#C6F24E', yellow: '#C6F24E', sunset: '#FF4F6E', coral: '#FF4F6E', pink: '#FF4F6E', teal: '#4CC9FF', chalk: '#F5F5F7', rim: '#A1A1A6',
-  move: '#FF4F6E', habit: '#C6F24E', streak: '#4CC9FF',
+  ember: '#FF8A4C', yellow: '#FF8A4C', sunset: '#FF6B7A', coral: '#FF6B7A', pink: '#FF6B7A', teal: '#8C9BFF', chalk: '#F7F2EC', rim: '#B3B6D1',
+  move: '#FF6B7A', habit: '#FF8A4C', streak: '#8C9BFF',
 };
 const alpha = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 
@@ -197,12 +197,12 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-          <motion.div className="absolute inset-0 bg-black/70" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-[#0A0C1E]/75" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} onClick={onClose} />
           <motion.div
             ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
             initial={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }}
             transition={reduce ? tween(dur.s) : spring.soft}
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-[#1C1C1F] p-6 pb-[calc(24px+var(--safe-b))] shadow-float outline-none sm:rounded-[22px]"
+            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-[#1B1F3B] p-6 pb-[calc(24px+var(--safe-b))] shadow-float outline-none sm:rounded-[22px]"
           >
             <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-white/15 sm:hidden" />
             <div className="mb-5 flex items-start justify-between gap-4">

@@ -20,7 +20,7 @@ export function Countdown({ onDone, onCancel }: { onDone: () => void; onCancel: 
     return () => window.removeEventListener('keydown', k);
   }, [onCancel]);
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label="Get ready" className="fixed inset-0 z-[70] grid place-items-center bg-[#000000]/[0.96] backdrop-blur-md"
+    <motion.div role="dialog" aria-modal="true" aria-label="Get ready" className="fixed inset-0 z-[70] grid place-items-center bg-[#12152B]/[0.96] backdrop-blur-md"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCancel}>
       <AnimatePresence mode="popLayout">
         <motion.span key={n} className={`display relative leading-none ${n ? 'text-[38vh] text-chalk' : 'italic-serif text-[20vh] text-red'}`}

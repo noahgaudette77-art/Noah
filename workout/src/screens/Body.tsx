@@ -13,7 +13,7 @@ import { ScaleDial } from '../components/ScaleDial';
 import { ExecNum } from '../components/ExecNum';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
-const C = { avg: '#C6F24E', dot: '#C6F24E', grid: 'rgba(255,255,255,0.07)', axis: '#8A8A91' };
+const C = { avg: '#FF8A4C', dot: '#FF8A4C', grid: 'rgba(255,255,255,0.07)', axis: '#8A8FB3' };
 
 function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: { date: string; weight?: number; waist?: number } }[] }) {
   if (!active || !payload?.length) return null;
@@ -172,17 +172,17 @@ export default function Body() {
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={data} margin={{ top: 26, right: 30, bottom: 0, left: -14 }}>
                   <defs>
-                    <linearGradient id="warea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C6F24E" stopOpacity="0.32" /><stop offset="1" stopColor="#C6F24E" stopOpacity="0" /></linearGradient>
+                    <linearGradient id="warea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF8A4C" stopOpacity="0.32" /><stop offset="1" stopColor="#FF8A4C" stopOpacity="0" /></linearGradient>
                   </defs>
                   <CartesianGrid stroke={C.grid} vertical={false} />
                   <XAxis dataKey="day" type="number" domain={xd} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, Math.round(d)))} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={28} allowDecimals={false} />
                   <YAxis domain={domain} ticks={yTicks} interval={0} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} width={44} allowDecimals={false} />
                   <Tooltip content={<ChartTip />} cursor={{ stroke: 'rgba(255,255,255,0.25)', strokeWidth: 1 }} />
                   <Area dataKey="weight" type="monotone" baseValue={domain[0]} fill="url(#warea)" stroke="none" isAnimationActive={false} legendType="none" tooltipType="none" activeDot={false} />
-                  <Line dataKey="weight" type="monotone" stroke="#C6F24E" strokeWidth={2.5} isAnimationActive={false} activeDot={{ r: 6, fill: C.avg, stroke: '#131315', strokeWidth: 3 }} legendType="none"
+                  <Line dataKey="weight" type="monotone" stroke="#FF8A4C" strokeWidth={2.5} isAnimationActive={false} activeDot={{ r: 6, fill: C.avg, stroke: '#1B1F3B', strokeWidth: 3 }} legendType="none"
                     dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
                       <g key={p.index}>
-                        {p.index === data.length - 1 ? <circle cx={p.cx} cy={p.cy} r={5.5} fill="#F5F5F7" stroke="#C6F24E" strokeWidth={3} /> : null}
+                        {p.index === data.length - 1 ? <circle cx={p.cx} cy={p.cy} r={5.5} fill="#F7F2EC" stroke="#FF8A4C" strokeWidth={3} /> : null}
                       </g>
                     )} />
                   {/* labels drawn last, so no dot or line covers them */}
@@ -190,7 +190,7 @@ export default function Body() {
                     dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
                       <g key={p.index}>
                         {labelled.has(p.index ?? -1) && p.payload && (
-                          <text x={(p.cx ?? 0) + (data.length > 1 && p.index === 0 ? -6 : data.length > 1 && p.index === data.length - 1 ? 6 : 0)} y={(p.cy ?? 0) - 11} textAnchor={data.length > 1 && p.index === 0 ? 'start' : data.length > 1 && p.index === data.length - 1 ? 'end' : 'middle'} fontSize={11.5} fontWeight={600} fontFamily="-apple-system, 'SF Pro Text', 'Inter Variable', sans-serif" fill="#F5F5F7" style={{ paintOrder: 'stroke', stroke: '#131315', strokeWidth: 4 }}>
+                          <text x={(p.cx ?? 0) + (data.length > 1 && p.index === 0 ? -6 : data.length > 1 && p.index === data.length - 1 ? 6 : 0)} y={(p.cy ?? 0) - 11} textAnchor={data.length > 1 && p.index === 0 ? 'start' : data.length > 1 && p.index === data.length - 1 ? 'end' : 'middle'} fontSize={11.5} fontWeight={600} fontFamily="'Archivo Variable', sans-serif" fill="#F7F2EC" style={{ paintOrder: 'stroke', stroke: '#1B1F3B', strokeWidth: 4 }}>
                             {p.payload.weight} lb{p.payload.waist != null ? ` · ${p.payload.waist} in` : ''}
                           </text>
                         )}

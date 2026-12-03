@@ -38,12 +38,15 @@ export function SunsetLogo({ className = '', sun = 'h-[14px] w-[24px]', text = '
   );
 }
 
-/** The app mark: a volt tile with an open ring, the shape of a day not yet closed. */
+/** The app mark: a dawn tile with a half sun on the horizon. Every day is a sunrise you earn. */
 export function AppMark({ size = 24 }: { size?: number }) {
+  const id = useId().replace(/:/g, '');
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <rect width="24" height="24" rx="6.5" fill="#C6F24E" />
-      <circle cx="12" cy="12" r="6" fill="none" stroke="#0A0A0A" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="28 37.7" transform="rotate(-90 12 12)" />
+      <defs><linearGradient id={`am${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFC46B" /><stop offset="1" stopColor="#FF6B5A" /></linearGradient></defs>
+      <rect width="24" height="24" rx="6.5" fill={`url(#am${id})`} />
+      <path d="M6.6 15.6a5.4 5.4 0 0 1 10.8 0z" fill="#1A1024" />
+      <rect x="4.6" y="17.2" width="14.8" height="1.9" rx="0.95" fill="#1A1024" />
     </svg>
   );
 }
