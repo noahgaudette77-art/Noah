@@ -26,6 +26,21 @@ import { dur, tween } from '../lib/motion';
 import { STAMP_IMPACT } from '../components/iron';
 import { prewarmRoom } from '../room/RoomCanvas';
 import { shake } from '../lib/fx';
+import { vibeOf } from '../logic/storage';
+import { haptic, narrate, prefetch, vfx } from '../lib/vibe';
+import { prewarmBlade } from '../coldopen/Hero';
+
+/** Cold Open vibe: a red blade strike drawn across the logged set, fast, then the cut glows and fades. */
+function BladeStrike() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 overflow-visible" aria-hidden="true">
+      <motion.div className="strike-cut" style={{ rotate: -7 }} initial={{ scaleX: 0, opacity: 1 }} animate={{ scaleX: 1, opacity: [1, 1, 0.75] }}
+        transition={{ scaleX: { duration: 0.16, ease: [0.6, 0, 0.9, 0.5] }, opacity: { duration: 0.9, times: [0, 0.4, 1] } }} />
+      <motion.div className="absolute left-0 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white" style={{ boxShadow: '0 0 18px 6px rgba(255,60,60,0.8)' }}
+        initial={{ x: '-10%', opacity: 1 }} animate={{ x: '2400%', opacity: 0 }} transition={{ duration: 0.2, ease: [0.6, 0, 0.9, 0.5] }} />
+    </div>
+  );
+}
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
@@ -109,16 +124,25 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   const allDone = !ns;
 
   const stampAt = useRef<HTMLDivElement>(null);
+  const cold = useStore((s) => vibeOf(s.settings) === 'cold');
   const logSet = useCallback(() => {
     if (setIdx < 0 || !cur) return;
     updateSet(ex.id, setIdx, { done: true });
-    // the set-complete moment: a rubber stamp lands, then the thud and the pulse arrive with the ink (STAMP_IMPACT),
-    // not with the tap; the set itself is logged instantly
-    // at impact: the thud, the pulse and a 2 px jolt
-    setTimeout(() => {
-      play('set-done'); buzz([18, 30, 40]); shake(2);
-    }, STAMP_IMPACT * 1000);
-    say('set-complete');
+    if (cold) {
+      // Cold Open: the blade strike. A mechanical click with the tap (and the haptic, inside the gesture), the scrape
+      // as the cut crosses the row, and the narrator now and then (never more than every 25 s)
+      haptic(14); void vfx('click'); void vfx('strike', { when: 0.05 });
+      setTimeout(() => shake(2), 160);
+      narrate('set', { gap: 25, when: 0.45 });
+    } else {
+      // the set-complete moment: a rubber stamp lands, then the thud and the pulse arrive with the ink (STAMP_IMPACT),
+      // not with the tap; the set itself is logged instantly
+      // at impact: the thud, the pulse and a 2 px jolt
+      setTimeout(() => {
+        play('set-done'); buzz([18, 30, 40]); shake(2);
+      }, STAMP_IMPACT * 1000);
+      say('set-complete');
+    }
     setStamp(Date.now());
     setTimeout(() => setStamp(0), 1100);
     setPhase('idle');
@@ -128,7 +152,7 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     const roundDone = block.kind === 'single' ? !after[focus].sets[setIdx + 1]?.drop : focus === block.slots.length - 1 || !after[focus + 1]?.sets[setIdx];
     onLogged({ i: focus, s: setIdx, set: { ...cur, done: true }, blockDone, roundDone });
     if (!roundDone || (block.kind === 'single' && after[focus].sets[setIdx + 1]?.drop)) setReplay((r) => r + 1);
-  }, [setIdx, cur, ex.id, block, focus, onLogged]);
+  }, [setIdx, cur, ex.id, block, focus, onLogged, cold]);
 
   // the room holds still while a set runs
   useEffect(() => { setRoom({ still: phase !== 'idle' }); return () => setRoom({ still: false }); }, [phase]);
@@ -185,11 +209,15 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
             </div>
             <div ref={stampAt} data-shake className={`relative mt-3 grid gap-3 ${bw ? 'grid-cols-1' : 'grid-cols-2'}`}>
               <AnimatePresence>
-                {stamp > 0 && (
+                {stamp > 0 && (cold ? (
+                  <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
+                    <BladeStrike />
+                  </motion.div>
+                ) : (
                   <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10 grid place-items-center" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
                     <Stamp land size={64} angle={-9} color="var(--exec-stamp, var(--amber))">Done</Stamp>
                   </motion.div>
-                )}
+                ))}
               </AnimatePresence>
               {!bw && (
                 <div className="rounded-[14px] px-2 py-3 lit">
@@ -223,6 +251,12 @@ export default function Workout() {
   useWakeLock(!!session);
   // the rest screen's dumbbell is 3D: warm the engine once this screen has settled, not at the first rest
   useEffect(() => { const t = setTimeout(() => prewarmRoom(['dumbbell']), 900); return () => clearTimeout(t); }, []);
+  // Cold Open vibe: warm the blade (PR, finish) and the session's sounds in the background, so every moment lands on time
+  useEffect(() => {
+    if (vibeOf(getState().settings) !== 'cold') return;
+    const t = setTimeout(() => { prewarmBlade(); prefetch(['click', 'strike', 'tick', 'low', 'hit', 'slash']); }, 2500);
+    return () => clearTimeout(t);
+  }, []);
   const [rest, setRest] = useState<RestState | null>(null);
   const [pr, setPr] = useState<PR | null>(null);
   const [prSeen] = useState(() => new Set<string>());

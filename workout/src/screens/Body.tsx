@@ -12,7 +12,7 @@ import { today } from '../lib/today';
 import { ScaleDial } from '../components/ScaleDial';
 import { RollNum } from '../components/RollNum';
 import { ExecNum } from '../components/ExecNum';
-import { execLevel } from '../logic/storage';
+import { execLevel, vibeOf } from '../logic/storage';
 import { Splatter } from '../components/Blood';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
@@ -104,6 +104,7 @@ function Ledger({ body }: { body: BodyEntry[] }) {
 export default function Body() {
   const t = today();
   const exec = useStore((st) => execLevel(st.settings));
+  const cold = useStore((st) => vibeOf(st.settings) === 'cold');
   const body = useStore((s) => s.body);
   const last = [...body].reverse().find((b) => b.weight != null);
   const lastWaist = [...body].reverse().find((b) => b.waist != null);
@@ -142,11 +143,21 @@ export default function Body() {
   const yTicks = Array.from({ length: Math.round((domain[1] - domain[0]) / step) + 1 }, (_, i) => domain[0] + i * step);
   const xd: [number, number] = data.length ? [data[0].day - 2, data[data.length - 1].day + 2] : [0, 7];
 
+  const goalLine = `Start ${META.start.weightLb} lb · goal ${META.goal.weightLb} lb · waist ${META.goal.waistIn[0]} to ${META.goal.waistIn[1]} in`;
+  // Cold Open vibe: the page reads as a quarterly report, numbered sections and hairline rules, the data unchanged
+  const q = `Q${Math.floor((Number(t.slice(5, 7)) - 1) / 3) + 1} ${t.slice(0, 4)}`;
+  const Sec = ({ n, children }: { n: string; children: string }) => cold ? (
+    <div className="pt-2"><p className="label flex items-baseline"><span className="qr-num text-[17px] normal-case tracking-normal">{n}</span>{children}</p><div className="qr-rule mt-2" /></div>
+  ) : null;
   return (
     <div>
-      <PageHeader eyebrow={`Start ${META.start.weightLb} lb · goal ${META.goal.weightLb} lb · waist ${META.goal.waistIn[0]} to ${META.goal.waistIn[1]} in`} title="Progress" />
+      <PageHeader eyebrow={cold ? `Quarterly report · ${q}` : goalLine} title="Progress">
+        {cold && <p className="mono mt-4 text-[12px] text-ash">{goalLine}</p>}
+      </PageHeader>
       <div className="gutter mx-auto max-w-5xl space-y-5">
+        <Sec n="I.">Statement of position</Sec>
         {exec !== 'off' && <div className="spot"><Ledger body={body} /></div>}
+        <Sec n="II.">Performance and new entries</Sec>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Card className="p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

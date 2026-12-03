@@ -51,7 +51,7 @@ for (const sz of SIZES) {
       if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('tempo.reset.2026-11-28', '1'); localStorage.setItem('tempo.v1', JSON.stringify(st)); }
       if (zoom) document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%'; document.documentElement.style.setProperty('-webkit-text-size-adjust', '130%'); document.body.style.zoom = ''; });
       window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput && performance.now() > 2500) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
-    }, [F.state(), ZOOM]);
+    }, [{ ...F.state(), settings: { ...F.state().settings, vibeDay: F.date } }, ZOOM]); // the Cold Open's short cut (the full one waits for a tap)
     await p.clock.setFixedTime(new Date(`${F.date}T15:00:00Z`));
     await p.goto(`${srv.url}#${route}?date=${F.date}`);
     await p.evaluate(() => document.fonts.ready);

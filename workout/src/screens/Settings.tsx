@@ -4,7 +4,9 @@ import { PageHeader } from '../components/Shell';
 import { Button, Card, Sheet, Toggle } from '../components/ui';
 import { META } from '../data/program';
 import { fmtLong, todayISO } from '../logic/dates';
-import { type AppState, emptyState, execLevel, mergeStates, parseState } from '../logic/storage';
+import { type AppState, emptyState, execLevel, mergeStates, parseState, vibeOf } from '../logic/storage';
+import { replayIntro } from '../components/ColdOpen';
+import { narrate, vfx } from '../lib/vibe';
 import { getState, replaceState, setState, useStore } from '../logic/store';
 import { canInstall, install, isStandalone, onInstallChange } from '../lib/install';
 import { setVolume, unlockAudio, cue } from '../lib/audio';
@@ -96,6 +98,32 @@ export default function Settings() {
       <PageHeader eyebrow="N/G12 Iron Room" title="Settings" />
       <div className="mx-auto max-w-3xl space-y-5 px-4 sm:px-8">
         {msg && <p className="typed text-sm text-amber" role="status">{msg}</p>}
+        <Card className="divide-y divide-white/5 px-5 py-2">
+          <div className="py-3">
+            <p className="label">Vibe</p>
+            <p className="mt-2 text-sm text-smoke">Cold Open: the blade, the cut, the narrator, red on black and a film grain over everything. Classic: the Iron Room exactly as before. Switch any time; nothing you've logged changes.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Vibe">
+              {([['cold', 'Cold Open'], ['classic', 'Classic']] as const).map(([v, l]) => (
+                <button key={v} type="button" role="radio" aria-checked={vibeOf(settings) === v} onClick={() => { set('vibe')(v); if (v === 'cold') setTimeout(() => void vfx('slash', { gain: 0.7 }), 30); }}
+                  className={`h-12 rounded-[14px] font-semibold ${vibeOf(settings) === v ? 'bg-chalk text-void' : 'lit-raised text-ash'}`}>{l}</button>
+              ))}
+            </div>
+            <Button variant="secondary" icon="replay" className="mt-3 w-full" onClick={() => { unlockAudio(); replayIntro(); }}>Replay intro</Button>
+          </div>
+          {vibeOf(settings) === 'cold' && (
+            <>
+              <Toggle icon="voice" checked={settings.narrator !== false} onChange={(v) => { set('narrator')(v); if (v) setTimeout(() => narrate('set', { gap: 0 }), 60); }} label="Narrator" detail="A calm voice at the door, on sets, records and the finish" />
+              <Toggle icon="sound" checked={!!settings.vibeMute} onChange={(v) => set('vibeMute')(v)} label="Mute" detail="Silences the drone, the hits, the ticks and the narrator" />
+              <label className={`block py-3 ${settings.vibeMute ? 'opacity-50' : ''}`}>
+                <span className="flex items-center justify-between font-semibold">Master volume <span className="tnum text-ash">{Math.round(settings.volume * 100)}%</span></span>
+                <input type="range" min={0} max={1} step={0.05} value={settings.volume} disabled={!!settings.vibeMute}
+                  onChange={(e) => { const v = Number(e.target.value); unlockAudio(); set('volume')(v); setVolume(v); }}
+                  onPointerUp={() => void vfx('click')}
+                  className="mt-3 h-11 w-full accent-[#B3121B]" aria-label="Master volume" />
+              </label>
+            </>
+          )}
+        </Card>
         <Card className="p-5">
           <p className="label">Your Day 1</p>
           <p className="display retro mt-2 text-[30px] leading-none">{fmtLong(day1)}</p>

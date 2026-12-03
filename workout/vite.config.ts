@@ -45,7 +45,7 @@ export default defineConfig({
       },
       workbox: {
         // precache the app shell, fonts, textures, phone-size rooms, posters and sounds (small, needed offline)
-        globPatterns: ['**/*.{js,css,html,woff2,svg}', 'icons/*.png', 'assets/tex/*', 'assets/room/*-2k.webp', 'assets/art/*.{webp,avif}', 'assets/audio/*.mp3'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg}', 'icons/*.png', 'assets/tex/*', 'assets/room/*-2k.webp', 'assets/art/*.{webp,avif}', 'assets/audio/*.mp3', 'assets/coldopen/*.{webp,mp4,mp3,glb}', 'assets/coldopen/*/*.mp3', 'assets/ph/studio_small_09_env.webp'],
         globIgnores: ['**/node_modules/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
@@ -53,7 +53,7 @@ export default defineConfig({
           // MuscleWiki terms: their videos are never stored, and neither is anything from our token Worker
           { urlPattern: ({ url }) => url.hostname === 'api.musclewiki.com' || url.pathname.startsWith('/mw/'), handler: 'NetworkOnly' },
           // heavy room assets: cached on first use, so a second visit and the gym are offline-ready
-          { urlPattern: ({ url }) => /\/assets\/(room\/.*-4k\.webp|art\/.*\.(mp4|webm)|props\/.*\.glb|ph\/.*)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'room-heavy', expiration: { maxEntries: 60 } } },
+          { urlPattern: ({ url }) => /\/assets\/(room\/.*-4k\.webp|art\/.*\.(mp4|webm)|coldopen\/.*\.webm|props\/.*\.glb|ph\/.*)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'room-heavy', expiration: { maxEntries: 60 } } },
         ],
       },
     }),
