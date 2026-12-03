@@ -44,9 +44,10 @@ export default function Week() {
       >
         <div className="mt-7 flex h-[3px] gap-[2px]" role="img" aria-label={`Week ${curWeek} of ${META.weeks}`}>
           {Array.from({ length: META.weeks }, (_, i) => (
-            <span key={i} className={`flex-1 ${i + 1 === week ? 'bg-chalk' : i + 1 === curWeek ? 'bg-red' : i + 1 < curWeek ? 'bg-chalk/30' : 'bg-white/[0.07]'}`} />
+            <span key={i} className={`flex-1 ${i + 1 === curWeek ? 'bg-red' : i + 1 === week ? 'bg-chalk' : i + 1 < curWeek ? 'bg-chalk/45' : 'bg-[rgba(236,230,219,0.14)]'}`} />
           ))}
         </div>
+        <div className="mono mt-2 flex justify-between text-[10.5px] text-smoke" aria-hidden="true"><span>Wk 1</span><span>Wk {META.weeks}</span></div>
       </PageHeader>
       <div className="gutter mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="space-y-2.5">

@@ -220,5 +220,7 @@ html.cold [data-shell] { opacity: 0; }
 /* ---------- the entrance ---------- */
 .co { -webkit-tap-highlight-color: transparent; user-select: none; }
 .co-serif { font-family: var(--serif); font-weight: 500; font-optical-sizing: auto; }
-.co-line { height: 1px; background: var(--red); }
-.co-grade { filter: grayscale(0.35) contrast(1.06) brightness(0.86); }
+.co-line { width: 56px; height: 1px; background: var(--red); }
+.co-breathe { animation: co-breathe 3.2s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes co-breathe { 0%, 100% { opacity: 0.55; transform: scaleX(0.7); } 50% { opacity: 1; transform: scaleX(1); } }
+.co-grade { filter: grayscale(0.85) contrast(1.08) brightness(0.62); }

@@ -61,15 +61,15 @@ export function TempoRing({ tempo, size = 300, reps, lastSet }: { tempo: Tempo; 
   const lowering = ph.key === 'down' || ph.key === 'bottom';
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }} role="timer" aria-label={`Rep ${state.rep}, ${ph.word}`}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true" style={{ filter: lowering ? 'drop-shadow(0 0 22px rgba(232,134,47,0.4))' : undefined }}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.07)" strokeWidth="14" fill="none" />
-        <circle ref={arc} cx={size / 2} cy={size / 2} r={r} stroke={lowering ? 'var(--amber)' : 'var(--chalk)'} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={c} />
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(236,230,219,0.09)" strokeWidth="1" fill="none" />
+        <circle ref={arc} cx={size / 2} cy={size / 2} r={r} stroke={lowering ? 'var(--red)' : 'var(--bone)'} strokeWidth="3" fill="none" strokeLinecap="round" strokeDasharray={c} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <motion.p key={ph.key + state.rep} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`display text-[56px] leading-none ${lowering ? 'text-ember' : 'text-chalk'}`}>{ph.word}</motion.p>
+          <motion.p key={ph.key + state.rep} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`display text-[52px] leading-none ${lowering ? 'italic-serif text-red' : 'text-chalk'}`}>{ph.word}</motion.p>
           <p className="display mt-1 h-[96px] text-[96px] leading-none text-chalk">{ph.key === 'down' || ph.key === 'up' ? state.sec : ''}</p>
-          <p className="label mt-1">Rep {state.rep}</p>
+          <p className="eyebrow mt-1">Rep {state.rep}</p>
         </div>
       </div>
     </div>
