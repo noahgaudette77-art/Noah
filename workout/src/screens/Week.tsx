@@ -37,8 +37,8 @@ export default function Week() {
         title={<>Week {week}<span className="ml-3 font-sans text-[15px] font-medium tracking-normal text-smoke">of {META.weeks}</span></>}
         right={
           <div className="flex gap-1.5 pb-1">
-            <button type="button" className="press grid h-10 w-10 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={() => goWeek(week - 1)} disabled={week === 1} aria-label="Previous week"><Icon name="chevL" size={17} weight="regular" /></button>
-            <button type="button" className="press grid h-10 w-10 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={() => goWeek(week + 1)} disabled={week === META.weeks} aria-label="Next week"><Icon name="chevR" size={17} weight="regular" /></button>
+            <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={() => goWeek(week - 1)} disabled={week === 1} aria-label="Previous week"><Icon name="chevL" size={17} weight="regular" /></button>
+            <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={() => goWeek(week + 1)} disabled={week === META.weeks} aria-label="Next week"><Icon name="chevR" size={17} weight="regular" /></button>
           </div>
         }
       >
@@ -81,7 +81,7 @@ export default function Week() {
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
                   className={`press-row group -mx-3 my-1 flex min-h-[84px] items-center gap-4 rounded-[16px] px-3 py-3 ${isToday ? 'lit' : 'hover:bg-white/[0.02]'}`}>
                   <div className="w-11 shrink-0">
-                    <p className={`label ${isToday ? 'text-red' : ''}`}>{fmtWeekday(d)}</p>
+                    <p className={`label ${isToday ? 'text-red-hi' : ''}`}>{fmtWeekday(d)}</p>
                     <p className={`display tnum mt-1 text-[30px] leading-none ${past && !done ? 'text-smoke' : ''}`}>{Number(d.slice(8))}</p>
                   </div>
                   <div className="min-w-0 flex-1">

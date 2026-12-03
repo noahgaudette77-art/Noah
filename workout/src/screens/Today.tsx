@@ -68,8 +68,8 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
           {/* step back a day to log what you missed; forward again up to today */}
           {(onBack || onNext) && (
             <div className="flex items-center gap-1.5">
-              <button type="button" className="press grid h-10 w-10 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={onBack ?? undefined} disabled={!onBack} aria-label="Previous day"><Icon name="chevL" size={17} weight="regular" /></button>
-              <button type="button" className="press grid h-10 w-10 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={onNext ?? undefined} disabled={!onNext} aria-label="Next day"><Icon name="chevR" size={17} weight="regular" /></button>
+              <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={onBack ?? undefined} disabled={!onBack} aria-label="Previous day"><Icon name="chevL" size={17} weight="regular" /></button>
+              <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={onNext ?? undefined} disabled={!onNext} aria-label="Next day"><Icon name="chevR" size={17} weight="regular" /></button>
             </div>
           )}
         </div>

@@ -18,7 +18,7 @@ export function WeekPicker({ sessions, done, left, pick, locked, onPick }: { ses
           return (
             <button key={d.key} type="button" role="radio" aria-checked={on} aria-label={`${d.title}, ${isDone ? 'done' : 'left'}`}
               disabled={locked && !on} onClick={() => onPick(d.key)}
-              className={`press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold disabled:opacity-40 ${on ? 'bg-chalk text-void' : isDone ? 'pill-glass text-smoke' : 'pill-glass text-ash'}`}>
+              className={`press flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold disabled:opacity-40 ${on ? 'bg-chalk text-void' : isDone ? 'pill-glass text-smoke' : 'pill-glass text-ash'}`}>
               {isDone && <Icon name="check" size={13} className={on ? '' : 'text-red'} />}
               {d.title}
             </button>
