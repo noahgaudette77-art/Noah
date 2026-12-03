@@ -92,7 +92,7 @@ export default function Week() {
                     </p>
                   </div>
                   {done
-                    ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red text-[#0B0A09]" aria-label="Done"><Icon name="check" size={14} weight="bold" /></span>
+                    ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red text-[#000000]" aria-label="Done"><Icon name="check" size={14} weight="bold" /></span>
                     : <Icon name="chevR" size={16} weight="regular" className="shrink-0 text-smoke transition-transform group-hover:translate-x-0.5" />}
                 </a>
               </li>

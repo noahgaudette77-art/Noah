@@ -12,7 +12,7 @@ import { recommendationFor, sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
-import { dur, tween } from '../lib/motion';
+import { dur, spring, tween } from '../lib/motion';
 import { buzz, play } from '../lib/sfx';
 import { vibeOf } from '../logic/storage';
 import { narrate, vfx } from '../lib/vibe';
@@ -77,58 +77,62 @@ export default function Summary({ id }: { id: string }) {
   return (
     <div className="gutter mx-auto min-h-screen max-w-3xl pb-[calc(40px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">
       <div className="flex h-12 items-center justify-between">
-        <p className="eyebrow">{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'}<span className="mx-2 text-red">/</span>{fmtLong(s.date)}</p>
-        <button type="button" onClick={() => navigate('/')} className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" size={20} weight="regular" /></button>
+        <p className="eyebrow">{fmtLong(s.date)}</p>
+        <button type="button" onClick={() => navigate('/')} className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-ash" aria-label="Close"><span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-steel"><Icon name="close" size={15} weight="bold" /></span></button>
       </div>
-      <div className="mt-12">
-        <p className="eyebrow">Session complete</p>
-        <h1 className="display title-in mt-4 text-[min(19vw,88px)] leading-[0.92] sm:text-[104px]">{plan.title}</h1>
-        <span className="rule rule-in mt-6" aria-hidden="true" />
-        <p className="italic-serif paint-on paint-late mt-5 text-[24px] text-ash">Standards met.</p>
+      <div className="mt-6 flex items-center gap-4">
+        <motion.span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-void" initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : spring.firm}>
+          <Icon name="check" size={30} weight="bold" />
+        </motion.span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold text-accent">Workout complete</p>
+          <h1 className="display title-in text-[34px] leading-tight">{plan.title}</h1>
+          <p className="text-[15px] text-smoke">{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'}</p>
+        </div>
       </div>
-      <div className="mt-10 grid grid-cols-2 border-t border-white/[0.08] sm:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
           { l: 'Volume', v: <><CountUp to={vol >= 1000 ? vol / 1000 : vol} decimals={vol >= 1000 ? 1 : 0} delay={landAt(0)} />{vol >= 1000 ? 'k' : ''}</>, u: 'lb' },
           { l: 'Time', v: mins == null ? '–' : <CountUp to={mins} delay={landAt(1)} />, u: mins == null ? undefined : 'min' },
           { l: 'Sets', v: <CountUp to={sets} delay={landAt(2)} /> },
-          { l: 'New bests', v: <CountUp to={prs.length} delay={landAt(3)} />, red: prs.length > 0 },
+          { l: 'New bests', v: <CountUp to={prs.length} delay={landAt(3)} /> },
         ].map((x, i) => (
-          <motion.div key={x.l} className={`border-b border-white/[0.08] py-6 ${i % 2 ? 'border-l pl-5' : 'pr-5'} sm:border-l sm:pl-5 sm:first:border-l-0 sm:first:pl-0`}
+          <motion.div key={x.l} className="lit px-4 py-4"
             initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : tween(dur.l, 'decel', CARDS_AT + i * 0.1)}>
             <Label>{x.l}</Label>
-            <p className="mt-3 flex items-baseline gap-1.5"><span className={`display text-[52px] leading-none ${x.red ? 'text-red' : ''}`}>{x.v}</span>{x.u && <span className="text-[14px] text-smoke">{x.u}</span>}</p>
+            <p className="mt-1 flex items-baseline gap-1"><span className={`display text-[36px] leading-none ${['text-move', 'text-accent', 'text-sky', 'text-caution'][i]}`}>{x.v}</span>{x.u && <span className={`text-[15px] font-semibold ${['text-move', 'text-accent', 'text-sky', 'text-caution'][i]}`}>{x.u}</span>}</p>
           </motion.div>
         ))}
       </div>
       <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', reduce ? 0 : REST_AT)}>
       {prs.length > 0 && (
-        <Card className="mt-8 p-6">
-          <p className="label text-red">New bests</p>
+        <Card className="mt-4 p-5">
+          <p className="flex items-center gap-2 text-[17px] font-semibold"><Icon name="trophy" size={18} weight="fill" className="text-caution" />New bests</p>
           <ul className="mt-3 space-y-3">
             {prs.map((p) => (
               <li key={p.exerciseId} className="flex items-center justify-between gap-3">
-                <span className="display text-[20px] leading-tight">{EXERCISES[p.exerciseId].name}</span>
-                <span className="shrink-0 text-right"><span className="display tnum text-[26px]">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="mono mt-1 block text-[11.5px] text-smoke">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
+                <span className="text-[16px] font-semibold leading-tight">{EXERCISES[p.exerciseId].name}</span>
+                <span className="shrink-0 text-right"><span className="display tnum text-[22px] text-caution">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="mt-0.5 block text-[12.5px] text-smoke">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
               </li>
             ))}
           </ul>
         </Card>
       )}
-      <div className="mt-4"><WeekCard date={s.date} /></div>
+      <div className="mt-4"><WeekCard date={s.date} streak /></div>
       {next.length > 0 && (
-        <Card className="mt-4 p-6">
-          <Label>Next time</Label>
-          <ul className="mt-3 divide-y divide-white/5">
+        <Card className="mt-4 p-5">
+          <p className="text-[17px] font-semibold">Next time</p>
+          <ul className="mt-2 divide-y divide-white/[0.07]">
             {next.map((n) => (
               <li key={n.id} className="flex items-center justify-between gap-3 py-3">
                 <span className="font-medium">{n.name}</span>
-                <span className={n.rec.kind === 'hold' ? 'text-ash' : 'font-semibold text-chalk'}>{n.rec.headline}</span>
+                <span className={n.rec.kind === 'hold' ? 'text-ash' : 'font-semibold text-accent'}>{n.rec.headline}</span>
               </li>
             ))}
           </ul>
         </Card>
       )}
-      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <Button variant="primary" size="lg" icon="share" onClick={save} disabled={saving === 'busy'}>{saving === 'busy' ? 'Drawing card…' : 'Save summary card'}</Button>
         <Button variant="secondary" size="lg" onClick={() => navigate('/')}>Done</Button>
       </div>

@@ -8,54 +8,49 @@ export interface CardData {
   streak: number;
 }
 
-const SERIF = '"Bodoni Moda Variable", "Bodoni 72", Didot, Georgia, serif';
-const SANS = '"Instrument Sans Variable", system-ui, sans-serif';
-const MONO = '"IBM Plex Mono", ui-monospace, monospace';
-const BG = '#0B0A09', BONE = '#ECE6DB', BONE2 = '#BDB6AA', BONE3 = '#8E877C', RED = '#E2383F', LINE = 'rgba(236,230,219,0.13)';
+const SERIF = '-apple-system, "SF Pro Display", "Inter Variable", system-ui, sans-serif';
+const SANS = '-apple-system, "SF Pro Text", "Inter Variable", system-ui, sans-serif';
+const BG = '#000000', BONE = '#F5F5F7', BONE2 = '#A1A1A6', BONE3 = '#8A8A91', RED = '#C6F24E', LINE = 'rgba(255,255,255,0.1)';
 
 /** Letter-spaced caps, which canvas does not do on its own everywhere. */
 function caps(g: CanvasRenderingContext2D, t: string, x: number, y: number, track: number, align: 'left' | 'right' = 'left') {
-  const chars = [...t.toUpperCase()];
+  track = 0;
+  const chars = [...t];
   const w = chars.reduce((m, ch) => m + g.measureText(ch).width + track, -track);
   let cx = align === 'right' ? x - w : x;
   for (const ch of chars) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + track; }
 }
 
-/** Shrink a serif line until it fits. */
+/** Shrink a headline until it fits. */
 function fit(g: CanvasRenderingContext2D, t: string, max: number, size: number, weight = 500) {
   let s = size;
   do { g.font = `${weight} ${s}px ${SERIF}`; s -= 4; } while (g.measureText(t).width > max && s > 40);
 }
 
 export async function drawSummaryCard(d: CardData): Promise<Blob> {
-  await Promise.all([document.fonts.load(`500 120px ${SERIF}`), document.fonts.load(`italic 500 40px ${SERIF}`), document.fonts.load(`500 32px ${SANS}`), document.fonts.load(`400 24px ${MONO}`)]).catch(() => undefined);
+  await Promise.all([document.fonts.load(`700 120px ${SERIF}`), document.fonts.load(`500 32px ${SANS}`)]).catch(() => undefined);
   const W = 1080, H = 1350;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d')!;
-  // black, a faint top light, fine grain
+  // black with a faint top light
   g.fillStyle = BG; g.fillRect(0, 0, W, H);
   const key = g.createRadialGradient(W / 2, -200, 0, W / 2, -200, 1100);
-  key.addColorStop(0, 'rgba(236,230,219,0.07)'); key.addColorStop(1, 'rgba(236,230,219,0)');
+  key.addColorStop(0, 'rgba(198,242,78,0.08)'); key.addColorStop(1, 'rgba(198,242,78,0)');
   g.fillStyle = key; g.fillRect(0, 0, W, H);
-  const img = g.getImageData(0, 0, W, H);
-  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * 8; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
-  g.putImageData(img, 0, 0);
 
   const pad = 96;
   g.textBaseline = 'alphabetic';
-  // wordmark: N/G12, a red stroke, IRON ROOM; the date on the right in mono
-  g.fillStyle = BONE; g.font = `500 44px ${SERIF}`; g.fillText('N/G12', pad, pad + 40);
+  // wordmark: N/G12 Iron Room, the date on the right
+  g.fillStyle = BONE; g.font = `700 44px ${SERIF}`; g.fillText('N/G12', pad, pad + 40);
   const mw = g.measureText('N/G12').width;
-  g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(pad + mw + 22, pad + 44); g.lineTo(pad + mw + 34, pad + 6); g.stroke();
-  g.fillStyle = BONE2; g.font = `500 17px ${SANS}`; caps(g, 'Iron Room', pad + mw + 50, pad + 32, 6);
-  g.fillStyle = BONE3; g.font = `400 22px ${MONO}`; g.textAlign = 'right'; g.fillText(d.date.toUpperCase(), W - pad, pad + 32); g.textAlign = 'left';
+  g.fillStyle = BONE2; g.font = `500 44px ${SANS}`; caps(g, 'Iron Room', pad + mw + 14, pad + 40, 0);
+  g.fillStyle = BONE3; g.font = `500 26px ${SANS}`; g.textAlign = 'right'; g.fillText(d.date, W - pad, pad + 36); g.textAlign = 'left';
 
   // the title block
-  g.fillStyle = BONE3; g.font = `500 22px ${SANS}`; caps(g, d.dayLine, pad, 340, 5);
-  g.fillStyle = BONE; fit(g, d.title, W - pad * 2, 168); g.fillText(d.title, pad - 4, 500);
-  g.fillStyle = RED; g.fillRect(pad, 552, 64, 2);
-  g.fillStyle = BONE2; g.font = `italic 500 40px ${SERIF}`; g.fillText('Standards met.', pad, 628);
+  g.fillStyle = BONE3; g.font = `600 30px ${SANS}`; caps(g, d.dayLine, pad, 340, 0);
+  g.fillStyle = BONE; fit(g, d.title, W - pad * 2, 168, 700); g.fillText(d.title, pad - 4, 500);
+  g.fillStyle = RED; g.font = `600 40px ${SANS}`; g.fillText('Workout complete', pad, 600);
 
   // stats: a 2x2 grid between hairlines
   const top = 712, rowH = 196, colW = (W - pad * 2) / 2;
@@ -64,20 +59,20 @@ export async function drawSummaryCard(d: CardData): Promise<Blob> {
   g.fillRect(pad + colW, top, 1, rowH * 2);
   d.stats.slice(0, 4).forEach((s, i) => {
     const x = pad + (i % 2) * colW + (i % 2 ? 36 : 0), y = top + Math.floor(i / 2) * rowH;
-    g.fillStyle = BONE3; g.font = `500 19px ${SANS}`; caps(g, s.label, x, y + 50, 4);
-    g.fillStyle = BONE; g.font = `500 104px ${SERIF}`; g.fillText(s.value, x - 2, y + 160);
+    g.fillStyle = BONE2; g.font = `600 28px ${SANS}`; caps(g, s.label, x, y + 54, 0);
+    g.fillStyle = ['#FF4F6E', '#C6F24E', '#4CC9FF', '#FFB547'][i]; g.font = `700 104px ${SERIF}`; g.fillText(s.value, x - 2, y + 160);
     if (s.unit) {
       const w = g.measureText(s.value).width;
-      g.fillStyle = BONE2; g.font = `400 24px ${MONO}`; g.fillText(s.unit, x + w + 12, y + 158);
+      g.font = `600 30px ${SANS}`; g.fillText(s.unit, x + w + 12, y + 158);
     }
   });
 
   // new bests, then the streak
   let y = top + rowH * 2 + 84;
-  if (d.prs.length) { g.fillStyle = RED; g.font = `500 19px ${SANS}`; caps(g, 'New bests', pad, y, 4); y += 50; }
-  g.font = `400 26px ${MONO}`;
+  if (d.prs.length) { g.fillStyle = '#FFB547'; g.font = `600 28px ${SANS}`; caps(g, 'New bests', pad, y, 0); y += 50; }
+  g.font = `500 30px ${SANS}`;
   for (const p of d.prs.slice(0, 2)) { g.fillStyle = BONE; g.fillText(p, pad, y); y += 44; }
-  g.fillStyle = BONE3; g.font = `500 19px ${SANS}`;
+  g.fillStyle = BONE3; g.font = `600 26px ${SANS}`;
   caps(g, d.streak > 0 ? `${d.streak}-day streak` : '12-month program', pad, H - pad + 6, 4);
   g.fillStyle = BONE3; caps(g, 'N/G12', W - pad, H - pad + 6, 4, 'right');
   return new Promise((res) => c.toBlob((b) => res(b!), 'image/png'));
