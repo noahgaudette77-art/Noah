@@ -25,7 +25,7 @@ export default function History() {
       <div className="gutter mx-auto max-w-5xl space-y-6">
         {list.length > 0 && (
           <section className="exec-in grid grid-cols-3 gap-2.5" aria-label="All time">
-            {([['Sessions', sessions.length, 0, ''], ['Sets', totalSets, 0, ''], ['Lb lifted', totalVol >= 1e6 ? totalVol / 1e6 : totalVol >= 1000 ? totalVol / 1000 : totalVol, totalVol >= 1000 ? 1 : 0, totalVol >= 1e6 ? 'M' : totalVol >= 1000 ? 'k' : '']] as const).map(([k, v, d, suf], i) => (
+            {([['Sessions', sessions.length, 0, ''], ['Sets', totalSets >= 1000 ? totalSets / 1000 : totalSets, totalSets >= 1000 ? 1 : 0, totalSets >= 1000 ? 'k' : ''], ['Lb lifted', totalVol >= 1e6 ? totalVol / 1e6 : totalVol >= 1000 ? totalVol / 1000 : totalVol, totalVol >= 1000 ? 1 : 0, totalVol >= 1e6 ? 'M' : totalVol >= 1000 ? 'k' : '']] as const).map(([k, v, d, suf], i) => (
               <div key={k} className="lit min-w-0 px-4 py-4">
                 <p className="label">{k}</p>
                 <ExecNum className={`mt-1 block truncate text-[clamp(24px,7.4vw,32px)] leading-none ${['text-move', 'text-accent', 'text-sky'][i]}`} value={v} decimals={d} suffix={suf} />

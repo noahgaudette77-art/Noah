@@ -105,7 +105,7 @@ export default function Settings() {
             <div className="mt-3 grid grid-cols-2 gap-[3px] rounded-[11px] bg-iron p-[3px]" role="radiogroup" aria-label="Intro and sound">
               {([['cold', 'Full'], ['classic', 'Quiet']] as const).map(([v, l]) => (
                 <button key={v} type="button" role="radio" aria-checked={vibeOf(settings) === v} onClick={() => { set('vibe')(v); if (v === 'cold') setTimeout(() => void vfx('slash', { gain: 0.7 }), 30); }}
-                  className={`press h-10 rounded-[9px] text-[14px] font-semibold ${vibeOf(settings) === v ? 'bg-steel text-chalk shadow-[0_2px_6px_rgba(0,0,0,0.4)]' : 'text-ash'}`}>{l}</button>
+                  className={`press h-11 rounded-[9px] text-[14px] font-semibold ${vibeOf(settings) === v ? 'bg-steel text-chalk shadow-[0_2px_6px_rgba(0,0,0,0.4)]' : 'text-ash'}`}>{l}</button>
               ))}
             </div>
             <Button variant="secondary" icon="replay" className="mt-3 w-full" onClick={() => { unlockAudio(); replayIntro(); }}>Replay intro</Button>
@@ -189,7 +189,7 @@ export default function Settings() {
         </Card>
         <Card className="p-5 text-sm text-ash">
           <p className="label mb-2">Credits &amp; legal</p>
-          <p>Exercise data and videos provided by MuscleWiki.com. Demo videos stream from <a className="hit tall underline underline-offset-4" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored by this app.</p>
+          <p>Exercise data and videos provided by MuscleWiki.com. Demo videos stream from <a className="hit xtall underline underline-offset-4" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored by this app.</p>
           <p className="mt-2">Type: the system font on Apple devices, Inter elsewhere (SIL Open Font License); the TV uses Big Shoulders, Special Elite, VT323 and Mr Dafoe. The narrator, sounds and music are original, made for this app with ElevenLabs.</p>
         </Card>
         <Card className="p-5 text-sm text-ash">
