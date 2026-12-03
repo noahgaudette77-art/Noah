@@ -1,4 +1,4 @@
-@import '@fontsource-variable/inter/opsz.css';
+@import '@fontsource-variable/archivo/wdth.css';
 /* the TV's own faces (used only inside it) */
 @import '@fontsource-variable/big-shoulders-display';
 @import '@fontsource/special-elite/latin-400';
@@ -10,36 +10,43 @@
 @import './tv.css';
 
 /* =====================================================================================================
-   N/G12 IRON ROOM · CLEAN
-   A health app, not a set piece. Pure black, graphite cards with no borders, white type in the system face
-   (SF Pro on Apple devices, Inter elsewhere), one volt accent for action and progress, and three metric
-   colours for the rings: Training (coral), Habits (volt), Streak (sky). No texture, no glow, no ornament.
-   Big numbers carry the screens. Internal class names (lit, label, display, ember…) are the old ones so
-   every screen speaks the same system.
+   N/G12 IRON ROOM · DAYBREAK
+   Every day of the year is a sunrise you earn. The app sits on an indigo night; a living sky at the top of the
+   screen takes its colour from the day's training (dawn for upper body, rose for lower, tide for cardio, dusk
+   for rest) and drifts slowly. One family, Archivo, with its width axis doing the talking: titles run wide and
+   heavy like a race bib, body copy stays at normal width. One warm accent for action. Everything else is quiet.
+   Internal class names (lit, label, display, ember…) are the old ones so every screen speaks the same system.
    ===================================================================================================== */
+@property --sky-a { syntax: '<color>'; inherits: true; initial-value: #FF7A4D; }
+@property --sky-b { syntax: '<color>'; inherits: true; initial-value: #FFB35C; }
+@property --sky-o { syntax: '<number>'; inherits: true; initial-value: 1; }
 :root {
   color-scheme: dark;
-  --bg: #000000;
-  --s1: #131315; --s2: #1D1D20; --s3: #2A2A2E;
-  --line: rgba(255, 255, 255, 0.07); --line-2: rgba(255, 255, 255, 0.11); --line-3: rgba(255, 255, 255, 0.18);
-  --bone: #F5F5F7; --bone-2: #A1A1A6; --bone-3: #8A8A91;
-  --accent: #C6F24E; --accent-hi: #D9FF73; --accent-deep: #2B3510;
-  --move: #FF4F6E; --habit: #C6F24E; --streak: #4CC9FF;
-  --alert: #FF5D55; --good: #5FE08F; --caution: #FFB547;
+  --bg: #12152B;
+  --s1: #1B1F3B; --s2: #252A4D; --s3: #313761;
+  --line: rgba(214, 220, 255, 0.08); --line-2: rgba(214, 220, 255, 0.12); --line-3: rgba(214, 220, 255, 0.2);
+  --bone: #F7F2EC; --bone-2: #B3B6D1; --bone-3: #8A8FB3;
+  --accent: #FF8A4C; --accent-hi: #FFA66E; --accent-deep: #4A2414; --on-accent: #1A1024;
+  --move: #FF6B7A; --habit: #FFC857; --streak: #8C9BFF;
+  --alert: #FF5D6E; --good: #5FE0A0; --caution: #FFC857;
+  /* the sky (set per day and per page by src/lib/sky.ts) */
+  --sky-a: #FF7A4D; --sky-b: #FFB35C; --sky-o: 1;
+  transition: --sky-a 1.1s var(--ease-standard), --sky-b 1.1s var(--ease-standard), --sky-o 0.8s var(--ease-standard);
   /* the old accent names now point at the accent */
   --red: var(--accent); --red-hi: var(--accent-hi); --red-deep: var(--accent-deep);
-  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', system-ui, 'Segoe UI', sans-serif;
-  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Variable', system-ui, sans-serif;
+  --sans: 'Archivo Variable', system-ui, 'Segoe UI', sans-serif;
+  --display: 'Archivo Variable', system-ui, sans-serif;
   --serif: var(--display);
   --mono: var(--sans);
   --soot: var(--bg); --void: var(--bg); --chalk: var(--bone); --ash: var(--bone-2); --concrete: var(--bone-3); --smoke: var(--bone-3);
-  --amber: var(--accent); --amber-core: var(--accent-hi); --amber-ink: #0A0A0A; --ember: var(--accent); --ember-ink: #0A0A0A;
+  --amber: var(--accent); --amber-core: var(--accent-hi); --amber-ink: var(--on-accent); --ember: var(--accent); --ember-ink: var(--on-accent);
   --cream: var(--bone); --ink: var(--bone); --ink-faded: var(--bone-2); --stamp: var(--accent);
   --blood: var(--alert); --blood-hi: var(--alert); --bone-hi: var(--bone);
   --grain-img: none;
   --paper: none; --paint-mask: none;
   /* motion (mirrors src/lib/motion.ts) */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1); --ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-film: cubic-bezier(0.7, 0, 0.2, 1);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
@@ -47,25 +54,36 @@
 }
 html, body, #root { min-height: 100%; }
 html { overscroll-behavior-y: none; background: var(--bg); }
+body { overflow-x: clip; }
 body {
   font-family: var(--sans); color: var(--bone); background: var(--bg);
-  font-size: 16px; line-height: 1.4; letter-spacing: -0.011em;
+  font-size: 16px; line-height: 1.45; letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
-  font-feature-settings: 'cv11' 1, 'ss03' 1;
 }
-::selection { background: rgba(198, 242, 78, 0.35); color: var(--bone); }
+::selection { background: rgba(255, 138, 76, 0.35); color: var(--bone); }
 
-/* plain black; nothing painted behind the app */
-.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--bg); }
+/* The living sky: two soft suns in the day's colours over the night, fading out by mid-screen. It drifts on a
+   long, slow loop; the colours glide when the day or the page changes. Still under reduced motion. */
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--bg); overflow: hidden; }
+.backdrop::before { content: ''; position: absolute; left: -35%; right: -35%; top: -30vh; height: 92vh;
+  background:
+    radial-gradient(30% 34% at 72% 40%, color-mix(in oklab, var(--sky-b) 80%, transparent) 0%, transparent 70%),
+    radial-gradient(62% 56% at 36% 56%, color-mix(in oklab, var(--sky-a) 56%, transparent) 0%, transparent 74%);
+  opacity: var(--sky-o); will-change: transform;
+  animation: sky-drift 28s ease-in-out infinite alternate; }
+.backdrop::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(18, 21, 43, 0) 0%, rgba(18, 21, 43, 0.1) 30%, var(--bg) 68%); }
+@keyframes sky-drift { from { transform: translate3d(-4%, -1%, 0) scale(1); } to { transform: translate3d(4%, 2%, 0) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .backdrop::before { animation: none; } :root { transition: none; } }
 .grain { display: none; }
 
 @layer components {
   /* ---------- type ---------- */
-  /* titles and big numbers: the system display face, bold and tight */
+  /* titles and big numbers: Archivo run wide and heavy, like a race bib */
   .display, .serif, .wallpaint, .serif-num {
-    font-family: var(--display); font-weight: 700; font-style: normal;
-    text-transform: none; letter-spacing: -0.028em; line-height: 1.04; text-wrap: balance;
+    font-family: var(--display); font-weight: 800; font-style: normal; font-stretch: 116%;
+    text-transform: none; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance;
     font-variant-numeric: tabular-nums; color: inherit; text-shadow: none; }
   .retro, .misprint { text-shadow: none; padding-right: 0; }
   .italic-serif { font-family: var(--sans); font-style: normal; font-weight: 600; }
@@ -99,18 +117,18 @@ body {
   /* small tag: a filled pill */
   .dymo { display: inline-flex; align-items: center; gap: 0.4em; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--s2);
     box-shadow: none; color: var(--bone-2); font-family: var(--sans); font-weight: 600; font-size: 12.5px; letter-spacing: -0.005em; text-transform: none; }
-  .dymo.amber { color: var(--accent); background: rgba(198, 242, 78, 0.12); }
-  .stamp { display: inline-block; border-radius: 999px; padding: 0.3em 0.7em; background: rgba(198, 242, 78, 0.12); color: var(--accent);
+  .dymo.amber { color: var(--accent); background: rgba(255, 138, 76, 0.14); }
+  .stamp { display: inline-block; border-radius: 999px; padding: 0.3em 0.7em; background: rgba(255, 138, 76, 0.14); color: var(--accent);
     font-family: var(--sans) !important; font-weight: 600; text-transform: none; letter-spacing: 0; line-height: 1; font-size: 0.3em !important; }
   .pill-glass { background: var(--s2); box-shadow: none; text-shadow: none; }
   .habit-lit { color: var(--bone); background: none; -webkit-text-fill-color: currentColor; filter: none; }
 
   /* ---------- controls ---------- */
-  /* the primary action: volt, black type */
-  .ember-btn, .lamp-btn { background: var(--accent); color: #0A0A0A; box-shadow: none; text-shadow: none; }
+  /* the primary action: dawn, dark ink type */
+  .ember-btn, .lamp-btn { background: var(--accent); color: var(--on-accent); box-shadow: none; text-shadow: none; }
   .ember-btn:hover, .lamp-btn:hover { background: var(--accent-hi); }
   .lamp-btn .opacity-75, .ember-btn .opacity-75 { opacity: 0.6; }
-  .lamp-btn .bg-ember-ink\/90 { background: #0A0A0A; color: var(--accent); box-shadow: none; }
+  .lamp-btn .bg-ember-ink\/90 { background: var(--on-accent); color: var(--accent); box-shadow: none; }
   .ember-btn, .lamp-btn, .press, .press-row { transition-property: transform, opacity, background-color, color, box-shadow; transition-duration: 140ms; transition-timing-function: var(--ease-standard); }
   .ember-btn:active, .lamp-btn:active, .press:active { transform: scale(0.97); opacity: 0.88; }
   .press-row:active { transform: scale(0.99); opacity: 0.8; }
@@ -120,8 +138,8 @@ body {
   .hit.tall { --hit: 26px; } .hit.tall::after { inset: -13px -2px; }
   .hit.xtall { --hit: 30px; } .hit.xtall::after { inset: -15px -2px; }
   /* the tab bar: translucent black, a hairline on top */
-  .rubber { background: rgba(12, 12, 13, 0.92); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
-    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12); }
+  .rubber { background: rgba(27, 31, 59, 0.86); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: inset 0 0 0 1px rgba(214, 220, 255, 0.09), 0 18px 40px -18px rgba(6, 8, 24, 0.9); }
   .lamp-pool { background: transparent; box-shadow: none; }
 
   .gutter { padding-left: max(20px, var(--safe-l)); padding-right: max(20px, var(--safe-r)); }
@@ -184,8 +202,9 @@ input, textarea, select, button { font-family: inherit; }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .rolled { opacity: 1; transform: none; }
 /* a title sets itself: letters arrive in a soft blur */
-.title-in { animation: title-in 0.6s var(--ease-decel) both; }
-@keyframes title-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.title-in { animation: title-in 0.9s var(--ease-out-expo) both; }
+/* the one signature move: a title arrives narrow and stretches out to its full width */
+@keyframes title-in { from { opacity: 0; font-stretch: 72%; letter-spacing: 0.01em; } 40% { opacity: 1; } to { opacity: 1; font-stretch: 116%; letter-spacing: -0.03em; } }
 .rule-in { transform-origin: 0 50%; animation: rule-in 0.8s 0.25s var(--ease-film) both; }
 @keyframes rule-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .paint-on, .exec-in, .tack-in, .unroll, .title-in, .rule-in, .skeleton { animation: none; } }
