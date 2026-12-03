@@ -34,7 +34,6 @@ export function Atmos() {
       <i className="a-leak" />
       <i className="a-lamp" />
       <i className="a-vig" />
-      <i className="a-scan" />
       <i className="a-grain" />
     </div>
   );

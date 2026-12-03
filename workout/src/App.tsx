@@ -58,12 +58,13 @@ function kindOf(from: string, to: string): Kind {
 /** radius that just covers the farthest screen corner from the tap */
 const revealRadius = () => Math.ceil(Math.hypot(Math.max(lastTap.x, innerWidth - lastTap.x), Math.max(lastTap.y, innerHeight - lastTap.y))) + 8;
 // Cold Open vibe: tabs change with a hard diagonal wipe (no fade), the new page sliced in from the right
-const WIPE_FROM = 'polygon(118% 0%, 140% 0%, 140% 100%, 100% 100%)';
-const WIPE_TO = 'polygon(-40% 0%, 140% 0%, 140% 100%, -60% 100%)';
+// the leading edge starts on the right border and crosses at a slant; the old page stays put underneath until covered
+const WIPE_FROM = 'polygon(100% 0%, 140% 0%, 140% 100%, 122% 100%)';
+const WIPE_TO = 'polygon(-24% 0%, 140% 0%, 140% 100%, -2% 100%)';
 const pageMotion: Variants = {
   initial: (k: Kind) =>
     k === 'tab' ? { opacity: 0 }
-    : k === 'cut' ? { clipPath: WIPE_FROM }
+    : k === 'cut' ? { clipPath: WIPE_FROM, zIndex: 2, position: 'relative' }
     : k === 'push' ? { opacity: 0, x: 24 }
     : k === 'pop' ? { opacity: 0, x: -24 }
     // clip-path, not transform: the workout pins its Log button with position: fixed
@@ -74,7 +75,7 @@ const pageMotion: Variants = {
     ...(k === 'cut' ? { clipPath: WIPE_TO, transitionEnd: { clipPath: 'none' } } : {}),
     ...(k === 'session' ? { clipPath: `circle(${revealRadius()}px at ${Math.round(lastTap.x)}px ${Math.round(lastTap.y)}px)`, transitionEnd: { clipPath: 'none' } } : {}),
     transition: k === 'tab' ? { duration: dur.s, ease: ease.standard }
-      : k === 'cut' ? { duration: 0.34, ease: [0.76, 0, 0.18, 1] }
+      : k === 'cut' ? { duration: 0.32, ease: [0.7, 0, 0.2, 1] }
       : k === 'session' ? { duration: 0.6, ease: ease.standard, delay: 0.16 }
       : k === 'summary' ? { duration: dur.l, ease: ease.decel }
       : { duration: dur.m, ease: ease.decel },
@@ -82,7 +83,7 @@ const pageMotion: Variants = {
   // leaving for the session, Today rushes past the camera as it moves forward through the room
   exit: (k: Kind) => k === 'session'
     ? { opacity: 0, scale: 1.1, transition: { duration: 0.32, ease: ease.accel } }
-    : k === 'cut' ? { opacity: 0, transition: { duration: 0 } }
+    : k === 'cut' ? { zIndex: 0, opacity: 0, transition: { opacity: { duration: 0, delay: 0.32 } } }
     : { opacity: 0, x: k === 'push' ? -12 : k === 'pop' ? 12 : 0, transition: { duration: dur.xs, ease: ease.accel } },
 };
 

@@ -84,8 +84,8 @@ export default function Summary({ id }: { id: string }) {
         <Label>{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'} · {fmtLong(s.date)}</Label>
         <button type="button" onClick={() => navigate('/')} className="grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" /></button>
       </div>
-      {cold && <SliceReveal delay={0.1} onCut={() => { void vfx('hit', { gain: 0.8 }); void vfx('slash', { gain: 0.7 }); narrate('done', { gap: 0, when: 0.9 }); }} />}
-      {cold && <BladeHero className="mx-auto -mb-2 mt-1 block h-[150px] w-full max-w-sm" />}
+      {cold && <SliceReveal delay={0.3} onCut={() => { void vfx('hit', { gain: 0.8 }); void vfx('slash', { gain: 0.7 }); narrate('done', { gap: 0, when: 0.9 }); }} />}
+      {cold && <BladeHero after={1500} className="mx-auto -mb-2 mt-1 block h-[150px] w-full max-w-sm" />}
       <motion.div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" initial={reduce ? false : { opacity: 0, y: -30 }} animate={reduce ? { opacity: 1, y: 0 } : { opacity: [0, 1, 1, 1], y: [-30, 0, -3, 0] }}
         transition={reduce ? { duration: 0 } : { duration: 0.56, times: [0, 0.5, 0.75, 1], ease: [ease.accel, ease.decel, ease.standard], delay: 0.08 }}>
         <div className="min-w-0">

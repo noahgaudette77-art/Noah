@@ -27,7 +27,8 @@ import { STAMP_IMPACT } from '../components/iron';
 import { prewarmRoom } from '../room/RoomCanvas';
 import { shake } from '../lib/fx';
 import { vibeOf } from '../logic/storage';
-import { haptic, narrate, vfx } from '../lib/vibe';
+import { haptic, narrate, prefetch, vfx } from '../lib/vibe';
+import { prewarmBlade } from '../coldopen/Hero';
 
 /** Cold Open vibe: a red blade strike drawn across the logged set, fast, then the cut glows and fades. */
 function BladeStrike() {
@@ -250,6 +251,12 @@ export default function Workout() {
   useWakeLock(!!session);
   // the rest screen's dumbbell is 3D: warm the engine once this screen has settled, not at the first rest
   useEffect(() => { const t = setTimeout(() => prewarmRoom(['dumbbell']), 900); return () => clearTimeout(t); }, []);
+  // Cold Open vibe: warm the blade (PR, finish) and the session's sounds in the background, so every moment lands on time
+  useEffect(() => {
+    if (vibeOf(getState().settings) !== 'cold') return;
+    const t = setTimeout(() => { prewarmBlade(); prefetch(['click', 'strike', 'tick', 'low', 'hit', 'slash']); }, 2500);
+    return () => clearTimeout(t);
+  }, []);
   const [rest, setRest] = useState<RestState | null>(null);
   const [pr, setPr] = useState<PR | null>(null);
   const [prSeen] = useState(() => new Set<string>());

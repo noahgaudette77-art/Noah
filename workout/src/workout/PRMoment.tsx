@@ -15,14 +15,14 @@ import { BladeHero, SliceReveal } from '../coldopen/Hero';
 function ColdPR({ pr, onDone }: { pr: PR; onDone: () => void }) {
   const done = useRef(onDone);
   done.current = onDone;
-  useEffect(() => { const t = setTimeout(() => done.current(), 4200); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => done.current(), 4600); return () => clearTimeout(t); }, []);
   const ex = EXERCISES[pr.exerciseId];
   return (
     <motion.div role="alertdialog" aria-label={`New best: ${ex.name} ${fmt(pr.set.weight, pr.set.reps)}`} onClick={onDone}
       className="fixed inset-0 z-[80] grid place-items-center overflow-hidden bg-[#050405]/95" initial={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 40% at 50% 38%, rgba(138,6,17,0.35), transparent 70%)' }} />
       <div className="relative w-full max-w-sm px-6">
-        <BladeHero className="mx-auto block h-[200px] w-full" />
+        <BladeHero after={1150} className="mx-auto block h-[200px] w-full" />
         <div className="biz-card lit relative mt-2 px-6 pb-6 pt-5 text-center">
           <p className="label">New best · {ex.short}</p>
           <p className="serif-num mt-3 text-[56px] leading-[0.95]">{fmt(pr.set.weight, pr.set.reps)}</p>
