@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { ReviewCard } from '../components/Motivation';
 import { PageHeader } from '../components/Shell';
 import { META, dayByKey, dayForSession } from '../data/program';
@@ -15,10 +15,7 @@ import { today } from '../lib/today';
 import { dur, tween } from '../lib/motion';
 import { play } from '../lib/sfx';
 
-const KIND_ICON: Record<string, IconName> = { strength: 'dumbbell', conditioning: 'bike', recovery: 'heat', rest: 'moon' };
-// 70s colours per day type: orange for lifting, teal for conditioning, gold for recovery, dusk plum for rest
-const KIND_STAGE: Record<string, string> = { strength: 'stage-orange', conditioning: 'stage-teal', recovery: 'stage-gold', rest: 'stage-brown' };
-const KIND_BAND: Record<string, string> = { strength: '', conditioning: 'band-teal', recovery: 'band-gold', rest: 'band-brown' };
+const KIND_WORD: Record<string, string> = { strength: 'Lift', conditioning: 'Conditioning', recovery: 'Recovery', rest: 'Rest' };
 
 export default function Week() {
   const t = today();
@@ -37,19 +34,20 @@ export default function Week() {
     <div>
       <PageHeader
         eyebrow={`${fmtShort(dates[0])} to ${fmtShort(dates[6])} · month ${Math.min(12, Math.ceil((week * 7) / 30.44))} of 12`}
-        title={<>Week {week}<span className="text-smoke">/{META.weeks}</span></>}
+        title={<>Week {week}<span className="ml-3 font-sans text-[15px] font-medium tracking-normal text-smoke">of {META.weeks}</span></>}
         right={
-          <div className="flex gap-2">
-            <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={() => goWeek(week - 1)} disabled={week === 1} aria-label="Previous week"><Icon name="chevL" /></button>
-            <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={() => goWeek(week + 1)} disabled={week === META.weeks} aria-label="Next week"><Icon name="chevR" /></button>
+          <div className="flex gap-1.5 pb-1">
+            <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={() => goWeek(week - 1)} disabled={week === 1} aria-label="Previous week"><Icon name="chevL" size={17} weight="regular" /></button>
+            <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-ash disabled:opacity-25" onClick={() => goWeek(week + 1)} disabled={week === META.weeks} aria-label="Next week"><Icon name="chevR" size={17} weight="regular" /></button>
           </div>
         }
       >
-        <div className="mt-6 flex h-2 gap-[3px]" role="img" aria-label={`Week ${curWeek} of ${META.weeks}`}>
+        <div className="mt-7 flex h-[3px] gap-[2px]" role="img" aria-label={`Week ${curWeek} of ${META.weeks}`}>
           {Array.from({ length: META.weeks }, (_, i) => (
-            <span key={i} className={`flex-1 rounded-full ${i + 1 === week ? 'bg-chalk' : i + 1 < curWeek ? 'bg-ember/70' : i + 1 === curWeek ? 'bg-ember' : 'bg-white/[0.07]'}`} />
+            <span key={i} className={`flex-1 ${i + 1 === curWeek ? 'bg-red' : i + 1 === week ? 'bg-chalk' : i + 1 < curWeek ? 'bg-chalk/45' : 'bg-[rgba(236,230,219,0.14)]'}`} />
           ))}
         </div>
+        <div className="mono mt-2 flex justify-between text-[10.5px] text-smoke" aria-hidden="true"><span>Wk 1</span><span>Wk {META.weeks}</span></div>
       </PageHeader>
       <div className="gutter mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="space-y-2.5">
@@ -57,13 +55,13 @@ export default function Week() {
           const doneKeys = weekDone(sessions, dates[0]);
           const left = WEEK_SESSIONS.filter((x) => !doneKeys.has(x.key));
           return (
-            <p className="px-1 text-sm text-ash">
-              <span className="label mr-2">Left this week</span>
-              {left.length ? left.map((x) => x.title).join(' · ') : 'Nothing: all done this week'}
-            </p>
+            <div className="flex items-baseline justify-between gap-3 pb-1">
+              <p className="label">Left this week</p>
+              <p className="text-right text-[13px] text-ash">{left.length ? left.map((x) => x.title).join(' · ') : 'All done'}</p>
+            </div>
           );
         })()}
-        <motion.ol key={week} className="space-y-2.5 touch-pan-y" drag={reduceMotion ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.32} dragDirectionLock
+        <motion.ol key={week} className="touch-pan-y border-t border-white/[0.07]" drag={reduceMotion ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.32} dragDirectionLock
           onDragEnd={(_, i) => { if (i.offset.x < -70 || i.velocity.x < -500) goWeek(week + 1); else if (i.offset.x > 70 || i.velocity.x > 500) goWeek(week - 1); }}
           initial={dir && !reduceMotion ? { x: dir * 70, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} transition={tween(dur.m, 'decel')}>
           {(() => { const dk = weekDone(sessions, dates[0]); queue.length = 0; queue.push(...WEEK_SESSIONS.filter((x) => !dk.has(x.key))); return null; })()}
@@ -79,25 +77,23 @@ export default function Week() {
             const past = diffDays(d, t) < 0;
             const est = estimateDay(pd.plan);
             return (
-              <li key={d} className={isToday ? "spot" : undefined}>
+              <li key={d} className="border-b border-white/[0.07]">
                 <a href={`#/day/${d}`} onClick={(e) => { e.preventDefault(); navigate(`/day/${d}`); }}
-                  className={`group flex min-h-[92px] items-center gap-4 rounded-[14px] p-4 pl-5 press-row band70 ${KIND_BAND[pd.plan.kind] ?? ''} ${isToday ? 'lit-raised shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]' : 'lit hover:brightness-110'}`}>
-                  <div className="w-12 text-center">
-                    <p className="label">{fmtWeekday(d)}</p>
-                    <p className="display serif-num text-[34px] leading-none">{Number(d.slice(8))}</p>
+                  className={`press-row group -mx-3 my-1 flex min-h-[84px] items-center gap-4 rounded-[16px] px-3 py-3 ${isToday ? 'lit' : 'hover:bg-white/[0.02]'}`}>
+                  <div className="w-11 shrink-0">
+                    <p className={`label ${isToday ? 'text-red-hi' : ''}`}>{fmtWeekday(d)}</p>
+                    <p className={`display tnum mt-1 text-[30px] leading-none ${past && !done ? 'text-smoke' : ''}`}>{Number(d.slice(8))}</p>
                   </div>
-                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-chalk text-void' : KIND_STAGE[pd.plan.kind] ?? 'bg-white/[0.05] text-ash shadow-lit'}`}>
-                    <Icon name={done ? 'check' : KIND_ICON[pd.plan.kind]} />
-                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="display retro text-[30px]">{pd.plan.title}</p>
-                    <p className="text-sm text-smoke">
+                    <p className={`display text-[24px] leading-tight ${pd.plan.kind === 'rest' ? 'text-ash' : ''}`}>{pd.plan.title}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-smoke">
                       {isToday ? <span className="font-semibold text-chalk">Today · </span> : null}
-                      {done ? 'Done' : past && diffDays(d, META.startDate) >= 0 ? 'Rest' : pd.plan.subtitle}
-                      {est.totalMin > 0 && !done ? ` · ${est.totalMin} min` : ''}
+                      {done ? 'Done' : past && diffDays(d, META.startDate) >= 0 ? 'Rest' : `${KIND_WORD[pd.plan.kind] ?? ''}${est.totalMin > 0 ? ` · ${est.totalMin} min` : ''}`}
                     </p>
                   </div>
-                  <Icon name="chevR" size={18} className="text-smoke transition-transform group-hover:translate-x-0.5" />
+                  {done
+                    ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red text-[#000000]" aria-label="Done"><Icon name="check" size={14} weight="bold" /></span>
+                    : <Icon name="chevR" size={16} weight="regular" className="shrink-0 text-smoke transition-transform group-hover:translate-x-0.5" />}
                 </a>
               </li>
             );

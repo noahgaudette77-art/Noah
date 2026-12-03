@@ -25,7 +25,7 @@ export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
   if (finished) {
     return (
       <Card className="flex items-center gap-4 p-5">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-chalk text-void"><Icon name="check" /></span>
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-void"><Icon name="check" weight="bold" /></span>
         <div className="flex-1">
           <p className="font-semibold">{plan.title} done</p>
           <p className="text-sm text-smoke">{sessionMinutes(finished) != null ? `${sessionMinutes(finished)} min · ` : ''}{finished.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0)} sets logged</p>
@@ -41,12 +41,12 @@ export function StartButton({ plan, date }: { plan: DayPlan; date: string }) {
   };
   const n = plan.slots.length;
   return (
-    <button type="button" onClick={begin} className="lamp-btn group flex h-[76px] w-full items-center justify-between rounded-full px-7 text-left">
+    <button type="button" onClick={begin} className="lamp-btn group flex h-[64px] w-full items-center justify-between rounded-[20px] pl-5 pr-3 text-left">
       <span>
-        <span className="block text-[19px] font-semibold">{active ? 'Back to your session' : plan.kind === 'rest' ? 'Start the incline walk' : `Start ${plan.title}`}</span>
-        <span className="block text-[13px] font-medium opacity-75">{n ? `${n} exercises · ` : ''}about {est.totalMin} min</span>
+        <span className="block text-[17px] font-semibold tracking-[-0.01em]">{active ? 'Back to your session' : plan.kind === 'rest' ? 'Start the incline walk' : `Start ${plan.title}`}</span>
+        <span className="mt-0.5 block text-[13px] font-medium opacity-75">{n ? `${n} exercises · ` : ''}about {est.totalMin} min</span>
       </span>
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-ember-ink/90 text-ember transition-transform group-hover:translate-x-0.5"><Icon name="play" size={20} weight="fill" /></span>
+      <span className="grid h-11 w-11 place-items-center rounded-full bg-void/90 text-accent"><Icon name="play" size={16} weight="fill" /></span>
     </button>
   );
 }
@@ -60,8 +60,8 @@ export function SessionList({ plan }: { plan: DayPlan }) {
     <Card className="p-3 sm:p-4">
       <div className="flex items-end justify-between px-3 pb-2 pt-2">
         <div>
-          <Label>The session</Label>
-          <p className="mt-1.5 text-sm text-ash">{plan.slots.length ? `${est.liftMin} min lifting at a 3 s lowering, then ${est.cardioMin} min walking` : plan.cardio[0]?.details[0]}</p>
+          <h2 className="text-[20px] font-bold tracking-[-0.02em]">Workout</h2>
+          <p className="mt-0.5 text-[14px] text-ash">{plan.slots.length ? `${est.liftMin} min lifting at a 3 s lowering, then ${est.cardioMin} min walking` : plan.cardio[0]?.details[0]}</p>
         </div>
       </div>
       <ol>
@@ -71,32 +71,32 @@ export function SessionList({ plan }: { plan: DayPlan }) {
               <li key={bi} className="flex items-center gap-4 rounded-[14px] p-2.5">
                 <Thumb cardio={b.cardio.demo} />
                 <div className="min-w-0 flex-1">
-                  <p className="display retro text-[24px]">{b.cardio.name}</p>
+                  <p className="text-[17px] font-semibold leading-snug tracking-[-0.015em]">{b.cardio.name}</p>
                   <p className="text-sm text-smoke">{b.cardio.range ? `${b.cardio.range[0]}–${b.cardio.range[1]}` : b.cardio.minutes} min · {b.cardio.details[0]}</p>
                 </div>
               </li>
             );
           }
           return (
-            <li key={bi} className={b.kind === 'superset' ? 'my-1 rounded-[14px] bg-white/[0.025] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]' : ''}>
-              {b.kind === 'superset' && <p className="label px-3 pt-2">Superset {b.group} · back to back</p>}
+            <li key={bi} className={b.kind === 'superset' ? 'my-1.5 rounded-[16px] bg-iron/60 py-1' : ''}>
+              {b.kind === 'superset' && <p className="label px-3 pb-0.5 pt-1.5 text-accent">Superset {b.group} · back to back</p>}
               {b.slots.map((s, si) => {
                 const ex = EXERCISES[s.exerciseId];
                 const rec = recommendationFor(s);
                 const t = tempoForStage(s.tempo, rec.stage);
                 return (
                   <a key={s.exerciseId} href={`#/exercise/${s.exerciseId}`} onClick={(e) => { e.preventDefault(); navigate(`/exercise/${s.exerciseId}`); }}
-                    className="press-row group flex items-center gap-4 rounded-[14px] p-2.5 hover:bg-white/[0.03]">
+                    className="press-row group flex items-center gap-3.5 rounded-[14px] p-2.5 hover:bg-white/[0.03]">
                     <Thumb n={++station} />
                     <div className="min-w-0 flex-1">
-                      <p className="display retro text-[24px] leading-[0.95]">{b.kind === 'superset' && <span className="mr-1.5">{b.group}{si + 1}</span>}{ex.name}</p>
-                      <p className="mt-0.5 text-sm text-smoke">
+                      <p className="text-[17px] font-semibold leading-snug tracking-[-0.015em]">{b.kind === 'superset' && <span className="mr-1.5 text-[13px] font-bold text-accent">{b.group}{si + 1}</span>}{ex.name}</p>
+                      <p className="mt-0.5 text-[14px] text-smoke">
                         {rec.sets} × {repStr(s.reps)}{ex.perSide ? ' each side' : ''} · {ex.load === 'bodyweight' ? 'bodyweight' : `${rec.weight} lb`}
                         {t.down !== 3 ? ` · ${t.down} s down` : ''}{t.bottom ? ` · ${t.bottom} s pause` : ''}{s.dropSetOnLast ? ' · drop set' : ''}
                       </p>
-                      {rec.stage !== 'load' && <p className="mt-0.5 text-xs font-semibold text-ash">{STAGE_LABEL[rec.stage]}</p>}
+                      {rec.stage !== 'load' && <p className="mt-0.5 text-xs font-semibold text-accent">{STAGE_LABEL[rec.stage]}</p>}
                     </div>
-                    <Icon name="chevR" size={18} className="text-smoke transition-transform group-hover:translate-x-0.5" />
+                    <Icon name="chevR" size={15} weight="bold" className="text-steel" />
                   </a>
                 );
               })}
@@ -113,7 +113,7 @@ export function DayExtras({ plan }: { plan: DayPlan }) {
     <>
       {plan.sauna && (
         <Card className="flex items-center gap-4 p-5">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-white/[0.05] text-ash shadow-lit"><Icon name="heat" /></span>
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-caution/15 text-caution"><Icon name="heat" weight="fill" /></span>
           <div>
             <p className="font-semibold">Sauna · {plan.sauna} min</p>
             <p className="text-sm text-smoke">500 ml of water before and after. Step out if you feel light-headed.</p>

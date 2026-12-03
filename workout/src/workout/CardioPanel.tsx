@@ -38,7 +38,7 @@ export function CardioPanel({ c, session }: { c: CardioBlock; session: SessionLo
   const done = session.cardioDone.includes(c.id);
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
-      <div className="print tape px-5 pb-5 pt-6" role="group" aria-label={`${c.name}: machine card`}>
+      <div className="print px-5 pb-5 pt-6" role="group" aria-label={`${c.name}: machine card`}>
         <p className="label">Machine card · {c.demo === 'bike' ? 'upright bike' : 'treadmill'}</p>
         <p className="display mt-1.5 text-[34px] text-ink">{c.name}</p>
         <ol className="typed mt-3 space-y-1.5 text-[15px] leading-snug text-ink">{c.details.map((d, i) => <li key={d} className="flex gap-2.5"><span className="w-4 shrink-0 text-ink-faded">{i + 1}.</span><span>{d}</span></li>)}</ol>
@@ -49,14 +49,14 @@ export function CardioPanel({ c, session }: { c: CardioBlock; session: SessionLo
         <h2 className="display mt-2 text-[52px]">{c.name}</h2>
         <ul className="mt-3 space-y-1.5 text-ash">{c.details.map((d) => <li key={d}>{d}</li>)}</ul>
         <div className="mt-6 flex items-center gap-6">
-          <Ring value={c.intervals ? segLeft / seg.sec : 1 - elapsed / total} size={196} stroke={12} tone={seg.hard ? 'ember' : 'chalk'} glow={seg.hard} label={`${seg.label}, ${Math.ceil(segLeft)} seconds left`}>
+          <Ring value={c.intervals ? segLeft / seg.sec : 1 - elapsed / total} size={196} stroke={4} tone={seg.hard ? 'ember' : 'chalk'} label={`${seg.label}, ${Math.ceil(segLeft)} seconds left`}>
             <div className="text-center">
               <Num value={mmss(c.intervals ? segLeft : total - elapsed)} className="text-[46px] leading-none" />
               <p className="label mt-1">{c.intervals ? 'segment' : 'left'}</p>
             </div>
           </Ring>
           <div className="min-w-0">
-            <p className={`display text-[34px] ${seg.hard ? 'text-ember' : ''}`} aria-live="polite">{seg.label}</p>
+            <p className={`display text-[34px] ${seg.hard ? 'text-red' : ''}`} aria-live="polite">{seg.label}</p>
             <p className="mt-1 text-sm text-smoke">{mmss(elapsed)} of {mmss(total)}</p>
           </div>
         </div>

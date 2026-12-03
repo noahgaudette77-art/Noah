@@ -1,12 +1,10 @@
 import { Wordmark } from '../components/Brand';
 import { DayExtras, SessionList, StartButton } from '../components/DayView';
 import { HabitsCard } from '../components/Habits';
-import { WallText } from '../components/iron';
-import { ReviewCard, WeekCard } from '../components/Motivation';
+import { ActivityCard, ReviewCard, WeekCard } from '../components/Motivation';
 import { META, dayByKey } from '../data/program';
 import { useState } from 'react';
 import { useStore } from '../logic/store';
-import { execLevel } from '../logic/storage';
 import { WEEK_SESSIONS, suggestedKey, weekDone } from '../logic/motivation';
 import { addDays, diffDays, fmtLong, fmtShort } from '../logic/dates';
 import { Icon } from '../components/Icon';
@@ -15,7 +13,6 @@ import { dayNumber } from '../logic/motivation';
 import { WeekPicker } from '../components/WeekPicker';
 import { featuredDay, programWeekday } from '../logic/schedule';
 import { today } from '../lib/today';
-import { Splatter, Ticker } from '../components/Blood';
 
 const PICK = (d: string) => `tempo-pick-${d}`;
 // the day being viewed when you step back to log a missed day; remembered for the tab, only for this calendar day
@@ -61,74 +58,51 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
   const eyebrow = fd.started
     ? `Day ${dayNumber(date)} of 365 · ${fmtLong(date)}`
     : `Starts ${fmtLong(META.startDate)} · in ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`;
-  const big = plan.title.length > 9, huge = plan.title.length > 11;
-  const exec = useStore((s) => execLevel(s.settings));
   const longDate = new Date(`${sessionDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   return (
     <div>
       <header className="relative pt-[var(--safe-t)]">
-        <div className="gutter mx-auto flex max-w-5xl items-center justify-between pt-4">
+        <div className="gutter mx-auto flex h-14 max-w-5xl items-center justify-between pt-1">
           <span className="lg:invisible"><Wordmark /></span>
           {/* step back a day to log what you missed; forward again up to today */}
           {(onBack || onNext) && (
             <div className="flex items-center gap-2">
-              <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={onBack ?? undefined} disabled={!onBack} aria-label="Previous day"><Icon name="chevL" /></button>
-              <button type="button" className="grid h-12 w-12 place-items-center rounded-full lit-raised disabled:opacity-30" onClick={onNext ?? undefined} disabled={!onNext} aria-label="Next day"><Icon name="chevR" /></button>
+              <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-chalk disabled:opacity-25" onClick={onBack ?? undefined} disabled={!onBack} aria-label="Previous day"><Icon name="chevL" size={17} weight="bold" /></button>
+              <button type="button" className="press grid h-11 w-11 place-items-center rounded-full pill-glass text-chalk disabled:opacity-25" onClick={onNext ?? undefined} disabled={!onNext} aria-label="Next day"><Icon name="chevR" size={17} weight="bold" /></button>
             </div>
           )}
         </div>
         <div className="gutter mx-auto max-w-5xl">
           {past && (
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-[18px] bg-[#FFD45A]/[0.12] px-4 py-3 shadow-[inset_0_0_0_1px_rgba(255,212,90,0.35)]" role="status">
-              <p className="text-[15px] font-semibold text-[#FFE29A]">Logging for {ago === 1 ? 'yesterday' : `${ago} days ago`}</p>
-              <button type="button" onClick={onToday} className="rounded-full bg-white/[0.08] px-4 py-2 text-sm font-semibold text-chalk hover:bg-white/[0.14]">Back to today</button>
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-[16px] bg-accent/[0.1] py-2 pl-4 pr-2" role="status">
+              <p className="text-[15px] font-semibold text-accent">Logging for {ago === 1 ? 'yesterday' : `${ago} days ago`}</p>
+              <button type="button" onClick={onToday} className="press h-9 rounded-full bg-accent px-4 text-[13px] font-semibold text-void">Today</button>
             </div>
           )}
-          {/* with the executive layer on, the day and date move onto the appointment card below */}
-          {exec === 'off' && <p className="label mt-4 text-ash">{eyebrow}</p>}
-          {exec !== 'off' && <div className="mt-4" />}
-          {/* the session name, stencilled on the wall of the entrance */}
-          {/* wipes on once when the page opens; scrolls naturally with the page */}
-          <div className="paint-on">
-            <WallText className={`mt-2 ${huge ? 'text-[min(16.5vw,112px)]' : big ? 'text-[min(19vw,128px)]' : 'text-[min(27vw,176px)]'}`}>{plan.title}</WallText>
-          </div>
-          <h1 className="sr-only">{plan.title}: {plan.subtitle}</h1>
-          <p className="typed mt-2 text-[17px] text-ash">{plan.subtitle}</p>
-        </div>
-        <div className="gutter mx-auto max-w-5xl">
-          <div className="flex flex-wrap gap-1.5 empty:hidden [&:not(:empty)]:mt-6">
+          <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.04em] text-smoke">{fd.started ? <>{longDate} · Day {dayNumber(date)}</> : eyebrow}</p>
+          <h1 className="display title-in mt-1 text-[40px] leading-[1.05] sm:text-[52px]"><span className="sr-only">{plan.title}: </span><span aria-hidden="true">{plan.title}</span></h1>
+          <p className="mt-1 text-[17px] text-ash">{plan.subtitle}</p>
+          <div className="flex flex-wrap gap-1.5 empty:hidden [&:not(:empty)]:mt-3">
             {plan.sauna && <span className="dymo">Sauna {plan.sauna} min</span>}
             {plan.kind === 'rest' && <span className="dymo">Rest day</span>}
           </div>
         </div>
       </header>
 
-      {fd.started && <div className="mt-5"><Ticker date={date} /></div>}
+      <div className="gutter relative mx-auto mt-6 max-w-5xl space-y-4">
+        {!fd.started && <p className="text-sm text-ash">Day one is {fmtShort(META.startDate)}. You can run it early to learn the movements.</p>}
+        <StartButton plan={plan} date={sessionDate} />
+        {fd.started && <ActivityCard date={date} />}
+      </div>
       <div className="gutter relative mx-auto mt-6 max-w-5xl space-y-5">
-        {!fd.started && <p className="text-center text-sm text-ash">Day one is {fmtShort(META.startDate)}. You can run it early to learn the movements.</p>}
         <WeekPicker sessions={WEEK_SESSIONS} done={done} left={left.length} pick={pickKey} locked={!!mine} onPick={choose} />
-        {exec === 'off' ? <StartButton plan={plan} date={sessionDate} /> : (
-          // the day's hero: a heavy-stock business card with the date in serif, the start button set into it
-          <section className="spot exec-in" aria-label="Today's appointment">
-            <div className="lit biz-card sheen p-5">
-              <Splatter seed={11} size={96} className="absolute -right-7 top-[calc(50%-58px)] rotate-[12deg]" />
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="label">{past ? 'Logging a past day' : fd.started ? "Today's appointment" : 'First appointment'}</p>
-                <p className="label tabular-nums">{fd.started ? `No. ${dayNumber(date)} of 365` : `In ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`}</p>
-              </div>
-              <p className="serif mt-3 text-[31px]">{longDate}</p>
-              <div className="hairline my-4" />
-              <StartButton plan={plan} date={sessionDate} />
-            </div>
-          </section>
-        )}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-          <div className="space-y-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className="space-y-4">
             {fd.started && programWeekday(date) === 0 && <ReviewCard date={date} />}
             <SessionList plan={plan} />
             <DayExtras plan={plan} />
           </div>
-          <div className="space-y-5">
+          <div className="space-y-4">
             {fd.started && <WeekCard date={date} />}
             <HabitsCard date={date} today={real} />
           </div>

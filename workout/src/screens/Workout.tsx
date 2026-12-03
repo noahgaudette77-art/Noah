@@ -16,7 +16,6 @@ import { buzz, play } from '../lib/sfx';
 import { today } from '../lib/today';
 import { VideoPrint } from '../demo/VideoPrint';
 import { setRoom } from '../room/state';
-import { Stamp } from '../components/iron';
 import { say } from '../lib/audio';
 import { CardioPanel } from '../workout/CardioPanel';
 import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../workout/plan';
@@ -24,20 +23,16 @@ import { PRMoment } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
 import { dur, tween } from '../lib/motion';
 import { STAMP_IMPACT } from '../components/iron';
-import { prewarmRoom } from '../room/RoomCanvas';
 import { shake } from '../lib/fx';
 import { vibeOf } from '../logic/storage';
 import { haptic, narrate, prefetch, vfx } from '../lib/vibe';
-import { prewarmBlade } from '../coldopen/Hero';
 
-/** Cold Open vibe: a red blade strike drawn across the logged set, fast, then the cut glows and fades. */
+/** A logged set is struck through: one clean red line, drawn fast, then it fades. */
 function BladeStrike() {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-visible" aria-hidden="true">
-      <motion.div className="strike-cut" style={{ rotate: -7 }} initial={{ scaleX: 0, opacity: 1 }} animate={{ scaleX: 1, opacity: [1, 1, 0.75] }}
+      <motion.div className="strike-cut" style={{ rotate: -4 }} initial={{ scaleX: 0, opacity: 1 }} animate={{ scaleX: 1, opacity: [1, 1, 0.8] }}
         transition={{ scaleX: { duration: 0.16, ease: [0.6, 0, 0.9, 0.5] }, opacity: { duration: 0.9, times: [0, 0.4, 1] } }} />
-      <motion.div className="absolute left-0 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white" style={{ boxShadow: '0 0 18px 6px rgba(255,60,60,0.8)' }}
-        initial={{ x: '-10%', opacity: 1 }} animate={{ x: '2400%', opacity: 0 }} transition={{ duration: 0.2, ease: [0.6, 0, 0.9, 0.5] }} />
     </div>
   );
 }
@@ -209,15 +204,11 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
             </div>
             <div ref={stampAt} data-shake className={`relative mt-3 grid gap-3 ${bw ? 'grid-cols-1' : 'grid-cols-2'}`}>
               <AnimatePresence>
-                {stamp > 0 && (cold ? (
+                {stamp > 0 && (
                   <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
                     <BladeStrike />
                   </motion.div>
-                ) : (
-                  <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10 grid place-items-center" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
-                    <Stamp land size={64} angle={-9} color="var(--exec-stamp, var(--amber))">Done</Stamp>
-                  </motion.div>
-                ))}
+                )}
               </AnimatePresence>
               {!bw && (
                 <div className="rounded-[14px] px-2 py-3 lit">
@@ -250,11 +241,10 @@ export default function Workout() {
   // the screen stays on while a session runs (no unlocking the phone between sets)
   useWakeLock(!!session);
   // the rest screen's dumbbell is 3D: warm the engine once this screen has settled, not at the first rest
-  useEffect(() => { const t = setTimeout(() => prewarmRoom(['dumbbell']), 900); return () => clearTimeout(t); }, []);
   // Cold Open vibe: warm the blade (PR, finish) and the session's sounds in the background, so every moment lands on time
   useEffect(() => {
     if (vibeOf(getState().settings) !== 'cold') return;
-    const t = setTimeout(() => { prewarmBlade(); prefetch(['click', 'strike', 'tick', 'low', 'hit', 'slash']); }, 2500);
+    const t = setTimeout(() => { prefetch(['click', 'strike', 'tick', 'low', 'hit', 'slash']); }, 2500);
     return () => clearTimeout(t);
   }, []);
   const [rest, setRest] = useState<RestState | null>(null);

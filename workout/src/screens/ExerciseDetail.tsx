@@ -31,21 +31,21 @@ export default function ExerciseDetail({ id }: { id: string }) {
           <Card className="p-6">
             <Label>Muscles</Label>
             <div className="mt-3 flex flex-wrap gap-2">
-              {ex.muscles.primary.map((m) => <span key={m} className="rounded-full bg-chalk px-3.5 py-1.5 text-sm font-semibold text-void">{m}</span>)}
-              {ex.muscles.secondary.map((m) => <span key={m} className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-sm text-ash">{m}</span>)}
+              {ex.muscles.primary.map((m) => <span key={m} className="rounded-full bg-chalk px-3.5 py-1.5 text-[13px] font-medium text-void">{m}</span>)}
+              {ex.muscles.secondary.map((m) => <span key={m} className="rounded-full border border-[rgba(236,230,219,0.13)] px-3.5 py-1.5 text-[13px] text-ash">{m}</span>)}
             </div>
           </Card>
           <Card className="p-6">
             <div className="flex items-end justify-between">
               <Label>History</Label>
-              {best && <p className="text-sm text-ash">Best {best.weight ? `${best.weight} lb × ` : ''}{best.reps}</p>}
+              {best && <p className="mono text-[12.5px] text-ash">Best {best.weight ? `${best.weight} lb × ` : ''}{best.reps}</p>}
             </div>
             {hist.length === 0 ? <p className="mt-3 text-sm text-smoke">No sets logged yet.</p> : (
-              <ul className="mt-3 divide-y divide-white/5">
+              <ul className="mt-3 divide-y divide-[rgba(236,230,219,0.075)]">
                 {hist.map((h) => (
                   <li key={h.date + h.log.sets.length} className="flex items-center justify-between py-3 text-sm">
-                    <span className="text-ash">{fmtShort(h.date)}</span>
-                    <span className="tnum">{h.log.sets.filter((s) => s.done && !s.drop).map((s) => `${s.weight || 'BW'}×${s.reps}`).join('   ')}</span>
+                    <span className="mono text-[12.5px] text-smoke">{fmtShort(h.date)}</span>
+                    <span className="mono tnum text-[13px] text-chalk">{h.log.sets.filter((s) => s.done && !s.drop).map((s) => `${s.weight || 'BW'}×${s.reps}`).join('   ')}</span>
                   </li>
                 ))}
               </ul>
