@@ -77,17 +77,17 @@ export function mountBlade(canvas: HTMLCanvasElement, mode: BladeMode, opts: { s
     if (mode === 'intro') {
       // the push-in: the camera drifts closer, the blade turns a few degrees and the sweep light runs along the edge
       const k = Math.min(1, t / 5.2), e = 1 - Math.pow(1 - k, 3);
-      cam.position.set(0.15, 0.1, 6.4 - 1.5 * e); cam.lookAt(0, 0, 0);
-      pivot.rotation.set(0.12, -0.9 + 0.55 * e, -0.72 + 0.06 * Math.sin(t * 0.8));
-      pivot.position.set(0, -0.05, 0);
+      cam.position.set(0.1, 0.05, 7.2 - 1.4 * e); cam.lookAt(0, 0, 0);
+      pivot.rotation.set(0.1, -1.05 + 0.6 * e, -0.28 + 0.04 * Math.sin(t * 0.8));
+      pivot.position.set(-0.12, 0.05, 0);
       const sw = THREE.MathUtils.clamp((t - 1.6) / 2.4, 0, 1);
       sweep.position.set(-2.2 + 4.4 * sw, 1.3 - 1.0 * sw, 1.6);
       sweep.intensity = 26 * Math.sin(Math.PI * sw);
     } else {
       // hero: one slow turn that settles side-on, then a gentle breathe
       const k = Math.min(1, t / 2.2), e = 1 - Math.pow(1 - k, 4);
-      cam.position.set(0, 0, 5.6); cam.lookAt(0, 0, 0);
-      pivot.rotation.set(0.1, -Math.PI * 1.15 * (1 - e) - 0.6 + 0.05 * Math.sin(t * 0.7), -0.65);
+      cam.position.set(0, 0, 3.4); cam.lookAt(0, 0, 0);
+      pivot.rotation.set(0.1, -Math.PI * 1.15 * (1 - e) - 0.45 + 0.05 * Math.sin(t * 0.7), -1.0);
       const sw = THREE.MathUtils.clamp((t - 0.9) / 1.6, 0, 1);
       sweep.position.set(-2 + 4 * sw, 1.1 - 0.8 * sw, 1.6);
       sweep.intensity = 22 * Math.sin(Math.PI * sw);

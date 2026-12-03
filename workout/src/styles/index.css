@@ -526,7 +526,7 @@ html[data-exec='full'] .biz-card > :not(.blood) { position: relative; z-index: 1
 :root { --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; --bone-hi: #F2ECE0; }
 
 /* the entrance */
-.co { background: #000; -webkit-tap-highlight-color: transparent; user-select: none; }
+.co { -webkit-tap-highlight-color: transparent; user-select: none; }
 .co-serif { font-family: var(--serif); font-weight: 500; font-variation-settings: 'opsz' 14; }
 .co-line { width: min(58vw, 260px); height: 1px; background: #C8121E; box-shadow: 0 0 12px 1px rgba(255, 24, 36, 0.5), 0 0 1px rgba(255, 90, 90, 0.9); }
 @keyframes co-breathe { 0%, 100% { transform: scaleX(0.6); opacity: 0.5; } 50% { transform: scaleX(1); opacity: 1; } }
@@ -561,7 +561,7 @@ html[data-vibe='cold'][data-exec='full'] .biz-card .retro { text-shadow: 0 1px 0
 html[data-vibe='cold'][data-exec='full'] .biz-card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -2px 0 rgba(0, 0, 0, 0.12), 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 44px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 0, 0, 0.5) !important; }
 
 /* the quarterly report (Progress) */
-.qr-num { font-family: var(--serif); font-style: italic; font-weight: 500; color: var(--blood-hi); margin-right: 0.5em; }
+.qr-num { font-family: var(--serif); font-style: italic; font-weight: 500; color: #FF6168; margin-right: 0.5em; }
 .qr-rule { height: 1px; background: linear-gradient(90deg, rgba(237, 230, 216, 0.5), rgba(237, 230, 216, 0.08)); }
 
 /* the blade strike across a logged set */

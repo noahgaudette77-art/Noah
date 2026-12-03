@@ -53,7 +53,7 @@ export default defineConfig({
           // MuscleWiki terms: their videos are never stored, and neither is anything from our token Worker
           { urlPattern: ({ url }) => url.hostname === 'api.musclewiki.com' || url.pathname.startsWith('/mw/'), handler: 'NetworkOnly' },
           // heavy room assets: cached on first use, so a second visit and the gym are offline-ready
-          { urlPattern: ({ url }) => /\/assets\/(room\/.*-4k\.webp|art\/.*\.(mp4|webm)|props\/.*\.glb|ph\/.*)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'room-heavy', expiration: { maxEntries: 60 } } },
+          { urlPattern: ({ url }) => /\/assets\/(room\/.*-4k\.webp|art\/.*\.(mp4|webm)|coldopen\/.*\.webm|props\/.*\.glb|ph\/.*)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'room-heavy', expiration: { maxEntries: 60 } } },
         ],
       },
     }),

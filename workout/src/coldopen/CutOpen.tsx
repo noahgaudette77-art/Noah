@@ -64,7 +64,7 @@ function Bleed({ w, h, quick }: { w: number; h: number; quick?: boolean }) {
   const ang = (Math.atan2((B.y - A.y) * h, (B.x - A.x) * w) * 180) / Math.PI + 180;
   return (
     <motion.div className="absolute inset-0 overflow-hidden" initial={{ opacity: 1 }} animate={{ opacity: 0 }}
-      transition={{ duration: quick ? 0.55 : 0.95, delay: quick ? 0.15 : 0.3, ease: [0.4, 0, 0.6, 1] }}>
+      transition={{ duration: quick ? 0.5 : 0.8, delay: quick ? 0.12 : 0.22, ease: [0.4, 0, 0.6, 1] }}>
       <div className="absolute inset-0" style={{ background: 'radial-gradient(120% 60% at 50% 47%, #8A0611 0%, #3A0207 55%, #0B0001 100%)' }} />
       <motion.div className="absolute left-1/2 top-[47%] h-[70vmax] w-[150vmax] bg-cover bg-center"
         style={{ backgroundImage: 'url(assets/coldopen/bleed.webp)', mixBlendMode: 'screen', translateX: '-50%', translateY: '-50%', rotate: ang }}
@@ -209,7 +209,10 @@ export function CutOpen({ mode, reduce, onDone }: { mode: 'full' | 'short'; redu
           <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: phase === 'scene' || still ? 1 : 0 }} transition={{ duration: still ? 0.4 : 1.3, ease: [0.4, 0, 0.2, 1] }}>
             <motion.div className="absolute inset-0" initial={{ scale: 1.03 }} animate={{ scale: phase === 'scene' ? 1.14 : 1.03 }} transition={{ duration: CUT_AT + 0.4, ease: [0.3, 0, 0.6, 1] }}>
               <img src="assets/coldopen/corridor.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
-              {!reduce && <video ref={vid} className="co-grade absolute inset-0 h-full w-full object-cover" src="assets/coldopen/push.mp4" muted playsInline preload="auto" poster="assets/coldopen/corridor.webp" />}
+              {!reduce && <video ref={vid} className="co-grade absolute inset-0 h-full w-full object-cover" muted playsInline preload="auto" poster="assets/coldopen/corridor.webp">
+                <source src="assets/coldopen/push.mp4" type='video/mp4; codecs="avc1.64001F"' />
+                <source src="assets/coldopen/push.webm" type="video/webm" />
+              </video>}
             </motion.div>
             <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(10,16,28,0.55) 0%, rgba(4,6,10,0.05) 40%, rgba(0,0,0,0.7) 100%)' }} />
           </motion.div>
@@ -238,7 +241,7 @@ export function CutOpen({ mode, reduce, onDone }: { mode: 'full' | 'short'; redu
 
       {/* the gate */}
       <AnimatePresence>
-        {mode === 'full' && phase === 'gate' && (
+        {mode === 'full' && phase === 'gate' && !still && (
           <motion.div key="gate" className="absolute inset-0 grid place-items-center bg-black" exit={{ opacity: 0, transition: { duration: still ? 0.35 : 0.9 } }}>
             <div className="relative flex w-full flex-col items-center">
               <p className="co-serif text-[15px] tracking-[0.46em] text-[#EDE6D8]" style={{ marginRight: '-0.46em' }}>N/G12 IRON ROOM</p>

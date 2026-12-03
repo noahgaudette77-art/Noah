@@ -18,6 +18,9 @@ import { dur, ease, tween } from '../lib/motion';
 import { shake } from '../lib/fx';
 import { buzz, play } from '../lib/sfx';
 import { Splatter } from '../components/Blood';
+import { vibeOf } from '../logic/storage';
+import { narrate, vfx } from '../lib/vibe';
+import { BladeHero, SliceReveal } from '../coldopen/Hero';
 
 // the reveal: title (0.08 s), the four totals drop in turn, then the COMPLETE stamp lands with a jolt
 const CARDS_AT = 0.24;
@@ -27,11 +30,12 @@ const STAMP_AT = CARDS_AT + 3 * 0.09 + 0.5;
 export default function Summary({ id }: { id: string }) {
   const sessions = useStore((s) => s.sessions);
   const exec = useStore((s) => execLevel(s.settings));
+  const cold = useStore((s) => vibeOf(s.settings) === 'cold');
   const s = sessions.find((x) => x.id === id);
   const reduce = useReducedMotion();
   const stampEl = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || cold) return;
     const t = setTimeout(() => {
       play('set-done'); buzz([20, 40, 30]); shake(3, 300);
     }, (STAMP_AT + STAMP_IMPACT) * 1000);
@@ -80,14 +84,16 @@ export default function Summary({ id }: { id: string }) {
         <Label>{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'} · {fmtLong(s.date)}</Label>
         <button type="button" onClick={() => navigate('/')} className="grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" /></button>
       </div>
+      {cold && <SliceReveal delay={0.1} onCut={() => { void vfx('hit', { gain: 0.8 }); void vfx('slash', { gain: 0.7 }); narrate('done', { gap: 0, when: 0.9 }); }} />}
+      {cold && <BladeHero className="mx-auto -mb-2 mt-1 block h-[150px] w-full max-w-sm" />}
       <motion.div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" initial={reduce ? false : { opacity: 0, y: -30 }} animate={reduce ? { opacity: 1, y: 0 } : { opacity: [0, 1, 1, 1], y: [-30, 0, -3, 0] }}
         transition={reduce ? { duration: 0 } : { duration: 0.56, times: [0, 0.5, 0.75, 1], ease: [ease.accel, ease.decel, ease.standard], delay: 0.08 }}>
         <div className="min-w-0">
           <p className="label">Session complete</p>
           <h1 className="display mt-1 text-[64px] sm:text-[88px]">{plan.title}</h1>
-          {exec !== 'off' && <p className="serif verdict exec-in mt-2 text-[22px] text-chalk">Standards met.</p>}
+          {(exec !== 'off' || cold) && <p className="serif verdict exec-in mt-2 text-[22px] text-chalk">Standards met.</p>}
         </div>
-        <div ref={stampEl} className="ml-auto shrink-0" aria-hidden="true"><Stamp land delay={reduce ? 0 : STAMP_AT} size={46} angle={-8} color="var(--exec-stamp, var(--amber))">Complete</Stamp></div>
+        {!cold && <div ref={stampEl} className="ml-auto shrink-0" aria-hidden="true"><Stamp land delay={reduce ? 0 : STAMP_AT} size={46} angle={-8} color="var(--exec-stamp, var(--amber))">Complete</Stamp></div>}
       </motion.div>
       <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
