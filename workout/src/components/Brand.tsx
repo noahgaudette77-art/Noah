@@ -38,6 +38,13 @@ export function SunsetLogo({ className = '', sun = 'h-[14px] w-[24px]', text = '
   );
 }
 
-export function Wordmark() {
-  return <SunsetLogo sun="h-[16px] w-[28px]" text="text-[30px]" />;
+/** The wordmark: N/G12 set in the Didone, a red stroke, IRON ROOM in tracked capitals. */
+export function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className}`} aria-label="N/G12 Iron Room">
+      <span className="font-serif text-[19px] font-medium leading-none tracking-[-0.01em]" aria-hidden="true">N/G12</span>
+      <span className="h-[13px] w-px rotate-[20deg] bg-red" aria-hidden="true" />
+      <span className="eyebrow text-[9.5px] tracking-[0.32em] text-ash" aria-hidden="true">Iron Room</span>
+    </span>
+  );
 }

@@ -8,18 +8,18 @@ export function WeekPicker({ sessions, done, left, pick, locked, onPick }: { ses
     <section aria-label="Choose today's workout">
       <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
         <p className="label">This week</p>
-        <p className="text-[13px] text-ash">
+        <p className="text-[13px] text-smoke">
           {locked ? 'Finish the session you started first' : left === 0 ? 'All done this week' : `${left} left · tap to switch`}
         </p>
       </div>
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label="Today's workout">
+      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="radiogroup" aria-label="Today's workout">
         {sessions.map((d) => {
           const isDone = done.has(d.key), on = d.key === pick;
           return (
             <button key={d.key} type="button" role="radio" aria-checked={on} aria-label={`${d.title}, ${isDone ? 'done' : 'left'}`}
               disabled={locked && !on} onClick={() => onPick(d.key)}
-              className={`press flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold disabled:opacity-40 ${on ? 'bg-chalk text-void' : isDone ? 'pill-glass text-smoke' : 'pill-glass text-chalk'}`}>
-              {isDone && <Icon name="check" size={14} />}
+              className={`press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold disabled:opacity-40 ${on ? 'bg-chalk text-void' : isDone ? 'pill-glass text-smoke' : 'pill-glass text-ash'}`}>
+              {isDone && <Icon name="check" size={13} className={on ? '' : 'text-red'} />}
               {d.title}
             </button>
           );

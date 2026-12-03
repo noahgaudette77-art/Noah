@@ -11,35 +11,25 @@ import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { fmtVolume } from '../lib/format';
 import { ExecNum } from '../components/ExecNum';
-import { execLevel } from '../logic/storage';
-import { Splatter } from '../components/Blood';
 
 export default function History() {
   const sessions = useStore((s) => s.sessions);
-  const exec = useStore((s) => execLevel(s.settings));
   const [open, setOpen] = useState<string | null>(null);
   const list = useMemo(() => [...sessions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.startedAt - a.startedAt)), [sessions]);
   const totalSets = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.filter((x) => x.done).length, 0), 0);
   const totalVol = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + volume(e), 0), 0);
   return (
     <div>
-      <PageHeader eyebrow={exec === 'off' ? `${sessions.length} sessions · ${totalSets} sets · ${fmtVolume(totalVol)} lb lifted` : undefined} title="History" />
-      <div className="gutter mx-auto max-w-5xl space-y-3">
-        {exec !== 'off' && list.length > 0 && (
-          // the record, on card stock: three figures, counted up slowly
-          <section className="spot exec-in" aria-label="Record of work">
-            <div className="lit biz-card p-5">
-              <Splatter seed={41} size={84} className="absolute -right-6 -top-7 rotate-[200deg]" />
-              <p className="label">Record of work</p>
-              <div className="mt-3 grid grid-cols-3">
-                {([['Sessions', sessions.length, 0, ''], ['Sets', totalSets, 0, ''], ['Lifted', totalVol >= 1e6 ? totalVol / 1e6 : totalVol >= 1000 ? totalVol / 1000 : totalVol, totalVol >= 1000 ? 1 : 0, totalVol >= 1e6 ? 'M' : totalVol >= 1000 ? 'k' : '']] as const).map(([k, v, d, suf], i) => (
-                  <div key={k} className={`min-w-0 ${i ? 'border-l border-current/[0.14] pl-3' : ''}`}>
-                    <ExecNum className="block truncate text-[clamp(24px,8vw,34px)] leading-none" value={v} decimals={d} suffix={suf} />
-                    <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ash">{k}{k === 'Lifted' ? ' · lb' : ''}</p>
-                  </div>
-                ))}
+      <PageHeader eyebrow="The record" title="History" />
+      <div className="gutter mx-auto max-w-5xl space-y-8">
+        {list.length > 0 && (
+          <section className="exec-in grid grid-cols-3 border-y border-white/[0.08]" aria-label="Record of work">
+            {([['Sessions', sessions.length, 0, ''], ['Sets', totalSets, 0, ''], ['Lb lifted', totalVol >= 1e6 ? totalVol / 1e6 : totalVol >= 1000 ? totalVol / 1000 : totalVol, totalVol >= 1000 ? 1 : 0, totalVol >= 1e6 ? 'M' : totalVol >= 1000 ? 'k' : '']] as const).map(([k, v, d, suf], i) => (
+              <div key={k} className={`min-w-0 py-5 ${i ? 'border-l border-white/[0.08] pl-4' : ''}`}>
+                <ExecNum className="block truncate text-[clamp(28px,9vw,40px)] leading-none" value={v} decimals={d} suffix={suf} />
+                <p className="label mt-2">{k}</p>
               </div>
-            </div>
+            ))}
           </section>
         )}
         {list.length === 0 && (
@@ -47,9 +37,9 @@ export default function History() {
             action={<Button variant="primary" onClick={() => navigate('/')}>Go to Today</Button>} />
         )}
         {list.length > 0 && (
-          <div className="print ledger relative overflow-hidden pb-4 pl-12 pr-4 pt-5">
-            <p className="typed text-[13px] uppercase tracking-[0.14em] text-ink-faded">Training log · N/G12 Iron Room · 1974</p>
-            <ol className="mt-3">
+          <div>
+            <p className="label">Sessions</p>
+            <ol className="mt-3 border-t border-white/[0.08]">
               {list.map((s) => {
                 const plan = dayForSession(s);
                 const sets = s.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
@@ -59,27 +49,27 @@ export default function History() {
                 const isOpen = open === s.id;
                 return (
                   <li key={s.id} className="ledger-row">
-                    <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)} className="press-row typed flex min-h-[56px] w-full items-baseline gap-3 py-2 text-left text-ink">
-                      <span className="ledger-date w-[52px] shrink-0 text-[13px] text-ink-faded">{s.date.slice(5).replace('-', '/')}</span>
+                    <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)} className="press-row flex min-h-[68px] w-full items-center gap-4 py-3 text-left">
+                      <span className="mono w-[44px] shrink-0 text-[12px] text-smoke">{s.date.slice(5).replace('-', '.')}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="text-[17px] uppercase tracking-wide">{plan.title}</span>
-                        <span className="block text-[13px] text-ink-faded">{sets ? `${sets} sets · ${fmtVolume(vol)} lb` : 'cardio'}{mins ? <span className="whitespace-nowrap">{` · ${mins}′`}</span> : ''}</span>
+                        <span className="display block text-[22px] leading-tight">{plan.title}</span>
+                        <span className="mt-0.5 block text-[13px] text-smoke">{sets ? `${sets} sets · ${fmtVolume(vol)} lb` : 'Cardio'}{mins ? <span className="whitespace-nowrap">{` · ${mins} min`}</span> : ''}</span>
                       </span>
-                      {prs.length > 0 && <span className="stamp shrink-0 self-center text-[15px]" style={{ color: 'var(--stamp)', rotate: '-6deg', borderWidth: 2 }}>PR{prs.length > 1 ? ` ×${prs.length}` : ''}</span>}
-                      <Icon name="chevD" size={18} className={`shrink-0 self-center text-ink-faded transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                      {prs.length > 0 && <span className="dymo amber shrink-0">Best{prs.length > 1 ? ` ×${prs.length}` : ''}</span>}
+                      <Icon name="chevD" size={16} weight="regular" className={`shrink-0 text-smoke transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                     </button>
                     <AnimatePresence initial={false}>
                       {isOpen && (
                         <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                          <ul className="typed space-y-2 pb-3 text-[14px] text-ink">
+                          <ul className="space-y-3 pb-5 pl-[60px] text-[14px]">
                             {s.exercises.filter((e) => e.sets.some((x) => x.done)).map((e, idx) => (
                               <li key={e.exerciseId} className="type-in" style={{ animationDelay: `${0.08 + idx * 0.07}s` }}>
-                                <span className="uppercase">{EXERCISES[e.exerciseId].short}</span>{prs.some((p) => p.exerciseId === e.exerciseId) && <span className="ml-2 text-stamp">★ best</span>}
-                                <span className="block tnum text-ink-faded">{e.sets.filter((x) => x.done).map((x) => `${x.drop ? 'd ' : ''}${x.weight ? `${x.weight}×` : ''}${x.reps}`).join('  ·  ')}</span>
+                                <span className="font-medium">{EXERCISES[e.exerciseId].short}</span>{prs.some((p) => p.exerciseId === e.exerciseId) && <span className="ml-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-red">New best</span>}
+                                <span className="mono mt-0.5 block text-[12.5px] text-smoke">{e.sets.filter((x) => x.done).map((x) => `${x.drop ? 'd ' : ''}${x.weight ? `${x.weight}×` : ''}${x.reps}`).join('  ·  ')}</span>
                               </li>
                             ))}
-                            {s.cardioDone.map((c) => <li key={c} className="uppercase">✓ {CARDIO[c]?.name ?? (c === 'inclineWalk' ? 'Incline walk' : 'Cardio')}</li>)}
-                            <li><button type="button" className="h-11 text-[14px] underline underline-offset-4" onClick={() => navigate(`/summary/${encodeURIComponent(s.id)}`)}>Open summary →</button></li>
+                            {s.cardioDone.map((c) => <li key={c} className="font-medium">{CARDIO[c]?.name ?? (c === 'inclineWalk' ? 'Incline walk' : 'Cardio')}</li>)}
+                            <li><button type="button" className="h-10 text-[13px] font-semibold text-ash underline decoration-red underline-offset-[6px] hover:text-chalk" onClick={() => navigate(`/summary/${encodeURIComponent(s.id)}`)}>Open summary</button></li>
                           </ul>
                         </motion.div>
                       )}

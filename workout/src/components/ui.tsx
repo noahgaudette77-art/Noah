@@ -9,14 +9,14 @@ export function Button({ variant = 'secondary', icon, children, className = '', 
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: IconName; size?: 'md' | 'lg' | 'xl' }) {
   const v = {
     primary: 'ember-btn',
-    secondary: 'lit-raised text-chalk hover:brightness-110',
+    secondary: 'pill-glass text-chalk hover:bg-white/[0.04]',
     ghost: 'bg-transparent text-ash hover:bg-white/[0.04] hover:text-chalk',
-    danger: 'bg-[#2A140E] text-[#FFB59A] hover:bg-[#341a12] shadow-lit',
+    danger: 'bg-transparent text-red-hi shadow-[inset_0_0_0_1px_rgba(226,56,63,0.45)] hover:bg-red/10',
   }[variant];
-  const s = { md: 'h-12 px-5 text-[15px] rounded-[14px]', lg: 'h-16 px-7 text-[17px] rounded-[14px]', xl: 'h-[72px] px-8 text-lg rounded-[14px]' }[size];
+  const s = { md: 'h-12 px-5 text-[15px] rounded-full', lg: 'h-14 px-7 text-[16px] rounded-full', xl: 'h-16 px-8 text-[17px] rounded-full' }[size];
   return (
     <button type="button" className={`press inline-flex select-none items-center justify-center gap-2.5 font-semibold tracking-[0.01em] disabled:opacity-40 ${s} ${v} ${className}`} {...rest}>
-      {icon && <Icon name={icon} size={size === 'md' ? 20 : 24} />}
+      {icon && <Icon name={icon} size={size === 'md' ? 18 : 20} weight="regular" />}
       {children}
     </button>
   );
@@ -51,18 +51,16 @@ export function Ring({ value, size = 56, stroke = 5, children, label, tone = 'em
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
-  const stops = { ember: ['#FFD45A', '#FF9A2E'], chalk: ['#FFFFFF', '#CFC9C0'], rim: ['#E8DFCF', '#B5AEA2'], sunset: ['#FFEC8A', '#FF4D94'], yellow: ['#FFF68E', '#FFD84A'], teal: ['#8CFFF0', '#2EE0CA'], pink: ['#FFB0D8', '#FF4D94'], coral: ['#FF8A33', '#FF4D94'] }[tone];
+  const stops = tone === 'ember' || tone === 'sunset' || tone === 'coral' || tone === 'pink' ? ['#E2383F', '#E2383F'] : ['#ECE6DB', '#ECE6DB'];
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true" style={glow && v > 0 ? { filter: `drop-shadow(0 0 ${stroke * 1.6}px ${tone === 'ember' || tone === 'sunset' ? 'rgba(255,120,70,0.7)' : 'rgba(255,255,255,0.18)'})` } : undefined}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true" data-glow={glow ? '' : undefined}>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={stops[0]} /><stop offset="1" stopColor={stops[1]} /></linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" />
-        {/* executive layer: a cold chrome rim just outside the track */}
-        <circle className="ring-chrome" cx={size / 2} cy={size / 2} r={r + stroke / 2 + 1} stroke="rgba(214,222,228,0.55)" strokeWidth={1} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(236,230,219,0.09)" strokeWidth={Math.max(1, stroke / 2)} fill="none" />
         <motion.circle
-          cx={size / 2} cy={size / 2} r={r} stroke={`url(#${id})`} strokeWidth={stroke} fill="none" strokeLinecap="round"
+          cx={size / 2} cy={size / 2} r={r} stroke={`url(#${id})`} strokeWidth={Math.max(1.5, stroke * 0.6)} fill="none" strokeLinecap="round"
           strokeDasharray={c} initial={false} animate={{ strokeDashoffset: c * (1 - v) }}
           transition={reduce ? { duration: 0 } : spring.soft}
         />
@@ -95,18 +93,18 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
             onFocus={(e) => e.currentTarget.select()}
             className="display tnum w-full bg-transparent text-center text-[76px] leading-[0.95] text-chalk outline-none sm:text-[88px]"
           />
-          {unit && <span className="label -mt-1">{unit}</span>}
+          {unit && <span className="label mt-1">{unit}</span>}
         </label>
         <div className="mt-2 flex gap-3">
-          <button type="button" className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk" onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}><Icon name="minus" size={22} /></button>
-          <button type="button" className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk" onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}><Icon name="plus" size={22} /></button>
+          <button type="button" className="grid h-11 w-11 sm:h-12 sm:w-12 place-items-center rounded-full pill-glass text-ash press hover:text-chalk" onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}><Icon name="minus" size={18} weight="regular" /></button>
+          <button type="button" className="grid h-11 w-11 sm:h-12 sm:w-12 place-items-center rounded-full pill-glass text-ash press hover:text-chalk" onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}><Icon name="plus" size={18} weight="regular" /></button>
         </div>
       </div>
     );
   }
   return (
     <div className="flex items-center justify-between gap-1" role="group" aria-label={label}>
-      <button type="button" className={`grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk ${big ? 'h-14 w-14' : 'h-12 w-12'}`} onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}>
+      <button type="button" className={`grid shrink-0 place-items-center rounded-full pill-glass text-ash press hover:text-chalk ${big ? 'h-14 w-14' : 'h-11 w-11'}`} onClick={() => onChange(clamp(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}>
         <Icon name="minus" size={big ? 22 : 18} />
       </button>
       <label className="flex min-w-0 flex-1 flex-col items-center">
@@ -118,7 +116,7 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
         />
         {unit && <span className="label -mt-0.5">{unit}</span>}
       </label>
-      <button type="button" className={`grid shrink-0 place-items-center rounded-full bg-white/[0.06] text-ash shadow-lit press hover:text-chalk ${big ? 'h-14 w-14' : 'h-12 w-12'}`} onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}>
+      <button type="button" className={`grid shrink-0 place-items-center rounded-full pill-glass text-ash press hover:text-chalk ${big ? 'h-14 w-14' : 'h-11 w-11'}`} onClick={() => onChange(clamp(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}>
         <Icon name="plus" size={big ? 22 : 18} />
       </button>
     </div>
@@ -129,14 +127,14 @@ export function Toggle({ checked, onChange, label, detail, icon }: { checked: bo
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="press-row group flex min-h-[64px] w-full items-center justify-between gap-4 py-2 text-left">
       <span className="flex items-center gap-3">
-        {icon && <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-white/[0.05] text-ash"><Icon name={icon} size={20} /></span>}
+        {icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-smoke shadow-lit"><Icon name={icon} size={18} weight="light" /></span>}
         <span>
-          <span className="block font-semibold">{label}</span>
+          <span className="block font-medium">{label}</span>
           {detail && <span className="block text-sm text-smoke">{detail}</span>}
         </span>
       </span>
-      <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 ${checked ? 'bg-chalk' : 'bg-slate'}`}>
-        <span className={`toggle-knob absolute top-1 h-6 w-6 rounded-full shadow ${checked ? 'left-7 bg-void' : 'left-1 bg-smoke'}`} />
+      <span className={`relative h-[30px] w-[52px] shrink-0 rounded-full transition-colors duration-300 ${checked ? 'bg-chalk' : 'bg-white/[0.08]'}`}>
+        <span className={`toggle-knob absolute top-[3px] h-6 w-6 rounded-full ${checked ? 'left-[25px] bg-void' : 'left-[3px] bg-smoke'}`} />
       </span>
     </button>
   );
@@ -168,16 +166,16 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-          <motion.div className="absolute inset-0 bg-black/75 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-black/70" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween(dur.m, 'decel') }} exit={{ opacity: 0, transition: tween(dur.s, 'accel') }} onClick={onClose} />
           <motion.div
             ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
             initial={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }}
             transition={reduce ? tween(dur.s) : spring.soft}
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[32px] bg-gradient-to-b from-[#1E1E22] to-[#141417] p-6 pb-[calc(24px+var(--safe-b))] shadow-float outline-none sm:rounded-[14px]"
+            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-[#131210] p-6 pb-[calc(24px+var(--safe-b))] shadow-float outline-none sm:rounded-[22px]"
           >
             <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-white/15 sm:hidden" />
             <div className="mb-5 flex items-start justify-between gap-4">
-              <h2 className="display text-[40px]">{title}</h2>
+              <h2 className="display text-[32px]">{title}</h2>
               <button type="button" onClick={onClose} className="-mr-2 -mt-1 grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close">
                 <Icon name="close" />
               </button>
@@ -195,7 +193,7 @@ export function Stat({ label, value, unit, className = '' }: { label: string; va
   return (
     <div className={className}>
       <p className="label">{label}</p>
-      <p className="mt-1.5 flex items-baseline gap-1"><span className="display text-[34px] leading-none text-chalk">{value}</span>{unit && <span className="text-sm text-smoke">{unit}</span>}</p>
+      <p className="mt-2 flex items-baseline gap-1"><span className="display text-[34px] leading-none text-chalk">{value}</span>{unit && <span className="text-sm text-smoke">{unit}</span>}</p>
     </div>
   );
 }
@@ -207,8 +205,8 @@ export function Skeleton({ className = '' }: { className?: string }) {
 export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body: string; action?: ReactNode }) {
   return (
     <Card className="grid place-items-center px-6 py-12 text-center">
-      <span className="grid h-16 w-16 place-items-center rounded-[14px] bg-white/[0.05] text-ash shadow-lit"><Icon name={icon} size={28} /></span>
-      <p className="display mt-5 text-[36px]">{title}</p>
+      <span className="grid h-14 w-14 place-items-center rounded-full text-smoke shadow-lit"><Icon name={icon} size={24} weight="light" /></span>
+      <p className="display mt-5 text-[30px]">{title}</p>
       <p className="mt-2 max-w-xs text-ash">{body}</p>
       {action && <div className="mt-6">{action}</div>}
     </Card>

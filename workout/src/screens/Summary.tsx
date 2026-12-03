@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CountUp } from '../components/CountUp';
 import { Icon } from '../components/Icon';
 import { WeekCard } from '../components/Motivation';
-import { STAMP_IMPACT, Stamp } from '../components/iron';
 import { Button, Card, Label } from '../components/ui';
 import { EXERCISES, dayForSession } from '../data/program';
 import { fmtLong } from '../logic/dates';
@@ -11,34 +10,31 @@ import { dayNumber, sessionPRs, streak } from '../logic/motivation';
 import { volume } from '../logic/progression';
 import { recommendationFor, sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
-import { execLevel } from '../logic/storage';
 import { navigate } from '../lib/router';
 import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
-import { dur, ease, tween } from '../lib/motion';
-import { shake } from '../lib/fx';
+import { dur, tween } from '../lib/motion';
 import { buzz, play } from '../lib/sfx';
-import { Splatter } from '../components/Blood';
 import { vibeOf } from '../logic/storage';
 import { narrate, vfx } from '../lib/vibe';
-import { BladeHero, SliceReveal } from '../coldopen/Hero';
 
-// the reveal: title (0.08 s), the four totals drop in turn, then the COMPLETE stamp lands with a jolt
-const CARDS_AT = 0.24;
-const landAt = (i: number) => CARDS_AT + i * 0.09 + 0.28;
-const STAMP_AT = CARDS_AT + 3 * 0.09 + 0.5;
+// the reveal: a red rule draws, the title sets, the four totals rise in turn and count; the rest follows
+const CARDS_AT = 0.55;
+const landAt = (i: number) => CARDS_AT + i * 0.1 + 0.2;
+const REST_AT = CARDS_AT + 0.7;
 
 export default function Summary({ id }: { id: string }) {
   const sessions = useStore((s) => s.sessions);
-  const exec = useStore((s) => execLevel(s.settings));
   const cold = useStore((s) => vibeOf(s.settings) === 'cold');
   const s = sessions.find((x) => x.id === id);
   const reduce = useReducedMotion();
-  const stampEl = useRef<HTMLDivElement>(null);
+  // one low hit as the title sets; the narrator closes the session (Cold Open), or the classic chime
+  const once = useRef(false);
   useEffect(() => {
-    if (reduce || cold) return;
+    if (once.current) return; once.current = true;
     const t = setTimeout(() => {
-      play('set-done'); buzz([20, 40, 30]); shake(3, 300);
-    }, (STAMP_AT + STAMP_IMPACT) * 1000);
+      if (cold) { void vfx('hit', { gain: 0.7 }); narrate('done', { gap: 0, when: 0.5 }); }
+      else if (!reduce) { play('set-done'); buzz([20, 40, 30]); }
+    }, 350);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [saving, setSaving] = useState<'' | 'busy' | 'shared' | 'downloaded'>('');
@@ -79,60 +75,53 @@ export default function Summary({ id }: { id: string }) {
     setSaving(await shareOrDownload(blob, `tempo-${s.date}-${plan.key}.png`));
   };
   return (
-    <div className="gutter mx-auto min-h-screen max-w-3xl pb-[calc(40px+var(--safe-b))] pt-[calc(24px+var(--safe-t))]">
-      <div className="flex items-center justify-between">
-        <Label>{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'} · {fmtLong(s.date)}</Label>
-        <button type="button" onClick={() => navigate('/')} className="grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" /></button>
+    <div className="gutter mx-auto min-h-screen max-w-3xl pb-[calc(40px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">
+      <div className="flex h-12 items-center justify-between">
+        <p className="eyebrow">{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'}<span className="mx-2 text-red">/</span>{fmtLong(s.date)}</p>
+        <button type="button" onClick={() => navigate('/')} className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5" aria-label="Close"><Icon name="close" size={20} weight="regular" /></button>
       </div>
-      {cold && <SliceReveal delay={0.3} onCut={() => { void vfx('hit', { gain: 0.8 }); void vfx('slash', { gain: 0.7 }); narrate('done', { gap: 0, when: 0.9 }); }} />}
-      {cold && <BladeHero after={1500} className="mx-auto -mb-2 mt-1 block h-[150px] w-full max-w-sm" />}
-      <motion.div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" initial={reduce ? false : { opacity: 0, y: -30 }} animate={reduce ? { opacity: 1, y: 0 } : { opacity: [0, 1, 1, 1], y: [-30, 0, -3, 0] }}
-        transition={reduce ? { duration: 0 } : { duration: 0.56, times: [0, 0.5, 0.75, 1], ease: [ease.accel, ease.decel, ease.standard], delay: 0.08 }}>
-        <div className="min-w-0">
-          <p className="label">Session complete</p>
-          <h1 className="display mt-1 text-[64px] sm:text-[88px]">{plan.title}</h1>
-          {(exec !== 'off' || cold) && <p className="serif verdict exec-in mt-2 text-[22px] text-chalk">Standards met.</p>}
-        </div>
-        {!cold && <div ref={stampEl} className="ml-auto shrink-0" aria-hidden="true"><Stamp land delay={reduce ? 0 : STAMP_AT} size={46} angle={-8} color="var(--exec-stamp, var(--amber))">Complete</Stamp></div>}
-      </motion.div>
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-12">
+        <p className="eyebrow">Session complete</p>
+        <h1 className="display title-in mt-4 text-[min(19vw,88px)] leading-[0.92] sm:text-[104px]">{plan.title}</h1>
+        <span className="rule rule-in mt-6" aria-hidden="true" />
+        <p className="italic-serif paint-on paint-late mt-5 text-[24px] text-ash">Standards met.</p>
+      </div>
+      <div className="mt-10 grid grid-cols-2 border-t border-white/[0.08] sm:grid-cols-4">
         {[
           { l: 'Volume', v: <><CountUp to={vol >= 1000 ? vol / 1000 : vol} decimals={vol >= 1000 ? 1 : 0} delay={landAt(0)} />{vol >= 1000 ? 'k' : ''}</>, u: 'lb' },
           { l: 'Time', v: mins == null ? '–' : <CountUp to={mins} delay={landAt(1)} />, u: mins == null ? undefined : 'min' },
           { l: 'Sets', v: <CountUp to={sets} delay={landAt(2)} /> },
-          { l: 'New bests', v: <CountUp to={prs.length} delay={landAt(3)} /> },
+          { l: 'New bests', v: <CountUp to={prs.length} delay={landAt(3)} />, red: prs.length > 0 },
         ].map((x, i) => (
-          // each total drops onto the table in turn and starts counting the moment it lands
-          <motion.div key={x.l} initial={reduce ? false : { opacity: 0, y: -40, rotate: i % 2 ? 1.6 : -1.6 }}
-            animate={reduce ? { opacity: 1 } : { opacity: [0, 1, 1, 1], y: [-40, 0, -2, 0], rotate: [i % 2 ? 1.6 : -1.6, 0, 0, 0] }}
-            transition={reduce ? { duration: 0 } : { duration: 0.5, times: [0, 0.56, 0.78, 1], ease: [ease.accel, ease.decel, ease.standard], delay: CARDS_AT + i * 0.09 }}>
-            <Card className="h-full p-5"><Label>{x.l}</Label><p className="mt-2 flex items-baseline gap-1"><span className="display serif-num text-[64px] leading-none">{x.v}</span>{x.u && <span className="text-ash">{x.u}</span>}</p></Card>
+          <motion.div key={x.l} className={`border-b border-white/[0.08] py-6 ${i % 2 ? 'border-l pl-5' : 'pr-5'} sm:border-l sm:pl-5 sm:first:border-l-0 sm:first:pl-0`}
+            initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : tween(dur.l, 'decel', CARDS_AT + i * 0.1)}>
+            <Label>{x.l}</Label>
+            <p className="mt-3 flex items-baseline gap-1.5"><span className={`display text-[52px] leading-none ${x.red ? 'text-red' : ''}`}>{x.v}</span>{x.u && <span className="text-[14px] text-smoke">{x.u}</span>}</p>
           </motion.div>
         ))}
       </div>
-      <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', reduce ? 0 : STAMP_AT + 0.25)}>
+      <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', reduce ? 0 : REST_AT)}>
       {prs.length > 0 && (
-        <Card className="biz-card exec-in mt-5 p-6">
-          <Splatter seed={5} size={110} className="absolute -right-5 -top-7" />
-          <Label>New bests</Label>
+        <Card className="mt-8 p-6">
+          <p className="label text-red">New bests</p>
           <ul className="mt-3 space-y-3">
             {prs.map((p) => (
               <li key={p.exerciseId} className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-3"><Icon name="trophy" weight="fill" className="text-ember" />{EXERCISES[p.exerciseId].name}</span>
-                <span className="text-right"><span className="display serif-num text-[28px]">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="block text-xs text-smoke">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
+                <span className="display text-[20px] leading-tight">{EXERCISES[p.exerciseId].name}</span>
+                <span className="shrink-0 text-right"><span className="display tnum text-[26px]">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="mono mt-1 block text-[11.5px] text-smoke">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
               </li>
             ))}
           </ul>
         </Card>
       )}
-      <div className="mt-5"><WeekCard date={s.date} /></div>
+      <div className="mt-4"><WeekCard date={s.date} /></div>
       {next.length > 0 && (
-        <Card className="mt-5 p-6">
+        <Card className="mt-4 p-6">
           <Label>Next time</Label>
           <ul className="mt-3 divide-y divide-white/5">
             {next.map((n) => (
               <li key={n.id} className="flex items-center justify-between gap-3 py-3">
-                <span className="font-semibold">{n.name}</span>
+                <span className="font-medium">{n.name}</span>
                 <span className={n.rec.kind === 'hold' ? 'text-ash' : 'font-semibold text-chalk'}>{n.rec.headline}</span>
               </li>
             ))}
