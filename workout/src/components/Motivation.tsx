@@ -1,7 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo } from 'react';
-import { fmtShort } from '../logic/dates';
-import { WEEK_SESSIONS, consistency, milestones, streak, weekDone, weeklyReview } from '../logic/motivation';
+import { fmtShort, fmtWeekday } from '../logic/dates';
+import { programDay, weekDates } from '../logic/schedule';
+import { WEEK_SESSIONS, consistency, dayDone, milestones, streak, weekDone, weeklyReview } from '../logic/motivation';
 import { HABITS } from '../data/program';
 import { useStore } from '../logic/store';
 import { Icon } from './Icon';
@@ -135,23 +136,23 @@ export function Journey({ date }: { date: string }) {
       <div className="-mx-2 mt-2">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Checkpoints: ${m.list.map((x) => `${x.bf}% about ${x.weight.toFixed(0)} lb by ${fmtShort(x.date)}`).join('; ')}. You are at ${m.bf.toFixed(1)}%.`}>
           <defs>
-            <linearGradient id="jp" x1="0" x2="1"><stop offset="0" stopColor="#8DB52E" /><stop offset="1" stopColor="#C6F24E" /></linearGradient>
+            <linearGradient id="jp" x1="0" x2="1"><stop offset="0" stopColor="#FF6B5A" /><stop offset="1" stopColor="#FF8A4C" /></linearGradient>
           </defs>
           <path d={d} stroke="rgba(255,255,255,0.1)" strokeWidth="6" fill="none" strokeLinecap="round" />
           <motion.path d={d} stroke="url(#jp)" strokeWidth="6" fill="none" strokeLinecap="round"
             initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: Math.max(0.02, ((seg - 1) + frac) / (pts.length - 1)) }} transition={tween(dur.hero, 'standard', 0.15)} />
           {pts.map((p, i) => (
             <g key={i}>
-              <circle cx={xs[i]} cy={ys[i]} r={i === 0 ? 10 : 14} fill={p.reached ? '#C6F24E' : '#131315'} stroke={p.reached ? '#C6F24E' : 'rgba(255,255,255,0.25)'} strokeWidth="2" />
-              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -36 : 66)} textAnchor="middle" fill="#F5F5F7" fontFamily="-apple-system, 'SF Pro Display', 'Inter Variable', sans-serif" fontWeight="700" fontSize="44">{p.bf}%</text>
-              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -96 : 102)} textAnchor="middle" fill="#8A8A91" fontSize="26" fontFamily="-apple-system, 'SF Pro Text', 'Inter Variable', sans-serif">
+              <circle cx={xs[i]} cy={ys[i]} r={i === 0 ? 10 : 14} fill={p.reached ? '#FF8A4C' : '#1B1F3B'} stroke={p.reached ? '#FF8A4C' : 'rgba(255,255,255,0.25)'} strokeWidth="2" />
+              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -36 : 66)} textAnchor="middle" fill="#F7F2EC" fontFamily="'Archivo Variable', sans-serif" fontWeight="700" fontSize="44">{p.bf}%</text>
+              <text x={xs[i]} y={ys[i] + (i % 2 === 0 ? -96 : 102)} textAnchor="middle" fill="#8A8FB3" fontSize="26" fontFamily="'Archivo Variable', sans-serif">
                 {i === 0 ? 'Start · 225 lb' : `${fmtShort(p.date)} · ${p.weight.toFixed(0)} lb`}
               </text>
             </g>
           ))}
           <g transform={`translate(${meX} ${meY})`}>
-            <circle r="18" fill="rgba(198,242,78,0.18)" />
-            <circle r="8" fill="#F5F5F7" />
+            <circle r="18" fill="rgba(255,138,76,0.18)" />
+            <circle r="8" fill="#F7F2EC" />
           </g>
         </svg>
       </div>
@@ -179,5 +180,41 @@ export function ReviewCard({ date }: { date: string }) {
         <p><span className="font-semibold">Next week: </span><span className="text-ash">{r.focus}</span></p>
       </div>
     </Card>
+  );
+}
+
+/**
+ * Today's momentum, said plainly: the streak as a sentence, this week as seven bars that fill with the sky's
+ * colours as sessions get done, and one line about what's left. Honest numbers only.
+ */
+export function Momentum({ date }: { date: string }) {
+  const sessions = useStore((s) => s.sessions);
+  const st = useMemo(() => streak(sessions, date), [sessions, date]);
+  const doneKeys = useMemo(() => weekDone(sessions, date), [sessions, date]);
+  const days = useMemo(() => weekDates(date).map((d) => ({ d, done: dayDone(sessions, d), rest: programDay(d).plan.kind === 'rest' })), [sessions, date]);
+  const done = WEEK_SESSIONS.filter((x) => doneKeys.has(x.key)).length;
+  const left = WEEK_SESSIONS.length - done;
+  const reduce = useReducedMotion();
+  const headline = st.current > 1 ? `${st.current} days in a row.` : st.current === 1 ? 'One day down. Keep it going.' : 'Today starts a new streak.';
+  const best = st.current >= 3 && st.current >= st.longest ? ' Your longest run yet.' : '';
+  const line = left === 0
+    ? `Every session this week is done.${best} Rest is part of the plan.`
+    : `${left} ${left === 1 ? 'session' : 'sessions'} left this week.${best}`;
+  return (
+    <section aria-label={`${headline} ${done} of ${WEEK_SESSIONS.length} sessions this week.`}>
+      <p className="display text-[30px] leading-[1.05]" aria-hidden="true">{headline}</p>
+      <ol className="mt-5 grid grid-cols-7 gap-1.5" aria-hidden="true">
+        {days.map(({ d, done: ok, rest }, i) => (
+          <li key={d} className="flex flex-col gap-2">
+            <span className={`relative h-2 overflow-hidden rounded-full ${rest && !ok ? 'bg-white/[0.05]' : 'bg-white/[0.1]'} ${d === date ? 'outline outline-2 outline-offset-2 outline-chalk/40' : ''}`}>
+              {ok && <motion.span className="absolute inset-0 origin-left rounded-full" style={{ background: 'linear-gradient(90deg, var(--sky-a), var(--sky-b))' }}
+                initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.25 + i * 0.06 }} />}
+            </span>
+            <span className={`text-center text-[12px] font-semibold ${d === date ? 'text-chalk' : 'text-smoke'}`}>{fmtWeekday(d).slice(0, 1)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 text-[16px] text-ash">{line}</p>
+    </section>
   );
 }
