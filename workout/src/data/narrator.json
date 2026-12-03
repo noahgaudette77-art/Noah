@@ -1,0 +1,55 @@
+{
+  "_note": "Original lines for the Cold Open narrator (tools/gen-coldopen.mjs voices them once, build time). No film quotes.",
+  "open": [
+    "Good evening. The room is ready.",
+    "Your appointment is confirmed.",
+    "Punctual. As always.",
+    "The calendar is clear. Begin.",
+    "Everything is in order.",
+    "Cold, quiet, and exactly on time.",
+    "Another day. Another standard.",
+    "Leave the noise outside. Come in."
+  ],
+  "set": [
+    "Noted.",
+    "Logged. Clean.",
+    "Acceptable.",
+    "Precisely.",
+    "One more line in the ledger.",
+    "Filed.",
+    "Controlled. Good.",
+    "That will do."
+  ],
+  "pr": [
+    "A new standard. Remarkable.",
+    "Above your previous best.",
+    "That number belongs to you now.",
+    "Record broken. Composure intact.",
+    "Exceptional. Don't let it show.",
+    "The ledger has been revised. Upward."
+  ],
+  "rest": [
+    "Time.",
+    "Back to work.",
+    "Rest is over.",
+    "The clock disagrees. Up.",
+    "Again.",
+    "Resume."
+  ],
+  "done": [
+    "Session complete. Standards met.",
+    "Work complete. Nothing out of place.",
+    "That was efficient.",
+    "Finished. The mirror will agree.",
+    "Closing the books for today.",
+    "Done. Tomorrow, the same. Only better."
+  ],
+  "missed": [
+    "You were expected yesterday.",
+    "An empty line in the ledger.",
+    "Missed. It happens once.",
+    "The room noticed you weren't here.",
+    "No excuses. Just today.",
+    "Yesterday is unaccounted for."
+  ]
+}

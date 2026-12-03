@@ -1,0 +1,42 @@
+{
+ "before-fast4g": {
+  "performance": 93,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "FCP": "0.9 s",
+  "LCP": "1.0 s",
+  "CLS": "0.121",
+  "TBT": "200 ms",
+  "SI": "1.8 s"
+ },
+ "before-slow4g": {
+  "performance": 75,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "FCP": "3.0 s",
+  "LCP": "3.8 s",
+  "CLS": "0.121",
+  "TBT": "180 ms",
+  "SI": "4.0 s"
+ },
+ "after-fast4g": {
+  "performance": 98,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "FCP": "0.7 s",
+  "LCP": "1.0 s",
+  "CLS": "0",
+  "TBT": "170 ms",
+  "SI": "1.8 s"
+ },
+ "after-slow4g": {
+  "performance": 82,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "FCP": "2.0 s",
+  "LCP": "3.8 s",
+  "CLS": "0",
+  "TBT": "200 ms",
+  "SI": "3.6 s"
+ }
+}
