@@ -72,10 +72,17 @@ export function Shell({ path, children, bare = false }: { path: string; children
             return (
               <li key={t.path} className={on ? 'flex-[1.9]' : 'flex-1'} style={{ transition: 'flex-grow 420ms cubic-bezier(0.16, 1, 0.3, 1)' }}>
                 <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined} aria-label={t.label}
-                  className={`press relative flex h-[52px] items-center justify-center gap-1.5 rounded-full ${on ? 'text-[var(--on-accent)]' : 'text-smoke'}`}>
-                  {on && <motion.span layoutId="tabpill" className="absolute inset-0 rounded-full" style={{ background: 'linear-gradient(135deg, var(--sky-b), var(--accent))' }} transition={spring.soft} />}
-                  <Icon name={t.icon} size={23} className="relative" weight={on ? 'fill' : 'regular'} />
-                  {on && <motion.span className="relative text-[13px] font-bold tracking-[-0.01em]" initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: 0.08 }}>{t.label}</motion.span>}
+                  className="press relative flex h-[52px] items-center justify-center rounded-full text-smoke">
+                  {on ? (
+                    // the pill carries the active tab's icon and name, and travels to the next tab you pick
+                    <motion.span layoutId="tabpill" className="absolute inset-0 flex items-center justify-center gap-1.5 rounded-full text-[var(--on-accent)]"
+                      style={{ backgroundImage: 'linear-gradient(135deg, var(--sky-b), var(--accent))' }} transition={spring.soft}>
+                      <motion.span layout="position" className="flex items-center gap-1.5">
+                        <Icon name={t.icon} size={23} weight="fill" />
+                        <motion.span className="text-[13px] font-bold tracking-[-0.01em]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.1 }}>{t.label}</motion.span>
+                      </motion.span>
+                    </motion.span>
+                  ) : <Icon name={t.icon} size={23} weight="regular" />}
                 </a>
               </li>
             );

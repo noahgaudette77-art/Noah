@@ -143,7 +143,7 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
           inputMode="decimal" value={value} aria-label={label}
           onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); if (!Number.isNaN(n)) onChange(clamp(n)); }}
           onFocus={(e) => e.currentTarget.select()}
-          className={`display tnum w-full bg-transparent text-center text-chalk outline-none ${big ? 'text-[84px] leading-[0.9]' : 'text-[40px] leading-none'}`}
+          className={`display tnum w-full bg-transparent text-center text-chalk outline-none ${big ? 'text-[84px] leading-[0.9]' : 'min-h-[44px] text-[40px] leading-none'}`}
         />
         {unit && <span className="label -mt-0.5">{unit}</span>}
       </label>

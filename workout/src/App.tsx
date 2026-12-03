@@ -56,7 +56,6 @@ function moveOf(from: string, to: string): Move {
 }
 const EXPO = [0.16, 1, 0.3, 1] as const;
 const SHEET = [0.32, 0.72, 0, 1] as const;
-const OUT = [0.4, 0, 1, 1] as const;
 /** radius that just covers the farthest screen corner from the tap */
 const revealRadius = () => Math.ceil(Math.hypot(Math.max(lastTap.x, innerWidth - lastTap.x), Math.max(lastTap.y, innerHeight - lastTap.y))) + 8;
 const pageMotion: Variants = {
@@ -70,14 +69,14 @@ const pageMotion: Variants = {
   enter: ({ k }: Move) => ({
     opacity: 1, x: 0, y: 0, scale: 1,
     ...(k === 'session' ? { clipPath: `circle(${revealRadius()}px at ${Math.round(lastTap.x)}px ${Math.round(lastTap.y)}px)`, transitionEnd: { clipPath: 'none' } } : {}),
-    transition: k === 'tab' ? { duration: 0.62, ease: EXPO }
+    transition: k === 'tab' ? { x: { duration: 0.62, ease: EXPO }, scale: { duration: 0.62, ease: EXPO }, opacity: { duration: 0.3, ease: ease.standard, delay: 0.08 } }
       : k === 'push' || k === 'pop' ? { duration: 0.52, ease: SHEET }
       : k === 'session' ? { duration: 0.6, ease: ease.standard, delay: 0.16 }
       : { duration: dur.l, ease: EXPO },
   }),
   exit: ({ k, dir }: Move) =>
     k === 'session' ? { opacity: 0, scale: 1.06, transition: { duration: 0.32, ease: ease.accel } }
-    : k === 'tab' ? { opacity: 0, x: -72 * dir, scale: 0.98, transition: { duration: 0.26, ease: OUT } }
+    : k === 'tab' ? { opacity: 0, x: -40 * dir, scale: 0.98, transition: { duration: 0.16, ease: ease.standard } }
     : k === 'push' ? { x: '-24%', opacity: 0.4, transition: { duration: 0.52, ease: SHEET } }
     : k === 'pop' ? { x: '100%', zIndex: 2, transition: { duration: 0.46, ease: SHEET } }
     : { opacity: 0, transition: { duration: dur.s, ease: ease.accel } },
