@@ -2,7 +2,7 @@
 // three.js in headless Chromium (Playwright, WebGL on SwiftShader): physically based, ACES tone mapping,
 // transparent background, a soft contact shadow baked in. One light for everything: the graded room
 // environment from tools/gen-objects.mjs (the lamp is painted into it), an amber key from the lamp's
-// direction and a faint cold rim.
+// direction and a cold rim. Metal also gets reflection cards (RENDERS below).
 //
 //   node tools/render-objects.mjs [id...]          stills, @512 copies and turntables (default: all)
 //   node tools/render-objects.mjs --sheet [dir]    contact sheets of the stills on soot and on bone
@@ -26,15 +26,34 @@ const OUT = ensureDir(process.env.RENDER_OUT ?? join(ASSETS, 'objects', 'renders
 const TRY = JSON.parse(process.env.RENDER_CFG ?? '{}');
 const kb = (f) => `${(statSync(f).size / 1024).toFixed(0)} KB`;
 
-// rig 'flat': the object lies on a sheet facing the camera, tipped back a little, the shadow falls on the sheet.
+// rig 'flat': the object lies on a sheet facing the camera, the shadow falls on the sheet.
 // rig 'stand': the object stands on the floor, seen from a little above.
+// cards: what a product photographer hangs around metal so it has something to reflect (see environment() in the
+// page). They are panels of the lamp's own light, in the renderer's frame (camera on +Z, +Y up); the room and its
+// lamp stay as they are. A flat face seen square-on only mirrors a few degrees around the camera, so the flat rig
+// gets a soft panel above the lens (the gradient down a medal's field) and a low strip under it (the gleam on the
+// border); a standing object gets a tall strip at the lamp's side, a cold strip behind for the rim, a panel behind
+// for its top faces and the bounce off the sheet for its front.
+const FLAT_CARDS = [{ dir: [-0.15, 0.5, 0.85], size: 20, power: 1.4 }, { dir: [0, 0.3, 0.95], size: 8, stretch: [4, 1], power: 2.2 }];
+const STAND_CARDS = [
+  { dir: [-0.75, 0.35, 0.55], size: 11, stretch: [1, 3.2], power: 5 }, { dir: [0.2, 0.75, 0.6], size: 24, power: 1.2 },
+  { dir: [0.9, 0.1, -0.25], size: 5, stretch: [1, 5], power: 6, color: '#DDE3E6' },
+  { dir: [0, 0.3, -0.95], size: 14, stretch: [2.5, 1], power: 1.8 }, { dir: [0.25, -0.25, 0.93], size: 16, stretch: [2, 1], power: 1.1 },
+];
+const GRAZE = [0.75, -0.35, 0.3]; // the cold rim light for the flat rig: low, from the side away from the lamp, so every raised edge shows
+const MEDAL = { rig: 'flat', spin: true, fill: 0.8, cards: FLAT_CARDS, rimDir: GRAZE, rimLight: 1.3 };
 export const RENDERS = {
-  'medal-iron': { src: 'assets/objects/medal-iron.glb', rig: 'flat', spin: true, exposure: 1.0, env: 1.0 },
-  'medal-brass': { src: 'assets/objects/medal-brass.glb', rig: 'flat', spin: true, exposure: 1.0, env: 1.0 },
-  seal: { src: 'assets/objects/seal.glb', rig: 'flat', spin: true, exposure: 1.0, env: 1.0 },
-  trophy: { src: 'assets/objects/trophy.glb', rig: 'stand', exposure: 1.0, env: 1.0, fill: 1.0, mat: { rough: 1.25, normal: 0.6 } },
-  blade: { src: 'assets/objects/blade.glb', rig: 'flat', exposure: 1.0, env: 1.0, tilt: [0, 0, 38], fill: 0.9 },
-  dumbbell: { src: 'assets/props/prop-dumbbell.glb', rig: 'stand', exposure: 1.0, env: 1.0 },
+  'medal-iron': { src: 'assets/objects/medal-iron.glb', ...MEDAL },
+  'medal-brass': { src: 'assets/objects/medal-brass.glb', ...MEDAL },
+  seal: { src: 'assets/objects/seal.glb', rig: 'flat', spin: true }, // wax is not metal: the lamp alone
+  trophy: { src: 'assets/objects/trophy.glb', rig: 'stand', turn: [0, 24, 0], fill: 1.3, look: [0, -0.01], cards: STAND_CARDS },
+  // the blade's flat mirrors one small patch of the room: a tight panel puts the light on its tip, a cold one on its bevel
+  blade: {
+    src: 'assets/objects/blade.glb', rig: 'flat', tilt: [0, 0, 38], fill: 0.84, key: 0.25, rimLight: 0.5, rimDir: GRAZE,
+    cards: [{ dir: [-0.15, 0.5, 0.85], size: 20, power: 0.25 }, { dir: [-0.05, -0.04, 1], size: 3.5, power: 10 }, { dir: [0.15, -0.3, 0.945], size: 4, power: 5, color: '#E6EAEC' }],
+  },
+  // No dumbbell: props/prop-dumbbell.glb was tried as it is (a molten orange rock) and in plain cast iron (lumpy heads,
+  // a bent handle). It does not pass as a product photograph, so it is not rendered.
 };
 
 // ---------- the page ----------
@@ -65,15 +84,39 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 const load = async (url) => { if (!cache.has(url)) cache.set(url, (await loader.loadAsync(url)).scene); return cache.get(url); };
 
-// the environment: linear float RGB, row 0 at the top (tools/gen-objects.mjs env)
-let envMap = null;
-async function environment(studio) {
+// the environment: linear float RGB, row 0 at the top (tools/gen-objects.mjs env). Cards are what a product
+// photographer hangs around the object so metal has something to reflect: soft panels of the lamp's own light,
+// added to the room before it is filtered. { dir, size (degrees, gaussian), color, power, stretch [across, up] }
+let envRaw = null;
+const envs = new Map();
+async function environment(studio, cards = []) {
   if (studio) { // neutral, for --probe only
     return new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   }
-  if (envMap) return envMap;
+  const id = JSON.stringify(cards);
+  if (envs.has(id)) return envs.get(id);
   const W = 2048, H = 1024;
-  const f = new Float32Array(await (await fetch('/raw/objects/env-room.f32')).arrayBuffer());
+  envRaw ??= new Float32Array(await (await fetch('/raw/objects/env-room.f32')).arrayBuffer());
+  const f = Float32Array.from(envRaw);
+  for (const c of cards) {
+    const d0 = new THREE.Vector3().fromArray(c.dir).normalize();
+    const col = new THREE.Color(c.color ?? '#FFE2BF'); // linear
+    const right = new THREE.Vector3(0, 1, 0).cross(d0).normalize(), up = d0.clone().cross(right);
+    const sx = (c.size * (c.stretch?.[0] ?? 1)) * Math.PI / 180, sy = (c.size * (c.stretch?.[1] ?? 1)) * Math.PI / 180;
+    const v = new THREE.Vector3();
+    for (let y = 0; y < H; y++) {
+      const lat = (0.5 - (y + 0.5) / H) * Math.PI, cl = Math.cos(lat), sl = Math.sin(lat);
+      for (let x = 0; x < W; x++) {
+        const lon = ((x + 0.5) / W - 0.5) * 2 * Math.PI;
+        v.set(cl * Math.cos(lon), sl, cl * Math.sin(lon));
+        const f0 = v.dot(d0); if (f0 <= 0.05) continue;
+        const a = Math.atan2(v.dot(right), f0) / sx, b = Math.atan2(v.dot(up), f0) / sy;
+        const e = a * a + b * b; if (e > 18) continue;
+        const k = c.power * Math.exp(-0.5 * e), o = (y * W + x) * 3;
+        f[o] += k * col.r; f[o + 1] += k * col.g; f[o + 2] += k * col.b;
+      }
+    }
+  }
   const d = new Uint16Array(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const s = ((H - 1 - y) * W + x) * 3, o = (y * W + x) * 4;
@@ -83,8 +126,10 @@ async function environment(studio) {
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
   t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.LinearSRGBColorSpace;
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-  envMap = new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
-  return envMap;
+  const env = new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
+  t.dispose();
+  envs.set(id, env);
+  return env;
 }
 
 // soft contact shadow (after the three.js contact-shadow example): depth seen from the sheet, blurred twice
@@ -131,7 +176,7 @@ window.renderObject = async (c) => {
   renderer.setSize(px, px, false);
   renderer.toneMappingExposure = c.exposure ?? 1;
   const scene = new THREE.Scene();
-  scene.environment = await environment(c.studio);
+  scene.environment = await environment(c.studio, c.cards ?? []);
   scene.environmentIntensity = c.env ?? 1;
 
   // the model, centred, largest side 1
@@ -148,9 +193,14 @@ window.renderObject = async (c) => {
     const m = o.material = o.material.clone();
     for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) if (t) t.anisotropy = aniso;
     const g = c.mat ?? {};
+    if (g.plain) { // drop the model's own paint: one plain metal, its relief kept
+      m.map = null; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive?.set(0);
+      m.color.set(g.plain); m.roughness = 1; m.metalness = 1;
+    }
     if (g.rough != null) m.roughness *= g.rough;
+    if (g.roughness != null) { m.roughness = g.roughness; if (g.plain || g.flatRough) m.roughnessMap = null; }
     if (g.metal != null) m.metalness = g.metal;
-    if (g.tint) m.color.multiply(new THREE.Color(g.tint));
+    if (g.tint) m.color.multiply(new THREE.Color().fromArray(g.tint));
     if (g.normal != null && m.normalMap) m.normalScale.setScalar(g.normal);
     m.envMapIntensity = 1;
   });
@@ -186,8 +236,8 @@ window.renderObject = async (c) => {
     key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.01;
     Object.assign(key.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 8 });
     scene.add(key);
-    const rim = new THREE.DirectionalLight(new THREE.Color('#DDE3E6'), c.rimLight ?? 0.9);
-    rim.position.fromArray(c.rim).multiplyScalar(4); scene.add(rim);
+    const rim = new THREE.DirectionalLight(new THREE.Color(c.rimColor ?? '#DDE3E6'), c.rimLight ?? 0.9);
+    rim.position.fromArray(c.rimDir ?? c.rim).multiplyScalar(4); scene.add(rim);
   }
 
   // a long lens, framed on the object
@@ -243,7 +293,7 @@ async function session() {
 
 /** WebP with alpha under a byte budget: step the quality down until it fits. */
 async function webp(img, file, max) {
-  for (const q of [90, 84, 78, 72, 66, 60, 54, 48]) {
+  for (const q of [90, 84, 78, 72, 66, 60, 54, 48, 42, 36]) {
     await img.clone().webp({ quality: q, alphaQuality: 90, effort: 6, smartSubsample: true }).toFile(file);
     if (statSync(file).size <= max) return q;
   }
@@ -261,7 +311,7 @@ async function render(ids) {
       const png = await s.shot({ ...cfg, px: 2048 });
       const still = join(OUT, `${id}.webp`), half = join(OUT, `${id}@512.webp`);
       await webp(sharp(png).resize(1024, 1024, { kernel: 'lanczos3' }), still, 140 * 1024);
-      await webp(sharp(png).resize(512, 512, { kernel: 'lanczos3' }), half, 60 * 1024);
+      await webp(sharp(png).resize(512, 512, { kernel: 'lanczos3' }), half, 50 * 1024);
       const files = [`assets/objects/renders/${id}.webp`, `assets/objects/renders/${id}@512.webp`];
       let line = `${id}: ${kb(still)}, @512 ${kb(half)}`;
       if (c.spin && !process.env.NO_SPIN) {

@@ -1665,8 +1665,8 @@
       "credits": 50,
       "creditsTotal": 80,
       "file": "assets/objects/medal-iron.glb",
-      "bytes": 428536,
-      "triangles": 17920,
+      "bytes": 155004,
+      "triangles": 17468,
       "cost": "free"
     },
     "iron-lamp-still": {
@@ -1715,12 +1715,11 @@
     "obj-render-dumbbell": {
       "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
       "source": "assets/props/prop-dumbbell.glb",
-      "files": [
-        "assets/objects/renders/dumbbell.webp",
-        "assets/objects/renders/dumbbell@512.webp"
-      ],
+      "files": [],
       "cost": "free",
-      "updated": "2026-12-04"
+      "updated": "2026-12-04",
+      "status": "rejected",
+      "note": "props/prop-dumbbell.glb does not pass as a product photograph (as textured: a molten orange rock; in plain cast iron: lumpy heads, a bent handle). Renders deleted."
     },
     "obj-render-medal-iron": {
       "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
@@ -1735,7 +1734,7 @@
     },
     "obj-trophy": {
       "takes": 2,
-      "tool": "Tripo3D text_to_model",
+      "tool": "built by tools/gen-objects.mjs: turned cup on a milled plinth, plain PBR steel; the two Tripo takes were rejected (no API)",
       "prompt": "A squat brutalist trophy cup machined from solid blackened steel: a short, wide, straight-sided cylindrical cup with thick walls and a flat rim, no handles, on a short thick round stem, standing on a heavy square plinth block of two stacked steps. Monolithic, blocky, architectural. Perfectly flat smooth faces, crisp chamfered edges, exact right angles, CNC-milled precision, hard-surface model. Completely plain: no engraving, no plaque, no text, no emblem, no ornament, no rivets, no dents. Smooth satin dark graphite-grey metal. Single object.",
       "status": "done",
       "updated": "2026-12-04",
@@ -1744,8 +1743,8 @@
       "credits": 30,
       "creditsTotal": 60,
       "file": "assets/objects/trophy.glb",
-      "bytes": 152636,
-      "triangles": 28547
+      "bytes": 13892,
+      "triangles": 3958
     },
     "obj-render-seal": {
       "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
@@ -1760,7 +1759,7 @@
     },
     "obj-blade": {
       "takes": 1,
-      "tool": "Tripo3D text_to_model",
+      "tool": "built by tools/gen-objects.mjs: ground bar, honed bevel and grip, plain PBR steel; the Tripo take was rejected (no API)",
       "prompt": "A long straight-edged steel blade like the knife of a guillotine paper cutter or a straight razor: a flat rectangular bar of cold brushed steel 300 mm long and 40 mm wide, one long edge ground to a perfectly straight bevelled cutting edge, a square tip, and a short plain straight handle in matte black at one end. Minimal, exact, industrial, clinical. No curve, no serrations, no guard, no text, no logo, no engraving. Hard-surface precision, sharp flat planes, single object.",
       "status": "done",
       "updated": "2026-12-04",
@@ -1769,8 +1768,8 @@
       "credits": 30,
       "creditsTotal": 30,
       "file": "assets/objects/blade.glb",
-      "bytes": 136796,
-      "triangles": 19122
+      "bytes": 5224,
+      "triangles": 76
     },
     "obj-render-trophy": {
       "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
@@ -1796,8 +1795,19 @@
       "status": "done",
       "tool": "built by tools/gen-objects.mjs: lathe-turned mesh, procedural PBR metal (no API)",
       "file": "assets/objects/medal-brass.glb",
-      "bytes": 353548,
-      "triangles": 17920,
+      "bytes": 157736,
+      "triangles": 17468,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-render-medal-brass": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/objects/medal-brass.glb",
+      "files": [
+        "assets/objects/renders/medal-brass.webp",
+        "assets/objects/renders/medal-brass@512.webp",
+        "assets/objects/renders/medal-brass-spin.webp"
+      ],
       "cost": "free",
       "updated": "2026-12-04"
     }
