@@ -1,0 +1,148 @@
+/* THE COLD OPEN (DESIGN.md section 8: "Black. The lamp comes on over the wall. The name, then today's session.
+   A blade cut opens the app."). Markup and clock: src/coldopen/CutOpen.tsx.
+
+   The overlay is two copies of one scene (.co-half), so that the frame can be divided: when the cut comes each
+   keeps its side of the line and they part. The line goes through the slash of the
+   name: the mark's own stroke is the blade.
+
+   .co            the overlay; data-mode full | short, data-phase gate | play | cut, data-cut slow | fast,
+                  data-lit once the lamp is on, data-open once the halves part (taps then fall through to the app)
+   .co-half       one side of the frame (a: left of the line, b: right of it)
+   .co-room       the light on the wall: the lit concrete, the cone, the dust
+   .co-fix        the pendant itself: cord, shade, lit mouth, the hot air under it (the same lamp Today hangs)
+   .co-stack      the name, then the day and the session
+   .co-mark       the small wordmark of the gate and of the short version
+   .co-blade      the 2 px cut line (in both halves: each keeps its side of it as the edge it leaves with)
+   .co-begin, .co-skip   the two controls of the gate
+
+   Colours are DESIGN.md section 1 only. Durations and curves are the tokens of src/motion/motion.css; the onsets
+   (--co-at-*) and the geometry (--co-*) are set by CutOpen.tsx. Only transform and opacity move. */
+
+.co { position: fixed; inset: 0; z-index: 90; overflow: hidden; color: var(--bone); touch-action: none; cursor: default;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  /* the cut line, until it is measured: through the middle */
+  --co-cx: 50vw; --co-cy: 50vh; --co-t: 50%;
+  --co-up: 60vh; --co-down: 60vh; --co-dx: 80vw; --co-dy: 17vw; --co-sx: 0px; --co-sy: 0px;
+  --co-strike: var(--dur-fast); --co-part: var(--dur-slow); --co-part-at: var(--dur-fast); }
+.co[data-cut='fast'] { --co-strike: var(--dur-instant); --co-part: var(--dur-base); --co-part-at: 0ms; }
+.co:focus { outline: none; }
+.co[data-open] { pointer-events: none; }
+/* Settings > Replay intro: the dark comes down over the page that is open */
+.co[data-replay] { animation: co-fade var(--dur-fast) linear both; }
+
+/* ---------- the two halves ---------- */
+.co-half { position: absolute; inset: 0; overflow: hidden; background: var(--soot); }
+/* Until the cut they are whole, one over the other. Then each keeps its side of the line: a mask, not a clip-path,
+   because a mask is laid on the finished picture (a clip edge through layered light leaves a hairline). The mask
+   is fixed; only the transform moves. It arrives in the same style pass as the animation, so the two cannot drift. */
+.co[data-cut] .co-half-a {
+  -webkit-mask-image: linear-gradient(calc(90deg + var(--cut-angle)), #000 calc(var(--co-t) + 0.5px), transparent calc(var(--co-t) + 1.5px));
+  mask-image: linear-gradient(calc(90deg + var(--cut-angle)), #000 calc(var(--co-t) + 0.5px), transparent calc(var(--co-t) + 1.5px)); }
+.co[data-cut] .co-half-b {
+  -webkit-mask-image: linear-gradient(calc(90deg + var(--cut-angle)), transparent calc(var(--co-t) - 1.5px), #000 calc(var(--co-t) - 0.5px));
+  mask-image: linear-gradient(calc(90deg + var(--cut-angle)), transparent calc(var(--co-t) - 1.5px), #000 calc(var(--co-t) - 0.5px)); }
+.co[data-cut] .co-half { will-change: transform; }
+.co[data-cut] .co-half-a { animation: co-part-a var(--co-part) var(--ease-cut) var(--co-part-at) both; }
+.co[data-cut] .co-half-b { animation: co-part-b var(--co-part) var(--ease-cut) var(--co-part-at) both; }
+/* each side leaves square to the line, and slips a little along it */
+@keyframes co-part-a { to { transform: translate3d(calc(-1 * var(--co-dx) - var(--co-sx)), calc(-1 * var(--co-dy) + var(--co-sy)), 0); } }
+@keyframes co-part-b { to { transform: translate3d(calc(var(--co-dx) + var(--co-sx)), calc(var(--co-dy) - var(--co-sy)), 0); } }
+
+/* ---------- the line: it grows out of the name's slash, both ways, and each half keeps its side of it ---------- */
+.co-blade { position: absolute; left: var(--co-cx); top: var(--co-cy); width: 0; height: 0; transform: rotate(var(--cut-angle)); pointer-events: none; }
+.co-blade > i { position: absolute; left: -1px; top: calc(-1 * var(--co-up)); width: 2px; height: calc(var(--co-up) + var(--co-down));
+  transform-origin: 50% var(--co-up); transform: scaleY(0); background: var(--cut);
+  box-shadow: 0 0 2px rgb(255 42 47 / 0.9), 0 0 14px 1px rgb(255 42 47 / 0.5), 0 0 44px 4px rgb(179 18 27 / 0.42); }
+.co[data-cut] .co-blade > i { animation: co-strike var(--co-strike) var(--ease-cut) both; }
+/* a skip: the line is off the mark at once, so it is across before the halves have opened a hair */
+.co[data-cut='fast'] .co-blade > i { animation-timing-function: var(--ease-weight); }
+@keyframes co-strike { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* ---------- the light ---------- */
+.co-room, .co-fix { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.co[data-lit] .co-fix { animation: co-bulb var(--dur-cinematic) linear both; }
+.co[data-lit] .co-room { animation: co-pool var(--dur-cinematic) linear both; }
+/* the filament catches, dips once, holds; the room comes up behind it. One dip, soft: never a strobe. */
+@keyframes co-bulb { 0% { opacity: 0; } 9% { opacity: 0.86; } 17% { opacity: 0.4; } 30% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes co-pool { 0% { opacity: 0; } 10% { opacity: 0.3; } 18% { opacity: 0.14; } 42% { opacity: 0.62; } 100% { opacity: 1; } }
+
+/* the wall in the pool: board-formed concrete (the wall's own texture) multiplied by the light that falls on it */
+.co-wall { position: absolute; inset: 0; isolation: isolate; background-size: 440px 440px; background-position: 50% 0;
+  -webkit-mask-image: radial-gradient(124% 72% at 50% 4%, #000 0%, rgb(0 0 0 / 0.9) 36%, rgb(0 0 0 / 0.5) 68%, transparent 100%);
+  mask-image: radial-gradient(124% 72% at 50% 4%, #000 0%, rgb(0 0 0 / 0.9) 36%, rgb(0 0 0 / 0.5) 68%, transparent 100%); }
+.co-wall::after { content: ''; position: absolute; inset: 0; mix-blend-mode: multiply;
+  background:
+    radial-gradient(64% 30% at 50% 15%, rgb(255 212 90 / 0.56) 0%, rgb(255 212 90 / 0) 100%),
+    radial-gradient(112% 68% at 50% 8%, rgb(255 154 46 / 0.86) 0%, rgb(255 154 46 / 0.54) 30%, rgb(154 61 20 / 0.42) 60%, rgb(154 61 20 / 0) 100%),
+    var(--soot); }
+/* the lamp's own geometry is Today's (src/screens/today.css, .td-lamp): the cut opens on the same lamp */
+.co-lamp { position: absolute; top: 0; left: 50%; width: 64px; margin-left: -32px; height: calc(var(--safe-t) + 104px);
+  display: flex; flex-direction: column; align-items: center; }
+.co-lamp-cord { flex: 1; width: 1.5px; background: rgb(238 233 222 / 0.2); }
+.co-lamp-shade { display: block; flex: none; width: 64px; height: 40px; overflow: visible; }
+.co-lamp-light { position: absolute; left: 50%; top: calc(var(--safe-t) + 94px); width: 0; height: 0; }
+.co-lamp-light > * { position: absolute; left: 0; top: 0; transform: translateX(-50%); }
+.co-lamp-halo { width: 220px; height: 150px; margin-top: -58px;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 212 90 / 0.3) 0%, rgb(255 154 46 / 0.13) 34%, rgb(255 154 46 / 0.04) 62%, rgb(255 154 46 / 0) 100%); }
+.co-lamp-cone { width: 520px; height: 420px;
+  background: radial-gradient(50% 100% at 50% 0%, rgb(255 180 70 / 0.16) 0%, rgb(255 154 46 / 0.07) 38%, rgb(255 154 46 / 0) 100%);
+  -webkit-mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg);
+  mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg); }
+/* dust in the cone: it hangs, and sinks a few pixels while you watch */
+.co-dust { width: 420px; height: 420px; opacity: 0.55; background-size: 256px 256px;
+  -webkit-mask-image: radial-gradient(50% 78% at 50% 0%, #000 0%, rgb(0 0 0 / 0.6) 46%, transparent 100%);
+  mask-image: radial-gradient(50% 78% at 50% 0%, #000 0%, rgb(0 0 0 / 0.6) 46%, transparent 100%); }
+.co[data-lit] .co-dust { animation: co-dust calc(var(--dur-cinematic) * 4) linear both; }
+@keyframes co-dust { from { transform: translate3d(-50%, -10px, 0); } to { transform: translate3d(-50%, 14px, 0); } }
+
+/* ---------- the words ---------- */
+/* one clipped line box: what is inside rises out of it (transform only) */
+.co-clip { display: block; overflow: hidden; overflow: clip; padding-block: 0.1em 0.2em; margin-block: -0.1em -0.2em; }
+.co-rise { display: block; transform: translateY(118%); }
+.co[data-lit] .co-rise { animation: co-rise var(--dur-slow) var(--ease-weight) var(--co-at, 0ms) both; }
+@keyframes co-rise { from { transform: translateY(118%); } to { transform: none; } }
+
+.co-stack { position: absolute; left: 0; right: 0; top: 33%; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding-inline: max(var(--gutter), var(--safe-l)) max(var(--gutter), var(--safe-r)); }
+/* the name: N/G12 in the display face with the cut for its slash, Iron Room under it in the interface face */
+.co-name { --co-at: var(--co-at-name); }
+.co-name .co-rise { font-feature-settings: 'lnum'; }
+.co-room-name { --co-at: calc(var(--co-at-name) + var(--beat)); margin-top: 10px; font-size: 17px; line-height: 1.3; font-weight: 500; letter-spacing: -0.005em; color: var(--concrete); }
+.co-slash { position: relative; display: inline-block; width: 0.3em; height: 0.98em; margin-inline: 0.07em; vertical-align: -0.15em; }
+.co-slash > i { position: absolute; left: calc(50% - 1px); top: 0; width: 2px; height: 100%; transform: rotate(var(--cut-angle)); }
+.co-slash > i > i { position: absolute; inset: 0; background: var(--cut); transform-origin: 50% 0; }
+/* the slash is drawn: a cut, top to bottom, once the letters have landed */
+.co-name .co-slash > i > i { transform: scaleY(0); }
+.co[data-lit] .co-name .co-slash > i > i { animation: co-strike var(--dur-fast) var(--ease-cut) calc(var(--co-at-name) + var(--dur-settle)) both; }
+/* the billing: the day, then the session in the hero face (the words Today opens on) */
+.co-day { --co-at: var(--co-at-bill); margin-top: 40px; color: var(--concrete); }
+.co-title { --co-at: calc(var(--co-at-bill) + var(--beat)); margin-top: 6px; max-width: 100%; color: var(--bone); }
+
+/* the small wordmark: the gate, and the short version. Same drawing as Brand.tsx's Wordmark. */
+.co-mid { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.co-mark { display: inline-flex; align-items: baseline; gap: 0.42em; white-space: nowrap; font-size: 21px; line-height: 1; }
+.co-mark-a { font-family: var(--display); font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: lining-nums; color: var(--bone); }
+.co-mark-b { font-size: 0.79em; font-weight: 500; letter-spacing: -0.005em; color: var(--concrete); }
+/* when the lamp comes on the small mark steps back: the name is about to be set at size */
+.co[data-lit] .co-mark { animation: co-fade var(--dur-fast) var(--ease-lift) reverse both; }
+
+/* ---------- the gate's two controls ---------- */
+.co-ui { position: absolute; inset: 0; pointer-events: none; }
+.co-ui > * { pointer-events: auto; }
+/* in Today's slot: the finger that begins is already where Start will be */
+.co-begin { position: absolute; left: 50%; bottom: calc(var(--tabbar-h) + var(--safe-b) + 46px); translate: -50% 0; }
+.co-skip { position: absolute; right: max(8px, var(--safe-r)); top: calc(var(--safe-t) + 6px); }
+.co-skip.btn-quiet { color: var(--concrete); }
+.co[data-phase='gate'] .co-ui { animation: co-fade var(--dur-slow) var(--ease-weight) var(--dur-settle) both; }
+.co:not([data-phase='gate']) .co-ui { animation: co-fade var(--dur-fast) var(--ease-lift) reverse both; pointer-events: none; }
+.co:not([data-phase='gate']) .co-ui > * { pointer-events: none; }
+@keyframes co-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- less motion: a still, then a dissolve (CutOpen.tsx fades the overlay) ---------- */
+.co[data-reduce] *, .co[data-reduce] { animation: none !important; }
+.co[data-reduce][data-lit] .co-room, .co[data-reduce][data-lit] .co-fix { opacity: 1; }
+.co[data-reduce][data-lit] .co-rise { transform: none; }
+.co[data-reduce][data-lit] .co-name .co-slash > i > i { transform: none; }
+.co[data-reduce][data-lit] .co-mark { opacity: 0; }
+.co[data-reduce]:not([data-phase='gate']) .co-ui { opacity: 0; }
+.co[data-reduce]:not([data-lit]) .co-rise { opacity: 0; }

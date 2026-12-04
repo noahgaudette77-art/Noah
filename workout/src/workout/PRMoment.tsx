@@ -1,49 +1,108 @@
+// THE RECORD (DESIGN.md section 8: a medal struck in the light, with an ink bloom behind it).
+// Taste board rows 7, 8 and 10: one object, one sentence, the figure, the proof. No trophy, no confetti, no cheer.
+//
+// Beats, from the first frame (layout and timing in src/screens/moments.css):
+//   1  the room dims (fast, cut) and red leaks in at the edge of the wall
+//   2  the medal lands in the upper half (slow, weight), turning once; ink blooms behind it; one heavy tap, one sting
+//   3  a hold, with one specular pass across the face
+//   4  the sentence, the set, the proof, a beat apart
+// It is at rest inside 2.2 s. Continue sits in the slot Log set has from the first frame and a tap anywhere does
+// the same; left alone it steps aside by itself. The rest clock is already running underneath: nothing here waits.
 import { motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useRef } from 'react';
-import { EXERCISES } from '../data/program';
-import { type PR, e1rm } from '../logic/motivation';
-import { buzz, play } from '../lib/sfx';
-import { spring, tween } from '../motion/tokens';
-import { getState } from '../logic/store';
+import { useEffect, useRef, useState } from 'react';
+import { ambient } from '../ambient';
+import { Medal, preloadMedal } from '../components/Medal';
+import { Button } from '../components/ui';
+import type { PR } from '../logic/motivation';
 import { vibeOf } from '../logic/storage';
-import { haptic, narrate, vfx } from '../lib/vibe';
-import { Icon } from '../components/Icon';
+import { getState } from '../logic/store';
+import { sound } from '../lib/sound';
+import { recordWords } from '../lib/summaryCard';
+import { narrate } from '../lib/vibe';
+import { haptic } from '../motion/haptics';
+import { ms, tween } from '../motion/tokens';
+import '../screens/moments.css';
 
-const fmt = (w: number, r: number) => (w ? `${w} × ${r}` : `${r} reps`);
+const ART = `${import.meta.env.BASE_URL}assets/iron/`;
+/** when the medal lands: beat 2 opens at `fast` */
+const LAND = ms.fast;
+/** the strike is felt and heard as the medal sets down, not as it appears */
+const STRIKE = LAND + ms.instant;
+/** the specular pass: once the landing is over */
+const SWEEP = ms.fast + ms.slow + ms.fast;
+/** left alone, the record steps aside: the time to rest, then time to read three lines */
+const STAY = 2200 + 3000;
 
-/** A new best. The room goes dark, the mark lands, the figure rises in, the previous best beneath it.
- *  Cold Open: a low hit and the narrator. Classic: the chime. Tap anywhere to carry on. */
+// the turntables are fetched while the session is quiet, so a record never waits for its medal
+if (typeof window !== 'undefined') {
+  const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  const warm = () => {
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    void preloadMedal('brass'); void preloadMedal('iron');
+  };
+  window.setTimeout(() => (idle ? idle(warm, { timeout: 4000 }) : warm()), 1500);
+}
+
+/** The medal's box: the object is about 68% of the width, and never more than the upper half can hold. */
+function useMedalSize() {
+  const pick = () => (typeof window === 'undefined' ? 300 : Math.round(Math.min(Math.min(window.innerWidth, 480) * 0.84, window.innerHeight * 0.44)));
+  const [size, setSize] = useState(pick);
+  useEffect(() => {
+    const on = () => setSize(pick());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return size;
+}
+
 export function PRMoment({ pr, onDone }: { pr: PR; onDone: () => void }) {
   const reduce = useReducedMotion();
   const done = useRef(onDone);
   done.current = onDone;
+  const size = useMedalSize();
+  // the words are fixed when the record lands: logging on underneath must not rewrite them
+  const [w] = useState(() => recordWords(pr, getState().sessions));
+  const bar = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const cold = vibeOf(getState().settings) === 'cold';
-    const a = setTimeout(() => {
-      if (cold) { void vfx('hit', { gain: 0.8 }); haptic([30, 50, 70]); narrate('pr', { gap: 0, when: 0.6 }); }
-      else { play('pr'); buzz([40, 60, 80]); }
-    }, reduce ? 0 : 260);
-    const t = setTimeout(() => done.current(), 4200);
-    return () => { clearTimeout(a); clearTimeout(t); };
+    ambient.pulse('leak');
+    const strike = window.setTimeout(() => {
+      haptic('heavy');
+      sound('pr-sting');
+      if (cold) narrate('pr', { gap: 0, when: 0.6 });
+    }, reduce ? 0 : STRIKE);
+    const leave = window.setTimeout(() => done.current(), STAY);
+    bar.current?.querySelector('button')?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); done.current(); } };
+    window.addEventListener('keydown', key);
+    return () => { clearTimeout(strike); clearTimeout(leave); window.removeEventListener('keydown', key); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const ex = EXERCISES[pr.exerciseId];
-  const step = (d: number) => (reduce ? { duration: 0 } : tween('slow', 'weight', d));
+
+  const { set } = pr;
   return (
-    <motion.div role="alertdialog" aria-label={`New best: ${ex.name} ${fmt(pr.set.weight, pr.set.reps)}`} onClick={onDone}
-      className="fixed inset-0 z-[80] grid place-items-center bg-soot px-8 text-center"
-      initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween('base', 'weight') }} exit={{ opacity: 0, transition: tween('fast', 'lift') }}>
-      <div className="w-full max-w-sm">
-        <motion.span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-blood text-bone shadow-[inset_0_1px_0_rgb(255_250_240_/_0.18)]" initial={reduce ? false : { scale: 1.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : { ...spring.stamp, delay: 0.1 }}>
-          <Icon name="trophy" size={40} weight="fill" />
-        </motion.span>
-        <motion.p className="t-label mt-5 text-amber-core" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.2)}>New personal best</motion.p>
-        <motion.p className="t-heading mt-1 text-bone" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={step(0.25)}>{ex.name}</motion.p>
-        <motion.p className="t-numeral-1 mt-4" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={step(0.35)}>
-          {fmt(pr.set.weight, pr.set.reps)}
-        </motion.p>
-        <motion.p className="t-data mt-5 text-dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={step(0.9)}>
-          Previous {fmt(pr.previous.weight, pr.previous.reps)}{pr.set.weight ? `, est. max ${Math.round(e1rm(pr.previous))} to ${Math.round(e1rm(pr.set))} lb` : ''}
-        </motion.p>
+    <motion.div role="alertdialog" aria-modal="true" aria-label={`${w.sentence} ${w.value}. Previous ${w.previous}.`} onClick={() => done.current()}
+      className="rec" initial={{ opacity: reduce ? 1 : 0 }} animate={{ opacity: 1, transition: tween('fast', 'cut') }} exit={{ opacity: 0, transition: tween('fast', 'lift') }}>
+      <div className="rec-leak" style={{ backgroundImage: `url(${ART}leak-red.webp)` }} aria-hidden="true" />
+      <div className="rec-col gutter">
+        <div className="rec-top">
+          <div className="rec-stage">
+            <span className="rec-ink" style={{ backgroundImage: `url(${ART}ink-3.webp)` }} aria-hidden="true" />
+            <div className="rec-medal"><Medal kind={w.medal} figure={w.figure} size={size} spin delay={LAND} sweep sweepDelay={SWEEP} /></div>
+          </div>
+        </div>
+        <div className="rec-text">
+          <h2 className="t-display-3 rec-line">{w.sentence}</h2>
+          <p className="rec-fig" aria-label={w.value}>
+            {set.weight
+              ? <><span className="t-numeral-2">{w.figure}</span><span className="rec-unit">lb</span><span className="rec-x" aria-hidden="true">×</span><span className="t-numeral-2">{set.reps}</span></>
+              : <><span className="t-numeral-2">{set.reps}</span><span className="rec-unit">reps</span></>}
+          </p>
+          <p className="t-data rec-prev"><span>Previous {w.previous}.</span>{w.estimate && <> <span>{w.estimate}</span></>}</p>
+        </div>
+        <div ref={bar} className="rec-bar">
+          <Button variant="quiet" size="lg" onClick={(e) => { e.stopPropagation(); done.current(); }}>Continue</Button>
+        </div>
       </div>
     </motion.div>
   );
