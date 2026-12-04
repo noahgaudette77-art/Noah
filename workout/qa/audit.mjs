@@ -98,12 +98,15 @@ for (const sz of SIZES) {
         if (r.width + pad < 44 || r.height + pad < 44) out.push(['target', `${Math.round(r.width)}x${Math.round(r.height)} ${label(el)}`]);
       }
       // contrast on solid backgrounds
-      const lum = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 1]; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]), m[3] ?? 1]; };
+      // any computed colour (rgb(), color(srgb ...), oklab(), a color-mix() result) through a 1 px canvas: RGBA 0 to 255
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+      const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const lum = (c) => { const m = rgba(c); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]), m[3]]; };
       const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return null; const [l, a] = lum(cs.backgroundColor); if (a >= 0.9) return l; } return null; };
       for (const el of document.querySelectorAll('body *')) {
         if (!vis(el) || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)) continue;
         const cs = getComputedStyle(el);
-        if (cs.color.includes('rgba') && lum(cs.color)[1] < 0.99) continue;
+        if (lum(cs.color)[1] < 0.99) continue;
         const bg = bgOf(el); if (bg == null) continue;
         const fg = lum(cs.color)[0];
         const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
