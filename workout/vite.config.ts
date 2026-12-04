@@ -5,7 +5,9 @@ import type { Plugin } from 'vite';
 
 // Preload the fonts the first screen paints with, so titles never re-flow when the display face arrives.
 // The three families of the system (latin only): Bodoni Moda for titles and numerals, Instrument Sans for the interface, Martian Mono for data.
-const CRITICAL_FONTS = [/bodoni-moda-latin-opsz-normal/, /instrument-sans-latin-wdth-normal/, /martian-mono-latin-wdth-normal/];
+// Two, not three: the first screen is the wordmark and its two controls. Martian Mono is for data and is asked for
+// when the first figure is drawn, after the first screen.
+const CRITICAL_FONTS = [/bodoni-moda-latin-opsz-normal/, /instrument-sans-latin-wdth-normal/];
 const preloadFonts = (): Plugin => ({
   name: 'preload-critical-fonts',
   transformIndexHtml: {
@@ -18,11 +20,29 @@ const preloadFonts = (): Plugin => ({
   },
 });
 
+// index.html carries its own first paint: the launch mark, inlined, on soot (tools/gen-boot.mjs). A stylesheet in
+// <head> would hold that paint back until it has loaded, so the app's stylesheet is moved to the end of <body>:
+// the mark paints as soon as the document arrives, and the app (a module script, which waits for stylesheets)
+// still never renders unstyled.
+const paintFirst = (): Plugin => ({
+  name: 'launch-mark-paints-first',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html) {
+      const links: string[] = [];
+      const head = html.replace(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g, (tag) => { links.push(tag.trim()); return ''; });
+      return links.length ? head.replace('</body>', `  ${links.join('\n    ')}\n  </body>`) : html;
+    },
+  },
+});
+
 export default defineConfig({
   base: './',
   plugins: [
     react(),
     preloadFonts(),
+    paintFirst(),
     VitePWA({
       registerType: 'autoUpdate',
       // registered from src/main.tsx so a new version reloads the page by itself (no stale copy)

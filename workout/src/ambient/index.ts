@@ -11,9 +11,10 @@
 //   ambient.pulse('leak')     the record, the Cold Open: red light from the right edge, then it drains away
 //   ambient.pulse('flicker')  one dip of the lamp (dropped if it would be the fourth in a second)
 //   ambient.set({ level: 0 }) override parts of the scene, eased; ambient.set(null) drops the overrides
+//   ambient.hold(true)        something opaque covers the wall: draw nothing until ambient.hold(false)
 import { createElement, useEffect, useRef, useState } from 'react';
 import { useStore } from '../logic/store';
-import { currentPath, dimLevel, pulse, set, setCalm, setPath, setTilt, start, stats, subscribe } from './engine';
+import { currentPath, dimLevel, hold, pulse, set, setCalm, setPath, setTilt, start, stats, subscribe } from './engine';
 import { sceneNameForPath } from './scenes';
 import './ambient.css';
 
@@ -22,7 +23,7 @@ export type { Scene, SceneName } from './scenes';
 export { SCENES, sceneForPath, sceneNameForPath } from './scenes';
 
 /** The wall's remote control. Safe to call before the canvas mounts and when there is no WebGL at all. */
-export const ambient = { pulse, set, stats };
+export const ambient = { pulse, set, stats, hold };
 
 /** Tell the wall which page is on screen: it eases to that page's scene over 900 ms. */
 export function setAmbientForPath(path: string): void { setPath(path); }

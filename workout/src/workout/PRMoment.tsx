@@ -33,8 +33,12 @@ const SWEEP = ms.fast + ms.slow + ms.fast;
 /** left alone, the record steps aside: the time to rest, then time to read three lines */
 const STAY = 2200 + 3000;
 
-// the turntables are fetched while the session is quiet, so a record never waits for its medal
-if (typeof window !== 'undefined') {
+// The turntables are fetched while a session is quiet, so a record never waits for its medal. The session page
+// asks for them when a session opens: they are 770 KB, and an app launch has no use for them.
+let warmed = false;
+export function warmMedals() {
+  if (warmed || typeof window === 'undefined') return;
+  warmed = true;
   const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   const warm = () => {
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;

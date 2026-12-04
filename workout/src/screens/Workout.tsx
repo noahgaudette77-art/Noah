@@ -21,13 +21,12 @@ import { navigate } from '../lib/router';
 import { useWakeLock } from '../lib/wakeLock';
 import { today } from '../lib/today';
 import { VideoPrint } from '../demo/VideoPrint';
-import { setRoom } from '../room/state';
 import { say } from '../lib/audio';
 import { sound } from '../lib/sound';
 import { CardioPanel } from '../workout/CardioPanel';
 import { Keypad } from '../workout/Keypad';
 import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../workout/plan';
-import { PRMoment } from '../workout/PRMoment';
+import { PRMoment, warmMedals } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
 import { haptic } from '../motion/haptics';
 import { Odometer } from '../motion/Odometer';
@@ -248,9 +247,6 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     if (!roundDone || (block.kind === 'single' && after[focus].sets[setIdx + 1]?.drop)) setReplay((r) => r + 1);
   }, [setIdx, cur, ex.id, block, focus, onLogged, cold]);
 
-  // the room holds still while a set runs
-  useEffect(() => { setRoom({ still: phase !== 'idle' }); return () => setRoom({ still: false }); }, [phase]);
-
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -337,6 +333,9 @@ export default function Workout() {
   const session = useStore((s) => s.active);
   // the screen stays on while a session runs (no unlocking the phone between sets)
   useWakeLock(!!session);
+  // a record must never wait for its medal: the turntables are fetched once a session is open, never at launch
+  const live = !!session;
+  useEffect(() => { if (live) warmMedals(); }, [live]);
   // Cold Open vibe: warm the blade (PR, finish) and the session's sounds in the background, so every moment lands on time
   useEffect(() => {
     if (vibeOf(getState().settings) !== 'cold') return;

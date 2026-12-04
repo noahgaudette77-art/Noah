@@ -12,7 +12,6 @@ import { useStore } from '../logic/store';
 import { vibeOf } from '../logic/storage';
 import { haptic } from '../motion/haptics';
 import { Digits } from '../motion/Odometer';
-import { setRoom } from '../room/state';
 
 export interface RestState {
   endsAt: number;
@@ -44,11 +43,10 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
   // the lamp comes back up once: at zero, or when you leave early
   const restored = useRef(false);
   useEffect(() => {
-    setRoom({ override: { zone: 'ceiling' } });
     if (!cold) say('rest');
     // the room dims with the ring
     ambient.pulse('dim');
-    return () => { setRoom({ override: null }); if (!restored.current) ambient.pulse('restore'); };
+    return () => { if (!restored.current) ambient.pulse('restore'); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(t); }, []);

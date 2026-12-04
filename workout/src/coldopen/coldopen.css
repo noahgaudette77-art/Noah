@@ -146,3 +146,7 @@
 .co[data-reduce][data-lit] .co-mark { opacity: 0; }
 .co[data-reduce]:not([data-phase='gate']) .co-ui { opacity: 0; }
 .co[data-reduce]:not([data-lit]) .co-rise { opacity: 0; }
+
+/* While the gate waits for its tap, the app behind it is neither laid out nor painted: the first screen costs only
+   the gate. It comes back the moment the lamp comes on (or the cut is struck), well before the halves part. */
+html:has(.co[data-mode='full'][data-phase='gate']) [data-shell] { content-visibility: hidden; }

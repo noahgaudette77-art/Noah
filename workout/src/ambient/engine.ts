@@ -5,7 +5,7 @@
 // A browser that would draw it in software is refused outright (failIfMajorPerformanceCaveat): the still in
 // index.ts takes over there, so a phone without a usable graphics chip never pays for a full-screen shader.
 import { ease, ms } from '../motion/tokens';
-import { attach, onGyro } from '../room/gyro';
+import { attach, onGyro } from './gyro';
 import { type Dip, type Scene, SCENE_KEYS, SCENES, dipAllowed, nextFlickerIn, planFlicker, sceneForPath } from './scenes';
 import { FRAG, VERT } from './shader';
 
@@ -108,6 +108,9 @@ export function pulse(kind: Pulse) {
 }
 
 export function setCalm(v: boolean) { calm = v; live?.wake(); }
+/** Something opaque covers the whole wall (the Cold Open's gate): draw nothing until it lets go. */
+let covered = false;
+export function hold(v: boolean) { covered = v; if (!v) live?.wake(); }
 export function setTilt(v: boolean) {
   tilt = v;
   if (v && !offGyro) { attach(); offGyro = onGyro((yaw, pitch) => { tiltX = clamp(yaw, -12, 12); tiltY = clamp(pitch, -12, 12); }); }
@@ -261,7 +264,7 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
 
   function frame(t: number) {
     raf = 0;
-    if (dead || hidden || !seen) { stat.running = false; return; }
+    if (dead || hidden || covered || !seen) { stat.running = false; return; }
     const hold = still();
     stat.still = hold;
     if (hold) { // one frame per change; a material fading in is the one thing a still room finishes
@@ -303,7 +306,7 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
     if (stat.ms > SLOW_MS) { slow = stat.slow = true; }
   }
 
-  function wake() { if (!raf && !dead && !hidden && seen) raf = requestAnimationFrame(frame); }
+  function wake() { if (!raf && !dead && !hidden && !covered && seen) raf = requestAnimationFrame(frame); }
 
   const onVis = () => { hidden = document.hidden; if (!hidden) { last = 0; probeT = 0; wake(); } };
   const onSize = () => { dirty = true; wake(); };

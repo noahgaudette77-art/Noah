@@ -66,17 +66,17 @@ function billing(): { day: string; title: string } {
 const Slash = () => <span className="co-slash" data-co-slash=""><i><i /></i></span>;
 
 /** One side's picture. It is drawn twice (once per half), so nothing in here holds state. */
-function Scene({ mode, bill }: { mode: 'full' | 'short'; bill: { day: string; title: string } }) {
+function Scene({ mode, bill, art }: { mode: 'full' | 'short'; bill: { day: string; title: string }; art: boolean }) {
   const id = `co${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <>
       {mode === 'full' && (
         <>
           <div className="co-room">
-            <i className="co-wall" style={{ backgroundImage: `url(${BASE}assets/iron/wall-concrete-albedo.webp)` }} />
+            <i className="co-wall" style={art ? { backgroundImage: `url(${BASE}assets/iron/wall-concrete-albedo.webp)` } : undefined} />
             <div className="co-lamp-light">
               <i className="co-lamp-cone" />
-              <i className="co-dust" style={{ backgroundImage: `url(${BASE}assets/iron/dust.webp)` }} />
+              <i className="co-dust" style={art ? { backgroundImage: `url(${BASE}assets/iron/dust.webp)` } : undefined} />
             </div>
           </div>
           <div className="co-fix">
@@ -139,6 +139,15 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
   const [cut, setCut] = useState<Speed | null>(null);
   const [open, setOpen] = useState(false);
   const [lit, setLit] = useState(false);
+  // The wall's texture is not part of the first screen (the gate is black): it is asked for once the page is idle,
+  // or the moment the lamp comes on, so it never competes with the app's own code for the connection.
+  const [art, setArt] = useState(false);
+  useEffect(() => {
+    if (mode !== 'full') return;
+    const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const t = window.setTimeout(() => (idle ? idle(() => setArt(true), { timeout: 1500 }) : setArt(true)), 600);
+    return () => clearTimeout(t);
+  }, [mode]);
   const [bill] = useState(billing);
   const root = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -207,6 +216,7 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
   const strike = (speed: Speed, full: boolean) => {
     if (state.current.phase === 'cut') return;
     clear();
+    ambient.hold(false);
     if (reduce) { dissolve(full); return; }
     measure(state.current.phase);
     state.current.phase = 'cut';
@@ -237,6 +247,8 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     unlockAudio();
     state.current.phase = 'play';
     setPhase('play');
+    ambient.hold(false);
+    setArt(true);
     setLit(true);
     if (!quiet) sound('lamp-on');
     haptic('light');
@@ -254,10 +266,12 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     const at = document.activeElement;
     if (at instanceof HTMLElement && at !== document.body && !root.current?.contains(at)) { state.current.from = at; root.current?.focus({ preventScroll: true }); }
     shell()?.setAttribute('inert', '');
+    // the gate is opaque and waits for a tap: the wall behind it draws nothing until the lamp comes on
+    if (phase === 'gate') ambient.hold(true);
     measure(phase);
     const on = () => { if (state.current.phase !== 'cut') measure(state.current.phase); };
     window.addEventListener('resize', on);
-    return () => { window.removeEventListener('resize', on); release(); };
+    return () => { window.removeEventListener('resize', on); ambient.hold(false); release(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -286,8 +300,8 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     <div ref={root} className="co" role="presentation" tabIndex={-1} onClick={tap} style={vars}
       data-mode={mode} data-phase={phase} data-cut={cut ?? undefined} data-lit={lit ? '' : undefined}
       data-open={open ? '' : undefined} data-reduce={reduce ? '' : undefined} data-replay={replay ? '' : undefined}>
-      <div className="co-half co-half-a" aria-hidden="true"><Scene mode={mode} bill={bill} /></div>
-      <div className="co-half co-half-b" aria-hidden="true"><Scene mode={mode} bill={bill} /></div>
+      <div className="co-half co-half-a" aria-hidden="true"><Scene mode={mode} bill={bill} art={art} /></div>
+      <div className="co-half co-half-b" aria-hidden="true"><Scene mode={mode} bill={bill} art={art} /></div>
       {mode === 'full' && (
         <div className="co-ui">
           <Button variant="quiet" size="sm" className="co-begin" data-quiet="" tabIndex={phase === 'gate' ? 0 : -1}>Tap to begin</Button>
