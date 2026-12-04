@@ -25,7 +25,7 @@ import { today } from '../lib/today';
 import { type PaceState, avg7, paceCheck } from '../logic/body';
 import { fmtLong, fmtShort, weekday } from '../logic/dates';
 import { setState, useStore } from '../logic/store';
-import { Odometer } from '../motion/Odometer';
+import { Odometer, type OdometerProps, formatFigure } from '../motion/Odometer';
 import { haptic } from '../motion/haptics';
 import { sharedFrom, useAfterCut } from '../motion/route';
 import { beat, ms } from '../motion/tokens';
@@ -75,6 +75,27 @@ function usePlotHeight(at: RefObject<HTMLElement>, live: boolean) {
     return () => { window.removeEventListener('resize', pick); ro?.disconnect(); };
   });
   return h;
+}
+
+/**
+ * True once the page is the one on stage. A page is mounted ahead of its cut, off screen (src/motion/route.tsx),
+ * where a figure's arrival would be spent unseen; this turns true when the cut makes the page the stage.
+ */
+function useOnStage(at: RefObject<HTMLElement>) {
+  const [on, setOn] = useState(false);
+  useLayoutEffect(() => {
+    const host = at.current?.closest('[data-route-ahead]');
+    if (!host) { setOn(true); return; }
+    const mo = new MutationObserver(() => { if (!host.hasAttribute('data-route-ahead')) { mo.disconnect(); setOn(true); } });
+    mo.observe(host, { attributes: true, attributeFilter: ['data-route-ahead'] });
+    return () => mo.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return on;
+}
+/** A figure that rolls in the first time it is seen: plain text in the same cells until the page is on stage. */
+function Fig({ staged, ...p }: OdometerProps & { staged: boolean }) {
+  if (staged) return <Odometer animateOnMount {...p} />;
+  return <span className={p.className} style={{ fontVariantNumeric: 'lining-nums tabular-nums' }}>{p.prefix}{formatFigure(p.value, p.decimals)}</span>;
 }
 
 /** The segmented control (DESIGN.md section 4): an iron track, the choice on a bone thumb that slides. */
@@ -366,6 +387,8 @@ export default function Body() {
   const plotAt = useRef<HTMLDivElement>(null);
   const plot = usePlotHeight(plotAt, live);
   const past = useAfterCut();
+  const root = useRef<HTMLDivElement>(null);
+  const staged = useOnStage(root);
 
   const save = (date: string, weight: number, waist: number) => {
     setState((s) => ({ ...s, body: [...s.body.filter((b) => b.date !== date), { date, weight, waist }].sort((a, b) => (a.date < b.date ? -1 : 1)) }));
@@ -394,7 +417,7 @@ export default function Body() {
   if (sheet) title.current = sheet.measure === 'waist' ? 'Waist' : 'Weigh-in';
 
   return (
-    <div className="pg" data-dock={live ? 'inline' : undefined}>
+    <div ref={root} className="pg" data-dock={live ? 'inline' : undefined}>
       <PageHeader title="Progress" line={`Start ${META.start.weightLb} lb, goal ${META.goal.weightLb} lb.`} />
       <div className="gutter mx-auto max-w-5xl pg-cols">
         <section className="pg-first" aria-label="Weight">
@@ -402,7 +425,7 @@ export default function Body() {
           <div className="pg-now">
             <p className="pg-fig">
               {shown
-                ? <Odometer className="t-numeral-2" value={shown.weight!} decimals={1} id="progress-weight-now" animateOnMount />
+                ? <Fig staged={staged} className="t-numeral-2" value={shown.weight!} decimals={1} id="progress-weight-now" />
                 : <span className="pg-none" role="img" aria-label="No reading">– –</span>}
               <span className="t-label">lb</span>
             </p>
@@ -415,7 +438,7 @@ export default function Body() {
                 <div className="pg-stat">
                   <p className="t-label">Since {fmtShort(firstEver!.date)}</p>
                   <p className={`pg-stat-fig ${change < 0 ? 'is-good' : change > 0 ? 'is-bad' : ''}`}>
-                    <Odometer className="t-numeral-3" value={change} decimals={1} prefix={change > 0 ? '+' : undefined} id="progress-since" animateOnMount delay={beat(1)} />
+                    <Fig staged={staged} className="t-numeral-3" value={change} decimals={1} prefix={change > 0 ? '+' : undefined} id="progress-since" delay={beat(1)} />
                     <span className="t-label">lb</span>
                   </p>
                 </div>
@@ -424,7 +447,7 @@ export default function Body() {
                 <div className="pg-stat">
                   <p className="t-label">To goal</p>
                   <p className="pg-stat-fig">
-                    <Odometer className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" animateOnMount delay={beat(2)} />
+                    <Fig staged={staged} className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" delay={beat(2)} />
                     <span className="t-label">lb</span>
                   </p>
                 </div>
