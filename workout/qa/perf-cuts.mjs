@@ -65,7 +65,7 @@ await move('pop: back to Week', () => p.goBack());
 await move('tab: Week to Today', () => tab('Today').click());
 await move('session: Start workout', () => p.getByRole('button', { name: /Start workout|Resume session/ }).first().click());
 await move('log a set (rest opens)', () => p.getByRole('button', { name: /^Log set/ }).click());
-await move('rest: ready', () => p.getByRole('button', { name: /I'm ready|Skip/ }).first().click());
+await move('rest: ready', () => p.getByRole('button', { name: /ready|Skip/i }).first().click());
 
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 const worst = Math.max(0, ...rows.map((r) => r.worst ?? 0));
