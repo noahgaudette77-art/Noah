@@ -1,5 +1,5 @@
 // Playwright audit: captures every screen/state and FAILS on product-quality defects.
-// Usage: npm run build && node qa/audit.mjs <outDir> [--sizes=375,390,430] [--zoom]
+// Usage: npm run build && node qa/audit.mjs <outDir> [--sizes=375,390,430] [--zoom]   (DIST=<folder> audits another build)
 // Checks per capture:
 //   clip      key text ellipsized/clipped (text-overflow or scrollWidth > clientWidth on text nodes)
 //   overflow  horizontal page overflow
@@ -34,7 +34,7 @@ const SCREENS = [
   ['day', 'mid-program', '/day/2026-12-19'],
 ].filter(([n]) => !ONLY || ONLY.includes(n));
 
-const srv = await preview(Number(process.env.PORT ?? 4601));
+const srv = await preview(Number(process.env.PORT ?? 4601), process.env.DIST);
 const b = await chromium.launch();
 const report = [];
 for (const sz of SIZES) {

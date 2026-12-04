@@ -64,7 +64,10 @@ await move('push: Week to a day', () => p.locator('main a[href^="#/day/"]').firs
 await move('pop: back to Week', () => p.goBack());
 await move('tab: Week to Today', () => tab('Today').click());
 await move('session: Start workout', () => p.getByRole('button', { name: /Start workout|Resume session/ }).first().click());
-await move('log a set (rest opens)', () => p.getByRole('button', { name: /^Log set/ }).click());
+const resting = async () => (await p.getByRole('button', { name: /ready|Skip/i }).count()) > 0;
+await move('log a set', () => p.getByRole('button', { name: /^Log set/ }).click());
+// in a superset the rest comes after the last exercise of the pair: log until it opens
+for (let i = 0; i < 3 && !(await resting()); i++) await move('log the next set (superset partner)', () => p.getByRole('button', { name: /^Log set/ }).click());
 await move('rest: ready', () => p.getByRole('button', { name: /ready|Skip/i }).first().click());
 
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
