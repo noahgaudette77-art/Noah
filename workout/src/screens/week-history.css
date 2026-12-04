@@ -36,19 +36,22 @@
 
 /* ---------- the week without an axis ---------- */
 .wk-chart .bars { margin-top: 4px; }
+/* slimmer than the default: seven figures over seven bars, not seven slabs */
+.wk-chart .bars-bar { width: min(20px, 46%); }
 /* this chart stands on the lit wall: its quiet labels step up one level so they hold AA there */
 .wk-chart .bars-day { color: var(--concrete); }
 .wk-chart .bars-day.is-today { color: var(--amber); }
 .wk-chart .bars-val.is-zero { color: var(--concrete); }
-/* a day still to come is the plan, not the record: its bar and its figure are quiet */
-.wk-chart .bars-col:nth-child(1) { --bar: var(--b1); --val: var(--v1); }
-.wk-chart .bars-col:nth-child(2) { --bar: var(--b2); --val: var(--v2); }
-.wk-chart .bars-col:nth-child(3) { --bar: var(--b3); --val: var(--v3); }
-.wk-chart .bars-col:nth-child(4) { --bar: var(--b4); --val: var(--v4); }
-.wk-chart .bars-col:nth-child(5) { --bar: var(--b5); --val: var(--v5); }
-.wk-chart .bars-col:nth-child(6) { --bar: var(--b6); --val: var(--v6); }
-.wk-chart .bars-col:nth-child(7) { --bar: var(--b7); --val: var(--v7); }
-.wk-chart .bars-col > .bars-bar:not(.is-zero) { background: var(--bar, var(--bone)); }
+/* a day still to come is the plan, not the record: an outline (Today's planned cells), its figure a step down.
+   The outline's sides hold their width while the bar scales; Week.tsx sets --b, --e and --v per planned day. */
+.wk-chart .bars-col:nth-child(1) { --bar: var(--b1); --edge: var(--e1); --val: var(--v1); }
+.wk-chart .bars-col:nth-child(2) { --bar: var(--b2); --edge: var(--e2); --val: var(--v2); }
+.wk-chart .bars-col:nth-child(3) { --bar: var(--b3); --edge: var(--e3); --val: var(--v3); }
+.wk-chart .bars-col:nth-child(4) { --bar: var(--b4); --edge: var(--e4); --val: var(--v4); }
+.wk-chart .bars-col:nth-child(5) { --bar: var(--b5); --edge: var(--e5); --val: var(--v5); }
+.wk-chart .bars-col:nth-child(6) { --bar: var(--b6); --edge: var(--e6); --val: var(--v6); }
+.wk-chart .bars-col:nth-child(7) { --bar: var(--b7); --edge: var(--e7); --val: var(--v7); }
+.wk-chart .bars-col > .bars-bar:not(.is-zero) { background: var(--bar, var(--bone)); box-shadow: inset 0 0 0 1.5px var(--edge, transparent); }
 .wk-chart .bars-col > .bars-val:not(.is-zero) { color: var(--val, var(--bone)); }
 
 /* ---------- the date rail ---------- */
@@ -60,8 +63,13 @@
 .wk-rail::after { bottom: 0; }
 .wk-day[data-today]::before, .wk-day[data-today] + .wk-day::before { display: none; }
 .wk-rail:has(> .wk-day[data-today]:last-child)::after { display: none; }
-/* today: the row under the lamp. Edge to edge, lit from above. */
-.wk-day[data-today] { background: rgb(255 154 46 / 0.1); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.22), inset 0 -1px 0 rgb(255 154 46 / 0.14); }
+/* today: the row under the lamp. Edge to edge, lit from above. The light is a layer of its own, under the row, so
+   it can come on: the first time Week is shown in a session it does, with one dip (Week.tsx sets data-lamp). */
+.wk-day[data-today]::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: rgb(255 154 46 / 0.1); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.22), inset 0 -1px 0 rgb(255 154 46 / 0.14); }
+.wk-day > .wk-row { z-index: 1; }
+.wk-rail[data-lamp] .wk-day[data-today]::after { animation: wk-lamp var(--dur-slow) var(--ease-cut) var(--dur-base) both; }
+@keyframes wk-lamp { 0% { opacity: 0; } 30% { opacity: 0.85; } 44% { opacity: 0.25; } 70%, 100% { opacity: 1; } }
 
 .wk-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px var(--gr) 12px var(--gl); }
 .wk-date { flex: none; display: flex; flex-direction: column; gap: 4px; width: 40px; line-height: 1.2; color: var(--concrete); }
@@ -85,20 +93,23 @@
 .wk-q { position: relative; padding-top: 20px; }
 .wk-q + .wk-q { margin-top: 4px; }
 .wk-q-cells { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
-.wk-cell { position: relative; height: 16px; min-width: 8px; border-radius: 3px; background: rgb(238 233 222 / 0.07); overflow: hidden; }
+/* a week is a laid course: 12 px high, as wide as the row allows (never under 8) */
+.wk-cell { position: relative; height: 12px; min-width: 8px; border-radius: 2px; background: rgb(238 233 222 / 0.07); overflow: hidden; }
 .wk-cell[data-s='past'] { background: rgb(238 233 222 / 0.14); }
 .wk-cell > i { position: absolute; inset: 0; background: var(--concrete); transform: scaleY(var(--f, 0)); transform-origin: 50% 100%; }
 /* the current week is live: outlined, and filling in amber */
 .wk-cell[data-s='now'] { background: rgb(255 154 46 / 0.16); box-shadow: 0 0 0 1px var(--soot), 0 0 0 2.5px var(--amber); overflow: visible; }
-.wk-cell[data-s='now'] > i { border-radius: 3px; background: var(--amber); }
+.wk-cell[data-s='now'] > i { border-radius: 2px; background: var(--amber); }
 /* the week being read, when it is not this one */
 .wk-cell[data-open] { box-shadow: 0 0 0 1px var(--soot), 0 0 0 2.5px var(--bone); overflow: visible; }
 .wk-q-label { position: absolute; top: 0; left: 0; line-height: 14px; color: var(--dim); white-space: nowrap; }
 .wk-q-mark { position: absolute; top: 0; left: calc((var(--c) + 0.5) * (100% + 4px) / 13 - 2px); transform: translateX(-50%); line-height: 14px; color: var(--amber); white-space: nowrap; }
-.wk-q-mark[data-open] { color: var(--bone); }
 .wk-q-mark[data-edge='start'] { left: 0; transform: none; }
 .wk-q-mark[data-edge='end'] { left: auto; right: 0; transform: none; }
-.wk-year-note { margin-top: 12px; color: var(--dim); }
+
+/* the report and the year hold their place until the cut is under way (Week.tsx, useAfterCut) */
+.wk-later { height: 176px; }
+.wk-later[data-report] { height: 832px; }
 
 @media (min-width: 1024px) {
   .wk-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
@@ -138,7 +149,10 @@
 .wr-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 9px 0 7px; box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.16); }
 .wr-row > dd { display: flex; align-items: baseline; gap: 5px; color: var(--ink); white-space: nowrap; }
 .wr-row > dd > .t-display-3 { line-height: 28px; font-variant-numeric: lining-nums; }
-.wr-sign { margin-right: -2px; font-size: 20px; line-height: 28px; font-weight: 500; }
+/* the sign in the text face, tight to its figure */
+.wr-sign { margin-right: 1px; font-family: var(--sans); font-size: 20px; line-height: 28px; font-weight: 500; }
+/* nothing to report is said quietly, in the text face */
+.wr-none { font-size: 15px; line-height: 28px; font-weight: 500; color: rgb(var(--ink-faded-rgb)); }
 .wr-row > dd[data-wrong] { color: var(--blood); }
 .wr-row > dd[data-wrong] > .t-label { color: var(--blood); }
 
@@ -177,14 +191,15 @@
 .hx-total:not(:first-child)::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 1px; background: var(--line-2); }
 
 /* ---------- the timeline ---------- */
-.hx-time { position: relative; margin-top: 16px; --node: calc(var(--gl) + 3.5px); --text: calc(var(--gl) + 28px); }
+.hx-time { position: relative; margin-top: 16px; --node: calc(var(--gl) + 3px); --text: calc(var(--gl) + 28px); }
 /* the rail: one line from the first node to the last */
 .hx-time::before { content: ''; position: absolute; left: calc(var(--node) - 0.5px); width: 1px; top: var(--rail-top, 80px); bottom: var(--rail-bottom, 28px);
   background: var(--line-2); pointer-events: none; }
-.hx-node { position: absolute; left: calc(var(--node) - 3.5px); top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
+/* a node: 6 px, hollow, on the rail's centre line */
+.hx-node { position: absolute; left: calc(var(--node) - 3px); top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
   background: var(--soot); box-shadow: inset 0 0 0 1.5px var(--concrete); pointer-events: none; }
-/* a session where a record fell */
-.hx-node[data-record] { background: var(--amber-core); box-shadow: none; }
+/* a session where a record fell: the node is lit */
+.hx-node[data-record] { background: var(--amber); box-shadow: none; }
 
 /* a week: its range and its count */
 .hx-week-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; height: 44px; padding: 0 var(--gr) 8px var(--text); }
@@ -199,7 +214,6 @@
 .hx-name { display: block; color: var(--bone); }
 .hx-data { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 4px; color: var(--concrete); }
 .hx-data > :first-child { color: var(--bone); }
-.hx-rec { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--amber-core); }
 .hx-chev { flex: none; color: var(--dim); transition: transform var(--dur-base) var(--ease-weight); }
 .hx-row[aria-expanded='true'] .hx-chev { transform: rotate(180deg); }
 
@@ -228,20 +242,31 @@
 .hx-more > .t-data-s { color: var(--dim); }
 .hx-more .hx-node { box-shadow: inset 0 0 0 1.5px var(--dim); }
 
-/* nothing yet: the page stands. The week's head, one hollow node, one line, one action, the rail's end. */
+/* nothing yet: the page stands. This week's head, one hollow node on the rail, one line, one action. The rail runs
+   on from the node past the action, where the sessions will hang. */
 .hx-none { position: relative; padding: 14px var(--gr) 24px var(--text); }
 .hx-none .hx-node { top: 26px; }
 .hx-none-line { max-width: 22rem; color: var(--concrete); }
 .hx-none-line > b { display: block; font-weight: 600; color: var(--bone); }
 .hx-none .btn { margin-top: 20px; }
-.hx-time:has(> .hx-none) { --rail-top: 70px; }
+.hx-time[data-empty] { --rail-top: 70px; --rail-bottom: 0px; }
 
-/* rows reveal as they enter the viewport the first time (src/screens/History.tsx arms them on the first scroll) */
+/* the rows still to come hold their place until the cut is under way (History.tsx, useAfterCut) */
+.hx-later { pointer-events: none; }
+/* a week head that "Show earlier" brought in takes focus quietly */
+.hx-week-head:focus { outline: none; }
+.hx-week-head:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+
+/* rows reveal as they enter the viewport the first time (src/screens/History.tsx arms them on the first scroll):
+   the row is set down with weight, and its node is set into the rail a step after it */
 .hx-time [data-reveal][data-wait] { opacity: 0; animation: none; }
 .hx-time [data-reveal][data-in] { animation: arrive var(--dur-slow) var(--ease-weight) both; animation-delay: calc(min(var(--i, 0), 6) * var(--stagger)); }
+.hx-time [data-reveal][data-in] .hx-node { animation: hx-set var(--dur-base) var(--ease-weight) both; animation-delay: calc(min(var(--i, 0), 6) * var(--stagger) + var(--dur-fast)); }
+@keyframes hx-set { from { transform: scale(0.2); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wk-turn-in[data-from], .wr[data-arrive], .wr[data-arrive] .wr-bar-plot > i, .wr[data-arrive] .wr-seal, .hx-time [data-reveal][data-in] { animation: none; }
+  .wk-turn-in[data-from], .wr[data-arrive], .wr[data-arrive] .wr-bar-plot > i, .wr[data-arrive] .wr-seal, .hx-time [data-reveal][data-in],
+  .hx-time [data-reveal][data-in] .hx-node, .wk-rail[data-lamp] .wk-day[data-today]::after { animation: none; }
   .wr[data-wait], .hx-time [data-reveal][data-wait] { opacity: 1; }
   .hx-chev { transition: none; }
 }

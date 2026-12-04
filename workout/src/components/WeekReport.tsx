@@ -24,6 +24,7 @@ import { programDay, weekDates } from '../logic/schedule';
 import { sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { Odometer } from '../motion/Odometer';
+import { useOnStage } from '../motion/route';
 import { beat, ms, reducedMotion } from '../motion/tokens';
 import { Icon } from './Icon';
 import { Medal } from './Medal';
@@ -116,11 +117,13 @@ export function WeekReport({ date, className = '' }: { date: string; className?:
   const [phase, setPhase] = useState<'rest' | 'wait' | 'arrive'>('rest');
   const [said, setSaid] = useState('');
 
-  // Its one arrival. On screen when it mounts: at once. Below the fold: it stays as it is until the page first
-  // moves (a capture of the whole page still shows it), then waits out of sight and arrives as it enters.
+  // Its one arrival, decided on stage (a page prepared off screen for its cut waits). On screen: at once. Below
+  // the fold: it stays as it is until the page first moves (a capture of the whole page still shows it), then
+  // waits out of sight and arrives as it enters.
+  const on = useOnStage();
   useLayoutEffect(() => {
     const el = page.current;
-    if (!el || !id || arrived.has(id)) return;
+    if (!on || !el || !id || arrived.has(id)) return;
     if (reducedMotion() || typeof IntersectionObserver === 'undefined') { arrived.add(id); return; }
     if (inView(el)) { arrived.add(id); setPhase('arrive'); return; }
     let io: IntersectionObserver | null = null;
@@ -135,19 +138,19 @@ export function WeekReport({ date, className = '' }: { date: string; className?:
     };
     window.addEventListener('scroll', arm, { passive: true, once: true });
     return () => { window.removeEventListener('scroll', arm); io?.disconnect(); };
-  }, [id]);
+  }, [id, on]);
 
-  // opened from the line on Today: once the cut has landed, the page moves to the report
+  // opened from the line on Today: once the page is on stage and its cut has landed, the page moves to the report
   useEffect(() => {
     const el = page.current;
-    if (!el || !focusNext) return;
+    if (!on || !el || !focusNext) return;
     focusNext = false;
     const t = window.setTimeout(() => {
       const top = el.getBoundingClientRect().top + window.scrollY - 68;
       window.scrollTo({ top: Math.max(0, top), behavior: reducedMotion() ? 'auto' : 'smooth' });
-    }, ms.settle + ms.fast);
+    }, ms.settle);
     return () => clearTimeout(t);
-  }, [id]);
+  }, [id, on]);
 
   useEffect(() => { if (!said) return; const t = window.setTimeout(() => setSaid(''), 2400); return () => clearTimeout(t); }, [said]);
 
@@ -224,14 +227,14 @@ export function WeekReport({ date, className = '' }: { date: string; className?:
           </div>
           <div className="wr-row">
             <dt className="t-label">Records</dt>
-            <dd><span className="t-display-3">{records || 'None'}</span></dd>
+            <dd>{records ? <span className="t-display-3">{records}</span> : <span className="wr-none">None</span>}</dd>
           </div>
           {r.weightChange != null && (
             <div className="wr-row">
-              <dt className="t-label">Weight, 7-day average</dt>
-              <dd data-wrong={r.weightChange > 0 ? '' : undefined} aria-label={`${sign(r.weightChange)}${Math.abs(r.weightChange).toFixed(1)} lb`}>
-                {/* Bodoni's minus is a hairline: the sign is set in the text face */}
-                <span className="wr-sign" aria-hidden="true">{sign(r.weightChange)}</span><span className="t-display-3">{Math.abs(r.weightChange).toFixed(1)}</span><span className="t-label">lb</span></dd>
+              <dt className="t-label">Weight change, 7-day average</dt>
+              <dd data-wrong={r.weightChange > 0 ? '' : undefined} aria-label={`${r.weightChange > 0 ? 'up' : r.weightChange < 0 ? 'down' : 'level,'} ${Math.abs(r.weightChange).toFixed(1)} lb`}>
+                {/* Bodoni's minus is a hairline: the sign is set in the text face, tight to its figure */}
+                <span className="t-display-3" aria-hidden="true">{r.weightChange !== 0 && <span className="wr-sign">{sign(r.weightChange)}</span>}{Math.abs(r.weightChange).toFixed(1)}</span><span className="t-label" aria-hidden="true">lb</span></dd>
             </div>
           )}
         </dl>
