@@ -1,0 +1,9 @@
+/* Motion tokens for CSS, mirrored from src/motion/tokens.ts (src/motion/tokens.test.ts keeps them in step). */
+:root {
+  --dur-instant: 90ms; --dur-fast: 160ms; --dur-base: 260ms; --dur-slow: 480ms; --dur-cinematic: 900ms;
+  --ease-cut: cubic-bezier(0.83, 0, 0.17, 1);
+  --ease-weight: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-lift: cubic-bezier(0.64, 0, 0.78, 0);
+  --stagger: 40ms;
+  --cut-angle: 12deg;
+}
