@@ -1,0 +1,501 @@
+{
+  "ui-tick": {
+    "src": "assets/audio/ui-tick.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "ui-press": {
+    "src": "assets/audio/ui-press.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "ui-toggle-on": {
+    "src": "assets/audio/ui-toggle-on.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "ui-toggle-off": {
+    "src": "assets/audio/ui-toggle-off.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "ui-nav": {
+    "src": "assets/audio/ui-nav.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "ui-sheet": {
+    "src": "assets/audio/ui-sheet.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "ui-error": {
+    "src": "assets/audio/ui-error.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "rest-tick": {
+    "src": "assets/audio/rest-tick.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "set-logged": {
+    "src": "assets/audio/set-logged.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "rest-done": {
+    "src": "assets/audio/rest-done.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "pr-sting": {
+    "src": "assets/audio/pr-sting.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "session-start": {
+    "src": "assets/audio/session-start.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "session-complete": {
+    "src": "assets/audio/session-complete.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "lamp-on": {
+    "src": "assets/audio/lamp-on.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "room-tone": {
+    "src": "assets/audio/room-tone.mp3",
+    "channel": "room",
+    "gain": 1,
+    "loop": true
+  },
+  "plate": {
+    "src": "assets/audio/sfx-plate-drop.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "stamp": {
+    "src": "assets/audio/sfx-stamp.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "flap": {
+    "src": "assets/audio/sfx-flap.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "tick": {
+    "src": "assets/audio/sfx-stopwatch-tick.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "chalk": {
+    "src": "assets/audio/sfx-chalk-clap.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "hum": {
+    "src": "assets/audio/sfx-lamp-hum.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "click": {
+    "src": "assets/audio/sfx-press.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "tack": {
+    "src": "assets/audio/sfx-tack.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "whoosh": {
+    "src": "assets/audio/sfx-whoosh.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "roll": {
+    "src": "assets/audio/sfx-roll.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "peel": {
+    "src": "assets/audio/sfx-peel.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "flare": {
+    "src": "assets/audio/sfx-flare.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "room": {
+    "src": "assets/audio/amb-room-tone.mp3",
+    "channel": "room",
+    "gain": 1,
+    "loop": true
+  },
+  "three": {
+    "src": "assets/audio/vo-three.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "two": {
+    "src": "assets/audio/vo-two.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "one": {
+    "src": "assets/audio/vo-one.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "lower": {
+    "src": "assets/audio/vo-lower.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "hold": {
+    "src": "assets/audio/vo-hold.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "press": {
+    "src": "assets/audio/vo-press.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "last-rep": {
+    "src": "assets/audio/vo-last-rep.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "rest": {
+    "src": "assets/audio/vo-rest.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-complete": {
+    "src": "assets/audio/vo-set-complete.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "next-exercise": {
+    "src": "assets/audio/vo-next-exercise.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "drone": {
+    "src": "assets/coldopen/sfx/drone.mp3",
+    "channel": "room",
+    "gain": 1,
+    "loop": true
+  },
+  "cold-tick": {
+    "src": "assets/coldopen/sfx/tick.mp3",
+    "channel": "interface",
+    "gain": 1,
+    "note": "vibe.ts 'tick'; bare 'tick' is the audio.ts cue"
+  },
+  "heart": {
+    "src": "assets/coldopen/sfx/heart.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "rise": {
+    "src": "assets/coldopen/sfx/rise.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "hit": {
+    "src": "assets/coldopen/sfx/hit.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "slash": {
+    "src": "assets/coldopen/sfx/slash.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "cold-click": {
+    "src": "assets/coldopen/sfx/click.mp3",
+    "channel": "interface",
+    "gain": 1,
+    "note": "vibe.ts 'click'; bare 'click' is the audio.ts cue"
+  },
+  "strike": {
+    "src": "assets/coldopen/sfx/strike.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "low": {
+    "src": "assets/coldopen/sfx/low.mp3",
+    "channel": "cues",
+    "gain": 1
+  },
+  "wipe": {
+    "src": "assets/coldopen/sfx/wipe.mp3",
+    "channel": "interface",
+    "gain": 1
+  },
+  "bed": {
+    "src": "assets/coldopen/bed.mp3",
+    "channel": "room",
+    "gain": 1,
+    "loop": true
+  },
+  "open-0": {
+    "src": "assets/coldopen/vo/open-0.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "open-1": {
+    "src": "assets/coldopen/vo/open-1.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "open-2": {
+    "src": "assets/coldopen/vo/open-2.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "open-3": {
+    "src": "assets/coldopen/vo/open-3.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "open-4": {
+    "src": "assets/coldopen/vo/open-4.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "open-5": {
+    "src": "assets/coldopen/vo/open-5.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "open-6": {
+    "src": "assets/coldopen/vo/open-6.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "open-7": {
+    "src": "assets/coldopen/vo/open-7.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-0": {
+    "src": "assets/coldopen/vo/set-0.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-1": {
+    "src": "assets/coldopen/vo/set-1.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-2": {
+    "src": "assets/coldopen/vo/set-2.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-3": {
+    "src": "assets/coldopen/vo/set-3.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-4": {
+    "src": "assets/coldopen/vo/set-4.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-5": {
+    "src": "assets/coldopen/vo/set-5.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-6": {
+    "src": "assets/coldopen/vo/set-6.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-7": {
+    "src": "assets/coldopen/vo/set-7.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "pr-0": {
+    "src": "assets/coldopen/vo/pr-0.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "pr-1": {
+    "src": "assets/coldopen/vo/pr-1.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "pr-2": {
+    "src": "assets/coldopen/vo/pr-2.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "pr-3": {
+    "src": "assets/coldopen/vo/pr-3.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "pr-4": {
+    "src": "assets/coldopen/vo/pr-4.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "pr-5": {
+    "src": "assets/coldopen/vo/pr-5.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "rest-0": {
+    "src": "assets/coldopen/vo/rest-0.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "rest-1": {
+    "src": "assets/coldopen/vo/rest-1.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "rest-2": {
+    "src": "assets/coldopen/vo/rest-2.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "rest-3": {
+    "src": "assets/coldopen/vo/rest-3.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "rest-4": {
+    "src": "assets/coldopen/vo/rest-4.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "rest-5": {
+    "src": "assets/coldopen/vo/rest-5.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "done-0": {
+    "src": "assets/coldopen/vo/done-0.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "done-1": {
+    "src": "assets/coldopen/vo/done-1.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "done-2": {
+    "src": "assets/coldopen/vo/done-2.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "done-3": {
+    "src": "assets/coldopen/vo/done-3.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "done-4": {
+    "src": "assets/coldopen/vo/done-4.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "done-5": {
+    "src": "assets/coldopen/vo/done-5.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "missed-0": {
+    "src": "assets/coldopen/vo/missed-0.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "missed-1": {
+    "src": "assets/coldopen/vo/missed-1.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "missed-2": {
+    "src": "assets/coldopen/vo/missed-2.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "missed-3": {
+    "src": "assets/coldopen/vo/missed-3.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "missed-4": {
+    "src": "assets/coldopen/vo/missed-4.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "missed-5": {
+    "src": "assets/coldopen/vo/missed-5.mp3",
+    "channel": "narrator",
+    "gain": 1
+  },
+  "set-done": {
+    "src": "assets/audio/set-logged.mp3",
+    "channel": "cues",
+    "gain": 1,
+    "note": "sfx.ts 'set-done' -> set-logged"
+  },
+  "pr": {
+    "src": "assets/audio/pr-sting.mp3",
+    "channel": "cues",
+    "gain": 1,
+    "note": "sfx.ts 'pr' -> pr-sting"
+  },
+  "start": {
+    "src": "assets/audio/session-start.mp3",
+    "channel": "cues",
+    "gain": 1,
+    "note": "sfx.ts 'start' -> session-start"
+  },
+  "tick-low": {
+    "src": "assets/audio/rest-tick.mp3",
+    "channel": "interface",
+    "gain": 1,
+    "note": "sfx.ts 'tick-low' -> rest-tick"
+  },
+  "tick-high": {
+    "src": "assets/audio/rest-tick.mp3",
+    "channel": "interface",
+    "gain": 1,
+    "note": "sfx.ts 'tick-high' -> rest-tick"
+  },
+  "count": {
+    "src": "assets/audio/sfx-flap.mp3",
+    "channel": "interface",
+    "gain": 1,
+    "note": "sfx.ts 'count' -> flap"
+  },
+  "go": {
+    "src": "assets/audio/sfx-chalk-clap.mp3",
+    "channel": "cues",
+    "gain": 1,
+    "note": "sfx.ts 'go' -> chalk"
+  },
+  "sfx-press": {
+    "src": "assets/audio/ui-press.mp3",
+    "channel": "interface",
+    "gain": 1,
+    "note": "sfx.ts 'press' -> ui-press; bare 'press' is the voice line"
+  }
+}

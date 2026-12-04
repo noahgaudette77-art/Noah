@@ -24,3 +24,14 @@ Public domain (CC0 1.0), from [polyhaven.com](https://polyhaven.com). Credit is 
 - `tools/assets/logo-b.webp` (app icon): original artwork generated with fal.ai (nano-banana-pro) for Tempo, no text, no real likeness; icons rendered by `scripts/icons.mjs`.
 - `tools/assets/logo-d.webp` (current app icon): original artwork generated with fal.ai (nano-banana-pro), Florida Keys palm sunset, no text, no real likeness.
 - `public/assets/art/sun-*` (room backdrops): original vintage-gym-at-sunset photos generated with fal.ai (nano-banana-pro), no people, no text.
+
+<!-- iron:start -->
+## Iron Room surface kit (`public/assets/iron/`)
+
+Made by `tools/gen-iron-assets.mjs`. Nothing here carries text, a logo or a likeness.
+
+- `concrete-fine.webp`: from [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) by Dimitrios Savva, Poly Haven, CC0 1.0 (public domain); flattened and graded to the plate colour.
+- `steel-brushed.webp`, `paper-bone.webp`, `dust.webp`, `leak-red.webp`, `loop-embers.*`, `loop-leak.*`: original, procedural (seeded noise drawn with sharp and ffmpeg). No third-party source.
+- `ink-1.webp`, `ink-2.webp`, `ink-3.webp`: original plates generated with fal.ai (`blackforestlabs/flux-3/text-to-image`), white ink in water on black, converted to alpha and graded to the blood palette.
+- `loop-lamp.*`: original still generated with fal.ai (`blackforestlabs/flux-3/text-to-image`), animated with fal.ai (`kling/v4/image-to-video`), looped and graded with ffmpeg. An empty room: no people.
+<!-- iron:end -->
