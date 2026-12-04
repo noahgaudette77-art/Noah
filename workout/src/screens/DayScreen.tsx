@@ -1,16 +1,18 @@
-import { DayExtras, SessionList, StartButton } from '../components/DayView';
-import { PageHeader } from '../components/Shell';
-import { META, dayForSession } from '../data/program';
-import { diffDays, fmtLong } from '../logic/dates';
-import { HabitsCard } from '../components/Habits';
+import { DayBar, DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
+import { HabitsRow } from '../components/Habits';
+import { Icon } from '../components/Icon';
+import { OfflineBanner } from '../components/states';
+import { dayByKey, dayForSession } from '../data/program';
+import { navigate } from '../lib/router';
 import { today } from '../lib/today';
-import { dayNumber } from '../logic/motivation';
+import { diffDays, fmtLong } from '../logic/dates';
+import { dayNumber, hasWork, weekDone, weekLeft } from '../logic/motivation';
 import { programDay } from '../logic/schedule';
-import { hasWork, weekDone, weekLeft } from '../logic/motivation';
 import { useStore } from '../logic/store';
-import { dayByKey } from '../data/program';
 import { sharedTo } from '../motion/route';
+import './today.css';
 
+/** A day opened from the week: the same hero and the same slot as Today, under a Back control. */
 export default function DayScreen({ date }: { date: string }) {
   const sessions = useStore((s) => s.sessions);
   const planned = programDay(date);
@@ -18,18 +20,39 @@ export default function DayScreen({ date }: { date: string }) {
   const logged = sessions.find((x) => x.date === date && hasWork(x));
   const fallback = weekDone(sessions, date).has(planned.plan.key) ? weekLeft(sessions, date)[0] ?? dayByKey('off') : planned.plan;
   const pd = { ...planned, plan: logged ? dayForSession(logged) : fallback };
+  const slot = useStartSlot(pd.plan, date, false);
+  const back = '/week';
+  const goBack = (e: React.MouseEvent) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); };
   return (
-    <div>
-      <PageHeader back="/week" eyebrow={`${pd.started ? `Day ${dayNumber(date)} of 365 · week ${pd.week} of ${META.weeks}` : 'Before day one'} · ${fmtLong(date)}`} title={<span className="inline-block" {...sharedTo('title')}>{pd.plan.title}</span>}>
-        <p className="mt-3 text-concrete">{pd.plan.subtitle}</p>
-      </PageHeader>
-      <div className="gutter mx-auto max-w-5xl space-y-4">
-        <StartButton plan={pd.plan} date={date} />
-        <SessionList plan={pd.plan} />
-        <DayExtras plan={pd.plan} />
-        {/* a past day (or today) opened from the week: its basics can still be checked off */}
-        {pd.started && diffDays(date, today()) <= 0 && <HabitsCard date={date} today={today()} />}
+    <div className="td-page" data-dock={slot === 'none' ? 'none' : undefined}>
+      <DayBar title={pd.plan.title} back={back} />
+      <div className="mx-auto max-w-5xl">
+        <header className="gutter relative pb-2 pt-[calc(12px+var(--safe-t))] lg:pt-12">
+          <a href={`#${back}`} onClick={goBack} className="press -ml-2.5 inline-flex h-11 items-center gap-1 rounded-s pl-1.5 pr-3 text-[16px] font-medium text-bone">
+            <Icon name="chevron-left" size={20} weight="bold" /> Back
+          </a>
+          <OfflineBanner className="mt-3" />
+          <div className="pt-6">
+            <DayHero
+              date={fmtLong(date)}
+              aside={pd.started ? `Day ${dayNumber(date)} of 365` : 'Before day one'}
+              label={pd.plan.title}
+              title={<span className="inline-block" {...sharedTo('title')}>{pd.plan.title}</span>}>
+              <DayLine plan={pd.plan} />
+            </DayHero>
+          </div>
+          <StartBar plan={pd.plan} date={date} resume={false} />
+        </header>
+        <div className="gutter mt-10 space-y-8" data-fold-root="">
+          <Plate label="The session and the day's habits">
+            <ExercisesRow plan={pd.plan} defaultOpen />
+            {/* a past day (or today) opened from the week: its basics can still be checked off */}
+            {pd.started && diffDays(date, today()) <= 0 && <HabitsRow date={date} today={today()} />}
+          </Plate>
+          <DayNotes plan={pd.plan} />
+        </div>
       </div>
+      <div className="td-end" aria-hidden="true" />
     </div>
   );
 }

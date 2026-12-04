@@ -1,13 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo } from 'react';
-import { fmtShort, fmtWeekday } from '../logic/dates';
-import { programDay, weekDates } from '../logic/schedule';
-import { WEEK_SESSIONS, dayDone, milestones, streak, weekDone, weeklyReview } from '../logic/motivation';
+import { fmtShort } from '../logic/dates';
+import { WEEK_SESSIONS, milestones, streak, weekDone, weeklyReview } from '../logic/motivation';
 import { useStore } from '../logic/store';
 import { Icon } from './Icon';
-import { GlassWeek } from './GlassWeek';
+import { GlassWeek, WeekCells } from './GlassWeek';
 import { Card, Label } from './ui';
-import { spring, stagger, tween } from '../motion/tokens';
+import { spring, tween } from '../motion/tokens';
+import { Odometer } from '../motion/Odometer';
 import { RollNum } from './RollNum';
 import { fmtVolume } from '../lib/format';
 
@@ -136,37 +136,37 @@ export function ReviewCard({ date }: { date: string }) {
 }
 
 /**
- * Today's momentum, said plainly: the streak as a sentence, this week as seven bars that fill as sessions
- * get done, and one line about what's left. Honest numbers only.
+ * Today's momentum, said plainly: the streak as one sentence, this week as seven cells, and one line about what
+ * is left. Honest numbers only: a zero is never celebrated, it says what today starts.
  */
 export function Momentum({ date }: { date: string }) {
   const sessions = useStore((s) => s.sessions);
   const st = useMemo(() => streak(sessions, date), [sessions, date]);
   const doneKeys = useMemo(() => weekDone(sessions, date), [sessions, date]);
-  const days = useMemo(() => weekDates(date).map((d) => ({ d, done: dayDone(sessions, d), rest: programDay(d).plan.kind === 'rest' })), [sessions, date]);
   const done = WEEK_SESSIONS.filter((x) => doneKeys.has(x.key)).length;
   const left = WEEK_SESSIONS.length - done;
-  const reduce = useReducedMotion();
-  const headline = st.current > 1 ? `${st.current} days in a row.` : st.current === 1 ? 'One day down. Keep it going.' : 'Today starts a new streak.';
+  const words = st.current > 1 ? 'days in a row.' : st.current === 1 ? 'One day down.' : st.longest > 0 ? 'Today starts a new streak.' : 'Today starts the streak.';
   const best = st.current >= 3 && st.current >= st.longest ? ' Your longest run yet.' : '';
   const line = left === 0
-    ? `Every session this week is done.${best} Rest is part of the plan.`
+    ? `Every session this week is done.${best}`
     : `${left} ${left === 1 ? 'session' : 'sessions'} left this week.${best}`;
   return (
-    <section aria-label={`${headline} ${done} of ${WEEK_SESSIONS.length} sessions this week.`}>
-      <p className="t-display-3" aria-hidden="true">{headline}</p>
-      <ol className="mt-5 grid grid-cols-7 gap-1.5" aria-hidden="true">
-        {days.map(({ d, done: ok, rest }, i) => (
-          <li key={d} className="flex flex-col gap-2">
-            <span className={`relative h-1.5 overflow-hidden rounded-full ${rest && !ok ? 'bg-bone/[0.06]' : 'bg-bone/[0.14]'}`}>
-              {ok && <motion.span className="absolute inset-0 origin-left rounded-full bg-bone"
-                initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={tween('slow', 'weight', 0.25 + stagger(i))} />}
-            </span>
-            <span className={`text-center text-[13px] font-medium ${d === date ? 'text-amber' : 'text-dim'}`}>{fmtWeekday(d).slice(0, 1)}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-4 text-concrete">{line}</p>
+    <section aria-label={`${st.current > 1 ? `${st.current} ` : ''}${words} ${done} of ${WEEK_SESSIONS.length} sessions this week.`}>
+      {/* the figure rolls in once; when the screen is revisited it is simply there */}
+      <p className="t-display-3" aria-hidden="true">{st.current > 1 && <><Odometer value={st.current} id="today-streak" animateOnMount speed="arrive" />{' '}</>}{words}</p>
+      <WeekCells date={date} id="today" className="mt-5" />
+      <p className="mt-5 text-concrete">{line}</p>
+    </section>
+  );
+}
+
+/** Before day one, in the same place: what the first week holds. Nothing is counted yet. */
+export function FirstWeek({ date, days }: { date: string; days: number }) {
+  return (
+    <section aria-label="The first week">
+      <p className="t-display-3">{days === 1 ? 'Day one is tomorrow.' : `Day one is in ${days} days.`}</p>
+      <WeekCells date={date} id="first" className="mt-5" />
+      <p className="mt-5 text-concrete">{WEEK_SESSIONS.length} sessions a week. Run the first one early and it is logged as day one.</p>
     </section>
   );
 }

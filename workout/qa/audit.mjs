@@ -63,7 +63,7 @@ for (const sz of SIZES) {
     await p.screenshot({ path: `${OUT}/${tag}.png`, fullPage: true });
     const issues = await p.evaluate(() => {
       const out = [];
-      const vis = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && r.width > 0 && r.height > 0 && !el.closest('[aria-hidden="true"], .sr-only, details:not([open]) > :not(summary)'); };
+      const vis = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && r.width > 0 && r.height > 0 && !el.closest('[aria-hidden="true"], .sr-only, .odo-text, details:not([open]) > :not(summary)'); };
       const label = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 50);
       // clip: elements whose own text is clipped
       for (const el of document.querySelectorAll('body *')) {
