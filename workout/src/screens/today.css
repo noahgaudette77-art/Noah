@@ -1,0 +1,182 @@
+/* TODAY AND THE DAY PAGE (DESIGN.md sections 3, 4, 6 and 8).
+   One composition for "start a session": the hero on the wall, the lit bar in the slot above the tab bar, the week
+   as seven cells, and one plate whose rows open in place. Colours are DESIGN.md section 1 only; every duration and
+   curve is a token from src/motion/motion.css; only transform (translate, scale, rotate) and opacity move.
+
+   .td-page      the screen's root: scroll anchoring off, so a row that opens never drags the page
+   .td-first     Today's first screen: hero at the top, the week at the bottom, the wall between them
+   .td-lamp      the pendant, drawn once, hanging from the top edge (Today's signature)
+   .td-hero      the date line, the name, one line
+   .td-dock      the slot: a 64 px bar pinned above the tab bar
+   .td-week      seven day cells and their letters
+   .dp           the day plate: rows that open in place (.dp-head, .dp-fold, .dp-body, .dp-foot)
+*/
+
+.td-page { overflow-anchor: none; overflow-x: clip; }
+
+/* ---------- the first screen ---------- */
+/* The dock takes 64 (bar) + 36 (the tab bar's own fade, which the bar must clear: it is drawn above the page). */
+.td-page { --dock-bar: 64px; --dock-gap: 36px; --dock-h: calc(var(--dock-bar) + var(--dock-gap)); }
+.td-page[data-dock='none'] { --dock-h: 0px; }
+.td-first { display: flex; flex-direction: column;
+  min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) - 32px);
+  min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) - 32px); }
+.td-first > .td-low { margin-top: auto; padding-top: 48px; }
+/* content never hides under the bar: the shell already pads for the tab bar plus 24 */
+.td-end { height: calc(var(--dock-h) + 8px); }
+@media (min-width: 1024px) {
+  /* desktop: the hero and the week on the left, the plate on the right */
+  .td-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+  .td-cols > .td-body { margin-top: calc(var(--safe-t) + 136px); }
+  .td-first { display: block; min-height: 0; }
+  .td-first > .td-low { padding-top: 64px; }
+  .td-end { height: 0; }
+}
+
+/* ---------- the lamp ----------
+   A pendant seen from a little below: a cord, a cap, a dark enamel shade, its lit mouth, and the light it throws.
+   The light is two soft layers under the rim (a hot halo and a wide cone) laid over the wall's own pool. */
+.td-lamp { position: absolute; z-index: 0; top: 0; left: 50%; width: 64px; margin-left: -32px; pointer-events: none;
+  height: calc(var(--safe-t) + 104px); display: flex; flex-direction: column; align-items: center; --parallax: 0.25; }
+.td-lamp-cord { flex: 1; width: 1.5px; background: rgb(238 233 222 / 0.2); }
+.td-lamp-shade { display: block; flex: none; width: 64px; height: 40px; overflow: visible; }
+.td-lamp-light { position: absolute; left: 50%; top: calc(100% - 10px); width: 0; height: 0; }
+.td-lamp-light > * { position: absolute; left: 0; top: 0; transform: translateX(-50%); }
+/* the hot air just under the mouth */
+.td-lamp-halo { width: 220px; height: 150px; margin-top: -58px;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 212 90 / 0.3) 0%, rgb(255 154 46 / 0.13) 34%, rgb(255 154 46 / 0.04) 62%, rgb(255 154 46 / 0) 100%); }
+/* the cone: widest and faintest at the bottom, where it becomes the wall's pool */
+.td-lamp-cone { width: 520px; height: 420px;
+  background: radial-gradient(50% 100% at 50% 0%, rgb(255 180 70 / 0.16) 0%, rgb(255 154 46 / 0.07) 38%, rgb(255 154 46 / 0) 100%);
+  -webkit-mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg);
+  mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg); }
+/* a session starts: the lamp comes up for `slow`, with the finger */
+.td-lamp-surge { width: 300px; height: 210px; margin-top: -82px; opacity: 0;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 250 240 / 0.34) 0%, rgb(255 212 90 / 0.22) 26%, rgb(255 154 46 / 0.08) 58%, rgb(255 154 46 / 0) 100%);
+  transition: opacity var(--dur-slow) var(--ease-weight); }
+.td-lamp[data-lit] .td-lamp-surge { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .td-lamp-surge { display: none; } }
+
+/* ---------- the hero ---------- */
+.td-hero { position: relative; }
+.td-dateline { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.td-dateline > :first-child { color: var(--bone); }
+/* concrete, not dim: this line stands in the lamp's pool, the brightest wall there is */
+.td-dateline > :nth-child(2) { color: var(--concrete); white-space: nowrap; }
+/* Bodoni's side bearing: the capital lands on the gutter, not 3 px inside it */
+.td-title { margin-left: -0.045em; }
+.td-line { color: var(--concrete); }
+/* a sentence moves to the next line whole */
+.td-line span { display: inline-block; }
+/* in session: two figures, set apart by space */
+.td-live { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--concrete); }
+.td-live b { font-weight: inherit; color: var(--bone); }
+.td-live .is-live { color: var(--amber); }
+/* the quiet control under the hero: 44 px, its words on the gutter */
+.td-swap { margin-left: -12px; }
+.td-swap .td-count { color: var(--concrete); font-weight: 500; }
+
+/* one line, iron: the day being logged is not today */
+.td-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px 4px 16px; border-radius: var(--r-s); }
+.td-banner > p { font-size: 14px; line-height: 1.3; font-weight: 500; }
+
+/* ---------- the dock: the one slot ---------- */
+.td-dock { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); pointer-events: none;
+  padding: 40px 0 var(--dock-gap);
+  /* soot under the bar and up to its middle, then the page fades out above it */
+  background: linear-gradient(to top, var(--soot) 0, var(--soot) calc(var(--dock-gap) + 40px), rgb(13 11 9 / 0.86) calc(var(--dock-gap) + 64px), rgb(13 11 9 / 0.5) calc(var(--dock-gap) + 82px), rgb(13 11 9 / 0) 100%); }
+.td-dock > div > * { pointer-events: auto; }
+.td-dock .btn { width: 100%; }
+.td-dock.is-static, .td-inline { position: static; padding: 0; background: none; }
+@media (min-width: 1024px) {
+  .td-dock { position: static; padding: 24px 0 0; background: none; }
+  .td-dock > div { max-width: 28rem; margin: 0; padding: 0; }
+}
+/* done: the bar steps back to a quiet row with one way on */
+.td-done { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 16px; text-align: left; }
+.td-done-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
+.td-done-data { display: flex; gap: 12px; margin-top: 3px; color: var(--concrete); }
+.td-done-link { font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgb(238 233 222 / 0.5); }
+
+/* ---------- the week: seven cells ---------- */
+.td-week { display: flex; justify-content: space-between; }
+.td-day { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 36px; }
+.td-cell { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-s); color: var(--bone); }
+/* planned: a bone outline */
+.td-cell[data-state='planned'] { box-shadow: inset 0 0 0 1.5px rgb(238 233 222 / 0.34); }
+/* rest: a dim dot */
+.td-cell[data-state='rest']::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+/* done: iron that has been worked, with its mark */
+.td-cell[data-state='done'] { background: var(--steel); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.1); }
+/* today: the one under the lamp */
+.td-cell[data-today]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--amber); }
+.td-cell[data-today][data-state='planned'] { box-shadow: none; }
+/* the first time the row is shown, the checks are set down one after another */
+.td-cell .ir-fx-stamp { animation-delay: calc(var(--i, 0) * var(--stagger) + var(--dur-fast)); }
+.td-letter { color: var(--dim); line-height: 1; }
+.td-letter[data-today] { color: var(--amber); }
+
+/* a note under the plate: a glyph and two lines, no surface */
+.td-note { display: flex; gap: 16px; padding: 0 20px; }
+.td-note > svg { flex: none; margin-top: 2px; color: var(--concrete); }
+
+/* ---------- the day plate ----------
+   A plate whose rows open in place, with nothing but translate moving. The surface is drawn in pieces so that it
+   can grow without being resized: each piece paints from 16 px above its own top to 16 px short of its bottom,
+   the first piece carries the top corners and the foot (which paints the last 16 px) carries the bottom ones.
+   Opening a row mounts its body at full height at once; the body then slides out from behind its header while
+   everything after it slides down by the same amount, on one clock (useFold in src/components/DayView.tsx). */
+.dp { position: relative; isolation: isolate; }
+.dp-head, .dp-body, .dp-foot { position: relative; }
+.dp-head::before, .dp-body::before, .dp-foot::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -16px; bottom: 15px;
+  background: var(--pit); box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line); pointer-events: none; }
+.dp-head { z-index: 1; margin: 0; }
+.dp > .dp-head:first-child::before { top: 0; bottom: 14px; border-radius: var(--r-m) var(--r-m) 0 0; box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.07), inset 0 0 0 1px var(--line); clip-path: inset(0 0 1px 0); }
+.dp-foot { height: 0; }
+.dp-foot::before { top: -16px; bottom: 0; border-radius: 0 0 var(--r-m) var(--r-m); box-shadow: inset 0 0 0 1px var(--line); clip-path: inset(1px 0 0 0); }
+/* hairlines between rows, on the row's own padding */
+.dp-head:not(:first-child)::after, .dp-body::after { content: ''; position: absolute; left: 20px; right: 20px; top: 0; height: 1px; background: var(--line); pointer-events: none; }
+
+.dp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 20px; text-align: left; border-radius: var(--r-m); }
+.dp-row-title { display: block; }
+.dp-row-line { display: block; margin-top: 2px; color: var(--concrete); }
+.dp-chev { flex: none; color: var(--dim); transition: transform var(--dur-base) var(--ease-weight); }
+.dp-row[aria-expanded='true'] .dp-chev { transform: rotate(180deg); }
+
+/* the fold: clipped only while it moves. It reaches 16 px up under its header, where its surface begins. */
+.dp-fold { position: relative; margin-top: -16px; padding-top: 16px; pointer-events: none; }
+.dp-fold[data-moving] { overflow: hidden; overflow: clip; }
+.dp-body { pointer-events: auto; padding-bottom: 16px; }
+
+/* rows inside a body */
+.dp-list { padding: 4px 8px 0; }
+.dp-li { position: relative; }
+.dp-li + .dp-li::before { content: ''; position: absolute; left: 52px; right: 12px; top: 0; height: 1px; background: var(--line); }
+/* a superset's two rows are one unit: nothing between them */
+.dp-li.is-joined::before { display: none; }
+.dp-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 10px 12px; border-radius: var(--r-s); text-align: left; }
+.dp-item > svg:first-child { flex: none; width: 24px; margin-right: 4px; color: var(--concrete); }
+.dp-item-name { display: block; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; color: var(--bone); }
+.dp-item-name > .t-data-s { margin-right: 8px; color: var(--concrete); }
+.dp-item-data { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; color: var(--concrete); }
+.dp-item-more { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; color: var(--dim); }
+.dp-legend { padding: 12px 12px 0 60px; color: var(--dim); }
+
+/* a habit: the mark, the words, the target */
+.dp-check { position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 0; border-radius: 50%;
+  color: var(--ink); box-shadow: inset 0 0 0 1.5px rgb(238 233 222 / 0.34); }
+.dp-check > svg { opacity: 0; scale: 0.6; transition: opacity var(--dur-instant) linear, scale var(--dur-fast) var(--ease-weight); }
+[aria-checked='true'] > .dp-check { background: var(--bone); box-shadow: none; }
+[aria-checked='true'] > .dp-check > svg { opacity: 1; scale: 1; }
+.dp-habit-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; color: var(--concrete); }
+.dp-habit-side > :nth-child(2) { color: var(--dim); }
+
+/* ---------- the week's other sessions (in the sheet) ---------- */
+.td-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 16px; border-radius: var(--r-m); text-align: left; }
+.td-pick + .td-pick { margin-top: 8px; }
+.td-pick[aria-checked='true'] { background: var(--bone); color: var(--ink); box-shadow: none; }
+.td-pick[aria-checked='true'] .td-pick-line { color: rgb(var(--ink-faded-rgb)); }
+.td-pick:disabled { opacity: 0.4; }
+.td-pick-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
+.td-pick-line { display: block; margin-top: 2px; color: var(--concrete); }
+.td-pick-state { flex: none; display: inline-flex; align-items: center; gap: 6px; }

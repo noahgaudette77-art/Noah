@@ -1,89 +1,39 @@
-// The Cold Open vibe's sound and touch. Static files made once at build time (tools/gen-coldopen.mjs):
-// a designed narrator voice, ElevenLabs sound effects and an original synth bed. Runs on the shared Web Audio
-// graph (lib/audio.ts), so the one Volume slider is the master. Plays only in the Cold Open vibe, never when muted.
+// The Cold Open vibe's sound and touch: the narrator, the hits and the beds. Static files made once at build time
+// (tools/gen-coldopen.mjs). Everything here now speaks through the one sound model (src/lib/sound.ts), so the one
+// mute and the one volume apply; this file only decides what the Cold Open plays, and that it plays in that vibe.
 import { getState } from '../logic/store';
 import { vibeOf } from '../logic/storage';
-import { audioGraph } from './audio';
+import { haptic as touch } from '../motion/haptics';
+import { audible, prefetch as warm, ready as decoded, sound } from './sound';
 import LINES from '../data/narrator.json';
 
 export type VibeSfx = 'drone' | 'tick' | 'heart' | 'rise' | 'hit' | 'slash' | 'click' | 'strike' | 'low' | 'wipe' | 'bed';
 export type Line = 'open' | 'set' | 'pr' | 'rest' | 'done' | 'missed';
 
-const LEVEL: Partial<Record<VibeSfx, number>> = { drone: 0.55, bed: 0.4, tick: 0.5, heart: 0.8, rise: 0.6, wipe: 0.35, click: 0.7, strike: 0.6 };
-const url = (n: string) => (n === 'bed' ? 'assets/coldopen/bed.mp3' : n.includes('-') ? `assets/coldopen/vo/${n}.mp3` : `assets/coldopen/sfx/${n}.mp3`);
+// two Cold Open names are taken by classic sounds in the catalogue
+const NAME: Record<string, string> = { tick: 'cold-tick', click: 'cold-click' };
+const named = (n: string) => NAME[n] ?? n;
+// the three files that were levelled by ear in the old engine keep their trims; the rest are mastered
+const TRIM: Partial<Record<VibeSfx, number>> = { tick: 0.5, click: 0.7, wipe: 0.35 };
 
 const s = () => getState().settings;
 export const vibeOn = () => vibeOf(s()) === 'cold';
-const audible = () => vibeOn() && !s().vibeMute;
-
-// raw bytes can be fetched before the first tap; decoding waits for the context
-const bytes = new Map<string, Promise<ArrayBuffer | null>>();
-const decoded = new Map<string, Promise<AudioBuffer | null>>();
-function fetchBytes(n: string) {
-  let p = bytes.get(n);
-  if (!p) { p = fetch(url(n)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); bytes.set(n, p); }
-  return p;
-}
-function buffer(n: string): Promise<AudioBuffer | null> {
-  const g = audioGraph();
-  if (!g) return Promise.resolve(null);
-  let p = decoded.get(n);
-  if (!p) {
-    // decodeAudioData detaches the buffer, so decode a copy
-    p = fetchBytes(n).then((b) => (b ? new Promise<AudioBuffer>((res, rej) => g.ctx.decodeAudioData(b.slice(0), res, rej)) : null)).catch(() => null);
-    decoded.set(n, p);
-  }
-  return p;
-}
 
 /** Warm files a moment is about to need (safe before any tap). */
-export function prefetch(names: string[]) { names.forEach((n) => void fetchBytes(n)); }
-export async function ready(names: string[]) { await Promise.all(names.map(buffer)); }
+export function prefetch(names: string[]) { warm(names.map(named)); }
+export async function ready(names: string[]) { await decoded(names.map(named)); }
 
-/** A one-shot effect. `when` is seconds from now. Returns the sound's length in seconds (0 if silent). */
+/** A one-shot effect. `when` is seconds from now. Returns the sound's length in seconds (0 if silent). `force` plays it outside the Cold Open vibe (a preview). */
 export async function vfx(name: VibeSfx | string, opts: { gain?: number; when?: number; force?: boolean } = {}): Promise<number> {
-  if (!opts.force && !audible()) return 0;
-  const g = audioGraph();
-  if (!g) return 0;
-  if (g.ctx.state === 'suspended') await g.ctx.resume().catch(() => undefined);
-  const b = await buffer(name);
-  if (!b) return 0;
-  const src = g.ctx.createBufferSource();
-  const gain = g.ctx.createGain();
-  const v = (opts.gain ?? 1) * (LEVEL[name as VibeSfx] ?? 1);
-  const t0 = g.ctx.currentTime + (opts.when ?? 0), t1 = t0 + b.duration;
-  gain.gain.setValueAtTime(0, t0);
-  gain.gain.linearRampToValueAtTime(v, t0 + 0.004);
-  gain.gain.setValueAtTime(v, Math.max(t0 + 0.004, t1 - 0.015));
-  gain.gain.linearRampToValueAtTime(0, t1);
-  src.buffer = b;
-  src.connect(gain).connect(g.master);
-  src.start(t0);
-  return b.duration;
+  if (!opts.force && !vibeOn()) return 0;
+  return sound(named(name), { gain: (opts.gain ?? 1) * (TRIM[name as VibeSfx] ?? 1), when: opts.when }).length;
 }
 
-/** A looping bed with a fade in. Returns a stop(fadeSeconds) handle. */
+/** A looping bed with a fade in (seconds). Returns a stop(fadeSeconds) handle. */
 export async function loop(name: VibeSfx, fadeIn = 1.2): Promise<(fade?: number) => void> {
-  const noop = () => undefined;
-  if (!audible()) return noop;
-  const g = audioGraph();
-  if (!g) return noop;
-  const b = await buffer(name);
-  if (!b) return noop;
-  const src = g.ctx.createBufferSource();
-  const gain = g.ctx.createGain();
-  gain.gain.value = 0;
-  src.buffer = b; src.loop = true;
-  src.connect(gain).connect(g.master);
-  src.start();
-  gain.gain.setTargetAtTime(LEVEL[name] ?? 0.5, g.ctx.currentTime, fadeIn / 3);
-  let stopped = false;
-  return (fade = 0.8) => {
-    if (stopped) return; stopped = true;
-    gain.gain.cancelScheduledValues(g.ctx.currentTime);
-    gain.gain.setTargetAtTime(0, g.ctx.currentTime, fade / 3);
-    setTimeout(() => { try { src.stop(); } catch { /* already stopped */ } }, fade * 1000 + 200);
-  };
+  if (!vibeOn()) return () => undefined;
+  const p = sound(named(name), { loop: true, fadeIn: fadeIn * 1000 });
+  return (fade = 0.8) => p.stop(fade * 1000);
 }
 
 // ---- the narrator: never two lines at once, never the same line twice running, and not chatty
@@ -97,9 +47,9 @@ export function lineFile(group: Line) {
   last[group] = i;
   return { file: `${group}-${i}`, text: L[group][i] };
 }
-/** Speak a line from a group. `gap` is the quiet time required since the last line (seconds). */
+/** Speak a line from a group. `gap` is the quiet time required since the last line (seconds). Null when nothing is said. */
 export function narrate(group: Line, opts: { when?: number; gap?: number } = {}): string | null {
-  if (!audible() || s().narrator === false) return null;
+  if (!vibeOn() || !audible(`${group}-0`)) return null;
   const now = performance.now();
   if (now - lastAt < (opts.gap ?? 2.5) * 1000) return null;
   lastAt = now + (opts.when ?? 0) * 1000;
@@ -108,21 +58,7 @@ export function narrate(group: Line, opts: { when?: number; gap?: number } = {})
   return text;
 }
 
-// ---- touch. Android: the vibration API. iPhone (iOS 18+): toggling a native switch control gives a system tick.
-let sw: HTMLLabelElement | null = null;
+/** Touch. A number or a pattern is the older form; src/motion/haptics.ts is the API (`haptic(kind)`). */
 export function haptic(pattern: number | number[] = 12) {
-  if (!s().haptics) return;
-  try {
-    if (navigator.vibrate) { navigator.vibrate(pattern); return; }
-    if (!sw) {
-      sw = document.createElement('label');
-      sw.setAttribute('aria-hidden', 'true');
-      sw.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
-      const input = document.createElement('input');
-      input.type = 'checkbox'; input.setAttribute('switch', ''); input.tabIndex = -1;
-      sw.appendChild(input);
-      document.body.appendChild(sw);
-    }
-    sw.click();
-  } catch { /* no haptics here */ }
+  touch(pattern);
 }

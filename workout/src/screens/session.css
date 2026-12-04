@@ -1,0 +1,154 @@
+/* THE SESSION AND THE REST (DESIGN.md sections 3, 4, 6 and 8; taste board rows 1 to 6).
+   One screen, no page scroll on a phone: the header, the form frame (the part that gives), the numerals, the bar.
+   Everything here is layout and state for src/screens/Workout.tsx, src/workout/RestScreen.tsx, CardioPanel.tsx and
+   Keypad.tsx. Surfaces, type and buttons come from src/styles/index.css; timings are the motion tokens.
+   Only transform and opacity move. */
+
+/* ---------- the column ---------- */
+.ses { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.ses-page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.ses-page[data-away] { visibility: hidden; }
+
+/* ---------- the header: 84 px and the safe area. Name, set, clock, one progress device, one exit ---------- */
+.ses-head { position: sticky; top: 0; z-index: 40; flex: none; padding-top: calc(8px + var(--safe-t)); }
+.ses-head-row { display: flex; align-items: center; gap: 12px; height: 48px; margin-inline: auto; max-width: 72rem; }
+.ses-head-text { min-width: 0; flex: 1; }
+.ses-head-text > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ses-meta { display: flex; align-items: baseline; gap: 12px; margin-top: 2px; white-space: nowrap; }
+.ses-meta > .t-data { color: var(--concrete); }
+.ses-meta > .t-data-s { color: var(--dim); }
+
+/* one segment per exercise: done is full, the current one fills as its sets are logged */
+.ses-segs { display: flex; gap: 6px; margin-inline: auto; max-width: 72rem; }
+.ses-seg { display: flex; flex: 1; align-items: center; height: 28px; }
+.ses-seg > span { position: relative; display: block; width: 100%; height: 4px; overflow: hidden; border-radius: 2px; background: rgb(238 233 222 / 0.12); }
+.ses-seg > span > i { position: absolute; inset: 0; border-radius: 2px; background: var(--bone); transform-origin: 0 50%; transform: scaleX(var(--f, 0));
+  transition: transform var(--dur-base) var(--ease-weight); }
+.ses-seg[data-state='done'] > span > i { opacity: 0.5; }
+.ses-seg[aria-current] > span { background: rgb(238 233 222 / 0.24); }
+
+/* ---------- one exercise (or the cardio block): fills what the header leaves ---------- */
+.ses-block { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin-inline: auto; width: 100%; max-width: 72rem; padding-top: 4px; touch-action: pan-y; }
+
+/* the form frame: a 56 px strip that is always there, and the TV under it in whatever room is left */
+.ses-stage { position: relative; flex: 1 1 0; min-height: 56px; }
+.ses-strip { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 12px 0 16px; text-align: left; }
+.ses-strip-text { min-width: 0; flex: 1; }
+.ses-strip-text > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ses-strip-text > .t-body-2 { color: var(--bone); font-weight: 500; }
+.ses-strip-chev { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--concrete); transition: transform var(--dur-base) var(--ease-weight); }
+.ses-strip[aria-expanded='true'] .ses-strip-chev { transform: rotate(180deg); }
+/* the TV keeps its own look; the frame only gives it a window. If the window is shorter than the set, it scrolls inside. */
+.ses-tv { position: absolute; inset: 64px 0 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-m); scrollbar-width: none; }
+.ses-tv::-webkit-scrollbar { display: none; }
+.ses-tv[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+
+/* ---------- the dock: coach line, set chips, the numerals ---------- */
+.ses-dock { flex: none; display: grid; gap: 12px; padding-top: 4px; }
+.ses-coach { font-family: var(--sans); font-size: 16px; line-height: 1.35; font-weight: 500; letter-spacing: -0.008em; color: var(--bone); text-wrap: balance; }
+.ses-coach + .t-label { margin-top: -8px; }
+
+.ses-chips { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
+.ses-chips > li { min-width: 0; }
+.ses-chip { position: relative; display: grid; place-items: center; width: 100%; height: 44px; border-radius: var(--r-s); white-space: nowrap; }
+.ses-chips[data-tight] .ses-chip { font-size: 11.5px; }
+.ses-chip.is-pending { color: var(--dim); box-shadow: inset 0 0 0 1px var(--line-2); }
+/* the one lit thing in the row */
+.ses-chip.is-current { color: var(--bone); box-shadow: inset 0 0 0 1px var(--amber); }
+.ses-chip.is-done { background: var(--bone); color: var(--ink); }
+
+.ses-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ses-nums[data-solo] { grid-template-columns: minmax(0, 1fr); }
+.ses-num { display: grid; gap: 4px; padding: 12px; }
+/* the figure and its unit on one baseline. It is a button: a tap opens the keypad. */
+.ses-num-fig { display: flex; align-items: baseline; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding-bottom: 18px; border-radius: var(--r-s); color: var(--bone); }
+.ses-fig { font-size: calc(clamp(72px, 22vw, 96px) * var(--fit, 1)); }
+.ses-unit { position: relative; flex: none; font-size: clamp(15px, 4.6vw, 19px); line-height: 1; white-space: nowrap; }
+/* "each", "each side": hangs under the unit, in the space the figure's line leaves */
+.ses-unit-note { position: absolute; right: 0; top: calc(100% + 5px); font-family: var(--mono); font-stretch: 80%; font-size: 11.5px; line-height: 1; font-weight: 450; color: var(--dim); }
+.ses-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ses-key { display: grid; place-items: center; height: 56px; color: var(--bone); }
+.ses-key:disabled { opacity: 0.4; }
+
+/* a block that is finished: the same slot the numerals had */
+.ses-done { display: flex; align-items: center; gap: 16px; min-height: 120px; padding: 20px; }
+.ses-done-mark { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--iron); box-shadow: var(--edge); color: var(--bone); }
+.ses-facts { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 2px; }
+
+/* ---------- the bar: one slot, 64 px, above the safe area. Log set, Next exercise, I'm ready, Start timer ---------- */
+.ses-bar { position: sticky; bottom: 0; z-index: 30; flex: none; display: flex; gap: 12px; padding: 12px 0 calc(16px + var(--safe-b)); }
+.ses-bar > .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+.ses-bar > .ses-bar-side { flex: 0 0 auto; padding-inline: 20px; }
+
+/* ---------- a wide screen: the TV on the left and never collapsed away, the numerals on the right ---------- */
+@media (min-width: 1024px) {
+  .ses-block { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 40px; align-content: start; padding-top: 24px; }
+  .ses-stage { grid-row: 1 / span 3; min-height: 520px; }
+  .ses-bar { position: static; padding-bottom: 24px; }
+  .ses-dock { align-self: start; }
+}
+/* a very short screen (a phone on its side): the page scrolls and the bar needs something behind it */
+@media (max-height: 520px) {
+  .ses-bar { background: var(--soot); box-shadow: 0 -1px 0 var(--line); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+  .ses-head { background: var(--soot); }
+}
+
+/* ---------- rest: the clock, one ring, one action ---------- */
+.rest { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  padding-top: calc(16px + var(--safe-t)); }
+.rest-col { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; max-width: 30rem; margin-inline: auto; }
+.rest-next { display: grid; gap: 2px; min-height: 56px; padding-bottom: 12px; box-shadow: inset 0 -1px 0 var(--line); }
+.rest-next > .t-heading { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rest-mid { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-block: 16px 24px; }
+.rest-word { text-align: center; }
+/* the ring's box, with the two steps in its lower corners: under the thumb, clear of the stroke */
+.rest-dial { position: relative; display: grid; place-items: center; width: 100%; margin-top: 12px; }
+.rest-step { position: absolute; bottom: -8px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--bone); white-space: nowrap; }
+.rest-step:first-of-type { left: 0; } .rest-step:last-of-type { right: 0; }
+.rest-clock { color: var(--bone); transition: none; }
+/* the last three seconds burn hotter */
+.rest-dial[data-late] .rest-clock { color: var(--amber-core); }
+.rest-dial[data-late] svg circle:nth-of-type(2) { stroke: var(--amber-core); }
+.rest-rir { display: grid; gap: 8px; }
+.rest-rir-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rest-rir-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rest-rir-row > button { height: 48px; border-radius: var(--r-s); font-size: 14px; color: var(--concrete); box-shadow: inset 0 0 0 1px var(--line-2); }
+.rest-rir-row > button[aria-checked='true'] { background: var(--bone); color: var(--ink); box-shadow: none; }
+.rest .ses-bar { padding-top: 16px; }
+
+/* the cut into rest and back runs on the page's own snapshots (src/motion/route.tsx). While it runs the page under
+   it is already the new one: let the finger through, so rest never waits for its own entrance. */
+html[data-cut-inpage]::view-transition { pointer-events: none; }
+
+/* ---------- cardio: the same parts ---------- */
+.cardio-card { display: grid; gap: 8px; padding: 16px; }
+.cardio-card ol { display: grid; gap: 6px; }
+.cardio-card li { display: flex; gap: 12px; }
+.cardio-card li > .t-data-s { flex: none; width: 12px; padding-top: 3px; color: var(--dim); }
+.cardio-mid { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-block: 12px 4px; }
+.cardio-seg { text-align: center; }
+.cardio-clock { font-size: clamp(56px, 17vw, 72px); }
+.cardio-reset { height: 44px; padding-inline: 12px; font-size: 14px; color: var(--concrete); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+/* ---------- the keypad sheet: the value is the hero, the keys are type ---------- */
+.pad { display: grid; gap: 8px; }
+.pad-value { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 88px; }
+.pad-value > .t-numeral-1 { font-variant-numeric: lining-nums tabular-nums; }
+.pad-value > .t-label { font-size: 19px; line-height: 1; }
+.pad-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pad-quick > button { height: 48px; border-radius: var(--r-s); }
+.pad-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pad-keys > button { display: grid; place-items: center; height: 64px; border-radius: var(--r-s); font-family: var(--mono); font-stretch: 80%; font-size: 24px; font-weight: 450; color: var(--bone); }
+.pad-keys > button:disabled { opacity: 0; pointer-events: none; }
+/* the confirm sits where Log set does: 16 px above the safe area (the sheet's own foot is 24) */
+.pad-confirm { margin-bottom: -8px; }
+
+/* ---------- the finish sheet ---------- */
+.fin-ledger { display: grid; }
+.fin-ledger > div { display: flex; align-items: baseline; justify-content: space-between; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
+.fin-ledger .t-numeral-3 { color: var(--bone); }
+.fin-actions { display: grid; gap: 12px; margin-top: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ses-seg > span > i, .ses-strip-chev { transition: none; }
+}

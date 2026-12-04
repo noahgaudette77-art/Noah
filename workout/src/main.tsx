@@ -1,11 +1,16 @@
-import { StrictMode } from 'react';
+import { StrictMode, startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App';
 import { startAutoBackup } from './lib/backup';
-import { installPressBloom } from './lib/fx';
+import { installSound } from './lib/sound';
+import { installPress } from './motion/press';
+import { installScroll } from './motion/scroll';
 
-installPressBloom();
+// the app's sense of touch: pressed states with their tick and haptic, the scroll-driven header, the sound model
+installPress();
+installScroll();
+installSound();
 import { registerSW } from 'virtual:pwa-register';
 
 // Offline copy for the gym, but never a stale one: when a new version is published the page swaps to it
@@ -22,8 +27,13 @@ void updateSW;
 
 startAutoBackup();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The first render is a transition: React builds the first screen in short slices instead of one long task, so
+// the page stays responsive while it starts. Until it lands, index.html's own launch mark is on screen.
+const root = createRoot(document.getElementById('root')!);
+startTransition(() => {
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

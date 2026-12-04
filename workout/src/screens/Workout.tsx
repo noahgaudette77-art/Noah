@@ -1,7 +1,14 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// THE SESSION (DESIGN.md section 8: the numerals; logging a set stamps the chip and cuts to rest).
+// One screen that does not scroll on a phone: a header (name, set, clock, one segment per exercise, Finish), the
+// form frame (the TV, in whatever room is left, or folded to its strip), the coach line, the set chips, two
+// numerals, and one lit bar in one slot: Log set, Next exercise, I'm ready. Layout and states live in
+// ./session.css. The logging calls, their order and their timers are the ones this screen has always had.
+import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
+import { ambient } from '../ambient';
 import { Icon } from '../components/Icon';
-import { Button, Label, Ring, Sheet, Stepper } from '../components/ui';
+import { Button, Label, Sheet, Stepper } from '../components/ui';
 import { EXERCISES, dayForSession } from '../data/program';
 import type { ExerciseLog, SessionLog, SetLog } from '../data/types';
 import { type PR, prFor } from '../logic/motivation';
@@ -12,30 +19,22 @@ import {
 import { getState, useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { useWakeLock } from '../lib/wakeLock';
-import { buzz, play } from '../lib/sfx';
 import { today } from '../lib/today';
 import { VideoPrint } from '../demo/VideoPrint';
-import { setRoom } from '../room/state';
 import { say } from '../lib/audio';
+import { sound } from '../lib/sound';
 import { CardioPanel } from '../workout/CardioPanel';
+import { Keypad } from '../workout/Keypad';
 import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../workout/plan';
-import { PRMoment } from '../workout/PRMoment';
+import { PRMoment, warmMedals } from '../workout/PRMoment';
 import { RestScreen, type RestState } from '../workout/RestScreen';
-import { dur, tween } from '../lib/motion';
-import { STAMP_IMPACT } from '../components/iron';
-import { shake } from '../lib/fx';
+import { haptic } from '../motion/haptics';
+import { Odometer } from '../motion/Odometer';
+import { runCut, sharedTo } from '../motion/route';
+import { ms, spring, tween } from '../motion/tokens';
 import { vibeOf } from '../logic/storage';
-import { haptic, narrate, prefetch, vfx } from '../lib/vibe';
-
-/** A logged set is struck through: one clean red line, drawn fast, then it fades. */
-function BladeStrike() {
-  return (
-    <div className="pointer-events-none absolute inset-0 z-10 overflow-visible" aria-hidden="true">
-      <motion.div className="strike-cut" style={{ rotate: -4 }} initial={{ scaleX: 0, opacity: 1 }} animate={{ scaleX: 1, opacity: [1, 1, 0.8] }}
-        transition={{ scaleX: { duration: 0.16, ease: [0.6, 0, 0.9, 0.5] }, opacity: { duration: 0.9, times: [0, 0.4, 1] } }} />
-    </div>
-  );
-}
+import { narrate, prefetch } from '../lib/vibe';
+import './session.css';
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
@@ -48,22 +47,52 @@ function useNow(ms: number, on: boolean) {
   return now;
 }
 
-// ---------------------------------------------------------------- logged-set chips
-function SetChips({ log, onEdit }: { log: ExerciseLog; onEdit: (i: number) => void }) {
+/** How long a stamped chip keeps the row (a superset moves to its partner at once; the row follows after this). */
+const STAMP_HOLD = ms.slow;
+/** the size a stamped chip lands from */
+const STAMP_FROM = 1.22;
+
+let inpage = 0;
+/**
+ * A decision on this page (into rest, back to the set) is a cut, like a change of route: the page as it stood is
+ * wiped away by the edge and the new state is complete behind it (src/motion/route.tsx). Under reduced motion, or
+ * with the page hidden, the change is made at once.
+ */
+function cutTo(change: () => void, back = false) {
+  const root = document.documentElement;
+  const mine = ++inpage;
+  // while the edge travels the page under it is already the new one: let taps reach it (session.css)
+  root.dataset.cutInpage = '';
+  window.setTimeout(() => { if (mine === inpage) delete root.dataset.cutInpage; }, ms.settle + 2 * ms.instant);
+  runCut({ kind: back ? 'pop' : 'session', dir: back ? -1 : 1, blade: !back }, () => flushSync(change), { from: '/workout', to: '/workout', shared: 'none' });
+}
+
+// ---------------------------------------------------------------- the set chips
+/** One row of equal cells in one shape: done is `35×10` on bone, the set you are on wears the amber line, the rest are numbered. */
+function SetChips({ log, current, stamped, onEdit }: { log: ExerciseLog; current: number; stamped: { s: number; at: number } | null; onEdit: (i: number) => void }) {
   const reduce = useReducedMotion();
   const bw = EXERCISES[log.exerciseId].load === 'bodyweight';
+  const row = useRef<HTMLOListElement>(null);
+  // the logged set is stamped: it lands a size up and is set down, already filled (before the first paint)
+  useLayoutEffect(() => {
+    const el = stamped && !reduce ? row.current?.children[stamped.s] : null;
+    if (!(el instanceof HTMLElement)) return;
+    const run = animate(el, { scale: [STAMP_FROM, 1] }, spring.stamp);
+    return () => run.stop();
+  }, [stamped?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ol className="flex flex-wrap gap-2" aria-label="Sets">
-      {log.sets.map((s, i) => (
-        <li key={i}>
-          <button type="button" onClick={() => s.done && onEdit(i)} disabled={!s.done}
-            className={`press relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 text-sm font-semibold ${s.done ? 'bg-chalk text-void' : 'bg-white/[0.05] text-smoke shadow-lit'}`}>
-            {s.done && !reduce && <motion.span className="absolute inset-0 rounded-full bg-white" initial={{ opacity: 0.9, scale: 0.4 }} animate={{ opacity: 0, scale: 1.8 }} transition={tween(dur.l, 'decel')} />}
-            <span className="sr-only">Set {i + 1}{s.drop ? ', drop' : ''}{s.done ? ', ' : ', not done'}</span>
-            {s.done ? <>{s.drop && <span className="opacity-60">D</span>}{bw ? '' : `${s.weight}×`}{s.reps}<span className="sr-only">, edit</span></> : <span aria-hidden="true">{s.drop ? 'Drop' : i + 1}</span>}
-          </button>
-        </li>
-      ))}
+    <ol ref={row} className="ses-chips" style={{ ['--n' as string]: log.sets.length }} data-tight={log.sets.length > 4 ? '' : undefined} aria-label="Sets">
+      {log.sets.map((s, i) => {
+        return (
+          <li key={i}>
+            <button type="button" onClick={() => s.done && onEdit(i)} disabled={!s.done} aria-current={i === current ? 'step' : undefined}
+              className={`ses-chip t-data ${s.done ? 'is-done' : i === current ? 'is-current' : 'is-pending'}`}>
+              <span className="sr-only">Set {i + 1}{s.drop ? ', drop' : ''}{s.done ? ', ' : i === current ? ', this set' : ', not done'}</span>
+              {s.done ? <span>{s.drop && <span className="opacity-60">D</span>}{bw ? '' : `${s.weight}×`}{s.reps}<span className="sr-only">, edit</span></span> : <span aria-hidden="true">{s.drop ? 'Drop' : i + 1}</span>}
+            </button>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -77,35 +106,113 @@ function EditSet({ log, idx, onClose }: { log: ExerciseLog; idx: number; onClose
       <div><Label>Reps</Label><Stepper value={s.reps} onChange={(v) => updateSet(log.exerciseId, idx, { reps: Math.round(v) })} step={1} max={50} unit="reps" label="Reps" /></div>
       <div>
         <Label>Reps left in the tank</Label>
-        <div className="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Reps in reserve">
+        <div className="rest-rir-row mt-2" role="radiogroup" aria-label="Reps in reserve">
           {[0, 1, 2, 3].map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={s.rir === r} onClick={() => updateSet(log.exerciseId, idx, { rir: r })}
-              className={`h-12 rounded-[14px] font-semibold ${s.rir === r ? 'bg-chalk text-void' : 'bg-white/[0.05] text-ash shadow-lit'}`}>{r === 3 ? '3+' : r}</button>
+            <button key={r} type="button" role="radio" aria-checked={s.rir === r} onClick={() => updateSet(log.exerciseId, idx, { rir: r })} className="t-data">{r === 3 ? '3+' : r}</button>
           ))}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="ghost" onClick={() => { updateSet(log.exerciseId, idx, { done: false }); onClose(); }}>Undo set</Button>
+        <Button variant="quiet" onClick={() => { updateSet(log.exerciseId, idx, { done: false }); onClose(); }}>Undo set</Button>
         <Button variant="secondary" onClick={onClose}>Done</Button>
       </div>
     </div>
   );
 }
 
+// ---------------------------------------------------------------- the numerals
+const clamp50 = (v: number) => Math.max(0, Math.min(50, v));
+/** A figure with its unit on one baseline, and minus and plus under it at 56 px. A tap on the figure opens the keypad. */
+function NumPlate({ kind, label, value, unit, note, step, at, onChange, onOpen }: {
+  kind: 'weight' | 'reps'; label: string; value: number; unit: string; note?: string; step: number;
+  /** which set this is: a new set shows its figure at once; only your own steps roll it */
+  at: string; onChange: (v: number) => void; onOpen: () => void;
+}) {
+  const decimals = Number.isInteger(value) ? 0 : Number.isInteger(value * 10) ? 1 : 2;
+  const chars = value.toFixed(decimals).length;
+  const fit = chars <= 2 ? 1 : chars === 3 ? 0.78 : chars === 4 ? 0.6 : 0.48;
+  return (
+    <div className="plate ses-num" role="group" aria-label={label}>
+      <button type="button" className="ses-num-fig" data-numeral={kind} style={{ ['--fit' as string]: fit }} onClick={onOpen} aria-label={`${label}, ${value} ${unit}${note ? ` ${note}` : ''}. Type a value`}>
+        <Odometer key={at} value={value} decimals={decimals} group={false} speed="step" className="t-numeral-1 ses-fig" />
+        <span className="ses-unit t-label">{unit}{note && <span className="ses-unit-note">{note}</span>}</span>
+      </button>
+      <div className="ses-keys">
+        <button type="button" className="control ses-key" disabled={value <= 0} onClick={() => onChange(clamp50(+(value - step).toFixed(2)))} aria-label={`Decrease ${label}`}><Icon name="minus" size={22} /></button>
+        <button type="button" className="control ses-key" disabled={value >= 50} onClick={() => onChange(clamp50(+(value + step).toFixed(2)))} aria-label={`Increase ${label}`}><Icon name="plus" size={22} /></button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the form frame
+const FORM_KEY = 'tempo.session.form';
+/** The TV in a frame that folds to its 56 px strip. The choice is kept for this session (sessionStorage). */
+function FormFrame({ sessionId, line, children, onOpen }: { sessionId: string; line: string; children: ReactNode; onOpen: (open: boolean) => void }) {
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(FORM_KEY) !== sessionId; } catch { return true; } });
+  // folded away it is not laid out at all, so the TV asks for nothing
+  const [gone, setGone] = useState(!open);
+  useEffect(() => { onOpen(open); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a short screen shows the top of the TV; the window scrolls inside and its foot fades while there is more below
+  const win = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = win.current;
+    if (!el || gone) return;
+    const read = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    return () => { el.removeEventListener('scroll', read); ro?.disconnect(); };
+  }, [gone]);
+  const toggle = () => {
+    const next = !open;
+    if (next) setGone(false);
+    setOpen(next);
+    try { if (next) sessionStorage.removeItem(FORM_KEY); else sessionStorage.setItem(FORM_KEY, sessionId); } catch { /* private mode */ }
+  };
+  return (
+    <div className="ses-stage">
+      <button type="button" className="plate ses-strip" aria-expanded={open} aria-controls="ses-tv" data-tv-toggle onClick={toggle}>
+        <Icon name="film" size={20} className="shrink-0 text-concrete" />
+        <span className="ses-strip-text">
+          <span className="t-label">Tempo</span>
+          <span className="t-body-2">{line}</span>
+        </span>
+        <span className="ses-strip-chev" aria-hidden="true"><Icon name="chevron-down" size={20} /></span>
+      </button>
+      <motion.div ref={win} id="ses-tv" className="ses-tv" data-more={more ? '' : undefined} initial={false} aria-hidden={!open}
+        animate={open ? { opacity: 1, y: 0 } : { opacity: 0, y: reduce ? 0 : -8 }} transition={open ? tween('base', 'weight') : tween('fast', 'lift')}
+        onAnimationComplete={() => { if (!open) setGone(true); }}
+        style={{ display: gone ? 'none' : undefined, pointerEvents: open ? undefined : 'none' }}>
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- strength block
-function StrengthPanel({ block, session, index, total, onLogged, onAdvance, covered }: {
+function StrengthPanel({ block, session, index, total, onLogged, onAdvance, covered, head, clock }: {
   block: StrengthBlock; session: SessionLog; index: number; total: number; covered?: boolean;
   onLogged: (info: { i: number; s: number; set: SetLog; blockDone: boolean; roundDone: boolean }) => void; onAdvance: () => void;
+  /** the header's text slot: the exercise names itself there */
+  head: HTMLElement | null; clock: ReactNode;
 }) {
   const logs = logsOf(block, session);
   const ns = nextSet(block, logs);
   const [focus, setFocus] = useState(ns?.i ?? 0);
   useEffect(() => { if (ns) setFocus(ns.i); }, [ns?.i, ns?.s]); // eslint-disable-line react-hooks/exhaustive-deps
   const [, setReplay] = useState(0);
-  
-  const [stamp, setStamp] = useState(0);
+
+  // the chip that was just logged: which exercise of the block, which set
+  const [stamp, setStamp] = useState<{ i: number; s: number; at: number } | null>(null);
   const [phase, setPhase] = useState<'idle' | 'countdown' | 'set'>('idle');
   const [edit, setEdit] = useState<{ log: ExerciseLog; idx: number } | null>(null);
+  const [pad, setPad] = useState<'weight' | 'reps' | null>(null);
+  const [tvOpen, setTvOpen] = useState(true);
   const slot = block.slots[focus];
   const log = logs[focus];
   const ex = EXERCISES[slot.exerciseId];
@@ -118,28 +225,19 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   const working = log.sets.filter((x) => !x.drop).length;
   const allDone = !ns;
 
-  const stampAt = useRef<HTMLDivElement>(null);
   const cold = useStore((s) => vibeOf(s.settings) === 'cold');
   const logSet = useCallback(() => {
     if (setIdx < 0 || !cur) return;
     updateSet(ex.id, setIdx, { done: true });
-    if (cold) {
-      // Cold Open: the blade strike. A mechanical click with the tap (and the haptic, inside the gesture), the scrape
-      // as the cut crosses the row, and the narrator now and then (never more than every 25 s)
-      haptic(14); void vfx('click'); void vfx('strike', { when: 0.05 });
-      setTimeout(() => shake(2), 160);
-      narrate('set', { gap: 25, when: 0.45 });
-    } else {
-      // the set-complete moment: a rubber stamp lands, then the thud and the pulse arrive with the ink (STAMP_IMPACT),
-      // not with the tap; the set itself is logged instantly
-      // at impact: the thud, the pulse and a 2 px jolt
-      setTimeout(() => {
-        play('set-done'); buzz([18, 30, 40]); shake(2);
-      }, STAMP_IMPACT * 1000);
-      say('set-complete');
-    }
-    setStamp(Date.now());
-    setTimeout(() => setStamp(0), 1100);
+    // the set-logged moment, all of it with the tap: the chip stamps and fills, the numerals hold still, one tap in
+    // the hand, one sound, and the lamp surges once. The narrator speaks now and then (never more than every 25 s).
+    haptic('medium');
+    sound('set-logged');
+    ambient.pulse('surge');
+    if (cold) narrate('set', { gap: 25, when: 0.45 }); else say('set-complete');
+    const at = Date.now();
+    setStamp({ i: focus, s: setIdx, at });
+    setTimeout(() => setStamp((x) => (x && x.at === at ? null : x)), STAMP_HOLD);
     setPhase('idle');
     const after = logsOf(block, getState().active!);
     const blockDone = !nextSet(block, after);
@@ -148,9 +246,6 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     onLogged({ i: focus, s: setIdx, set: { ...cur, done: true }, blockDone, roundDone });
     if (!roundDone || (block.kind === 'single' && after[focus].sets[setIdx + 1]?.drop)) setReplay((r) => r + 1);
   }, [setIdx, cur, ex.id, block, focus, onLogged, cold]);
-
-  // the room holds still while a set runs
-  useEffect(() => { setRoom({ still: phase !== 'idle' }); return () => setRoom({ still: false }); }, [phase]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -162,76 +257,74 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     return () => window.removeEventListener('keydown', k);
   }, [phase, logSet]);
 
+  // confirm in place first: the stamped chip keeps its row for a moment, even when a superset has already moved on
+  const shown = stamp ? stamp.i : focus;
+  const shownLog = logs[shown];
+  const setLabel = allDone ? 'Done' : cur?.drop ? 'Drop set' : `Set ${setIdx + 1} of ${working}`;
+
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
-      {/* demo: huge, pinned on phones */}
-      <div className="relative -mx-4 sm:mx-0 lg:sticky lg:top-24 lg:self-start">
-        <div className="mx-4 sm:mx-0">
-          <VideoPrint key={slot.exerciseId} id={slot.exerciseId} tempo={tempo} suspended={covered || phase !== 'idle'} compact />
-        </div>
+    <>
+      {head && createPortal(
+        <>
+          <h1 className="t-heading">{ex.name}</h1>
+          <p className="ses-meta"><span className="t-data">{setLabel}</span>{clock}</p>
+        </>, head)}
+
+      <FormFrame sessionId={session.id} line={tempoText(tempo)} onOpen={setTvOpen}>
+        <VideoPrint key={slot.exerciseId} id={slot.exerciseId} tempo={tempo} suspended={covered || phase !== 'idle' || !tvOpen} compact />
+      </FormFrame>
+
+      <div className="ses-dock">
         {block.kind === 'superset' && (
-          <div className="mx-4 mt-3 flex w-fit gap-1 rounded-[14px] p-1 glass sm:mx-0" role="tablist" aria-label="Superset exercise">
+          <div className="seg" role="tablist" aria-label="Superset exercise">
             {block.slots.map((s, i) => (
               <button key={s.exerciseId} type="button" role="tab" aria-selected={focus === i} onClick={() => { setFocus(i); setReplay((r) => r + 1); }}
-                className={`press h-11 rounded-full px-4 text-sm font-semibold ${focus === i ? 'bg-chalk text-void' : 'text-ash hover:text-chalk'}`}>
-                {block.group}{i + 1}
+                className="seg-item min-h-[44px] min-w-0 truncate px-3">
+                <span className="t-data mr-1.5 opacity-70">{block.group}{i + 1}</span>{EXERCISES[s.exerciseId].short}
               </button>
             ))}
           </div>
         )}
-      </div>
+        {cur && !allDone && <p className="ses-coach">{beatLine(slot, prev, setIdx, cur, today())}</p>}
+        {rec.stage !== 'load' && <p className="t-label">{STAGE_LABEL[rec.stage]} this session</p>}
 
-      <div className="relative mt-4 lg:mt-0">
-        <p className="label">Exercise {index + 1} of {total}{block.kind === 'superset' ? ` · Superset ${block.group}${focus + 1}` : ''}</p>
-        <motion.h2 key={ex.id} data-shake className="display paint-on mt-2 text-[36px] sm:text-[58px]">{ex.name}</motion.h2>
-        <p className="mt-2 hidden text-ash lg:block">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · {tempoText(tempo)} · rest {slot.rest} s</p>
-        {cur && !allDone && <p className="mt-2 flex items-start gap-2 font-semibold lg:hidden"><Icon name="target" size={20} className="mt-0.5 shrink-0 text-ember" />{beatLine(slot, prev, setIdx, cur, today())}</p>}
-        {allDone && <p className="mt-2 text-ash lg:hidden">{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''} · rest {slot.rest} s</p>}
-        {rec.stage !== 'load' && <p className="mt-1 text-sm font-semibold text-chalk">{STAGE_LABEL[rec.stage]} this session</p>}
+        <SetChips log={shownLog} current={shown === focus ? setIdx : -1} stamped={stamp} onEdit={(i) => setEdit({ log: shownLog, idx: i })} />
 
         {allDone ? (
-          <div className="mt-8 rounded-[14px] p-6 lit band70">
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-chalk text-void"><Icon name="check" size={28} /></span>
-            <p className="display mt-4 text-[40px]">{block.kind === 'superset' ? 'Superset done' : 'Exercise done'}</p>
-            <div className="mt-3"><SetChips log={log} onEdit={(i) => setEdit({ log, idx: i })} /></div>
-            <Button variant="primary" size="lg" className="mt-6 w-full" onClick={onAdvance}>{index + 1 < total ? 'Next exercise' : 'Finish session'}<Icon name="chevR" size={20} /></Button>
+          <div className="plate ses-done">
+            <span className="ses-done-mark"><Icon name="check" size={24} stamp /></span>
+            <div className="min-w-0">
+              <p className="t-display-3">{block.kind === 'superset' ? 'Superset done' : 'Exercise done'}</p>
+              <p className="ses-facts t-data mt-1.5 text-concrete"><span>{working} × {repStr(slot.reps)}{ex.perSide ? ' each side' : ''}</span><span>rest {slot.rest} s</span></p>
+            </div>
           </div>
         ) : cur && (
-          <>
-            <div className="mt-4 flex items-center justify-between">
-              <p className="display text-[30px]">{cur.drop ? 'Drop set' : `Set ${setIdx + 1}`}<span className="text-smoke"> of {working}</span></p>
-              <SetChips log={log} onEdit={(i) => setEdit({ log, idx: i })} />
-            </div>
-            <div ref={stampAt} data-shake className={`relative mt-3 grid gap-3 ${bw ? 'grid-cols-1' : 'grid-cols-2'}`}>
-              <AnimatePresence>
-                {stamp > 0 && (
-                  <motion.div key={stamp} className="pointer-events-none absolute inset-0 z-10" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: tween(dur.m, 'accel') }} aria-hidden="true">
-                    <BladeStrike />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              {!bw && (
-                <div className="rounded-[14px] px-2 py-3 lit">
-                  <Stepper value={cur.weight} onChange={(v) => updateWeight(ex.id, setIdx, v)} step={5} max={50} unit={ex.load === 'pair' ? 'lb each' : 'lb'} label="Weight" size="xl" />
-                </div>
-              )}
-              <div className="rounded-[14px] px-2 py-3 lit">
-                <Stepper value={cur.reps} onChange={(v) => updateSet(ex.id, setIdx, { reps: Math.round(v) })} step={1} max={50} unit={ex.perSide ? 'reps each side' : 'reps'} label="Reps" size="xl" />
-              </div>
-            </div>
-            <p className="mt-4 hidden items-start gap-2.5 text-[17px] font-semibold lg:flex"><Icon name="target" size={22} className="mt-0.5 shrink-0 text-ember" />{beatLine(slot, prev, setIdx, cur, today())}</p>
-            {/* the one action: pinned to the bottom on phones so it is always in reach */}
-            <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto] gap-3 bg-gradient-to-t from-void via-void/95 to-void/0 px-4 pb-[calc(16px+var(--safe-b))] pt-8 lg:static lg:mt-6 lg:bg-none lg:p-0">
-              <Button variant="primary" size="xl" icon="check" className="col-span-2" onClick={logSet}>Log set {setIdx + 1}</Button>
-            </div>
-          </>
+          <div className="ses-nums" data-solo={bw ? '' : undefined}>
+            {!bw && (
+              <NumPlate kind="weight" label="Weight" value={cur.weight} unit="lb" note={ex.load === 'pair' ? 'each' : undefined} step={5} at={`${ex.id}:${setIdx}`}
+                onChange={(v) => updateWeight(ex.id, setIdx, v)} onOpen={() => setPad('weight')} />
+            )}
+            <NumPlate kind="reps" label="Reps" value={cur.reps} unit="reps" note={ex.perSide ? 'each side' : undefined} step={1} at={`${ex.id}:${setIdx}`}
+              onChange={(v) => updateSet(ex.id, setIdx, { reps: Math.round(v) })} onOpen={() => setPad('reps')} />
+          </div>
         )}
+      </div>
+
+      {/* the one action: one slot, 64 px, above the safe area. Its label changes; it never moves. */}
+      <div className="ses-bar">
+        {allDone
+          ? <Button variant="primary" size="lg" breathe {...sharedTo('start')} onClick={onAdvance}>{index + 1 < total ? 'Next exercise' : 'Finish session'}</Button>
+          : <Button variant="primary" size="lg" icon="check" breathe {...sharedTo('start')} onClick={logSet}>Log set {setIdx + 1}</Button>}
       </div>
 
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `Edit set ${edit.idx + 1}` : 'Edit set'}>
         {edit && <EditSet log={logsOf(block, getState().active ?? session)[block.slots.findIndex((s) => s.exerciseId === edit.log.exerciseId)]} idx={edit.idx} onClose={() => setEdit(null)} />}
       </Sheet>
-    </div>
+      <Keypad open={pad === 'weight' && !!cur && !bw} title="Weight" unit={ex.load === 'pair' ? 'lb each' : 'lb'} value={cur?.weight ?? 0} step={5} max={50} decimal
+        onCommit={(v) => updateWeight(ex.id, setIdx, v)} onClose={() => setPad(null)} />
+      <Keypad open={pad === 'reps' && !!cur} title="Reps" unit={ex.perSide ? 'reps each side' : 'reps'} value={cur?.reps ?? 0} step={1} max={50}
+        onCommit={(v) => updateSet(ex.id, setIdx, { reps: Math.round(v) })} onClose={() => setPad(null)} />
+    </>
   );
 }
 
@@ -240,18 +333,22 @@ export default function Workout() {
   const session = useStore((s) => s.active);
   // the screen stays on while a session runs (no unlocking the phone between sets)
   useWakeLock(!!session);
-  // the rest screen's dumbbell is 3D: warm the engine once this screen has settled, not at the first rest
+  // a record must never wait for its medal: the turntables are fetched once a session is open, never at launch
+  const live = !!session;
+  useEffect(() => { if (live) warmMedals(); }, [live]);
   // Cold Open vibe: warm the blade (PR, finish) and the session's sounds in the background, so every moment lands on time
   useEffect(() => {
     if (vibeOf(getState().settings) !== 'cold') return;
-    const t = setTimeout(() => { prefetch(['click', 'strike', 'tick', 'low', 'hit', 'slash']); }, 2500);
+    const t = setTimeout(() => { prefetch(['click', 'strike', 'tick', 'low', 'hit', 'slash', 'set-logged', 'rest-tick', 'rest-done']); }, 2500);
     return () => clearTimeout(t);
   }, []);
   const [rest, setRest] = useState<RestState | null>(null);
   const [pr, setPr] = useState<PR | null>(null);
   const [prSeen] = useState(() => new Set<string>());
   const [finishOpen, setFinishOpen] = useState(false);
-  const [quit, setQuit] = useState(false);
+  // discard is destructive: the first tap arms it, the second does it
+  const [armed, setArmed] = useState(false);
+  const [head, setHead] = useState<HTMLElement | null>(null);
   const now = useNow(1000, !!session);
   const reduce = useReducedMotion();
 
@@ -292,30 +389,39 @@ export default function Workout() {
     // rest, with a preview of what comes next
     const live = getState().active!;
     let next: RestState['next'] = null;
+    const upNext = (id: string, name: string, facts: string[], beat: string): RestState['next'] => ({ id, name, facts, line: facts.join(', '), beat });
     const after = nextSet(block, logsOf(block, live));
     if (after) {
       const ns = block.slots[after.i], nl = logsOf(block, live)[after.i];
-      next = { id: ns.exerciseId, name: EXERCISES[ns.exerciseId].name, line: `${nl.sets[after.s].drop ? 'Drop set' : `Set ${after.s + 1} of ${nl.sets.filter((x) => !x.drop).length}`} · ${EXERCISES[ns.exerciseId].load === 'bodyweight' ? '' : `${nl.sets[after.s].weight} lb · `}${repStr(ns.reps)} reps`, beat: beatLine(ns, slotHistory(ns, live.id)[0], after.s, nl.sets[after.s], today()) };
+      next = upNext(ns.exerciseId, EXERCISES[ns.exerciseId].name,
+        [nl.sets[after.s].drop ? 'Drop set' : `Set ${after.s + 1} of ${nl.sets.filter((x) => !x.drop).length}`, ...(EXERCISES[ns.exerciseId].load === 'bodyweight' ? [] : [`${nl.sets[after.s].weight} lb`]), `${repStr(ns.reps)} reps`],
+        beatLine(ns, slotHistory(ns, live.id)[0], after.s, nl.sets[after.s], today()));
     } else {
       const nb = blocks[cursor + 1];
       if (nb && nb.kind !== 'cardio') {
         const ns = nb.slots[0], nl = logsOf(nb, live)[0];
-        next = { id: ns.exerciseId, name: EXERCISES[ns.exerciseId].name, line: `${nl.sets.filter((x) => !x.drop).length} × ${repStr(ns.reps)} · ${EXERCISES[ns.exerciseId].load === 'bodyweight' ? 'bodyweight' : `${nl.sets[0].weight} lb`}`, beat: beatLine(ns, slotHistory(ns, live.id)[0], 0, nl.sets[0], today()) };
+        next = upNext(ns.exerciseId, EXERCISES[ns.exerciseId].name,
+          [`${nl.sets.filter((x) => !x.drop).length} × ${repStr(ns.reps)}`, EXERCISES[ns.exerciseId].load === 'bodyweight' ? 'bodyweight' : `${nl.sets[0].weight} lb`],
+          beatLine(ns, slotHistory(ns, live.id)[0], 0, nl.sets[0], today()));
       } else if (nb && nb.kind === 'cardio') {
-        next = { id: nb.cardio.demo, name: nb.cardio.name, line: `${nb.cardio.minutes} min`, beat: nb.cardio.details[0] };
+        next = upNext(nb.cardio.demo, nb.cardio.name, [`${nb.cardio.minutes} min`], nb.cardio.details[0]);
       }
       if (!nb) return; // last set of the session: no rest needed
     }
     const endsAt = Date.now() + slot.rest * 1000;
-    setTimeout(() => setRest({ endsAt, total: slot.rest, next, logged: { exerciseId: ex.id, idx: info.s, rir: info.set.rir, label: `${ex.short}, set ${info.s + 1}` } }), reveal);
+    const state: RestState = { endsAt, total: slot.rest, next, logged: { exerciseId: ex.id, idx: info.s, rir: info.set.rir, label: `${ex.short}, set ${info.s + 1}` } };
+    // the cut to rest: the clock is already running behind the edge. A new best takes the screen by itself.
+    setTimeout(() => (p ? setRest(state) : cutTo(() => setRest(state))), reveal);
   }, [session, block, blocks, cursor, prSeen]);
+  // back to the set: the same edge, the other way
+  const endRest = useCallback(() => cutTo(() => setRest(null), true), []);
 
   if (!session || !day || !block) {
     return (
       <div className="gutter mx-auto grid min-h-screen max-w-md place-items-center text-center">
         <div>
           <Label>No session running</Label>
-          <h1 className="display mt-3 text-[56px]">Nothing to log</h1>
+          <h1 className="t-display-2 mt-3">Nothing to log</h1>
           <Button variant="primary" className="mt-6" onClick={() => navigate('/')}>Go to Today</Button>
         </div>
       </div>
@@ -323,78 +429,71 @@ export default function Workout() {
   }
   const done = setsDone(session), total = setsTotal(session);
   const blockDone = (b: Block) => b.kind === 'cardio' ? session.cardioDone.includes(b.cardio.id) : logsOf(b, session).every((l) => l.sets.every((x) => x.done));
-  const finish = () => { const s = finishSession(); setFinishOpen(false); navigate(s ? `/summary/${encodeURIComponent(s.id)}` : '/'); };
+  const blockPart = (b: Block) => {
+    if (b.kind === 'cardio') return session.cardioDone.includes(b.cardio.id) ? 1 : 0;
+    const sets = logsOf(b, session).flatMap((l) => l.sets);
+    return sets.length ? sets.filter((x) => x.done).length / sets.length : 0;
+  };
+  const closeFinish = () => { setFinishOpen(false); setArmed(false); };
+  // the store changes inside the cut (navigate's `before`), so the page you leave is captured as it stood
+  const finish = () => {
+    const any = done > 0 || session.cardioDone.length > 0;
+    closeFinish();
+    navigate(any ? `/summary/${encodeURIComponent(session.id)}` : '/', { before: () => { finishSession(); } });
+  };
+  const leave = () => { closeFinish(); navigate('/'); };
+  const discard = () => { closeFinish(); navigate('/', { before: discardSession }); };
+  const clock = <span className="t-data-s"><span className="sr-only">Elapsed </span>{mmss((now - session.startedAt) / 1000)}</span>;
+  const advance = () => (cursor + 1 < blocks.length ? go(cursor + 1) : setFinishOpen(true));
 
   return (
-    <div className="min-h-screen pb-[calc(140px+var(--safe-b))] lg:pb-[calc(40px+var(--safe-b))]">
-      {/* while resting, the page steps aside so the ceiling shows through the rest overlay */}
-      <div className={rest ? 'invisible' : undefined}>
-      <header data-shake className="sticky top-0 z-40 bg-gradient-to-b from-void via-void/95 to-void/0 pb-3 pt-[var(--safe-t)]">
-        <div className="gutter mx-auto flex h-16 max-w-6xl items-center gap-3">
-          <button type="button" onClick={() => navigate('/')} className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-ash hover:bg-white/5 hover:text-chalk" aria-label="Leave session (progress is kept)">
-            <Icon name="close" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="display truncate text-[26px] leading-none">{day.title}</p>
-            <p className="mt-1 text-xs text-smoke"><span className="sr-only">Elapsed </span>{mmss((now - session.startedAt) / 1000)} · {done} of {total} sets</p>
+    <div className="ses">
+      {/* while resting, the page steps aside so the wall shows behind the clock */}
+      <div className="ses-page" data-away={rest ? '' : undefined}>
+        <header className="ses-head gutter">
+          <div className="ses-head-row">
+            <div ref={setHead} className="ses-head-text" />
+            <Button variant="secondary" size="sm" onClick={() => setFinishOpen(true)}>Finish</Button>
           </div>
-          <Ring value={total ? done / total : 0} size={44} stroke={4} tone="chalk" label={`${done} of ${total} sets done`} />
-          <Button variant="secondary" className="h-11 px-4" onClick={() => setFinishOpen(true)}>Finish</Button>
-        </div>
-        <nav aria-label="Exercises" className="gutter mx-auto flex max-w-6xl gap-1.5">
-          {blocks.map((b, i) => (
-            <button key={i} type="button" onClick={() => go(i)} aria-current={i === cursor ? 'step' : undefined} aria-label={`${i + 1}. ${blockName(b)}${blockDone(b) ? ', done' : ''}`}
-              className="hit group flex h-6 flex-1 items-center">
-              <span className={`h-1.5 w-full rounded-full transition-colors ${i === cursor ? 'bg-chalk' : blockDone(b) ? 'bg-chalk/45' : 'bg-white/10 group-hover:bg-white/20'}`} />
-            </button>
-          ))}
-        </nav>
-      </header>
+          <nav aria-label="Exercises" className="ses-segs">
+            {blocks.map((b, i) => (
+              <button key={i} type="button" onClick={() => go(i)} aria-current={i === cursor ? 'step' : undefined} aria-label={`${i + 1}. ${blockName(b)}${blockDone(b) ? ', done' : ''}`}
+                data-state={blockDone(b) ? 'done' : undefined} className="ses-seg hit">
+                <span><i style={{ ['--f' as string]: blockPart(b) }} /></span>
+              </button>
+            ))}
+          </nav>
+        </header>
 
-      <AnimatePresence mode="wait" initial={false} custom={dir}>
-        <motion.div
-          key={cursor} custom={dir}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 * dir }} animate={{ opacity: 1, x: 0, transition: tween(dur.m, 'decel') }} exit={reduce ? { opacity: 0, transition: tween(dur.xs) } : { opacity: 0, x: -12 * dir, transition: tween(dur.xs, 'accel') }}
-          drag={reduce ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} dragDirectionLock dragSnapToOrigin
-          onDragEnd={(_, info) => { if (info.offset.x < -90 || info.velocity.x < -600) go(cursor + 1); else if (info.offset.x > 90 || info.velocity.x > 600) go(cursor - 1); }}
-          className="gutter mx-auto max-w-6xl touch-pan-y pt-1 lg:pt-6"
-        >
-          {block.kind === 'cardio'
-            ? <CardioPanel c={block.cardio} session={session} />
-            : <StrengthPanel block={block} session={session} index={cursor} total={blocks.length} onLogged={onLogged} covered={!!rest || !!pr} onAdvance={() => (cursor + 1 < blocks.length ? go(cursor + 1) : setFinishOpen(true))} />}
-          <div className="mt-10 flex items-center justify-between gap-3">
-            <Button variant="ghost" icon="chevL" disabled={cursor === 0} onClick={() => go(cursor - 1)}>Previous</Button>
-            <span className="hidden items-center gap-2 text-sm text-smoke sm:flex"><Icon name="swipe" size={18} />Swipe or use arrow keys</span>
-            {cursor < blocks.length - 1
-              ? <Button variant="ghost" onClick={() => go(cursor + 1)}>Next<Icon name="chevR" size={20} /></Button>
-              : <Button variant="ghost" icon="flag" onClick={() => setFinishOpen(true)}>Finish</Button>}
-          </div>
-          <button type="button" onClick={() => setQuit(true)} className="mx-auto mt-4 block h-11 px-4 text-sm text-smoke underline-offset-4 hover:text-chalk hover:underline">Discard session</button>
-        </motion.div>
-      </AnimatePresence>
-
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
+          <motion.div
+            key={cursor} custom={dir}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 * dir }} animate={{ opacity: 1, x: 0, transition: tween('base', 'weight') }} exit={reduce ? { opacity: 0, transition: tween('instant') } : { opacity: 0, x: -12 * dir, transition: tween('instant', 'lift') }}
+            drag={reduce ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} dragDirectionLock dragSnapToOrigin
+            onDragEnd={(_, info) => { if (info.offset.x < -90 || info.velocity.x < -600) go(cursor + 1); else if (info.offset.x > 90 || info.velocity.x > 600) go(cursor - 1); }}
+            className="ses-block gutter"
+          >
+            {block.kind === 'cardio'
+              ? <CardioPanel c={block.cardio} session={session} head={head} clock={clock} last={cursor + 1 >= blocks.length} onAdvance={advance} />
+              : <StrengthPanel block={block} session={session} index={cursor} total={blocks.length} onLogged={onLogged} covered={!!rest || !!pr} onAdvance={advance} head={head} clock={clock} />}
+          </motion.div>
+        </AnimatePresence>
       </div>
-      <AnimatePresence>
-        {rest && <RestScreen rest={rest} onChange={setRest} onEnd={() => setRest(null)} onRir={(v) => updateSet(rest.logged.exerciseId, rest.logged.idx, { rir: v })} />}
-      </AnimatePresence>
+
+      {rest && <RestScreen rest={rest} onChange={setRest} onEnd={endRest} onRir={(v) => updateSet(rest.logged.exerciseId, rest.logged.idx, { rir: v })} />}
       <AnimatePresence>{pr && <PRMoment pr={pr} onDone={() => setPr(null)} />}</AnimatePresence>
 
-      <Sheet open={finishOpen} onClose={() => setFinishOpen(false)} title="Finish session">
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-[14px] p-4 lit-raised"><Label>Sets</Label><p className="display mt-1 text-[40px] leading-none">{done}<span className="text-smoke">/{total}</span></p></div>
-            <div className="rounded-[14px] p-4 lit-raised"><Label>Time</Label><p className="display mt-1 text-[40px] leading-none">{Math.round((now - session.startedAt) / 60000)}<span className="text-xl text-smoke"> min</span></p></div>
-          </div>
-          {done < total && <p className="text-ash">{total - done} sets not logged. They won't count toward progression.</p>}
-          <Button variant="primary" size="lg" icon="check" className="w-full" onClick={finish}>Save session</Button>
-          <Button variant="ghost" className="w-full" onClick={() => setFinishOpen(false)}>Keep going</Button>
+      {/* one exit. The session stays visible behind the sheet; discard asks twice. */}
+      <Sheet open={finishOpen} onClose={closeFinish} title={day.title}>
+        <div className="fin-ledger">
+          <div><span className="t-label">Sets logged</span><span><span className="t-numeral-3">{done}</span><span className="t-label"> of {total}</span></span></div>
+          <div><span className="t-label">Time</span><span><span className="t-numeral-3">{Math.round((now - session.startedAt) / 60000)}</span><span className="t-label"> min</span></span></div>
         </div>
-      </Sheet>
-      <Sheet open={quit} onClose={() => setQuit(false)} title="Discard session?">
-        <p className="text-ash">Nothing from this session will be saved.</p>
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <Button onClick={() => setQuit(false)}>Keep going</Button>
-          <Button variant="danger" onClick={() => { discardSession(); navigate('/'); }}>Discard</Button>
+        {done < total && <p className="t-body-2 mt-3 text-concrete">{total - done} sets not logged. They won't count toward progression.</p>}
+        <div className="fin-actions">
+          <Button variant="primary" size="lg" icon="check" onClick={finish}>Finish session</Button>
+          <Button variant="secondary" onClick={leave}>Leave for now</Button>
+          <Button variant="destructive" confirm={armed} data-haptic={armed ? 'heavy' : 'warning'} onClick={armed ? discard : () => setArmed(true)}>{armed ? 'Discard. Nothing is saved.' : 'Discard session'}</Button>
         </div>
       </Sheet>
     </div>

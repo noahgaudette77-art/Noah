@@ -1,0 +1,162 @@
+/* THE CUT (DESIGN.md section 6). Every route change is a hard diagonal wipe on the View Transitions API.
+   src/motion/route.tsx sets, on <html>, for the length of one transition:
+     data-cut        tab | push | pop | session | summary
+     data-cut-dir    fwd (the edge sweeps left to right) | back (right to left)
+     data-cut-edge   bone (a quiet 1 px edge) | blade (the 2 px --cut line)
+     data-cut-page   stage (only the routed page is cut) | shell (the page and its tab bar are cut together)
+     data-cut-phase  in, once the new page is mounted: the page's name passes from cut-out to cut-in
+     data-cut-bar    present when the tab bar is on both pages: it stays live above the cut
+     data-cut-over   gone | held: a sheet drawn into <body> leaves with the old page, or stays
+     data-cut-lone   title | start | media: the tapped thing found no counterpart, so it leaves with the old page
+     --cut-*         the geometry in px (see setClip in route.tsx)
+   Durations and curves come from motion.css. Everything here moves by transform alone, on the compositor. */
+
+/* how long this cut takes. Set on the snapshots themselves, not on <html>: a custom property that changes on the
+   root restyles the whole document. */
+html::view-transition-group(*), html::view-transition-image-pair(*), html::view-transition-old(*), html::view-transition-new(*) { --cut-dur: var(--dur-base); }
+html[data-cut='push']::view-transition-group(*), html[data-cut='push']::view-transition-image-pair(*), html[data-cut='push']::view-transition-old(*), html[data-cut='push']::view-transition-new(*),
+html[data-cut='session']::view-transition-group(*), html[data-cut='session']::view-transition-image-pair(*), html[data-cut='session']::view-transition-old(*), html[data-cut='session']::view-transition-new(*),
+html[data-cut='summary']::view-transition-group(*), html[data-cut='summary']::view-transition-image-pair(*), html[data-cut='summary']::view-transition-old(*), html[data-cut='summary']::view-transition-new(*) { --cut-dur: var(--dur-settle); }
+html[data-cut='pop']::view-transition-group(*), html[data-cut='pop']::view-transition-image-pair(*), html[data-cut='pop']::view-transition-old(*), html[data-cut='pop']::view-transition-new(*) { --cut-dur: calc(var(--dur-settle) * 0.6); }
+
+/* ---------- who is captured. The page you leave is cut-out; the page you reach is cut-in. An empty first child of
+   the stage wears cut-in in the old page, which fixes the new page's place in the paint order: above the old page,
+   below the traveller, the line and the tab bar. ---------- */
+[data-cut-slot] { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
+/* the next page, prepared before its cut (RouteStack in route.tsx). The two pages share one grid cell, so the
+   prepared page is laid out exactly as it will stand: when the cut commits, nothing is laid out again under the
+   edge. It is hidden by a clip, which also keeps taps off it. visibility, pointer-events and inert would do the
+   same, but each is inherited, so taking it away again restyles every element of the page inside the cut. */
+.route-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.route-stack > * { grid-area: 1 / 1; min-width: 0; align-self: start; }
+.route-ahead { position: relative; clip-path: inset(100%); }
+html[data-cut-page='stage'] [data-route-stage], html[data-cut-page='shell'] [data-shell] { view-transition-name: cut-out; }
+html[data-cut-page] [data-cut-slot] { view-transition-name: cut-in; }
+html[data-cut-page='stage'][data-cut-phase='in'] [data-route-stage], html[data-cut-page='shell'][data-cut-phase='in'] [data-shell] { view-transition-name: cut-in; }
+html[data-cut-page][data-cut-phase='in'] [data-cut-slot] { view-transition-name: none; }
+
+/* nothing cross-fades or morphs by itself, anywhere in the tree */
+html[data-cut]::view-transition-group(*), html[data-cut]::view-transition-image-pair(*),
+html[data-cut]::view-transition-old(*), html[data-cut]::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+html[data-cut]::view-transition-image-pair(*) { isolation: auto; }
+
+/* ---------- chrome holds still. The root is everything that is not the page: the wall stays live for the whole
+   cut. The tab bar and the rail are lifted above the page and shown as they are now. ---------- */
+html[data-cut]::view-transition-old(root) { display: none; }
+html[data-cut-bar] [data-cut-hold='tabbar'] { view-transition-name: cut-tabbar; }
+html[data-cut-bar] [data-cut-hold='rail'] { view-transition-name: cut-rail; }
+html[data-cut]::view-transition-old(cut-tabbar), html[data-cut]::view-transition-old(cut-rail) { display: none; }
+
+/* ---------- the wipe. Each snapshot sits in a clipper (its image pair): a big box turned by --cut-angle whose one
+   side is the edge. The clipper slides across; the snapshot inside slides back by the same amount, about the same
+   pivot, so it never moves on screen. ---------- */
+html[data-cut]::view-transition-image-pair(cut-out),
+html[data-cut]::view-transition-image-pair(cut-in),
+html[data-cut-over='gone']::view-transition-image-pair(cut-over) {
+  inset: auto; width: var(--cut-big); height: var(--cut-tall); overflow: hidden;
+  animation: cut-clip var(--cut-dur) var(--ease-cut) both;
+}
+html[data-cut]::view-transition-image-pair(cut-out) { left: var(--cut-out-l); top: var(--cut-out-t); transform-origin: var(--cut-out-o); }
+html[data-cut]::view-transition-image-pair(cut-in) { left: var(--cut-in-l); top: var(--cut-in-t); transform-origin: var(--cut-in-o); }
+html[data-cut-over='gone']::view-transition-image-pair(cut-over) { left: var(--cut-over-l); top: var(--cut-over-t); transform-origin: var(--cut-over-o); }
+
+html[data-cut]::view-transition-old(cut-out),
+html[data-cut]::view-transition-new(cut-in),
+html[data-cut-over='gone']::view-transition-old(cut-over) {
+  inset: auto; height: auto;
+  animation: cut-hold var(--cut-dur) var(--ease-cut) both;
+}
+html[data-cut]::view-transition-old(cut-out) { left: var(--cut-out-il); top: var(--cut-out-it); width: var(--cut-out-iw); transform-origin: var(--cut-out-io); }
+html[data-cut]::view-transition-new(cut-in) { left: var(--cut-in-il); top: var(--cut-in-it); width: var(--cut-in-iw); transform-origin: var(--cut-in-io); }
+html[data-cut-over='gone']::view-transition-old(cut-over) { left: var(--cut-over-il); top: var(--cut-over-it); width: var(--cut-over-iw); transform-origin: var(--cut-over-io); }
+/* the placeholder's own picture is nothing; a layer that stays is shown as it is now */
+html[data-cut]::view-transition-old(cut-in), html[data-cut-over='held']::view-transition-old(cut-over) { display: none; }
+
+@keyframes cut-clip {
+  from { transform: translateX(var(--cut-a0)) rotate(var(--cut-angle)); }
+  to { transform: translateX(var(--cut-a1)) rotate(var(--cut-angle)); }
+}
+@keyframes cut-hold {
+  from { transform: rotate(calc(-1 * var(--cut-angle))) translateX(calc(-1 * var(--cut-a0))); }
+  to { transform: rotate(calc(-1 * var(--cut-angle))) translateX(calc(-1 * var(--cut-a1))); }
+}
+
+/* ---------- the edge. One real element (.cut-edge, made by route.tsx) anchors a group at the screen's corner; the
+   line is drawn on its image pair and rides the clippers' side exactly: same clock, same curve, transform only.
+   It passes behind a tab bar that holds, and over everything when the bar is cut too. ---------- */
+.cut-edge { position: fixed; left: 0; top: 0; z-index: 20; width: 1px; height: 1px; pointer-events: none; }
+html[data-cut] .cut-edge { view-transition-name: cut-edge; }
+html[data-cut]:not([data-cut-bar]) .cut-edge, html[data-cut-over] .cut-edge { z-index: 2147483000; }
+html[data-cut]::view-transition-old(cut-edge), html[data-cut]::view-transition-new(cut-edge) { display: none; }
+html[data-cut]::view-transition-image-pair(cut-edge), .cut-line {
+  inset: auto; top: calc(var(--cut-h, 100vh) * -0.25); left: -0.5px; width: 1px; height: calc(var(--cut-h, 100vh) * 1.5);
+  transform-origin: 50% 50%;
+  background: rgb(238 233 222 / 0.25);
+}
+html[data-cut]::view-transition-image-pair(cut-edge) { animation: cut-edge var(--cut-dur) var(--ease-cut) both; }
+html[data-cut][data-cut-edge='blade']::view-transition-image-pair(cut-edge), .cut-line.is-blade {
+  left: -1px; width: 2px; background: var(--cut);
+  box-shadow: 0 0 3px rgb(255 42 47 / 0.9), 0 0 18px 2px rgb(255 42 47 / 0.42), 0 0 56px 8px rgb(179 18 27 / 0.3);
+}
+@keyframes cut-edge {
+  from { transform: translateX(var(--cut-e0)) rotate(var(--cut-angle)); }
+  to { transform: translateX(var(--cut-e1)) rotate(var(--cut-angle)); }
+}
+/* the same cut where the API is missing (route.tsx, ghostCut): a still of the old page, and the line as a fixed
+   element; framer-motion moves both and the new page's clip on one clock */
+.cut-line { position: fixed; z-index: 20; pointer-events: none; will-change: transform; }
+.cut-line.is-blade { z-index: 2147483000; }
+.cut-line[hidden] { display: none; }
+.cut-ghost { position: fixed; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
+.cut-ghost *, .cut-ghost *::before, .cut-ghost *::after { animation: none !important; transition: none !important; }
+
+/* ---------- the traveller: the one thing you tapped goes to its place on the next page. Its group sits where it
+   lands; the image pair starts from where it left (--cut-carry) and is set down with weight. Its face changes in
+   one step as the edge passes mid-screen: a cut, not a fade. ---------- */
+html[data-cut]::view-transition-image-pair(shared-title),
+html[data-cut]::view-transition-image-pair(shared-start),
+html[data-cut]::view-transition-image-pair(shared-media) {
+  transform-origin: 0 0;
+  animation: cut-carry var(--cut-dur) var(--ease-weight) both;
+}
+html[data-cut]::view-transition-old(shared-title), html[data-cut]::view-transition-old(shared-start), html[data-cut]::view-transition-old(shared-media),
+html[data-cut]::view-transition-new(shared-title), html[data-cut]::view-transition-new(shared-start), html[data-cut]::view-transition-new(shared-media) {
+  width: 100%; height: 100%;
+}
+html[data-cut]::view-transition-old(shared-title), html[data-cut]::view-transition-old(shared-start), html[data-cut]::view-transition-old(shared-media) {
+  animation: cut-face-old var(--cut-dur) step-end both;
+}
+html[data-cut]::view-transition-new(shared-title), html[data-cut]::view-transition-new(shared-start), html[data-cut]::view-transition-new(shared-media) {
+  animation: cut-face-new var(--cut-dur) step-end both;
+}
+/* no partner on the other page (data-cut-lone names the slot): it does not travel. It stays where it was, behind
+   a clipper of its own, and is cut away with the page it belongs to. */
+html[data-cut-lone='title']::view-transition-image-pair(shared-title),
+html[data-cut-lone='start']::view-transition-image-pair(shared-start),
+html[data-cut-lone='media']::view-transition-image-pair(shared-media) {
+  inset: auto; left: var(--cut-lone-l); top: var(--cut-lone-t); width: var(--cut-big); height: var(--cut-tall); overflow: hidden;
+  transform-origin: var(--cut-lone-o);
+  animation: cut-clip var(--cut-dur) var(--ease-cut) both;
+}
+html[data-cut-lone='title']::view-transition-old(shared-title),
+html[data-cut-lone='start']::view-transition-old(shared-start),
+html[data-cut-lone='media']::view-transition-old(shared-media) {
+  inset: auto; left: var(--cut-lone-il); top: var(--cut-lone-it); width: var(--cut-lone-iw); height: auto;
+  transform-origin: var(--cut-lone-io);
+  animation: cut-hold var(--cut-dur) var(--ease-cut) both;
+}
+@keyframes cut-carry {
+  from { transform: var(--cut-carry, translate(0, 0) scale(1, 1)); }
+  to { transform: translate(0, 0) scale(1, 1); }
+}
+@keyframes cut-face-old { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cut-face-new { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+
+/* Reduced motion never reaches the API (route.tsx swaps the page and runs a 90 ms dissolve), but if the setting
+   flips mid-flight nothing here may move. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-cut]::view-transition-group(*), html[data-cut]::view-transition-image-pair(*),
+  html[data-cut]::view-transition-old(*), html[data-cut]::view-transition-new(*) { animation: none !important; }
+  html[data-cut]::view-transition-old(cut-out), html[data-cut]::view-transition-image-pair(cut-edge) { display: none; }
+  html[data-cut]::view-transition-image-pair(cut-in) { overflow: visible; }
+}

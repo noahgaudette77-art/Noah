@@ -156,3 +156,55 @@ fal.ai reconciliation: balance $15.319 at start, $12.919 after all generation = 
 | 2026-12-02 | ElevenLabs | co-sfx-low | sound-generation v2 | 1 | 60 credits (est.) |  |
 | 2026-12-02 | ElevenLabs | co-sfx-wipe | sound-generation v2 | 1 | 20 credits (est.) |  |
 | 2026-12-03 | fal.ai | co-clip | kling/v4/image-to-video (5 s, 1080p) | 1 | $0.785 | $8.68 |
+| 2026-12-04 | ElevenLabs | snd-ui-tick | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-tick | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-press | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-press | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-toggle-on | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-toggle-on | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-toggle-off | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-toggle-off | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-nav | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-nav | sound-generation v2 | 2 | 54 credits (counter) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-sheet | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-sheet | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-error | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-error | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-set-logged | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-set-logged | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-rest-tick | sound-generation v2 | 1 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-rest-tick | sound-generation v2 | 2 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-rest-done | sound-generation v2 | 1 | 40 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-rest-done | sound-generation v2 | 2 | 40 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-pr-sting | sound-generation v2 | 1 | 60 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-pr-sting | sound-generation v2 | 2 | 60 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-session-start | sound-generation v2 | 1 | 48 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-session-start | sound-generation v2 | 2 | 48 credits (counter) |  |
+| 2026-12-04 | ElevenLabs | snd-session-complete | sound-generation v2 | 1 | 80 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-session-complete | sound-generation v2 | 2 | 80 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-lamp-on | sound-generation v2 | 1 | 40 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-lamp-on | sound-generation v2 | 2 | 40 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-room-tone | sound-generation v2 | 1 | 1200 credits (counter) |  |
+| 2026-12-04 | ElevenLabs | snd-room-tone | sound-generation v2 | 2 | 1200 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-tick | sound-generation v2 | 3 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-press | sound-generation v2 | 3 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-toggle-on | sound-generation v2 | 3 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-toggle-off | sound-generation v2 | 3 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-ui-nav | sound-generation v2 | 3 | 20 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-pr-sting | sound-generation v2 | 3 | 60 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-session-start | sound-generation v2 | 3 | 48 credits (est.) |  |
+| 2026-12-04 | ElevenLabs | snd-lamp-on | sound-generation v2 | 3 | 40 credits (est.) |  |
+| 2026-12-04 | fal.ai | iron-ink-1 | blackforestlabs/flux-3/text-to-image | 1 | $0.060 | $8.74 |
+| 2026-12-04 | fal.ai | iron-ink-2 | blackforestlabs/flux-3/text-to-image | 1 | $0.048 | $8.79 |
+| 2026-12-04 | fal.ai | iron-ink-3 | blackforestlabs/flux-3/text-to-image | 1 | $0.048 | $8.84 |
+| 2026-12-04 | fal.ai | iron-ink-1 | blackforestlabs/flux-3/text-to-image | 2 | $0.060 | $8.90 |
+| 2026-12-04 | fal.ai | iron-ink-3 | blackforestlabs/flux-3/text-to-image | 2 | $0.048 | $8.95 |
+| 2026-12-04 | fal.ai | iron-lamp-still | blackforestlabs/flux-3/text-to-image | 1 | $0.060 | $9.01 |
+| 2026-12-04 | Tripo3D | obj-medal-iron | text_to_model (v3.0-20250812, detailed PBR texture) | 1 | 30 credits |  |
+| 2026-12-04 | fal.ai | iron-loop-lamp | kling/v4/image-to-video | 1 | $0.048 | $9.05 |
+| 2026-12-04 | Tripo3D | obj-seal | text_to_model (v3.0-20250812, detailed PBR texture) | 1 | 30 credits |  |
+| 2026-12-04 | Tripo3D | obj-trophy | text_to_model (v3.0-20250812, detailed PBR texture) | 1 | 30 credits |  |
+| 2026-12-04 | Tripo3D | obj-blade | text_to_model (v3.0-20250812, detailed PBR texture) | 1 | 30 credits |  |
+| 2026-12-04 | fal.ai | iron-loop-lamp | kling/v4/image-to-video (6 s, 720p): charge posted late, correction to take 1, $0.942 in all | 1 | $0.894 | $9.95 |
+| 2026-12-04 | Tripo3D | obj-medal-iron | text_to_model (v3.0-20250812, detailed PBR texture) | 2 | 50 credits |  |
+| 2026-12-04 | Tripo3D | obj-trophy | text_to_model (v3.0-20250812, detailed PBR texture) | 2 | 30 credits |  |

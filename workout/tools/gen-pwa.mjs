@@ -1,0 +1,127 @@
+// The PWA launch set, drawn from the wordmark: node tools/gen-pwa.mjs  (idempotent)
+//   public/icons/*  app icon (any, maskable, apple-touch, favicon, svg)
+//   public/splash/* iPhone launch screens (portrait)
+// The mark and the wordmark are rendered once, large, in Chromium (the only renderer here that loads the
+// self-hosted Bodoni Moda / Instrument Sans woff2), trimmed, then scaled by sharp onto a dithered soot + amber pool.
+import { readFileSync, mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const FONTS = `${ROOT}/node_modules/@fontsource-variable`;
+const BODONI = `${FONTS}/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2`;
+const INSTR = `${FONTS}/instrument-sans/files/instrument-sans-latin-wght-normal.woff2`;
+const OUT_I = `${ROOT}/public/icons`, OUT_S = `${ROOT}/public/splash`;
+mkdirSync(OUT_I, { recursive: true }); mkdirSync(OUT_S, { recursive: true });
+
+const SOOT = [0x0d, 0x0b, 0x09], AMBER = [0xff, 0x9a, 0x2e];
+const BONE = '#EEE9DE', CUT = '#FF2A2F', CONCRETE = '#B5AEA2';
+
+// ---------- 1. glyph layers (transparent, trimmed) ----------
+const fontCss = `
+@font-face{font-family:'BM';src:url('file://${BODONI}') format('woff2');font-weight:400 900}
+@font-face{font-family:'IS';src:url('file://${INSTR}') format('woff2');font-weight:400 700}
+body{margin:0;background:transparent}
+.m{position:absolute;left:100px;top:100px;display:inline-flex;align-items:baseline;white-space:nowrap;line-height:1;font-size:var(--fs)}
+.d{font-family:'BM';font-weight:600;letter-spacing:-0.01em;color:${BONE};font-variation-settings:'opsz' 28;font-variant-numeric:lining-nums;display:inline-block}
+/* the icon is read at 60 px: the lowest optical size keeps the hairlines of the N standing */
+.d.i{font-variation-settings:'opsz' 6;font-weight:700}
+.cut{position:relative;display:inline-block;height:0.98em;width:0.3em;margin:0 0.07em;vertical-align:-0.15em}
+.cut i{position:absolute;left:calc(50% - 0.045em);top:0;height:100%;width:0.09em;transform:rotate(12deg);background:${CUT}}
+.s{font-family:'IS';font-weight:500;font-size:0.79em;letter-spacing:-0.005em;color:${CONCRETE};margin-left:0.42em}`;
+const TMP = mkdtempSync(`${tmpdir()}/gen-pwa-`);
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 4000, height: 1000 }, deviceScaleFactor: 1 });
+async function layer(html) {
+  const f = `${TMP}/layer.html`; // a file:// page, so the woff2 files can load
+  writeFileSync(f, `<!doctype html><meta charset="utf-8"><style>${fontCss}</style>${html}`);
+  await page.goto(`file://${f}`);
+  await page.evaluate(async () => { await document.fonts.load("600 100px BM"); await document.fonts.load("500 100px IS"); });
+  const png = await page.screenshot({ omitBackground: true });
+  return sharp(png).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true });
+}
+const MARK = await layer(`<div class="m" style="--fs:600px"><span class="d i">N<span class="cut"><i></i></span>G</span></div>`);
+const WORD = await layer(`<div class="m" style="--fs:400px"><span class="d">N<span class="cut"><i></i></span>G12</span><span class="s">Iron Room</span></div>`);
+await browser.close();
+
+// ---------- 2. background: soot + amber pool, dithered ----------
+function bgRaw(w, h, { peak = 0.2, reach = 0.95, cx = 0.5, cy = -0.04 } = {}) {
+  const buf = Buffer.alloc(w * h * 3);
+  const R = reach * w; // pool radius (in px), a little wider than tall: ellipse 1 : 0.9
+  // 8x8 Bayer matrix: an ordered dither is as invisible as noise but compresses to almost nothing
+  const bayer = (() => { let m = [[0]]; for (let n = 1; n < 8; n *= 2) { const k = m.length; const g = Array.from({ length: k * 2 }, () => Array(k * 2)); for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const v = m[y][x] * 4; g[y][x] = v; g[y][x + k] = v + 2; g[y + k][x] = v + 3; g[y + k][x + k] = v + 1; } m = g; } return m; })();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (x + 0.5 - cx * w) / R, dy = (y + 0.5 - cy * h) / (R * 0.9);
+    const d = Math.sqrt(dx * dx + dy * dy);
+    const t = Math.max(0, 1 - d);
+    const a = peak * t * t * (3 - 2 * t) * t; // soft shoulder, long toe: no visible rim
+    const o = (y * w + x) * 3;
+    for (let c = 0; c < 3; c++) {
+      const v = SOOT[c] + (AMBER[c] - SOOT[c]) * a + (bayer[y & 7][x & 7] + 0.5) / 64 - 0.5; // ordered dither
+      buf[o + c] = Math.max(0, Math.min(255, Math.round(v)));
+    }
+  }
+  return buf;
+}
+const bg = (w, h, o) => sharp(bgRaw(w, h, o), { raw: { width: w, height: h, channels: 3 } });
+const scaled = (buf, w, h) => sharp(buf).resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).png().toBuffer();
+
+// ---------- 3. icons ----------
+const mk = MARK.info; // trimmed mark size (aspect)
+async function iconPng(S, { span, round = false, flat = false }) {
+  // span: mark's half-diagonal as a fraction of S (maskable) or width fraction (normal)
+  const mw = Math.round(span * S), mh = Math.round(mw * mk.height / mk.width);
+  const mark = await scaled(MARK.data, mw, mh);
+  const base = await bg(S, S, { peak: 0.22, reach: 1.0 }).png().toBuffer();
+  let img = sharp(base).composite([{ input: mark, left: Math.round((S - mw) / 2), top: Math.round((S - mh) / 2) }]);
+  if (round) {
+    const r = Math.round(S * 0.2237);
+    img = sharp(await img.png().toBuffer()).composite([{ input: Buffer.from(`<svg width="${S}" height="${S}"><rect width="${S}" height="${S}" rx="${r}"/></svg>`), blend: 'dest-in' }]);
+  }
+  return flat ? img.flatten({ background: '#0D0B09' }).png({ compressionLevel: 9 }) : img.png({ compressionLevel: 9 });
+}
+const WIDTH_ANY = 0.6;
+// maskable: the whole mark (its half-diagonal) inside the central 80% circle, with air
+const hd = Math.hypot(mk.width, mk.height) / 2 / mk.width; // half-diagonal per unit width
+const WIDTH_MASK = Math.min(0.5, 0.36 / hd);
+await (await iconPng(512, { span: WIDTH_ANY, round: true })).toFile(`${OUT_I}/icon-512.png`);
+await (await iconPng(192, { span: WIDTH_ANY, round: true })).toFile(`${OUT_I}/icon-192.png`);
+await (await iconPng(512, { span: WIDTH_MASK, flat: true })).toFile(`${OUT_I}/icon-maskable-512.png`);
+await (await iconPng(180, { span: WIDTH_ANY, flat: true })).toFile(`${OUT_I}/apple-touch-icon.png`);
+await (await iconPng(32, { span: 0.78, round: true })).toFile(`${OUT_I}/favicon-32.png`);
+
+// icon.svg: all vector (tile, lamp pool, the cut); the letters are live text and fall back to a serif off-network
+const ang = (12 * Math.PI) / 180;
+writeFileSync(`${OUT_I}/icon.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="p" cx="50%" cy="-4%" r="100%" gradientTransform="translate(0 0)"><stop offset="0" stop-color="#FF9A2E" stop-opacity=".22"/><stop offset=".45" stop-color="#FF9A2E" stop-opacity=".07"/><stop offset="1" stop-color="#FF9A2E" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="512" rx="114" fill="#0D0B09"/><rect width="512" height="512" rx="114" fill="url(#p)"/>
+<g font-family="'Bodoni Moda','Bodoni 72',Didot,'Playfair Display',Georgia,serif" font-weight="600" font-size="250" fill="#EEE9DE" text-anchor="middle">
+<text x="168" y="318">N</text><text x="352" y="318">G</text></g>
+<line x1="${(256 + Math.sin(ang) * 150).toFixed(1)}" y1="${(256 - Math.cos(ang) * 150).toFixed(1)}" x2="${(256 - Math.sin(ang) * 150).toFixed(1)}" y2="${(256 + Math.cos(ang) * 150).toFixed(1)}" stroke="#FF2A2F" stroke-width="12"/>
+</svg>
+`);
+
+// ---------- 4. splash screens ----------
+const SPLASH = [[1320, 2868], [1290, 2796], [1260, 2736], [1206, 2622], [1179, 2556], [1170, 2532], [1284, 2778], [1125, 2436], [1242, 2688], [828, 1792], [750, 1334]];
+// The launch screen is the app's own first paint (tools/gen-boot.mjs writes it into index.html): the same mark at
+// the same size in the same place, on the same soot. iOS shows this, the page takes over, and nothing moves.
+const bootUri = /class="boot"><img[^>]*src="data:image\/webp;base64,([^"]+)"/.exec(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
+const boot = bootUri ? await sharp(Buffer.from(bootUri[1], 'base64')).png().toBuffer({ resolveWithObject: true }) : null;
+if (!boot) console.warn('index.html has no launch mark yet (run tools/gen-boot.mjs): the launch screens use the drawn wordmark');
+for (const [w, h] of SPLASH) {
+  // the mark was photographed at 3x; the two older sizes are 2x screens
+  const dpr = w >= 1000 ? 3 : 2;
+  const ww = boot ? Math.round(boot.info.width * dpr / 3) : Math.round(w * 0.5);
+  const wh = boot ? Math.round(boot.info.height * dpr / 3) : Math.round(ww * WORD.info.height / WORD.info.width);
+  const word = boot ? (dpr === 3 ? boot.data : await scaled(boot.data, ww, wh)) : await scaled(WORD.data, ww, wh);
+  const base = await sharp({ create: { width: w, height: h, channels: 3, background: { r: SOOT[0], g: SOOT[1], b: SOOT[2] } } }).png().toBuffer();
+  const img = sharp(base).composite([{ input: word, left: Math.round((w - ww) / 2), top: Math.round((h - wh) / 2) }]);
+  // flat soot and one small mark: a palette keeps each file tiny
+  await img.png({ palette: true, quality: 100, colours: 192, dither: 0, effort: 10, compressionLevel: 9 }).toFile(`${OUT_S}/splash-${w}x${h}.png`);
+}
+console.log('pwa icons + splash written');

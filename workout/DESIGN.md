@@ -1,231 +1,187 @@
-# Tempo — Design Direction v3: "IRON ROOM, 1974"
+# N/G12 Iron Room: design system
 
-Status: **built** (2026-11-27), **re-directed 2026-11-28** after the owner's review: raw 1980s gym, no AI person,
-no animated loops. The room is now still 1980s gym photographs (no people) behind every screen; the accent is
-gym red (racks, benches) with cream text; lettering is bold italic athletic type with a red-orange-yellow
-stripe; Progress shows text-only photocopied flyers. Sections below describe the original 1974 plan.
-Original status: built (2026-11-27). Report, screenshots and costs: `docs/design/iron-room/REPORT.md`, `COSTS.md`. The previous direction ("Night Session")
-is archived at `docs/design/DESIGN-v2-night-session.md`. Every asset this direction needs, with its tool,
-exact prompt, size and cost, is in `ASSETS.md`.
+One room, one lamp, one cut.
 
-The reference photos are mood only. No text, brand, person or poster from them is reproduced.
+- **The room.** A private gym in the sub-basement of a tower, after hours. Concrete, a brick return wall, iron.
+  It is always night.
+- **The lamp.** One amber pendant. It is the only light in the product. Every surface is lit from above by it and
+  everything else falls to soot.
+- **The cut.** A blood-red razor line. It appears when something is decided: a page turns, a set is logged, a
+  record falls.
 
----
+Three rules follow, and they settle most questions:
 
-## 1. The idea
+1. **Amber is light, not paint.** It marks the one primary action on a screen and anything live (the active tab,
+   a running clock, today). Never a decorative fill, never a gradient wash.
+2. **Blood is rare.** The cut line, a record's seal, a destructive confirm, a number that went the wrong way.
+3. **Bone is for words and documents.** Type is bone on the dark. A few things are documents (the record
+   certificate, the weekly report, the share card) and are printed on bone stock with ink type.
 
-The app is an underground iron gym from 1974 that you walk through. Every screen is a zone of the
-same room, lit by the same tungsten pendant lamps. Paper things (plans, logbooks, posters, punch
-cards) are pinned to brick and steel. The one thing to do next is the thing the lamp is on.
+The finish to match is Apple Fitness+, Whoop and Linear: one grid, one scale, optical alignment, nothing default.
+The mood is corporate horror: precise and cold, with one thing wrong.
 
-**Function beats fashion.** Texture sits *behind* and *around* content, never under a number you act
-on. Weight, reps, timers and the set-complete control are drawn on clean, solid, high-contrast
-plates. If a texture ever costs legibility, the texture loses.
+## 1. Colour (locked: no other colours; alphas and mixes of these only)
 
-### Zone map (one persistent room, five panoramas)
-
-| Zone | Panorama | Screens | Camera |
-|---|---|---|---|
-| 1. Entrance | pendant lamps over the door, brick, concrete stairs down | **Today**, cold open, History (rotated 140° to the "front desk" corner) | slow yaw drift, slight tilt down |
-| 2. Bench & rack | worn benches, hex dumbbell rack, rubber floor | **Workout** (active set), Exercise detail | locked during a set (no drift), drifts between exercises |
-| 3. Mesh wall | steel mesh wall with hooks, brick beside it | **Progress** (posters on the brick, milestone plates on the mesh) | drift, gyro parallax |
-| 4. Sprint lane | red numbered lane on concrete | **Week** (the lane's numbers echo the day cards) | drift along the lane |
-| 5. Ceiling | warm hexagonal light ring overhead | **Rest** (you look up from the bench between sets), Session complete | slow roll + drift |
-| — | none, solid soot | **Settings** | no WebGL at all |
-
-Changing screens = turning to another part of the room: a 450 ms cross-dissolve of panoramas with a
-2° yaw ease, never a hard cut. In Clean mode or reduced motion it is a 150 ms fade.
-
----
-
-## 2. Tokens
-
-### Color (CSS custom properties, mirrored in `tailwind.config.js`)
-
-| Token | Value | Use | Contrast |
-|---|---|---|---|
-| `--soot` | `#0D0B09` | page background, behind the panorama | — |
-| `--pit` | `#1A1714` | solid plates under numbers and controls | — |
-| `--iron` | `#2A2622` | raised plate, inputs, stepper wells | — |
-| `--steel` | `#3A342D` | borders, dividers, inactive tracks | — |
-| `--concrete` | `#A39C90` | secondary text | 7.2:1 on soot, 6.6:1 on pit |
-| `--chalk` | `#F4EFE4` | primary text and numerals | 17.1:1 on soot, 15.6:1 on pit |
-| `--amber` | `#FFB54A` | **the one accent**: lamp light, primary action, active state | 11.2:1 on soot |
-| `--amber-core` | `#FFD99A` | the hot centre of a lit button / filament | — |
-| `--amber-ink` | `#1A0E02` | text on amber | 10.8:1 on amber |
-| `--rust` | `#9C4A22` | decoration only (stains, rules, plate edges). Never text on dark. | 3.2:1 |
-| `--rust-hi` | `#D9622F` | PR stamp and warnings on dark (large text only) | 5.4:1 on soot |
-| `--brick` | `#7A3B2A` | decoration only | — |
-| `--cream` | `#EDE3CC` | aged paper: prints, ledger, punch card | — |
-| `--ink` | `#1E1A15` | text on paper | 13.6:1 on cream |
-| `--ink-faded` | `#5E554A` | secondary text on paper | 5.7:1 on cream |
-| `--stamp-red` | `#B5482A` | rubber-stamp ink on paper (large only) | 4.2:1 on cream |
-
-Rules:
-- Amber is light, not paint. It appears as glow, filament and lit edges. There is exactly one lit
-  primary control per screen.
-- Every number you act on is `--chalk` on `--pit`/`--iron`, or `--ink` on `--cream`. Never on a
-  texture, a photo or the panorama.
-- The panorama is always under a scrim: `linear-gradient(soot 0 → 55%)` behind content, so the
-  room reads as space and light, not as a busy picture.
-
-### Type
-
-Self-hosted via `@fontsource` (all SIL OFL 1.1), latin subset, `font-display: swap`, preloaded.
-
-| Role | Face | Sizes (px / line) | Notes |
-|---|---|---|---|
-| Numerals XXL | Big Shoulders Display 800, tabular | 112/0.9 (weight, reps in a set), 88/0.9 (rest timer) | the scoreboard; always on a solid plate |
-| Display | Big Shoulders Display 700–800 | 56/1, 40/1.05, 28/1.1 | screen titles, exercise names |
-| Wall lettering | **Big Shoulders Stencil Display** 800 | 72/0.95, 48/1 | painted on the panorama/brick: session name, zone name. Decorative, always paired with a real heading for screen readers |
-| Labels | **Special Elite** 400 | 15/1.3, 13/1.3 (minimum 13) | typewritten labels, ledger lines, tape labels. Never for numbers you act on, never under 13 px |
-| Body | Instrument Sans Variable 400–600 | 17/1.45, 15/1.45 | cues, explanations, settings. Kept because it is the most legible face at small sizes |
-
-Print effects on Display/Wall sizes ≥ 40 px only: a 1.5 px rust ghost offset down-right
-(misregistration) and a paper-grain mask on stencil letters. Both off in Clean mode.
-
-### Space, shape, depth
-
-- 8-pt grid. Screen gutter 16 px. Thumb zone = bottom 40% of the screen at 390×844: the set-complete
-  control, steppers and Start live there.
-- Corners: steel plates 6 px (machined), paper 2 px (cut), lamp buttons 999 px (round lamp glass).
-  No 22 px "app card" radius anywhere.
-- Depth comes from light, not shadow stacks: a plate is lit from above (1 px top highlight
-  `rgba(255,214,160,.10)`), sits in a 24 px contact shadow, and catches an amber bounce
-  `rgba(255,181,74,.06)` when it is near the active lamp.
-
-### Texture layers (all off in Clean mode)
-
-| Layer | How | Where | Budget |
-|---|---|---|---|
-| Film grain | one 256 px tiling noise WebP, `mix-blend: overlay`, opacity .07, shifted by `steps()` 8 fps | whole screen, *above* the panorama, *below* content plates | 1 composited layer |
-| Dust in light cones | 40–80 points in the WebGL scene, additive | panorama only | inside the WebGL draw |
-| Paper | procedural cream noise + fibres + fold creases (canvas, generated once, cached as a blob) | prints, ledger, punch card | 1 texture |
-| Distress | scratches + edge wear masks (Poly Haven derived), multiplied on prints and plates' edges only | edges, never under numbers | 2 masks |
-| Light leak | warm radial burn at a screen corner, slowly breathing | cold open, session complete | 1 gradient |
-| Lamp flicker | brief opacity dip .92 on the scene light and the amber glow, 2–3 events / min, never on text | Today, Rest | CSS var driven |
-
----
-
-## 3. Components
-
-| Component | What it is | Notes |
+| Token | Value | Role |
 |---|---|---|
-| **Lamp button** | primary action: a round-ended `--pit` plate whose label sits under a lit filament; amber glow halo, hot core | 64 px tall minimum, full-width in the thumb zone. Pressed = the lamp dims and the plate sinks 2 px. Disabled = lamp off, no glow |
-| **Plate** | the solid steel surface everything functional sits on | machined edge, rivets at 2 corners as decoration only |
-| **Print** | a paper card pinned to the wall: masking-tape corners, slight 0.4–1.2° rotation, paper texture | content prints (plans, next exercise). Rotation is 0 for anything with numbers you edit |
-| **Video print** | the MuscleWiki demo mounted on a paper card. Tape sits on the *paper mount, outside the video frame*, so the MuscleWiki mark is never covered (their terms). Front/side toggle, play/pause, 0.5×, Clean toggle. Exercise name from MuscleWiki under it in typewriter | grade = CSS `filter` (+4% sepia, +3% contrast) plus grain *outside* the frame on the mount; the footage itself is never cropped, re-encoded or overlaid |
-| **Tempo ring** | kept from v2: 3 s lowering / 1 s lift, now drawn as a chalk circle on a plate next to (not over) the video | voice and tick cues sync to it |
-| **Dymo label** | embossed label-tape chip (black tape, raised cream letters) for tags such as "SUPERSET A", "DAY 3" | replaces pill chips |
-| **Stamp** | rubber-stamp mark that lands with a thud: "DONE", "PR", "REST DAY" | stamp-red on paper, rust-hi on dark |
-| **Split-flap** | mechanical digits for the rest countdown and session clock | each digit flips on change, flip sound optional |
-| **Punch card** | Week: 7 columns, one hole punched per completed session | punched hole shows the brick behind it |
-| **Chalk tally** | streak: strokes drawn one by one, every fifth crosses the four | SVG stroke-dashoffset, chalk texture mask |
-| **Ledger** | History: typewritten rows on ruled aged paper, date in the margin, red rule at the left | rows are real text, selectable, 15 px |
-| **Dial** | Weigh-in: analog scale dial, needle sweeps to the number; 7-day average shown as a second, faded needle; the number itself is printed big below in Numerals | dial is decoration; the number is the data |
-| **Poster** | Progress: one of four target-physique posters on brick. Locked = painted over (brick-coloured paint with brush edges, silhouette faintly visible) or torn; reaching a milestone peels it open with a stamp + sound | |
-| **Milestone plate** | Progress: a 3D cast-iron plate hanging on the mesh wall, slowly turning; earned = lit by the lamp, upcoming = dim | number overlaid in HTML, not baked |
-| **Tab bar** | a strip of rubber floor at the bottom with stencilled tab names; the active tab has a lamp pool on it | 56 px + safe area; labels Instrument Sans 11 px semibold for legibility, stencil only for the active one |
-| **Back-to-session bar** | a slim lit plate pinned above the tab bar while a session is running | must not overlap content (reserves its height) and must not appear on Today when Today already shows the session card (carry-over fix) |
+| `--soot` | `#0D0B09` | the page; where light does not reach |
+| `--pit` | `#1A1714` | plate: a raised surface on the wall |
+| `--iron` | `#2A2622` | control: buttons, fields, chips, tracks |
+| `--steel` | `#3A342D` | pressed state, strong edge |
+| `--bone` | `#EEE9DE` | primary text; document stock |
+| `--concrete` | `#B5AEA2` | secondary text (8.9:1 on soot) |
+| `--dim` | `#8F887D` | tertiary text on soot and pit only (5.0:1 on pit); never on iron |
+| `--amber` | `#FF9A2E` | light: the primary action, live state |
+| `--amber-core` | `#FFD45A` | the hot centre of light; good news in text |
+| `--amber-deep` | `#9A3D14` | amber in shadow: tracks under amber fills |
+| `--ink` | `#100F0E` | text on amber and on bone |
+| `--blood` | `#B3121B` | seals and fills (bone text on top, 5.6:1) |
+| `--blood-deep` | `#8A0611` | blood in shadow |
+| `--blood-dark` | `#4A0006` | the darkest red: ink bloom, track under blood |
+| `--cut` | `#FF2A2F` | the emissive cut line; red text at 14 px and up (5.2:1 on soot) |
+| `--brick` / `--rust` | `#7A3B2A` / `#9C4A22` | materials only (the wall, medals) |
+| `--bone-hi` / `--bone-2` | `#FFFAF0` / `#E2DBCC` | highlight and shade on bone stock |
+| `--line` / `--line-2` | bone at 8% / 14% | hairlines |
 
----
+There is no green. Good news is `--amber-core`, bad news is `--cut`, neutral is bone.
+The TV (`src/demo`, `tv.css`) keeps its own colours and fonts and is never restyled.
 
-## 4. Signature moments
+## 2. Type (three self-hosted families)
 
-| Moment | Spec | Reduced motion / Clean |
+| Family | Use | Notes |
 |---|---|---|
-| **Cold open** | once per day, ≤ 2.0 s, tap anywhere to skip. 0–0.4 s black with lamp hum; 0.4–0.9 s the filament glows and flickers twice; 0.9–1.5 s the light cone opens and reveals the Entrance panorama; 1.1–2.0 s "TEMPO" paints on in stencil (mask wipe, 3 strokes) | static title on the room, no flicker, 150 ms fade |
-| **Set complete** | the DONE stamp drops (scale 1.18 → 1, 90 ms), 4 px settle, ink spread; thud + haptic (`navigator.vibrate(18)` where supported; iOS Safari has no vibration API, so sound carries it). PR: a second rust-red "PR" stamp at an angle 250 ms later + plate drop | stamp appears without scale |
-| **Rest** | Ceiling zone. Split-flap countdown, huge; the next exercise pinned below as a print. Flip sound per second (optional), voice "Three, two, one" in the last 3 s if voice cues are on | digits change without flip |
-| **Week** | punch card; completing a session punches the hole (punch slides in, paper chad falls, 400 ms) | hole appears |
-| **Streak** | chalk tally drawn stroke by stroke (120 ms per stroke), chalk clap sound on the fifth | drawn at once |
-| **History** | typewritten logbook, newest page on top; a new entry types itself once (40 ms/char, capped at 600 ms) | appears at once |
-| **Weigh-in** | dial needle sweeps with a damped overshoot (spring, 700 ms) to today's number; the faded 7-day-average needle follows | needle placed |
-| **Today** | Entrance zone; the session name is stencilled on the brick (wall lettering) above the Today print; the hero loop (athlete chalking hands) plays in a print on the wall | hero shows its still |
-| **Milestone** | poster peels from the corner (600 ms), stamp "REACHED", plate drop sound | poster revealed |
+| **Bodoni Moda** (variable) | titles, hero numerals, moments | weight 500 to 600; `font-variation-settings: 'opsz' 28` at 34 px and up so hairlines survive on dark; lining figures |
+| **Instrument Sans** (variable) | interface, body, labels, buttons | weight 400 to 650 |
+| **Martian Mono** (variable) | numbers read as data: tables, chips, clocks in chrome, deltas, units | `font-stretch: 80%` below 15 px |
 
-### Motion language
+| Role | Size / line | Face |
+|---|---|---|
+| `display-1` | clamp(44px, 12.5vw, 56px) / 0.98 | Bodoni 560. The hero title. Once per screen. |
+| `display-2` | 34px / 1.05 | Bodoni 560. Page titles. |
+| `display-3` | 24px / 1.12 | Bodoni 560. Moments, section leads. |
+| `numeral-1` | clamp(72px, 22vw, 96px) / 0.9 | Bodoni 500. Steppers, the rest clock. |
+| `numeral-2` | 44px / 1 | Bodoni 500. Stat values. |
+| `numeral-3` | 28px / 1 | Bodoni 500. |
+| `heading` | 18px / 1.25 | Instrument Sans 600 |
+| `body` / `body-2` | 16px / 1.45, 14px / 1.4 | Instrument Sans 400 |
+| `label` | 13px / 1.3 | Instrument Sans 500, `--concrete`, sentence case |
+| `data` / `data-s` | 13px, 11.5px | Martian Mono 450, stretch 80% |
 
-- Things have weight: they **land** (stamp, plate), **hang** (prints settle with a ±1° damped swing on
-  enter), **flip** (split-flap), **peel** (paper). Nothing floats, bounces or glows-pulses.
-- Durations: micro 120 ms, standard 240 ms, signature 400–900 ms, cold open ≤ 2 s.
-- Easing: `cubic-bezier(.2,.9,.25,1)` for landings; springs only for the dial needle and prints.
-- The panorama drifts at 0.6°/s and **stops** while a set is running.
-- `prefers-reduced-motion`: no drift, no flicker, no cold-open, no swings; fades ≤ 150 ms.
-- Battery: iOS Low Power Mode caps `requestAnimationFrame` at 30 fps. A frame governor (as in the
-  arcade) detects a sustained 30 fps cap or slow frames and drops to "still room" (rendered once,
-  no drift, no dust). There is also a Settings option **Battery saver: Auto / On / Off**.
+Rules. Display type appears once per viewport and two display blocks never touch. Labels are sentence case; no
+tracked capitals, no eyebrow above every heading. Digits that change sit in fixed-width cells. One form for a
+set everywhere: `35 lb × 10`. Units follow the number in `label` style.
 
----
+## 3. Space, radius, depth
 
-## 5. Sound language (all OFF by default)
+- **Spacing:** 4, 8, 12, 16, 24, 32, 48, 64. Page gutter 20 px. Sections are 32 or 48 apart. Siblings share padding.
+- **Radius:** `--r-s` 10 px (chips, small controls), `--r-m` 16 px (plates, buttons, fields), `--r-l` 28 px
+  (sheets), full for toggles and round icon buttons only.
+- **Depth is light, not shadow.** No drop shadows on dark.
+  - Level 0, the wall: the ambient layer (section 6).
+  - Level 1, plate: `--pit`, a top-light edge `inset 0 1px 0 rgba(255,212,90,.07)`, a hairline `inset 0 0 0 1px var(--line)`.
+  - Level 2, control: `--iron` with the same two edges.
+  - Lit: amber fill with a soft halo `0 10px 36px -12px rgba(255,154,46,.55)`; the halo breathes on the primary action.
+  - Document: bone stock, ink type, a blood seal. Used for the record certificate, weekly report and share card.
+- **Tap targets:** 44 px minimum; 56 to 64 px for anything used mid-set, at least 12 px apart. Primary and escape
+  actions sit in the bottom third on focus screens (session, rest, record, summary).
 
-The room has one acoustic: an empty brick basement. Every sound is dry at the source with a short
-brick-room tail (≈ 0.6 s) baked in, so they sit in the same space. Levels are normalised: room tone
-−32 LUFS (a bed you barely notice), effects −20 LUFS, voice −16 LUFS.
+## 4. Components (one of each)
 
-| Event | Sound |
+- **Button.** Heights 64 (thumb bar), 52 (default), 44 (compact). Variants: `primary` (lit), `secondary` (iron),
+  `quiet` (bone text, 1 px underline offset 4 px), `destructive` (blood outline; fills blood on confirm).
+  Pressed: scale 0.97 and one level darker. Disabled: 40% and no halo.
+- **Plate.** Level 1 surface, padding 20, radius 16. **Row.** 56 or 72 high, hairline between rows, chevron at 3:1.
+- **Chip.** 32 high, radius 10, iron; selected is bone fill with ink text. Bone fill means "selected", nothing else.
+- **Segmented control.** Iron track, bone thumb that slides (spring), ink text on the thumb.
+- **Toggle.** 52 by 32; off is iron with a concrete knob, on is amber with an ink knob.
+- **Stepper.** A numeral over its unit with minus and plus at 56 px on either side.
+- **Ring.** One primitive: 6 px stroke, round caps, track at 12% bone; amber when live, bone when idle.
+- **Stat tile.** Label, `numeral-2` value that shrinks to fit (never an ellipsis), unit. One colour.
+- **Page header.** Title on one baseline across tabs; optional line under it; optional trailing action. It
+  collapses to a 52 px bar with a 17 px title as the page scrolls.
+- **Tab bar.** Docked, opaque soot with a fade above it so content never shows through; five labelled tabs; the
+  active tab is lit (amber icon and a 2 px amber bar that slides between tabs).
+- **Sheet.** Radius 28 on top, drag to dismiss with rubber-banding. **Banner.** One line, iron, for offline.
+- **Empty state.** Keeps the page skeleton; one drawn glyph, one line, one action.
+- **Error panel.** Inside the shell: what happened, Retry, Back to Today.
+- **Skeleton.** The real layout's blocks at one surface level up, with a sheen that sweeps once per 1.6 s.
+
+## 5. Icons and graphics
+
+One family drawn for this product on a 24 px grid: 1.5 px stroke, butt caps, mitre joins, no fills. The active
+state fills the main shape and cuts a 1.5 px diagonal notch through it. Sizes 16, 20 and 24. One glyph per action.
+Medals, seals and trophies are rendered objects (iron, brass, blood enamel) lit by the same lamp.
+
+## 6. Motion
+
+Tokens live in `src/motion/tokens.ts` and are the only source of durations and curves. They were checked against
+25 reference flows (`design-notes/taste-board.md`), which added the `settle` step and the beat.
+
+| Token | Value | Use |
+|---|---|---|
+| `instant` | 90 ms | press, toggle |
+| `fast` | 160 ms | small state changes, exits |
+| `base` | 260 ms | tab cut, chips, rows, moves under about 200 px |
+| `settle` | 340 ms | sheets; push and pop with a shared element |
+| `slow` | 480 ms | a hero number or medal landing, count-ups |
+| `cinematic` | 900 ms and up | the Cold Open and the record's hold; always skippable, never in front of logging |
+| `ease.cut` | `cubic-bezier(0.83, 0, 0.17, 1)` | the blade: wipes, anything that divides |
+| `ease.weight` | `cubic-bezier(0.22, 1, 0.36, 1)` | iron set down: things arriving |
+| `spring.press` / `sheet` / `heavy` / `stamp` | see file | press release; sheets and swipes; needles and medals; seals |
+| stagger | 40 ms a step, 6 steps at most, above the fold only | lists and rows |
+| beat | 100 ms a step, 3 at most | hero items: a headline figure, three totals, a medal |
+
+- **The cut.** Every route change is a hard diagonal wipe (12 degrees off vertical) on the View Transitions API;
+  the new page is revealed behind the edge. Forward moves cut left to right, back moves right to left. Tab changes
+  use the plain edge at `base`; push and pop use `settle`. Decisive changes (start a session, finish, a record, the Cold Open) add the 2 px
+  `--cut` line riding the edge. Shared elements morph across the cut (a day's title, an exercise's name, the Start
+  button into the session). No cross-fades, except as the reduced-motion fallback.
+- **Press.** Every control has a pressed state (scale and one level darker) on pointer down, with a tick and a
+  haptic where it helps.
+- **Sheets and swipes** follow the finger, rubber-band at their limits and settle with a spring that inherits the
+  release velocity.
+- **Chrome holds still.** The tab bar, the wall and the header line never take part in a cut; one element at most
+  travels across it. Confirm in place first, then move; feedback never blocks the next tap.
+- **Numbers** roll (odometer columns) or count; they never pop. The rest clock is the exception: its digits swap and
+  only its ring moves. **Charts** draw in: lines by stroke-dash, bars
+  rising in a stagger; a finger on the chart scrubs a hairline and a readout.
+- **Loading** is a sheen skeleton that matches the final layout; content arrives in a 40 ms stagger; layout never
+  shifts. Logging a set is optimistic: the chip fills on touch.
+- **Ambient.** The wall behind every screen is lit in real time by the lamp: a slow breath, dust in the cone, a
+  rare flicker (never more than three dips a second), and a red light leak on the Cold Open and the record. It
+  pauses when the tab is hidden and drops to a still on reduced motion, Save-Data or a slow device.
+- **Rules.** Animate transform and opacity only (the wipe's clip-path on view-transition snapshots is the one
+  exception). No layout properties, no `font-stretch`, no `height`. Lazy-load 3D. Everything has a reduced-motion
+  fallback.
+
+## 7. Sound and haptics
+
+One model: master on or off, one volume, then channels (interface, session cues, narrator, room tone).
+Interface sounds sit at -20 LUFS, cues at -18, the narrator at -16, beds at -28. Haptics: `navigator.vibrate`
+where it exists; on iPhone the switch-input tap; otherwise sound stands in.
+
+## 8. One signature per screen
+
+| Screen | Signature |
 |---|---|
-| App open / cold open | lamp hum + filament buzz |
-| Set complete | rubber-stamp thud on paper |
-| PR | stamp + heavy plate dropped on rubber floor |
-| Rest countdown | split-flap flip per second (separate toggle), voice "Three, two, one" |
-| Tempo | voice "Lower" at the start of the 3 s lowering, "Press" at the lift, "Hold" for programmed pauses; soft stopwatch tick each second of the lowering |
-| Last rep | voice "Last rep" when the final rep of the final set starts |
-| Rest start / end | voice "Rest" / "Next exercise" |
-| Session complete | voice "Set complete" (final set) then plate drop |
-| Streak fifth | chalk clap |
-| Ambient | seamless room-tone loop, only while the app is foregrounded and sound is on |
+| Cold Open | Black. The lamp comes on over the wall. The name, then today's session. A blade cut opens the app. |
+| Today | The hero sits in the lamp's pool on the lit wall; the Start button is the brightest thing in the room. |
+| Session | The numerals; logging a set stamps the chip and cuts to rest. |
+| Rest | One ring draining; the room dims with it and comes back up at zero. |
+| Record | A medal struck in the light on a bone certificate, with an ink bloom behind it. |
+| Summary | The session's report: figures roll in, one seal if a record fell. |
+| Week | The date rail; today's row is the one under the lamp. |
+| Progress | Report-style charts that draw in and scrub. |
+| History | A timeline by week that reveals as it scrolls. |
+| Settings | Vibe, sound and haptics, grouped; quiet. |
 
-Settings: **Sound** (off by default), **Volume** slider, **Voice cues** on/off, **Flip ticks** on/off.
-Web Audio with decoded buffers; the audio context is created on the first tap (iOS rule).
+## 9. Voice
 
----
+Terse and sure. Second person. Plain verbs. No exclamation marks, no filler, no apology.
+"Last week 35 lb × 10. Get 11." "No weigh-ins yet. Log the first one." "Offline. The cues still work."
 
-## 6. Clean mode
+## 10. Never
 
-Settings → **Clean mode**. Turns off: grain, paper/distress textures, misregistration, light leaks,
-flicker, dust, video grade, panorama drift. Keeps: the panorama (static and dimmed to 40%), layout,
-fonts, stamps (without texture), all sounds settings. It is the "bright gym at noon" mode and must
-pass every contrast check on its own. The default follows `prefers-reduced-motion` + battery state.
-
----
-
-## 7. Rendering architecture and budgets
-
-- **One persistent WebGL canvas** (three.js, lazy-loaded after first paint) fixed behind the UI. It owns
-  a sphere with the current zone's equirectangular panorama, a second sphere for cross-dissolves, a
-  dust point cloud, and on Progress/Rest a small props scene (GLB plates / dumbbell) lit by the Poly
-  Haven HDRI (PMREM, 1k). Screens swap *scenes*, never canvases.
-- First paint is plain HTML + a 32 px blurred panorama placeholder (inline, ~1 KB). three.js and the
-  2k panorama load after the app is interactive. Target: interactive < 3 s on Fast 4G.
-- Panoramas: 2048×1024 WebP on phones (≈ 250 KB), 4096×2048 on desktop. Gyro parallax: ±6° yaw,
-  ±3° pitch; iOS motion permission asked on a user tap (Settings toggle and a one-time chip on Today);
-  without permission, drag to look and the slow drift.
-- GLB props: meshopt + WebP 1k textures, each < 1 MB, loaded only on Progress/Rest.
-- Video loops (hero/rest/complete): H.264 MP4 + VP9 WebM, 5 s, < 2 MB, poster still first, only
-  autoplay on Wi-Fi or when "Data saver" is off; `preload="none"` otherwise.
-- MuscleWiki demo video: streamed from `api.musclewiki.com` with a short-lived media token from our
-  own token endpoint (see ASSETS.md §A). Never cached by the service worker (`NetworkOnly` route).
-- Pause all rendering when the tab is hidden; render at device-pixel-ratio ≤ 1.5 for the panorama.
-- 60 fps scroll: content scrolls in its own layer; the canvas is not re-rendered by scroll.
-
----
-
-## 8. Screen notes at 390×844
-
-- **Today**: wall lettering (session name) top third over the panorama; Today print (date, session,
-  45 min, exercises list) on a plate; hero loop print; Lamp button "Start" in the thumb zone.
-- **Workout**: video print top (16:9 inside a paper mount), tempo ring plate beside/below, then the
-  set plate: weight and reps in 112 px numerals with ± steppers 56 px, and the full-width Lamp
-  button "Set done" at the bottom. Nothing textured inside the set plate.
-- **Rest**: ceiling zone, split-flap timer 88 px, "+30 s" and "Skip" secondary plates, next
-  exercise print.
-- **Week**: punch card at the top, then day prints on the sprint lane; cards must fit 390 px (carry-over
-  fix: no right-edge overflow).
-- **Progress**: posters row (horizontal scroll with snap) on brick, weigh-in dial, the chart on a
-  graph-paper print (no stray legend, even y-ticks, plan line monotonic), milestone plates on mesh.
-- **History**: ledger.
-- **Settings**: solid soot, plates; Clean mode, Sound, Volume, Voice cues, Flip ticks, Motion
-  (look-around/gyro), Battery saver, Data saver, Credits & legal (includes the required MuscleWiki
-  disclosure, Poly Haven CC0 credits, fonts).
+Glass cards. Gradient washes. Neon glow. Taped paper. Typewriter or script fonts outside the TV. Striped retro
+type. Emoji. An all-caps tracked label over every heading. Facts joined with middle dots in place of layout.
+Arrows in button labels. Five metaphors on one screen. Any colour outside section 1.
