@@ -176,9 +176,7 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 .ex-max { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; min-height: 56px; padding-bottom: 8px;
   box-shadow: inset 0 -1px 0 var(--line); }
 .ex-max > .t-label { color: var(--concrete); }
-/* the figure's wheels are windows cut with clip-path, which leaves the rest of each 0-to-9 column in the page's
-   scroll area (600 px of nothing at the foot of this page): the box clips them, with room for the digits' own pad */
-.ex-max-fig { display: inline-flex; align-items: baseline; gap: 6px; color: var(--bone); overflow: clip; overflow-clip-margin: 8px; padding-block: 8px; margin-block: -8px; }
+.ex-max-fig { display: inline-flex; align-items: baseline; gap: 6px; color: var(--bone); }
 .ex-max-fig > .t-label { color: var(--concrete); }
 .ex-max > .spark { color: var(--concrete); }
 .ex-best { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
