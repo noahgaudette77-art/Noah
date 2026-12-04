@@ -5,50 +5,80 @@ import { Shell } from './components/Shell';
 import { ErrorBoundary } from './components/states';
 import { Ambient, setAmbientForPath } from './ambient';
 import { ColdOpen } from './components/ColdOpen';
-import { setRoom, zoneForPath } from './room/state';
-import { match, useRoute, useTarget } from './lib/router';
+import { match, setReady, useRoute, useTarget } from './lib/router';
 import { RouteStage } from './motion/route';
 import { getState, useStore } from './logic/store';
 import { execLevel, vibeOf } from './logic/storage';
-import DayScreen from './screens/DayScreen';
-import ExerciseDetail from './screens/ExerciseDetail';
-import History from './screens/History';
-import Settings from './screens/Settings';
-import Summary from './screens/Summary';
 import Today from './screens/Today';
-import Week from './screens/Week';
-import Workout from './screens/Workout';
+
+// Today is in the first download. Every other page is its own chunk, fetched while the app is idle, so a cut lands
+// on the finished page: once a chunk is in, its page renders in the same pass as the cut. A page whose chunk is
+// still on its way holds its cut for it (the tab has already lit), and shows a skeleton only if that takes too long.
+type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
+const PageSkeleton = () => <div className="gutter mx-auto max-w-5xl space-y-5 pt-16"><Skeleton className="h-24 w-64" /><Skeleton className="h-80" /><Skeleton className="h-72" /></div>;
+function chunk<P extends object>(load: Loader<P>) {
+  let Now: ComponentType<P> | null = null;
+  let pending: Promise<{ default: ComponentType<P> }> | null = null;
+  // one fetch at a time; a failed one is forgotten, so the next ask (a retry, the next visit) fetches again
+  const warm = () => (pending ??= load().then((m) => { Now = m.default; return m; }, (e) => { pending = null; throw e; }));
+  function Page(props: P) {
+    // decided once per mount, so a page that began on the skeleton is not remounted when the chunk lands
+    const [Ready] = useState(() => Now);
+    const Late = useMemo(() => lazy(warm) as unknown as ComponentType<P>, []);
+    if (Ready) return <Ready {...props} />;
+    return <Suspense fallback={<PageSkeleton />}><Late {...props} /></Suspense>;
+  }
+  return { Page, warm, loaded: () => Now !== null };
+}
+const Week = chunk(() => import('./screens/Week'));
+const Workout = chunk(() => import('./screens/Workout'));
+const Body = chunk(() => import('./screens/Body'));
+const History = chunk(() => import('./screens/History'));
+const Settings = chunk(() => import('./screens/Settings'));
+const Summary = chunk(() => import('./screens/Summary'));
+const DayScreen = chunk(() => import('./screens/DayScreen'));
+const ExerciseDetail = chunk(() => import('./screens/ExerciseDetail'));
+
+/** the chunk a path needs, or null for Today */
+function chunkFor(path: string) {
+  if (path === '/week') return Week;
+  if (path === '/workout') return Workout;
+  if (path === '/body') return Body;
+  if (path === '/history') return History;
+  if (path === '/settings') return Settings;
+  if (path.startsWith('/summary/')) return Summary;
+  if (path.startsWith('/day/')) return DayScreen;
+  if (path.startsWith('/exercise/')) return ExerciseDetail;
+  return null;
+}
 
 function screenFor(path: string) {
   if (path === '/') return <Today />;
-  if (path === '/week') return <Week />;
-  if (path === '/body') return <BodyPage />;
-  if (path === '/history') return <History />;
-  if (path === '/settings') return <Settings />;
+  if (path === '/week') return <Week.Page />;
+  if (path === '/workout') return <Workout.Page />;
+  if (path === '/body') return <Body.Page />;
+  if (path === '/history') return <History.Page />;
+  if (path === '/settings') return <Settings.Page />;
   let m = match(path, '/exercise/:id');
-  if (m) return <ExerciseDetail id={m.id} />;
+  if (m) return <ExerciseDetail.Page id={m.id} />;
   m = match(path, '/day/:date');
-  if (m) return <DayScreen date={m.date} />;
+  if (m) return <DayScreen.Page date={m.date} />;
   m = match(path, '/summary/:id');
-  if (m) return <Summary id={m.id} />;
+  if (m) return <Summary.Page id={m.id} />;
   return <Today />;
 }
 
-// Progress is its own chunk. It is fetched as soon as the app is idle, so the tab cut lands on the finished page:
-// once the chunk is in, the page renders in the same pass as the cut and the skeleton never shows under the edge.
-let BodyNow: ComponentType | null = null;
-const loadBody = () => import('./screens/Body').then((m) => { BodyNow = m.default; return m; });
-const Body = lazy(loadBody);
 if (typeof window !== 'undefined') {
+  // a cut waits for its page's code
+  setReady((to) => { const c = chunkFor(to); return c && !c.loaded() ? c.warm() : null; });
+  // the page the app opened on first, then the rest one at a time while nothing else is happening
+  const first = chunkFor((location.hash.replace(/^#/, '') || '/').split('?')[0]);
+  first?.warm().catch(() => { /* the page asks again when it mounts */ });
   const idle = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-  const warm = () => { loadBody().catch(() => { /* offline: the page asks again when it is opened */ }); };
-  if (idle) idle(warm, { timeout: 2500 }); else setTimeout(warm, 1200);
-}
-function BodyPage() {
-  // decided once per mount, so a page that began on the skeleton is not remounted when the chunk lands
-  const [Ready] = useState(() => BodyNow);
-  if (Ready) return <Ready />;
-  return <Suspense fallback={<div className="gutter mx-auto max-w-5xl space-y-5 pt-16"><Skeleton className="h-24 w-64" /><Skeleton className="h-80" /><Skeleton className="h-72" /></div>}><Body /></Suspense>;
+  const later = (f: () => void) => { if (idle) idle(f, { timeout: 2500 }); else setTimeout(f, 600); };
+  const rest = [Week, Workout, Body, History, Settings, Summary, DayScreen, ExerciseDetail];
+  const next = () => { const c = rest.shift(); if (c) c.warm().catch(() => { /* offline: the page asks again when it is opened */ }).finally(() => later(next)); };
+  later(next);
 }
 
 const FULLSCREEN = (p: string) => p === '/workout' || p.startsWith('/summary');
@@ -68,7 +98,6 @@ export default function App() {
   const day1 = useStore((s) => s.settings.startDate ?? '');
   // the wall behind every page follows the route
   useEffect(() => { setAmbientForPath(path); }, [path]);
-  useEffect(() => { setRoom({ ...zoneForPath(path), override: null, still: false }); }, [path]);
   useEffect(() => {
     const titles: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };
     document.title = `${titles[path] ?? (path.startsWith('/summary') ? 'Session complete' : 'N/G12 Iron Room')} · N/G12`;
@@ -79,7 +108,7 @@ export default function App() {
   // on screen is not rendered again.
   const page = useMemo(() => (
     <RouteStage id={path === '/settings' ? path : `${path}|${day1}`}>
-      <ErrorBoundary key={path}>{path === '/workout' ? <Workout /> : screenFor(path)}</ErrorBoundary>
+      <ErrorBoundary key={path}>{screenFor(path)}</ErrorBoundary>
     </RouteStage>
   ), [path, day1]);
   // chrome confirms in place: the tab bar follows the tap at once, the page follows in its cut. Into or out of a

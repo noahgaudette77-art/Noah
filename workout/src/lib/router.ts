@@ -80,8 +80,23 @@ export type NavOptions = {
   before?: () => void;
 };
 
+// A page whose code has not arrived yet (App.tsx splits every page but Today into its own chunk) can ask the cut to
+// wait for it. The tab has already lit under the finger; the page follows as soon as it can be drawn whole.
+let ready: (to: string) => Promise<unknown> | null = () => null;
+export function setReady(f: (to: string) => Promise<unknown> | null) { ready = f; }
+/** the longest a cut waits for a page's code before it goes anyway (the page then shows its skeleton) */
+const READY_MS = 400;
+
 function go(from: string, cut: Cut, shared?: string) {
-  runCut(cut, commit, { from, to: target, shared, bar: !FOCUS(from) && !FOCUS(target), y: openAt });
+  const to = target;
+  const start = () => runCut(cut, commit, { from, to: target, shared, bar: !FOCUS(from) && !FOCUS(target), y: openAt });
+  const wait = ready(to);
+  if (!wait) { start(); return; }
+  let done = false;
+  // a newer move may have replaced this one while it waited: that move runs its own cut
+  const run = () => { if (done) return; done = true; if (target === to && path !== to) start(); };
+  wait.then(run, run);
+  setTimeout(run, READY_MS);
 }
 
 export function navigate(to: string, opts: NavOptions = {}) {
