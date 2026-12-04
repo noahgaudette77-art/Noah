@@ -30,8 +30,8 @@ export default defineConfig({
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'N/G12 Iron Room',
-        short_name: 'N/G12',
-        description: 'A 12-month dumbbell program in a 1974 iron gym.',
+        short_name: 'Iron Room',
+        description: 'A 12-month dumbbell fat-loss and muscle program with animated exercise demos.',
         theme_color: '#0D0B09',
         background_color: '#0D0B09',
         display: 'standalone',
