@@ -4,11 +4,18 @@
 // reads the pace, the chart, its range), the page's one lit action in the slot above the tab bar, then the
 // measurements ledger, the lifts and the records wall.
 //
+// Each fact once: the latest reading is the figure at the top and nowhere else. The chart's resting tag is off
+// (progress.css) and the ledger starts at the reading before it.
+//
+// The first render is the report alone, because it is on the critical path of every tab tap. The sections under
+// it mount once the page is on stage, one at each idle moment, behind a block as tall as they last stood. A step
+// back through history reopens the page where it was scrolled, so then they are built with the page, before the cut.
+//
 // Logging happens in a sheet: the value is the hero, the scale dial is the input, the date opens a calendar inside
 // the sheet, and one lit Save sits where the page's bar does. Waist uses the same sheet. What is stored, and how,
 // is unchanged: `save` writes one entry for a date, `remove` deletes one.
 // Layout lives in ./progress.css.
-import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { WeightChart } from '../charts/WeightChart';
 import { Spark } from '../charts/Spark';
 import { Icon } from '../components/Icon';
@@ -17,17 +24,17 @@ import { ScaleDial } from '../components/ScaleDial';
 import { PageHeader } from '../components/Shell';
 import { Button, Sheet } from '../components/ui';
 import { DAYS, META } from '../data/program';
-import type { BodyEntry } from '../data/types';
+import type { BodyEntry, SessionLog } from '../data/types';
 import { navigate } from '../lib/router';
 import { sound } from '../lib/sound';
 import { setText } from '../lib/summaryCard';
 import { today } from '../lib/today';
 import { type PaceState, avg7, paceCheck } from '../logic/body';
-import { fmtLong, fmtShort, weekday } from '../logic/dates';
+import { diffDays, fmtLong, fmtShort, weekday } from '../logic/dates';
 import { setState, useStore } from '../logic/store';
-import { Odometer, type OdometerProps, formatFigure } from '../motion/Odometer';
+import { Odometer } from '../motion/Odometer';
 import { haptic } from '../motion/haptics';
-import { sharedFrom, useAfterCut } from '../motion/route';
+import { sharedFrom, useAfterCut, useOnStage } from '../motion/route';
 import { beat, ms } from '../motion/tokens';
 import './progress.css';
 
@@ -42,60 +49,48 @@ const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 /** A long trend thinned to at most `n` readings, evenly, keeping the first and the last. */
 const thin = (v: number[], n = 24) => (v.length <= n ? v : Array.from({ length: n }, (_, i) => v[Math.round((i * (v.length - 1)) / (n - 1))]));
 
-/** The plan's weekly rule as one plain reading: the two-week trend, and what it asks for. */
-function paceWords(p: PaceState): { lead: string; rest: string } {
-  if (p.state === 'early') return { lead: `Pace check in ${days(p.daysLeft)}.`, rest: 'Weigh in every morning and aim for 1.0 to 1.5 lb a week.' };
-  const lead = p.perWeek > 0 ? `Down ${p.perWeek} lb a week.` : p.perWeek < 0 ? `Up ${Math.abs(p.perWeek)} lb a week.` : 'Level for two weeks.';
-  if (p.state === 'on') return { lead, rest: 'On pace. Keep going.' };
-  if (p.state === 'fast') return { lead, rest: 'That is over 2. Add 150 to 200 kcal to protect muscle.' };
-  return { lead, rest: `${p.perWeek > 0 ? 'The plan needs 0.8. ' : ''}Cut 150 to 200 kcal, mostly carbs.` };
+/**
+ * The plan's weekly rule as one plain sentence: the two-week trend, then what it asks for. The coaching is the
+ * plan's own (under 0.8 a week cut 150 to 200 kcal, over 2 add them back); it is said in body type, figures in bone.
+ */
+function paceLine(p: PaceState | null): ReactNode {
+  if (!p) return 'No weigh-ins yet. Log the first one.';
+  if (p.state === 'early') return <>Aim for <b>{KEEP('1.0 to 1.5 lb')} a week</b>; your pace shows here in {days(p.daysLeft)}.</>;
+  const rate = p.perWeek > 0 ? <>Losing <b>{p.perWeek} lb a week</b></> : p.perWeek < 0 ? <>Gaining <b>{Math.abs(p.perWeek)} lb a week</b></> : <>Level for <b>two weeks</b></>;
+  if (p.state === 'on') return <>{rate}, right on pace.</>;
+  if (p.state === 'fast') return <>{rate}, faster than the plan: {KEEP('add 150 to 200 kcal')} to protect muscle.</>;
+  return <>{rate}{p.perWeek > 0 ? ", short of the plan's 0.8" : ''}: {KEEP('cut 150 to 200 kcal')}, mostly carbs.</>;
 }
+/** an instruction is read whole: its words never part at the end of a line */
+const KEEP = (s: string) => s.replace(/ /g, '\u00a0');
 
 /**
- * The plot's height: what the first screen has left once everything above it, the range control and the bar have
- * theirs, so the page's action never covers the chart's own controls. Measured, because the sentence above wraps.
+ * The plot's height: what the first screen has left once everything above it, the range control and the action
+ * have theirs, so the action never covers the chart's own controls. `under` is what stands between the plot and
+ * the tab bar. Measured when the report is laid out (the sentence above wraps), on a resize, when the header grows
+ * (the offline line) and when what stands above the plot changes (`key`); never on every render, so a scrub or a
+ * rolling figure never forces a layout.
  */
-function usePlotHeight(at: RefObject<HTMLElement>, live: boolean) {
+function usePlotHeight(at: RefObject<HTMLElement>, under: number, key: string) {
   const [h, setH] = useState(264);
   useLayoutEffect(() => {
     const pick = () => {
       const el = at.current;
       if (!el) return;
       if (window.innerWidth >= 1024) { setH(320); return; }
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      // under the plot: the range control (62), then the bar's fade and the bar (192), or the inline bar and the shell's session bar
-      setH(Math.round(Math.max(160, Math.min(320, window.innerHeight - top - (live ? 310 : 260)))));
+      // the tab bar's top edge (with the session bar on it, when one is running), or the screen's foot without one
+      const bar = document.querySelector('nav[data-cut-hold="tabbar"]')?.getBoundingClientRect();
+      const floor = bar && bar.height > 0 ? bar.top : window.innerHeight;
+      setH(Math.round(Math.max(160, Math.min(360, floor - el.getBoundingClientRect().top - under))));
     };
     pick();
     window.addEventListener('resize', pick);
-    // the header can grow after the page is up (the offline line)
     const head = at.current?.closest('.pg')?.querySelector('.page-header');
     const ro = head && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(pick) : null;
     if (head) ro?.observe(head);
     return () => { window.removeEventListener('resize', pick); ro?.disconnect(); };
-  });
+  }, [under, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return h;
-}
-
-/**
- * True once the page is the one on stage. A page is mounted ahead of its cut, off screen (src/motion/route.tsx),
- * where a figure's arrival would be spent unseen; this turns true when the cut makes the page the stage.
- */
-function useOnStage(at: RefObject<HTMLElement>) {
-  const [on, setOn] = useState(false);
-  useLayoutEffect(() => {
-    const host = at.current?.closest('[data-route-ahead]');
-    if (!host) { setOn(true); return; }
-    const mo = new MutationObserver(() => { if (!host.hasAttribute('data-route-ahead')) { mo.disconnect(); setOn(true); } });
-    mo.observe(host, { attributes: true, attributeFilter: ['data-route-ahead'] });
-    return () => mo.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return on;
-}
-/** A figure that rolls in the first time it is seen: plain text in the same cells until the page is on stage. */
-function Fig({ staged, ...p }: OdometerProps & { staged: boolean }) {
-  if (staged) return <Odometer animateOnMount {...p} />;
-  return <span className={p.className} style={{ fontVariantNumeric: 'lining-nums tabular-nums' }}>{p.prefix}{formatFigure(p.value, p.decimals)}</span>;
 }
 
 /** The segmented control (DESIGN.md section 4): an iron track, the choice on a bone thumb that slides. */
@@ -120,11 +115,111 @@ function Seg<K extends string>({ label, options, value, onChange, className = ''
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Measurements: every entry as a row of tabular figures, newest first, with the change since the entry before it.
-// A row opens that day in the sheet.
+// The report: the figure, what changed, one sentence, the chart and its range, and the page's one action.
+// A finger on the chart puts the reading under it in the figure's place; letting go puts the latest back.
 // ---------------------------------------------------------------------------------------------------------------
 
-function Ledger({ body, onEdit }: { body: BodyEntry[]; onEdit: (date: string) => void }) {
+interface ReportProps {
+  body: BodyEntry[];
+  today: string;
+  /** a session is running: the shell's bar owns the slot, and this page's action stands under the chart, unlit */
+  live: boolean;
+  /** the action stands in the page, under the chart, not pinned in the slot (a running session, or no reading yet) */
+  inline: boolean;
+  onOpen: (date: string) => void;
+}
+
+const Report = memo(function Report({ body, today: t, live, inline, onOpen }: ReportProps) {
+  // the window opens on the smallest range that holds the whole log, so a young log reads as a line and not a mark.
+  // With no reading yet it opens on the year: the ghost from start to goal then runs at the plan's own pace.
+  const [range, setRange] = useState<Range>(() => { const f = body.find((b) => b.weight != null); return !f ? 'Year' : diffDays(t, f.date) < 28 ? '4W' : '12W'; });
+  const [scrub, setScrub] = useState<BodyEntry | null>(null);
+  const plotAt = useRef<HTMLDivElement>(null);
+
+  const span = RANGES.find((r) => r.k === range)!.days;
+  const weighed = body.filter((b) => b.weight != null);
+  const latest = weighed[weighed.length - 1];
+  const firstEver = weighed[0];
+  const change = latest && firstEver && latest !== firstEver ? +(latest.weight! - firstEver.weight!).toFixed(1) : null;
+  const toGoal = latest && latest.weight! > META.goal.weightLb ? +(latest.weight! - META.goal.weightLb).toFixed(1) : null;
+  const pace = latest ? paceCheck(body, t) : null;
+  const shown = scrub ?? latest;
+  const doneToday = body.some((b) => b.date === t && b.weight != null);
+  // under the plot: the range control (62), then the pinned bar with its fade (140), or the action in the page (128)
+  const plot = usePlotHeight(plotAt, inline ? 190 : 200, `${change != null}|${toGoal != null}|${JSON.stringify(pace)}`);
+  // the chart is the one heavy thing here: a scrub (which moves the figure) must not build it again
+  const chart = useMemo(() => <WeightChart body={body} today={t} days={span} height={plot} onScrub={setScrub} />, [body, t, span, plot]);
+  const direction = change == null || change === 0 ? '' : change < 0 ? 'Down ' : 'Up ';
+
+  return (
+    <section className="pg-first" aria-label="Weight">
+      {/* the number first */}
+      <div className="pg-now">
+        {shown ? (
+          <p className="pg-fig">
+            <Odometer className="t-numeral-2" value={shown.weight!} decimals={1} id="progress-weight-now" animateOnMount />
+            <span className="t-label">lb</span>
+          </p>
+        ) : (
+          // no reading yet: a quiet mark in the text face, holding the numeral's line
+          <p className="pg-fig" aria-hidden="true"><span className="pg-none">–</span><span className="t-label">lb</span></p>
+        )}
+        {shown && <p className="pg-date t-label">{shown.date === t ? 'Today' : fmtShort(shown.date)}</p>}
+      </div>
+      {/* then what changed: only what can be worked out. The word says which way, the colour whether it is good. */}
+      {(change != null || toGoal != null) && (
+        <div className="pg-stats">
+          {change != null && (
+            <div className="pg-stat">
+              <p className="t-label">{direction}{direction ? 'since' : 'Since'} {fmtShort(firstEver!.date)}</p>
+              <p className={`pg-stat-fig ${change < 0 ? 'is-good' : change > 0 ? 'is-bad' : ''}`}>
+                <Odometer className="t-numeral-3" value={Math.abs(change)} decimals={1} id="progress-since" animateOnMount delay={beat(1)} />
+                <span className="t-label">lb</span>
+              </p>
+            </div>
+          )}
+          {toGoal != null && (
+            <div className="pg-stat">
+              <p className="t-label">To goal</p>
+              <p className="pg-stat-fig">
+                <Odometer className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" animateOnMount delay={beat(2)} />
+                <span className="t-label">lb</span>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+      {/* one sentence, then the picture */}
+      <p className="t-body pg-read">{paceLine(pace)}</p>
+      <div ref={plotAt} className="pg-plot">{chart}</div>
+      <Seg className="pg-range" label="Chart range" options={RANGES.map((r) => r.k)} value={range} onChange={setRange} />
+      {/* the page's one action, in the slot */}
+      <div className="pg-dock">
+        <div className="gutter mx-auto max-w-5xl">
+          {doneToday ? (
+            // weighed in today: the bar steps back to a quiet row with one way on (Today's finished session does the same)
+            <button type="button" className="pg-done plate press-row" onClick={() => onOpen(t)} aria-haspopup="dialog" aria-label="Weighed in today. Edit the entry.">
+              <Icon name="check" size={20} weight="bold" className="shrink-0 text-amber-core" />
+              <span className="pg-done-title">Weighed in today</span>
+              <span className="pg-done-link">Edit</span>
+              <Icon name="chevron-right" size={16} className="shrink-0 text-dim" />
+            </button>
+          ) : (
+            // lit, unless a session is running: then the shell's bar is the one lit thing
+            <Button variant={live ? 'secondary' : 'primary'} size="lg" breathe={!live} onClick={() => onOpen(t)} aria-haspopup="dialog">Log a weigh-in</Button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Measurements: every entry but the one the report leads with, as a row of tabular figures, newest first, with the
+// change since the entry before it. A row opens that day in the sheet.
+// ---------------------------------------------------------------------------------------------------------------
+
+function Ledger({ body, lead, onEdit }: { body: BodyEntry[]; lead: string | null; onEdit: (date: string) => void }) {
   const [all, setAll] = useState(false);
   const rows = [...body].filter((b) => b.weight != null || b.waist != null).sort((a, b) => (a.date < b.date ? -1 : 1));
   // change since the previous entry that had the same measure
@@ -133,11 +228,14 @@ function Ledger({ body, onEdit }: { body: BodyEntry[]; onEdit: (date: string) =>
     for (let j = i - 1; j >= 0; j--) { const p = rows[j][k]; if (p != null) return +(v - p).toFixed(2); }
     return null;
   };
-  if (!rows.length) return null;
+  // the report's own figure is not said twice
+  const listed = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.date !== lead).reverse();
+  if (!listed.length) return null;
   // a column stands only when it holds data
-  const hasWeight = rows.some((r) => r.weight != null), hasWaist = rows.some((r) => r.waist != null);
-  const shown = rows.map((r, i) => ({ r, i })).reverse().slice(0, all ? undefined : FIRST_ROWS);
-  const Change = ({ d }: { d: number | null }) => <span>{d ? signed(d) : ''}</span>;
+  const hasWeight = listed.some(({ r }) => r.weight != null), hasWaist = listed.some(({ r }) => r.waist != null);
+  const shown = all ? listed : listed.slice(0, FIRST_ROWS);
+  // day to day the scale wanders: the changes are said, not judged (the report's own change carries the verdict)
+  const change = (d: number | null) => <span>{d ? signed(d) : ''}</span>;
   const said = (r: BodyEntry, i: number) => {
     const dw = delta(i, 'weight'), da = delta(i, 'waist');
     return [fmtLong(r.date), r.weight != null ? `${r.weight.toFixed(1)} lb${dw ? `, ${dw < 0 ? 'down' : 'up'} ${Math.abs(dw)}` : ''}` : '', r.waist != null ? `waist ${r.waist} in${da ? `, ${da < 0 ? 'down' : 'up'} ${Math.abs(da)}` : ''}` : '', 'Edit'].filter(Boolean).join('. ');
@@ -145,7 +243,7 @@ function Ledger({ body, onEdit }: { body: BodyEntry[]; onEdit: (date: string) =>
   return (
     <section aria-labelledby="pg-measure" data-pg="ledger">
       <div className="pg-head"><h2 id="pg-measure" className="t-heading">Measurements</h2></div>
-      <div className="pg-ledger" data-waist={hasWeight && hasWaist ? '' : undefined}>
+      <div className="pg-ledger" data-cols={hasWeight && hasWaist ? 'both' : undefined}>
         <div className="pg-ledger-head t-label" aria-hidden="true">
           <span>Date</span>
           {hasWeight && <><span>Weight</span><span>Change</span></>}
@@ -156,15 +254,15 @@ function Ledger({ body, onEdit }: { body: BodyEntry[]; onEdit: (date: string) =>
             <li key={`${r.date}:${i}`}>
               <button type="button" className="pg-row press-row t-data" onClick={() => onEdit(r.date)} aria-haspopup="dialog" aria-label={said(r, i)}>
                 <span>{fmtShort(r.date)}</span>
-                {hasWeight && <><span>{r.weight != null ? r.weight.toFixed(1) : ''}</span><Change d={delta(i, 'weight')} /></>}
-                {hasWaist && <><span>{r.waist ?? ''}</span><Change d={delta(i, 'waist')} /></>}
+                {hasWeight && <><span>{r.weight != null ? r.weight.toFixed(1) : ''}</span>{change(delta(i, 'weight'))}</>}
+                {hasWaist && <><span>{r.waist ?? ''}</span>{change(delta(i, 'waist'))}</>}
               </button>
             </li>
           ))}
         </ul>
       </div>
-      {rows.length > FIRST_ROWS && (
-        <Button variant="quiet" size="sm" className="pg-more" onClick={() => setAll(!all)} aria-expanded={all}>{all ? `Show the last ${FIRST_ROWS}` : `Show all ${rows.length}`}</Button>
+      {listed.length > FIRST_ROWS && (
+        <Button variant="quiet" size="sm" className="pg-more" onClick={() => setAll(!all)} aria-expanded={all}>{all ? 'Show fewer' : `Show all ${listed.length}`}</Button>
       )}
     </section>
   );
@@ -186,7 +284,7 @@ function Strength({ lifts }: { lifts: Lift[] }) {
         <h2 id="pg-strength" className="t-heading">Strength</h2>
         {lifts.length > 0 && <p className="t-label">Best set, estimated max</p>}
       </div>
-      {lifts.length === 0 ? <p className="t-body-2 pg-note">No lifts logged yet. They list here after your first session.</p> : (
+      {lifts.length === 0 ? <p className="t-body-2 pg-note">No lifts logged yet. Each one lists here after your first session.</p> : (
         <ul className="pg-lifts">
           {shown.map((l) => {
             const to = `/exercise/${l.id}`;
@@ -204,18 +302,75 @@ function Strength({ lifts }: { lifts: Lift[] }) {
                 {/* a lift from an archived program has no page of its own: its row states the figures and leads nowhere */}
                 {PLANNED.has(l.id)
                   ? <a href={`#${to}`} onClick={(e) => { e.preventDefault(); navigate(to); }} className="pg-lift press-row">{inside}<Icon name="chevron-right" size={16} /></a>
-                  : <div className="pg-lift">{inside}<span className="w-4 shrink-0" aria-hidden="true" /></div>}
+                  : <div className="pg-lift">{inside}<span className="pg-lift-end" aria-hidden="true" /></div>}
               </li>
             );
           })}
         </ul>
       )}
       {lifts.length > FIRST_ROWS && (
-        <Button variant="quiet" size="sm" className="pg-more" onClick={() => setAll(!all)} aria-expanded={all}>{all ? `Show the last ${FIRST_ROWS}` : `Show all ${lifts.length}`}</Button>
+        <Button variant="quiet" size="sm" className="pg-more" onClick={() => setAll(!all)} aria-expanded={all}>{all ? 'Show fewer' : `Show all ${lifts.length}`}</Button>
       )}
     </section>
   );
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Under the report: the ledger, the lifts, the records wall. Built after the report (see the top of the file).
+// ---------------------------------------------------------------------------------------------------------------
+
+const SECTIONS = 3;
+/** the height the sections last stood at, so the page is as long as it will be before they mount */
+let belowHeight = 0;
+/** the history entry Progress last stood on: coming back to it is a step back, which reopens where it was scrolled */
+let lastEntry: number | null = null;
+const entry = () => {
+  const s = typeof history === 'undefined' ? null : (history.state as { idx?: unknown } | null);
+  return s && typeof s.idx === 'number' ? s.idx : null;
+};
+type Idle = Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+
+/** How many of the sections may stand: all of them with the page on a step back; otherwise none until the page is
+ *  on stage and its cut is under way, then one more at each idle moment, each its own small commit. */
+function useSections(): number {
+  const on = useOnStage();
+  const past = useAfterCut();
+  const [back] = useState(() => { const e = entry(); return e !== null && e === lastEntry; });
+  const [n, setN] = useState(0);
+  useEffect(() => { if (on) lastEntry = entry(); }, [on]);
+  const go = past && (back || on);
+  useEffect(() => {
+    if (!go || n >= SECTIONS) return;
+    if (back) { startTransition(() => setN(SECTIONS)); return; }
+    const next = () => startTransition(() => setN((k) => k + 1));
+    const w = window as Idle;
+    if (w.requestIdleCallback && w.cancelIdleCallback) { const id = w.requestIdleCallback(next, { timeout: 160 }); return () => w.cancelIdleCallback!(id); }
+    const id = window.setTimeout(next, 16);
+    return () => clearTimeout(id);
+  }, [go, n, back]);
+  return n;
+}
+
+const Below = memo(function Below({ body, sessions, lead, onEdit }: { body: BodyEntry[]; sessions: SessionLog[]; lead: string | null; onEdit: (date: string) => void }) {
+  const n = useSections();
+  const lifts = useMemo(() => (n > 1 ? liftBook(sessions) : []), [sessions, n > 1]); // eslint-disable-line react-hooks/exhaustive-deps
+  const box = useRef<HTMLDivElement>(null);
+  // remember how tall the sections stand when they have all just mounted (lists folded), without asking for a layout
+  useEffect(() => {
+    const el = box.current;
+    if (n < SECTIONS || !el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => { belowHeight = e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height; ro.disconnect(); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [n]);
+  return (
+    <div ref={box} className="pg-below" style={n < SECTIONS && belowHeight ? { minHeight: belowHeight } : undefined}>
+      {n > 0 && <Ledger body={body} lead={lead} onEdit={onEdit} />}
+      {n > 1 && <Strength lifts={lifts} />}
+      {n > 2 && <RecordsWall lifts={lifts} />}
+    </div>
+  );
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // The weigh-in sheet
@@ -294,8 +449,9 @@ function WeighIn({ body, today: t, date: date0, measure, saved, onSave, onRemove
   const unit = isWeight ? 'lb' : 'in';
   const nudge = (d: number) => { const to = +fit(+(value + d).toFixed(2), measure).toFixed(2); if (to !== value) set(to); };
   const avg = avg7(body, date);
-  // the row stays as it was while Save confirms: nothing in the sheet moves under the finger
-  const exists = has.has(date) && !saved;
+  // whether the day held an entry when it was opened: decided then, so a save never adds or takes away a row while
+  // Save confirms (nothing in the sheet moves under the finger)
+  const [exists, setExists] = useState(() => has.has(date0));
 
   // the calendar takes the sheet at the height it already has, so nothing jumps
   const openDate = () => { setHold(box.current?.offsetHeight ?? 0); setArmed(false); setView('date'); };
@@ -303,6 +459,7 @@ function WeighIn({ body, today: t, date: date0, measure, saved, onSave, onRemove
   const pick = (d: string) => {
     setDate(d);
     const e = on(d);
+    setExists(!!e && (e.weight != null || e.waist != null));
     if (e?.weight != null) setWeight(fit(e.weight, 'weight'));
     if (e?.waist != null) setWaist(fit(e.waist, 'waist'));
     // confirm in place, then go back
@@ -372,23 +529,13 @@ function WeighIn({ body, today: t, date: date0, measure, saved, onSave, onRemove
 // The page
 // ---------------------------------------------------------------------------------------------------------------
 
-/** the height the sections under the report last had, so the page is as long as it will be before they mount */
-let belowHeight = 0;
-
 export default function Body() {
   const t = today();
   const body = useStore((s) => s.body);
   const sessions = useStore((s) => s.sessions);
   const live = useStore((s) => !!s.active);
-  const [range, setRange] = useState<Range>('12W');
   const [sheet, setSheet] = useState<{ date: string; measure: Measure } | null>(null);
-  const [scrub, setScrub] = useState<BodyEntry | null>(null);
   const [saved, setSaved] = useState(false);
-  const plotAt = useRef<HTMLDivElement>(null);
-  const plot = usePlotHeight(plotAt, live);
-  const past = useAfterCut();
-  const root = useRef<HTMLDivElement>(null);
-  const staged = useOnStage(root);
 
   const save = (date: string, weight: number, waist: number) => {
     setState((s) => ({ ...s, body: [...s.body.filter((b) => b.date !== date), { date, weight, waist }].sort((a, b) => (a.date < b.date ? -1 : 1)) }));
@@ -397,94 +544,21 @@ export default function Body() {
   };
   const remove = (d: string) => setState((s) => ({ ...s, body: s.body.filter((b) => b.date !== d) }));
 
-  const span = RANGES.find((r) => r.k === range)!.days;
-  const weighed = body.filter((b) => b.weight != null);
-  const latest = weighed[weighed.length - 1];
-  const firstEver = weighed[0];
-  const change = latest && firstEver && latest !== firstEver ? +(latest.weight! - firstEver.weight!).toFixed(1) : null;
-  const toGoal = latest && latest.weight! > META.goal.weightLb ? +(latest.weight! - META.goal.weightLb).toFixed(1) : null;
-  const read = latest ? paceWords(paceCheck(body, t)) : { lead: 'No weigh-ins yet.', rest: 'Log the first one.' };
-  const shown = scrub ?? latest;
-  const doneToday = body.some((b) => b.date === t && b.weight != null);
-  const lifts = useMemo(() => (past ? liftBook(sessions) : []), [sessions, past]);
-
-  const below = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { if (past && below.current) belowHeight = below.current.offsetHeight; });
-
-  const open = (date: string, measure: Measure = 'weight') => setSheet({ date, measure });
+  const open = useCallback((date: string) => setSheet({ date, measure: 'weight' }), []);
+  // the reading the report leads with: the ledger does not say it again
+  const lead = useMemo(() => body.filter((b) => b.weight != null).pop()?.date ?? null, [body]);
+  // no reading yet: the one action stands directly under the plot, where the first one will be drawn
+  const inline = live || lead == null;
   // the sheet keeps its name while it leaves
   const title = useRef('Weigh-in');
   if (sheet) title.current = sheet.measure === 'waist' ? 'Waist' : 'Weigh-in';
 
   return (
-    <div ref={root} className="pg" data-dock={live ? 'inline' : undefined}>
+    <div className="pg" data-dock={inline ? 'inline' : undefined}>
       <PageHeader title="Progress" line={`Start ${META.start.weightLb} lb, goal ${META.goal.weightLb} lb.`} />
       <div className="gutter mx-auto max-w-5xl pg-cols">
-        <section className="pg-first" aria-label="Weight">
-          {/* the number first */}
-          <div className="pg-now">
-            <p className="pg-fig">
-              {shown
-                ? <Fig staged={staged} className="t-numeral-2" value={shown.weight!} decimals={1} id="progress-weight-now" />
-                : <span className="pg-none" role="img" aria-label="No reading">– –</span>}
-              <span className="t-label">lb</span>
-            </p>
-            {shown && <p className="pg-date t-label">{shown.date === t ? 'Today' : fmtShort(shown.date)}</p>}
-          </div>
-          {/* then what changed: only what can be worked out */}
-          {(change != null || toGoal != null) && (
-            <div className="pg-stats">
-              {change != null && (
-                <div className="pg-stat">
-                  <p className="t-label">Since {fmtShort(firstEver!.date)}</p>
-                  <p className={`pg-stat-fig ${change < 0 ? 'is-good' : change > 0 ? 'is-bad' : ''}`}>
-                    <Fig staged={staged} className="t-numeral-3" value={change} decimals={1} prefix={change > 0 ? '+' : undefined} id="progress-since" delay={beat(1)} />
-                    <span className="t-label">lb</span>
-                  </p>
-                </div>
-              )}
-              {toGoal != null && (
-                <div className="pg-stat">
-                  <p className="t-label">To goal</p>
-                  <p className="pg-stat-fig">
-                    <Fig staged={staged} className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" delay={beat(2)} />
-                    <span className="t-label">lb</span>
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-          {/* one sentence, then the picture */}
-          <p className="t-body pg-read"><b>{read.lead}</b> {read.rest}</p>
-          <div ref={plotAt} className="pg-plot">
-            <WeightChart body={body} today={t} days={span} height={plot} onScrub={setScrub} />
-          </div>
-          <Seg className="pg-range" label="Chart range" options={RANGES.map((r) => r.k)} value={range} onChange={setRange} />
-          {/* the page's one action, in the slot */}
-          <div className="pg-dock" data-fold-skip="">
-            <div className="gutter mx-auto max-w-5xl">
-              {doneToday ? (
-                <button type="button" className="pg-done plate press-row" onClick={() => open(t)} aria-haspopup="dialog" aria-label="Weighed in today. Edit the entry.">
-                  <Icon name="check" size={20} weight="bold" className="shrink-0 text-amber-core" />
-                  <span className="pg-done-title">Weighed in today</span>
-                  <span className="pg-done-link">Edit</span>
-                  <Icon name="chevron-right" size={16} className="shrink-0 text-dim" />
-                </button>
-              ) : (
-                // lit, unless a session is running: then the shell's bar is the one lit thing
-                <Button variant={live ? 'secondary' : 'primary'} size="lg" breathe onClick={() => open(t)} aria-haspopup="dialog">Log a weigh-in</Button>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {past ? (
-          <div ref={below} className="pg-below">
-            <Ledger body={body} onEdit={(d) => open(d)} />
-            <Strength lifts={lifts} />
-            <RecordsWall lifts={lifts} />
-          </div>
-        ) : <div className="pg-below" style={{ height: belowHeight }} aria-hidden="true" />}
+        <Report body={body} today={t} live={live} inline={inline} onOpen={open} />
+        <Below body={body} sessions={sessions} lead={lead} onEdit={open} />
       </div>
       <div className="pg-end" aria-hidden="true" />
 

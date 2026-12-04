@@ -11,14 +11,16 @@
    .pg-dock      the slot: a 64 px bar pinned above the tab bar (the same slot Today's Start bar uses)
    .pg-ledger    measurements: date left, figures right, 44 px pitch
    .pg-lift      one lift: name, best set, a spark
-   .rw           the records wall: one medal silhouette, three columns
+   .rw           the records wall: one medal silhouette, three columns, earned records only
    .wi           the weigh-in sheet: the value is the hero, the dial is the input, Save sits where the bar does
    .sd           the scale dial: a disc that turns under a fixed needle
    .cal          the date control, inside the sheet
 */
 
-/* tertiary text here stands on the lit wall, which is brighter than soot: dim, lifted until it holds 4.5:1 there */
-.pg { --wall-dim: color-mix(in srgb, var(--concrete) 40%, var(--dim)); }
+/* tertiary text here stands on the lit wall, which is brighter than soot: dim, lifted until it holds 4.5:1 there.
+   It is concrete mixed 40% into dim, written out as its value, because a color-mix() reads back as color(srgb ...)
+   and the contrast audit (qa/audit.mjs) cannot parse that. */
+.pg { --wall-dim: rgb(158 151 140); }
 .pg { overflow-x: clip; --dock-bar: 64px; --dock-gap: 36px; --dock-h: calc(var(--dock-bar) + var(--dock-gap)); }
 .pg[data-dock='inline'] { --dock-h: 0px; }
 /* content never hides under the bar: the shell already pads for the tab bar plus 24 */
@@ -34,21 +36,22 @@
 /* Bodoni's side bearing: the first digit lands on the gutter */
 .pg-fig { display: flex; align-items: baseline; gap: 6px; min-width: 0; margin-left: -0.04em; color: var(--bone); }
 .pg-fig > .t-label { font-size: 15px; line-height: 1; }
-/* no reading yet: a quiet mark in the text face, on the numeral's own line */
-.pg-none { display: inline-block; height: 44px; font-family: var(--sans); font-size: 28px; line-height: 44px; font-weight: 300; letter-spacing: 0.02em; color: var(--wall-dim); }
+/* no reading yet: one quiet mark in the text face, holding the numeral's line so nothing moves when the first lands */
+.pg-none { display: inline-block; height: 44px; font-family: var(--sans); font-size: 24px; line-height: 44px; font-weight: 400; color: var(--wall-dim); }
 .pg-date { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .pg-stats { display: flex; margin-top: 16px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--line-2); }
 .pg-stat { flex: 1 1 0; min-width: 0; }
 .pg-stat + .pg-stat { padding-left: 16px; box-shadow: inset 1px 0 0 var(--line-2); }
-.pg-stat-fig { display: flex; align-items: baseline; gap: 5px; margin-top: 6px; white-space: nowrap; color: var(--bone); }
+/* 8 px under its label: a rolling figure's window reaches 0.2 em above its line, and must not touch the words */
+.pg-stat-fig { display: flex; align-items: baseline; gap: 5px; margin-top: 8px; white-space: nowrap; color: var(--bone); }
 .pg-stat-fig.is-good { color: var(--amber-core); }
 .pg-stat-fig.is-bad { color: var(--cut); }
 .pg-stat-fig > .t-label { color: var(--concrete); }
 
-/* one sentence: it reads the pace, it does not warn */
-.pg-read { margin-top: 16px; max-width: 36ch; color: var(--concrete); text-wrap: pretty; }
-.pg-read > b { font-weight: 500; color: var(--bone); }
+/* one sentence: it reads the pace, it does not warn. Words in concrete, the figures in bone, one weight. */
+.pg-read { margin-top: 16px; max-width: 40ch; color: var(--concrete); text-wrap: pretty; }
+.pg-read b { font-weight: inherit; color: var(--bone); }
 
 /* the chart stands on the wall, so the knockout round its dots is soot. At rest the hero figure already says the
    latest reading: the chart's tag shows only under a finger. */
@@ -78,8 +81,12 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
   background: linear-gradient(to top, var(--soot) 0, var(--soot) calc(var(--dock-gap) + 40px), rgb(13 11 9 / 0.86) calc(var(--dock-gap) + 64px), rgb(13 11 9 / 0.5) calc(var(--dock-gap) + 82px), rgb(13 11 9 / 0) 100%); }
 .pg-dock > div > * { pointer-events: auto; }
 .pg-dock .btn { width: 100%; }
-/* a session is running: the shell's own bar owns the slot, and this one stands under the chart */
+/* in the page, not pinned (a session is running and the shell's own bar owns the slot, or there is no reading yet):
+   the action stands directly under the chart, on the column's own gutter */
 .pg[data-dock='inline'] .pg-dock { position: static; padding: 24px 0 0; background: none; }
+.pg[data-dock='inline'] .pg-dock > div { max-width: none; margin: 0; padding: 0; }
+/* a wide screen: the action is as wide as Today's (28 rem), in every state */
+@media (min-width: 1024px) { .pg[data-dock='inline'] .pg-dock > div { max-width: 28rem; } }
 @media (min-width: 1024px) {
   .pg-dock { position: static; padding: 24px 0 0; background: none; }
   .pg-dock > div { max-width: 28rem; margin: 0; padding: 0; }
@@ -94,7 +101,7 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 .pg-below { margin-top: 48px; display: grid; gap: 48px; }
 .pg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .pg-head > .t-label { white-space: nowrap; color: var(--wall-dim); }
-.pg-note { margin-top: 8px; max-width: 36ch; color: var(--concrete); }
+.pg-note { margin-top: 8px; max-width: 36ch; color: var(--concrete); text-wrap: pretty; }
 /* the quiet control under a list: 44 px, its words on the gutter */
 .pg-more { margin: 4px 0 0 -12px; }
 @media (min-width: 1024px) {
@@ -104,14 +111,15 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 
 /* ---------- measurements: a ledger ---------- */
 .pg-ledger { margin-top: 8px; --cols: minmax(0, 1fr) 64px 52px; }
-.pg-ledger[data-waist] { --cols: minmax(0, 1fr) 60px 48px 56px 48px; }
+.pg-ledger[data-cols='both'] { --cols: minmax(0, 1fr) 60px 48px 56px 48px; }
 .pg-ledger-head, .pg-row { display: grid; grid-template-columns: var(--cols); column-gap: 8px; align-items: center; }
 .pg-ledger-head { min-height: 32px; color: var(--wall-dim); box-shadow: inset 0 -1px 0 var(--line-2); }
 .pg-ledger-head > :not(:first-child), .pg-row > :not(:first-child) { text-align: right; }
 .pg-row { width: 100%; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); text-align: left; color: var(--bone); }
+/* a year of daily entries, opened in full: rows off screen are not drawn until they are scrolled to */
+.pg-ledger li { content-visibility: auto; contain-intrinsic-size: auto 44px; }
+/* day to day the scale wanders: changes are said in concrete, not judged in colour */
 .pg-row > :first-child, .pg-row > :nth-child(3), .pg-row > :nth-child(5) { color: var(--concrete); }
-.pg-row .is-down { color: var(--amber-core); }
-.pg-row .is-up { color: var(--cut); }
 
 /* ---------- strength: one row a lift ---------- */
 .pg-lifts { margin-top: 8px; }
@@ -120,7 +128,9 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 .pg-lift-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; color: var(--bone); }
 .pg-lift-best { display: block; margin-top: 3px; color: var(--concrete); }
 .pg-lift > .spark { flex: none; color: var(--concrete); }
-.pg-lift > svg:last-child { flex: none; color: var(--dim); }
+/* amber is light, not paint: a trend in a list ends on a bone point, not a lit one */
+.pg-lift .spark-dot { fill: var(--bone); }
+.pg-lift > svg:last-child, .pg-lift-end { flex: none; width: 16px; color: var(--dim); }
 
 /* ---------- the records wall ---------- */
 .rw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; margin-top: 12px; }
@@ -129,8 +139,8 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 .rw-name { margin-top: 2px; max-width: 100%; font-size: 13px; line-height: 1.25; font-weight: 600; letter-spacing: -0.005em; color: var(--bone); text-wrap: balance; }
 .rw-fig { margin-top: 4px; color: var(--concrete); white-space: nowrap; }
 .rw-date { margin-top: 2px; color: var(--wall-dim); white-space: nowrap; }
-.rw-cell.is-next .rw-name { color: var(--concrete); font-weight: 500; }
-.rw-cell.is-next .rw-fig { color: var(--wall-dim); }
+/* nothing struck yet: three bare outlines, closer together than a row of captioned medals */
+.rw-grid.is-bare > .rw-cell { margin-bottom: 0; }
 
 /* ---------- the weigh-in sheet ---------- */
 .wi { display: flex; flex-direction: column; }
