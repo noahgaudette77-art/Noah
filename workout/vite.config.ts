@@ -4,7 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
 
 // Preload the fonts the first screen paints with, so titles never re-flow when the display face arrives.
-const CRITICAL_FONTS = [/big-shoulders-display-latin-wght-normal/, /instrument-sans-latin-wdth-normal/, /special-elite-latin-400-normal/, /mr-dafoe-latin-400-normal/];
+// The three families of the system (latin only): Bodoni Moda for titles and numerals, Instrument Sans for the interface, Martian Mono for data.
+const CRITICAL_FONTS = [/bodoni-moda-latin-opsz-normal/, /instrument-sans-latin-wdth-normal/, /martian-mono-latin-wdth-normal/];
 const preloadFonts = (): Plugin => ({
   name: 'preload-critical-fonts',
   transformIndexHtml: {
@@ -45,7 +46,8 @@ export default defineConfig({
       },
       workbox: {
         // precache the app shell, fonts, textures, phone-size rooms, posters and sounds (small, needed offline)
-        globPatterns: ['**/*.{js,css,html,woff2,svg}', 'icons/*.png', 'assets/tex/*', 'assets/room/*-2k.webp', 'assets/art/*.{webp,avif}', 'assets/audio/*.mp3', 'assets/coldopen/*.{webp,mp4,mp3,glb}', 'assets/coldopen/*/*.mp3', 'assets/ph/studio_small_09_env.webp'],
+        // fonts: the latin files only (the other scripts' subsets load on demand and are never needed here)
+        globPatterns: ['**/*.{js,css,html,svg}', 'assets/*-latin-{opsz,wdth,wght,400}-normal-*.woff2', 'icons/*.png', 'assets/tex/*', 'assets/room/*-2k.webp', 'assets/art/*.{webp,avif}', 'assets/audio/*.mp3', 'assets/coldopen/*.{webp,mp4,mp3,glb}', 'assets/coldopen/*/*.mp3', 'assets/ph/studio_small_09_env.webp'],
         globIgnores: ['**/node_modules/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',

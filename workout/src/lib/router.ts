@@ -1,21 +1,104 @@
-import { useEffect, useState } from 'react';
+// The hash router. One path, one history entry per move, and every change of page goes through the cut
+// (src/motion/route.tsx): navigate(), the browser's back and forward buttons, a typed URL.
+import { useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
+import { type Cut, type CutKind, runCut } from '../motion/route';
 
-const read = () => (location.hash.replace(/^#/, '') || '/').split('?')[0];
+const web = typeof window !== 'undefined';
+const read = () => (web ? (location.hash.replace(/^#/, '') || '/').split('?')[0] : '/');
 
-export function useRoute() {
-  const [path, setPath] = useState(read);
-  useEffect(() => {
-    const on = () => setPath(read());
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
-  return path;
+/** The tabs are peers, in this order. Moving right cuts left to right; moving left cuts right to left. */
+const TABS = ['/', '/week', '/body', '/history', '/settings'];
+const FOCUS = (p: string) => p === '/workout' || p.startsWith('/summary');
+
+/**
+ * What kind of move this is. Opening a day or an exercise is a push and coming back is a pop; the session and
+ * the summary are the two decisive moves and carry the blade. `back` is a step back through history.
+ */
+export function cutFor(from: string, to: string, back = false): Cut {
+  const a = TABS.indexOf(from), b = TABS.indexOf(to);
+  if (a >= 0 && b >= 0) return { kind: 'tab', dir: b > a ? 1 : -1, blade: false };
+  if (!back && to === '/workout') return { kind: 'session', dir: 1, blade: true };
+  if (!back && to.startsWith('/summary/')) return { kind: 'summary', dir: 1, blade: true };
+  if (back || b >= 0) return { kind: 'pop', dir: -1, blade: false };
+  return { kind: 'push', dir: 1, blade: false };
 }
 
-export function navigate(path: string) {
-  if (read() === path) return;
-  location.hash = path;
-  window.scrollTo({ top: 0 });
+// ---- the path: what is on screen, and where we are headed (they differ only while a cut is being captured) ----
+let path = read();
+let target = path;
+let openAt = 0;
+const subs = new Set<() => void>();
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+/** Swap the page, now, and put the scroll where the new page opens. Always lands on the latest target. */
+function commit() {
+  if (path !== target) {
+    path = target;
+    flushSync(() => subs.forEach((f) => f()));
+  }
+  window.scrollTo(0, openAt);
+}
+
+export function useRoute() {
+  return useSyncExternalStore(subscribe, () => path);
+}
+
+// ---- history: each entry carries its index, so a step back is known as one, and remembers its scroll ----
+const stateIdx = () => { const s = web ? (history.state as { idx?: unknown } | null) : null; return s && typeof s.idx === 'number' ? s.idx : null; };
+const stamp = () => { try { history.replaceState({ ...(history.state as object | null), idx }, ''); } catch { /* a sandboxed frame */ } };
+let idx = stateIdx() ?? 0;
+const scrolls = new Map<number, number>();
+if (web && stateIdx() === null) stamp();
+// the page restores its own scroll, inside the cut, so the old page is never captured after a jump
+if (web) { try { history.scrollRestoration = 'manual'; } catch { /* not supported */ } }
+
+export type NavOptions = {
+  /** override the kind of cut ('none' swaps the page with no motion) */
+  kind?: CutKind;
+  /** carry the 2 px blade line on the edge */
+  blade?: boolean;
+  /** carry one shared slot only ('title', 'start', 'media'), or 'none' */
+  shared?: string;
+};
+
+function go(from: string, cut: Cut, shared?: string) {
+  runCut(cut, commit, { from, to: target, shared, bar: !FOCUS(from) && !FOCUS(target), y: openAt });
+}
+
+export function navigate(to: string, opts: NavOptions = {}) {
+  if (target === to && read() === to) return;
+  const from = target;
+  scrolls.set(idx, window.scrollY);
+  target = to;
+  openAt = 0;
+  location.hash = to;
+  idx += 1;
+  stamp();
+  scrolls.delete(idx);
+  const auto = cutFor(from, to);
+  const kind = opts.kind ?? auto.kind;
+  go(from, { kind, dir: kind === auto.kind ? auto.dir : kind === 'pop' ? -1 : 1, blade: opts.blade ?? (kind === 'session' || kind === 'summary') }, opts.shared);
+}
+
+// the back and forward buttons, a swipe, a typed address: the URL has already changed
+function onUrl(e: Event) {
+  const to = read();
+  if (to === target) { if (stateIdx() === null) stamp(); return; }
+  const from = target;
+  scrolls.set(idx, window.scrollY);
+  const at = stateIdx();
+  const back = at !== null && at < idx;
+  if (at !== null) idx = at; else { idx += 1; stamp(); }
+  target = to;
+  openAt = at !== null ? scrolls.get(idx) ?? 0 : 0;
+  const cut = cutFor(from, to, back);
+  // a swipe the browser already animated: do not animate it twice
+  const shown = 'hasUAVisualTransition' in e && (e as PopStateEvent).hasUAVisualTransition;
+  go(from, shown ? { ...cut, kind: 'none' } : cut);
+}
+if (web) {
+  window.addEventListener('popstate', onUrl);
+  window.addEventListener('hashchange', onUrl);
 }
 
 export function match(path: string, pattern: string): Record<string, string> | null {

@@ -2,7 +2,7 @@
 // second needle marks the 7-day average. The dial is decoration: the number itself is printed big below.
 import { motion, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { useEffect } from 'react';
-import { spring as springs } from '../lib/motion';
+import { spring as springs } from '../motion/tokens';
 
 export function ScaleDial({ value, avg, size = 280 }: { value: number; avg: number | null; size?: number }) {
   const reduce = useReducedMotion();
@@ -18,8 +18,8 @@ export function ScaleDial({ value, avg, size = 280 }: { value: number; avg: numb
     const a = ((ang(v) - 90) * Math.PI) / 180;
     const major = v % 5 === 0;
     const r1 = r - (major ? 22 : 12);
-    ticks.push(<line key={v} x1={c + Math.cos(a) * r1} y1={c + Math.sin(a) * r1} x2={c + Math.cos(a) * (r - 4)} y2={c + Math.sin(a) * (r - 4)} stroke={major ? '#F7F2EC' : 'rgba(255,255,255,0.28)'} strokeWidth={major ? 2.5 : 1.5} strokeLinecap="round" />);
-    if (major) ticks.push(<text key={`t${v}`} x={c + Math.cos(a) * (r - 40)} y={c + Math.sin(a) * (r - 40) + 6} textAnchor="middle" fontFamily="'Archivo Variable', sans-serif" fontWeight={600} fontSize={15} fill="#B3B6D1">{v}</text>);
+    ticks.push(<line key={v} x1={c + Math.cos(a) * r1} y1={c + Math.sin(a) * r1} x2={c + Math.cos(a) * (r - 4)} y2={c + Math.sin(a) * (r - 4)} stroke={major ? 'var(--bone)' : 'var(--dim)'} strokeWidth={major ? 2 : 1.5} />);
+    if (major) ticks.push(<text key={`t${v}`} x={c + Math.cos(a) * (r - 40)} y={c + Math.sin(a) * (r - 40) + 6} textAnchor="middle" style={{ fontFamily: 'var(--mono)', fontStretch: '80%' }} fontWeight={450} fontSize={13} fill="var(--concrete)">{v}</text>);
   }
   return (
     <div className="relative mx-auto" style={{ width: size, height: size * 0.78 }} role="img" aria-label={`Scale dial at ${value.toFixed(1)} lb${avg ? `, 7-day average ${avg.toFixed(1)} lb` : ''}`}>
@@ -28,15 +28,15 @@ export function ScaleDial({ value, avg, size = 280 }: { value: number; avg: numb
         {ticks}
         {avg != null && (
           <g transform={`rotate(${ang(avg)} ${c} ${c})`} opacity={0.9}>
-            <line x1={c} y1={c + 10} x2={c} y2={c - r + 26} stroke="#8C9BFF" strokeWidth={2.5} strokeLinecap="round" />
+            <line x1={c} y1={c + 10} x2={c} y2={c - r + 26} stroke="var(--concrete)" strokeWidth={2} />
           </g>
         )}
         <motion.g style={{ transform: rot, transformOrigin: `${c}px ${c}px` }}>
-          <line x1={c} y1={c + 16} x2={c} y2={c - r + 14} stroke="var(--accent)" strokeWidth={3.5} strokeLinecap="round" />
+          <line x1={c} y1={c + 16} x2={c} y2={c - r + 14} stroke="var(--amber)" strokeWidth={3} />
         </motion.g>
-        <circle cx={c} cy={c} r={7} fill="var(--accent)" /><circle cx={c} cy={c} r={2.5} fill="#1B1F3B" />
+        <circle cx={c} cy={c} r={7} fill="var(--amber)" /><circle cx={c} cy={c} r={2.5} fill="var(--pit)" />
       </svg>
-      {avg != null && <p className="absolute inset-x-0 bottom-1 text-center text-[12px] text-smoke"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-sky align-middle" />7-day average <span className="font-semibold text-chalk">{avg.toFixed(1)}</span></p>}
+      {avg != null && <p className="t-label absolute inset-x-0 bottom-1 text-center text-dim"><span className="mr-1.5 inline-block h-[2px] w-3 bg-concrete align-middle" />7-day average <span className="t-data text-bone">{avg.toFixed(1)}</span></p>}
     </div>
   );
 }

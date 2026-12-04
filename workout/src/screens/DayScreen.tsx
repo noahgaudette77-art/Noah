@@ -9,6 +9,7 @@ import { programDay } from '../logic/schedule';
 import { hasWork, weekDone, weekLeft } from '../logic/motivation';
 import { useStore } from '../logic/store';
 import { dayByKey } from '../data/program';
+import { sharedTo } from '../motion/route';
 
 export default function DayScreen({ date }: { date: string }) {
   const sessions = useStore((s) => s.sessions);
@@ -19,10 +20,10 @@ export default function DayScreen({ date }: { date: string }) {
   const pd = { ...planned, plan: logged ? dayForSession(logged) : fallback };
   return (
     <div>
-      <PageHeader back="/week" eyebrow={`${pd.started ? `Day ${dayNumber(date)} of 365 · week ${pd.week} of ${META.weeks}` : 'Before day one'} · ${fmtLong(date)}`} title={pd.plan.title}>
-        <p className="mt-3 text-lg text-ash">{pd.plan.subtitle}</p>
+      <PageHeader back="/week" eyebrow={`${pd.started ? `Day ${dayNumber(date)} of 365 · week ${pd.week} of ${META.weeks}` : 'Before day one'} · ${fmtLong(date)}`} title={<span className="inline-block" {...sharedTo('title')}>{pd.plan.title}</span>}>
+        <p className="mt-3 text-concrete">{pd.plan.subtitle}</p>
       </PageHeader>
-      <div className="gutter mx-auto max-w-5xl space-y-5">
+      <div className="gutter mx-auto max-w-5xl space-y-4">
         <StartButton plan={pd.plan} date={date} />
         <SessionList plan={pd.plan} />
         <DayExtras plan={pd.plan} />

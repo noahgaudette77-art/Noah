@@ -1,0 +1,94 @@
+/* THE CUT (DESIGN.md section 6). Every route change is a hard diagonal wipe on the View Transitions API.
+   src/motion/route.tsx sets, on <html>, for the length of one transition:
+     data-cut       tab | push | pop | session | summary
+     data-cut-dir   fwd (the edge sweeps left to right) | back (right to left)
+     data-cut-edge  bone (a quiet 1 px edge) | blade (the 2 px --cut line)
+     data-cut-bar   present when the tab bar is on both pages: it is lifted out of the wipe and stays put
+     --cut-w, --cut-h, --cut-d   the viewport in px, and how far the edge leans across it (h * tan(--cut-angle))
+   Durations and curves come from motion.css. The clip-path below is on view-transition snapshots only. */
+
+html { --cut-dur: var(--dur-base); --cut-w: 100vw; --cut-h: 100vh; --cut-d: 21.3vh; }
+html[data-cut='push'], html[data-cut='pop'], html[data-cut='summary'] { --cut-dur: var(--dur-slow); }
+html[data-cut='session'] { --cut-dur: var(--dur-cinematic); }
+
+/* nothing cross-fades, anywhere in the tree */
+html[data-cut]::view-transition-old(*), html[data-cut]::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+html[data-cut]::view-transition-image-pair(*) { isolation: auto; }
+
+/* ---------- the wipe: the old page holds still; the new one is revealed behind the edge ---------- */
+html[data-cut][data-cut-dir='fwd']::view-transition-new(root) { animation: cut-wipe-fwd var(--cut-dur) var(--ease-cut) both; }
+html[data-cut][data-cut-dir='back']::view-transition-new(root) { animation: cut-wipe-back var(--cut-dur) var(--ease-cut) both; }
+
+/* The edge is the line through (x, 0) and (x - d, h): it leans --cut-angle off vertical, top to the right.
+   It is drawn from one screen above to one below, so the snapshot is covered whatever its height. */
+@keyframes cut-wipe-fwd {
+  from { clip-path: polygon(-100vw calc(-1 * var(--cut-h)), var(--cut-d) calc(-1 * var(--cut-h)), calc(-2 * var(--cut-d)) calc(2 * var(--cut-h)), -100vw calc(2 * var(--cut-h))); }
+  to { clip-path: polygon(-100vw calc(-1 * var(--cut-h)), calc(var(--cut-w) + 2 * var(--cut-d)) calc(-1 * var(--cut-h)), calc(var(--cut-w) - var(--cut-d)) calc(2 * var(--cut-h)), -100vw calc(2 * var(--cut-h))); }
+}
+@keyframes cut-wipe-back {
+  from { clip-path: polygon(calc(var(--cut-w) + 2 * var(--cut-d)) calc(-1 * var(--cut-h)), 300vw calc(-1 * var(--cut-h)), 300vw calc(2 * var(--cut-h)), calc(var(--cut-w) - var(--cut-d)) calc(2 * var(--cut-h))); }
+  to { clip-path: polygon(var(--cut-d) calc(-1 * var(--cut-h)), 300vw calc(-1 * var(--cut-h)), 300vw calc(2 * var(--cut-h)), calc(-2 * var(--cut-d)) calc(2 * var(--cut-h))); }
+}
+
+/* ---------- the edge. One real element (.cut-edge, made by route.tsx) names a group that paints above the
+   snapshots; the group itself is drawn as the line and moves by transform only, on the wipe's own clock. ---------- */
+.cut-edge { position: fixed; left: 0; top: 0; z-index: 30; width: 1px; height: 1px; pointer-events: none; }
+html[data-cut] .cut-edge { view-transition-name: cut-edge; }
+/* with the blade the bar is cut too, so the line crosses everything */
+html[data-cut-edge='blade'] .cut-edge { z-index: 2147483000; }
+html[data-cut]::view-transition-image-pair(cut-edge) { display: none; }
+html[data-cut]::view-transition-group(cut-edge) {
+  top: calc(var(--cut-h) * -0.25); left: -0.5px; width: 1px; height: calc(var(--cut-h) * 1.5);
+  transform-origin: 50% 50%;
+  background: rgb(238 233 222 / 0.25);
+}
+html[data-cut][data-cut-edge='blade']::view-transition-group(cut-edge) {
+  left: -1px; width: 2px; background: var(--cut);
+  box-shadow: 0 0 3px rgb(255 42 47 / 0.9), 0 0 18px 2px rgb(255 42 47 / 0.42), 0 0 56px 8px rgb(179 18 27 / 0.3);
+}
+html[data-cut][data-cut-dir='fwd']::view-transition-group(cut-edge) { animation: cut-edge-fwd var(--cut-dur) var(--ease-cut) both; }
+html[data-cut][data-cut-dir='back']::view-transition-group(cut-edge) { animation: cut-edge-back var(--cut-dur) var(--ease-cut) both; }
+@keyframes cut-edge-fwd {
+  from { transform: translateX(calc(var(--cut-d) * -0.5)) rotate(var(--cut-angle)); }
+  to { transform: translateX(calc(var(--cut-w) + var(--cut-d) * 0.5)) rotate(var(--cut-angle)); }
+}
+@keyframes cut-edge-back {
+  from { transform: translateX(calc(var(--cut-w) + var(--cut-d) * 0.5)) rotate(var(--cut-angle)); }
+  to { transform: translateX(calc(var(--cut-d) * -0.5)) rotate(var(--cut-angle)); }
+}
+
+/* ---------- the bar stays put: lifted out of the wipe, shown in its new state at once ---------- */
+html[data-cut-bar] [data-cut-hold='tabbar'] { view-transition-name: cut-tabbar; }
+html[data-cut-bar] [data-cut-hold='rail'] { view-transition-name: cut-rail; }
+html[data-cut]::view-transition-group(cut-tabbar), html[data-cut]::view-transition-group(cut-rail) { animation: none; }
+html[data-cut]::view-transition-old(cut-tabbar), html[data-cut]::view-transition-old(cut-rail) { display: none; }
+
+/* ---------- shared elements: the thing you tapped travels to its place on the next page ---------- */
+html[data-cut]::view-transition-group(shared-title),
+html[data-cut]::view-transition-group(shared-start),
+html[data-cut]::view-transition-group(shared-media) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease-weight); }
+/* its old face is cut away, not faded */
+html[data-cut]::view-transition-old(shared-title), html[data-cut]::view-transition-old(shared-start), html[data-cut]::view-transition-old(shared-media) {
+  animation: cut-swap-old var(--dur-base) var(--ease-cut) both;
+}
+html[data-cut]::view-transition-new(shared-title), html[data-cut]::view-transition-new(shared-start), html[data-cut]::view-transition-new(shared-media) {
+  animation: cut-swap-new var(--dur-base) var(--ease-cut) both;
+}
+/* no partner on the other page: leave with the old page rather than hang above the wipe */
+html[data-cut]::view-transition-old(shared-title):only-child, html[data-cut]::view-transition-old(shared-start):only-child, html[data-cut]::view-transition-old(shared-media):only-child { display: none; }
+html[data-cut]::view-transition-new(shared-title):only-child, html[data-cut]::view-transition-new(shared-start):only-child, html[data-cut]::view-transition-new(shared-media):only-child { animation: none; }
+@keyframes cut-swap-old {
+  from { clip-path: polygon(-14px -100%, 300% -100%, 300% 200%, -50px 200%); }
+  to { clip-path: polygon(calc(100% + 76px) -100%, 300% -100%, 300% 200%, calc(100% + 40px) 200%); }
+}
+@keyframes cut-swap-new {
+  from { clip-path: polygon(-200% -100%, -14px -100%, -50px 200%, -200% 200%); }
+  to { clip-path: polygon(-200% -100%, calc(100% + 76px) -100%, calc(100% + 40px) 200%, -200% 200%); }
+}
+
+/* Reduced motion never reaches the API (route.tsx swaps the page and runs a 90 ms dissolve), but if the setting
+   flips mid-flight nothing here may move. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-cut]::view-transition-group(*), html[data-cut]::view-transition-old(*), html[data-cut]::view-transition-new(*) { animation: none !important; }
+  html[data-cut]::view-transition-group(cut-edge) { display: none; }
+}

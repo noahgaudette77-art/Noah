@@ -4,10 +4,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { todayISO } from '../logic/dates';
 import { getState, setState } from '../logic/store';
-import { dur, tween } from '../lib/motion';
+import { tween } from '../motion/tokens';
 import { vibeOf } from '../logic/storage';
 import { CutOpen } from '../coldopen/CutOpen';
-import { AppMark } from './Brand';
+import { AppMark, Wordmark } from './Brand';
 
 /** Settings > Replay intro fires this. */
 export const replayIntro = () => window.dispatchEvent(new Event('replay-intro'));
@@ -55,11 +55,11 @@ function ClassicOpen({ onDone }: { onDone: () => void }) {
   return (
     <AnimatePresence onExitComplete={onDone}>
       {show && (
-        <motion.div key="co" className="co fixed inset-0 z-[90] grid place-items-center bg-[#12152B]" onClick={() => setShow(false)}
-          role="presentation" exit={{ opacity: 0, transition: tween(reduce ? dur.s : 0.6, 'accel') }}>
-          <motion.div className="flex flex-col items-center" initial={{ opacity: 0, filter: 'blur(8px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={tween(reduce ? 0 : 0.8, 'decel')}>
+        <motion.div key="co" className="co fixed inset-0 z-[90] grid place-items-center bg-soot" onClick={() => setShow(false)}
+          role="presentation" exit={{ opacity: 0, transition: tween(reduce ? 'fast' : 'slow', 'lift') }}>
+          <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={tween(reduce ? 0 : 'cinematic', 'weight')}>
             <AppMark size={72} />
-            <p className="mt-6 text-[20px] font-bold tracking-[-0.02em]">N/G12 <span className="font-medium text-ash">Iron Room</span></p>
+            <Wordmark className="mt-6 !text-[22px]" />
           </motion.div>
         </motion.div>
       )}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { PageHeader } from '../components/Shell';
 import { Button, Card, Stepper } from '../components/ui';
 import { META } from '../data/program';
@@ -13,16 +13,18 @@ import { ScaleDial } from '../components/ScaleDial';
 import { ExecNum } from '../components/ExecNum';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
-const C = { avg: '#FF8A4C', dot: '#FF8A4C', grid: 'rgba(255,255,255,0.07)', axis: '#8A8FB3' };
+// the chart is ink on the wall: a bone line, hairline rules, and the lamp on the latest weigh-in only
+const C = { line: 'var(--bone)', now: 'var(--amber)', grid: 'var(--line)', axis: 'var(--dim)', surface: 'var(--pit)' };
+const MONO = { fontFamily: 'var(--mono)', fontStretch: '80%' } as const;
 
 function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: { date: string; weight?: number; waist?: number } }[] }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="rounded-[14px] px-3.5 py-2.5 text-xs glass">
-      <p className="mb-1 font-semibold text-chalk">{fmtShort(p.date)}</p>
-      {p.weight != null && <p className="text-ash">Weight <span className="text-chalk">{p.weight} lb</span></p>}
-      {p.waist != null && <p className="text-ash">Waist <span className="text-chalk">{p.waist} in</span></p>}
+    <div className="control t-data-s rounded-s px-3 py-2">
+      <p className="mb-1 text-bone">{fmtShort(p.date)}</p>
+      {p.weight != null && <p className="text-concrete">Weight <span className="text-bone">{p.weight} lb</span></p>}
+      {p.waist != null && <p className="text-concrete">Waist <span className="text-bone">{p.waist} in</span></p>}
     </div>
   );
 }
@@ -32,9 +34,9 @@ function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: 
 /** The plan's weekly rule, in one line: the 2-week trend in lb a week, and what to do about it. */
 function PaceLine({ body, today: t }: { body: BodyEntry[]; today: string }) {
   const p = paceCheck(body, t);
-  if (p.state === 'early') return <p className="mt-1 text-sm text-ash">Pace check in {p.daysLeft} day{p.daysLeft === 1 ? '' : 's'}: weigh in every morning. Aim for 1.0 to 1.5 lb a week.</p>;
+  if (p.state === 'early') return <p className="t-body-2 mt-1 text-concrete">Pace check in {p.daysLeft} day{p.daysLeft === 1 ? '' : 's'}: weigh in every morning. Aim for 1.0 to 1.5 lb a week.</p>;
   const msg = p.state === 'slow' ? 'Under 0.8 a week: cut 150 to 200 kcal, mostly carbs.' : p.state === 'fast' ? 'Over 2 a week: add 150 to 200 kcal to protect muscle.' : 'On pace. Keep going.';
-  return <p className={`mt-1 text-sm font-semibold ${p.state === 'on' ? 'text-good' : 'text-caution'}`}>{p.perWeek > 0 ? `−${p.perWeek}` : `+${Math.abs(p.perWeek)}`} lb a week. {msg}</p>;
+  return <p className={`t-body-2 mt-1 font-semibold ${p.state === 'on' ? 'text-amber-core' : 'text-bone'}`}>{p.perWeek > 0 ? `−${p.perWeek}` : `+${Math.abs(p.perWeek)}`} lb a week. {msg}</p>;
 }
 
 function Ledger({ body }: { body: BodyEntry[] }) {
@@ -49,48 +51,48 @@ function Ledger({ body }: { body: BodyEntry[] }) {
     for (let j = i - 1; j >= 0; j--) { const p = rows[j][k]; if (p != null) return +(v - p).toFixed(2); }
     return null;
   };
-  const Delta = ({ d }: { d: number | null }) => d == null || d === 0 ? <span className="opacity-40">–</span>
+  const Delta = ({ d }: { d: number | null }) => d == null || d === 0 ? <span className="text-dim">–</span>
     : <span className={d < 0 ? 'delta-down' : 'delta-up'}>{d < 0 ? '▼' : '▲'} {Math.abs(d)}</span>;
   const shown = rows.map((r, i) => ({ r, i })).reverse().slice(0, all ? undefined : 7);
   return (
-    <section className="lit exec-in p-5" aria-label="Measurements">
+    <section className="plate arrive p-5" aria-label="Measurements">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[20px] font-bold tracking-[-0.02em]">Measurements</h2>
-        <p className="label tabular-nums">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</p>
+        <h2 className="t-heading">Measurements</h2>
+        <p className="t-label tabular-nums">{rows.length} {rows.length === 1 ? 'entry' : 'entries'}</p>
       </div>
-      {rows.length === 0 ? <p className="mt-3 text-ash">No measurements yet. Your first weigh-in starts the log.</p> : (
+      {rows.length === 0 ? <p className="mt-3 text-concrete">No measurements yet. Your first weigh-in starts the log.</p> : (
         <>
           <div className="mt-4 grid grid-cols-2 gap-4">
             {([['Weight', w, 'weight', 'lb', tw], ['Waist', wa, 'waist', 'in', twa]] as const).map(([label, list, k, unit, t]) => (
               <div key={label}>
-                <p className="label">{label}</p>
-                <p className="mt-1 flex items-baseline gap-1.5">
-                  {list.length ? <ExecNum className="text-[36px] leading-none" value={list[list.length - 1][k] as number} decimals={Number.isInteger(list[list.length - 1][k]) ? 0 : k === 'waist' ? 2 : 1} /> : <span className="serif-num text-[40px] leading-none">–</span>}
-                  <span className="text-ash">{unit}</span>
+                <p className="t-label">{label}</p>
+                <p className="mt-1.5 flex items-baseline gap-1.5">
+                  {list.length ? <ExecNum className="t-numeral-2" value={list[list.length - 1][k] as number} decimals={Number.isInteger(list[list.length - 1][k]) ? 0 : k === 'waist' ? 2 : 1} /> : <span className="t-numeral-2 text-dim">–</span>}
+                  <span className="t-label">{unit}</span>
                 </p>
-                <p className="mt-2 text-[13px] text-smoke tabular-nums">{t == null ? 'One entry so far' : <><Delta d={t} /> {unit} since {fmtShort(list[0].date)}</>}</p>
+                <p className="mt-2 text-[14px] tabular-nums text-dim">{t == null ? 'One entry so far' : <><Delta d={t} /> {unit} since {fmtShort(list[0].date)}</>}</p>
               </div>
             ))}
           </div>
           <div className="hairline my-4" />
-          <table className="ledger-x tnum w-full text-left text-[15px]">
-            <thead><tr className="text-[12px] text-smoke">
-              <th className="py-1.5 font-sans font-semibold">Date</th><th className="text-right font-sans font-semibold">Weight</th><th className="text-right font-sans font-semibold">+/−</th>
-              <th className="text-right font-sans font-semibold">Waist</th><th className="text-right font-sans font-semibold">+/−</th>
+          <table className="ledger-x t-data w-full text-left text-bone">
+            <thead><tr className="t-label text-dim">
+              <th className="py-1.5 font-medium">Date</th><th className="text-right font-medium">Weight</th><th className="text-right font-medium">+/−</th>
+              <th className="text-right font-medium">Waist</th><th className="text-right font-medium">+/−</th>
             </tr></thead>
             <tbody>
               {shown.map(({ r, i }) => (
                 <tr key={r.date}>
-                  <td className="py-2">{fmtShort(r.date)}</td>
-                  <td className="tab text-right">{r.weight != null ? r.weight.toFixed(1) : '–'}</td>
-                  <td className="tab text-right text-[13px]"><Delta d={delta(i, 'weight')} /></td>
-                  <td className="tab text-right">{r.waist != null ? r.waist : '–'}</td>
-                  <td className="tab text-right text-[13px]"><Delta d={delta(i, 'waist')} /></td>
+                  <td className="py-2.5 text-concrete">{fmtShort(r.date)}</td>
+                  <td className="text-right">{r.weight != null ? r.weight.toFixed(1) : '–'}</td>
+                  <td className="text-right text-[14px]"><Delta d={delta(i, 'weight')} /></td>
+                  <td className="text-right">{r.waist != null ? r.waist : '–'}</td>
+                  <td className="text-right text-[14px]"><Delta d={delta(i, 'waist')} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {rows.length > 7 && <button type="button" onClick={() => setAll(!all)} className="mt-2 min-h-[44px] text-[15px] font-medium text-accent">{all ? 'Show the last 7' : `Show all ${rows.length}`}</button>}
+          {rows.length > 7 && <button type="button" onClick={() => setAll(!all)} className="press mt-2 min-h-[44px] text-[14px] font-medium text-bone underline decoration-bone/40 decoration-1 underline-offset-4">{all ? 'Show the last 7' : `Show all ${rows.length}`}</button>}
         </>
       )}
     </section>
@@ -141,48 +143,44 @@ export default function Body() {
   return (
     <div>
       <PageHeader title="Progress">
-        <p className="mt-1 text-[15px] text-smoke">{goalLine}</p>
+        <p className="t-label mt-2">{goalLine}</p>
       </PageHeader>
       <div className="gutter mx-auto max-w-5xl space-y-4">
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <Card className="p-5 sm:p-6">
+          <Card className="p-5">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-[20px] font-bold tracking-[-0.02em]">Weight</h2>
-                <p className="mt-2 flex items-baseline gap-2"><span className="display text-[48px] leading-none">{latest ? (<ExecNum value={latest.weight!} decimals={Number.isInteger(latest.weight) ? 0 : 1} />) : '–'}</span><span className="text-ash">{latest ? `lb · ${fmtShort(latest.date)}` : 'No weigh-ins yet'}</span></p>
+                <h2 className="t-heading">Weight</h2>
+                <p className="mt-2 flex items-baseline gap-2"><span className="t-numeral-2">{latest ? (<ExecNum value={latest.weight!} decimals={Number.isInteger(latest.weight) ? 0 : 1} />) : '–'}</span><span className="t-label">{latest ? `lb, ${fmtShort(latest.date)}` : 'No weigh-ins yet'}</span></p>
                 {change != null && (
-                  <p className={`mt-1.5 text-sm font-semibold ${change <= 0 ? 'text-good' : 'text-alert'}`}>
+                  <p className={`t-body-2 mt-2 font-semibold ${change <= 0 ? 'text-amber-core' : 'text-cut'}`}>
                     {change <= 0 ? '▼' : '▲'} {Math.abs(change)} lb since {fmtShort(firstEver!.date)}
                   </p>
                 )}
-                {latest && latest.weight! > META.goal.weightLb && <p className="mt-1 text-sm text-ash tabular-nums">{(latest.weight! - META.goal.weightLb).toFixed(1)} lb to {META.goal.weightLb}</p>}
+                {latest && latest.weight! > META.goal.weightLb && <p className="t-body-2 mt-1 tabular-nums text-concrete">{(latest.weight! - META.goal.weightLb).toFixed(1)} lb to {META.goal.weightLb}</p>}
                 <PaceLine body={body} today={t} />
               </div>
-              <div className="flex w-full rounded-[11px] bg-iron p-[3px]" role="radiogroup" aria-label="Chart range">
+              <div className="seg w-full" role="radiogroup" aria-label="Chart range">
                 {RANGES.map((r) => (
                   <button key={r.k} type="button" role="radio" aria-checked={range === r.k} onClick={() => setRange(r.k)}
-                    className={`hit press h-9 flex-1 rounded-[9px] text-[13px] font-semibold ${range === r.k ? 'bg-steel text-chalk shadow-[0_2px_6px_rgba(0,0,0,0.4)]' : 'text-ash'}`}>{r.k}</button>
+                    className="seg-item hit press">{r.k}</button>
                 ))}
               </div>
             </div>
             <div className="h-[260px] sm:h-[300px]" role="img" aria-label={`Weight chart: ${data.length} weigh-ins${latest ? `, latest ${latest.weight} lb` : ''}. Table below.`}>
               {data.length === 0 ? (
-                <p className="grid h-full place-items-center text-center text-sm text-ash">Save your first weigh-in below and it shows up here.</p>
+                <p className="t-body-2 grid h-full place-items-center text-center text-concrete">No weigh-ins yet. Log the first one below.</p>
               ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={data} margin={{ top: 26, right: 30, bottom: 0, left: -14 }}>
-                  <defs>
-                    <linearGradient id="warea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF8A4C" stopOpacity="0.32" /><stop offset="1" stopColor="#FF8A4C" stopOpacity="0" /></linearGradient>
-                  </defs>
                   <CartesianGrid stroke={C.grid} vertical={false} />
-                  <XAxis dataKey="day" type="number" domain={xd} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, Math.round(d)))} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={28} allowDecimals={false} />
-                  <YAxis domain={domain} ticks={yTicks} interval={0} tick={{ fill: C.axis, fontSize: 11 }} axisLine={false} tickLine={false} width={44} allowDecimals={false} />
-                  <Tooltip content={<ChartTip />} cursor={{ stroke: 'rgba(255,255,255,0.25)', strokeWidth: 1 }} />
-                  <Area dataKey="weight" type="monotone" baseValue={domain[0]} fill="url(#warea)" stroke="none" isAnimationActive={false} legendType="none" tooltipType="none" activeDot={false} />
-                  <Line dataKey="weight" type="monotone" stroke="#FF8A4C" strokeWidth={2.5} isAnimationActive={false} activeDot={{ r: 6, fill: C.avg, stroke: '#1B1F3B', strokeWidth: 3 }} legendType="none"
+                  <XAxis dataKey="day" type="number" domain={xd} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, Math.round(d)))} tick={{ fill: C.axis, fontSize: 11, ...MONO }} axisLine={false} tickLine={false} minTickGap={28} allowDecimals={false} />
+                  <YAxis domain={domain} ticks={yTicks} interval={0} tick={{ fill: C.axis, fontSize: 11, ...MONO }} axisLine={false} tickLine={false} width={44} allowDecimals={false} />
+                  <Tooltip content={<ChartTip />} cursor={{ stroke: 'var(--line-2)', strokeWidth: 1 }} />
+                  <Line dataKey="weight" type="monotone" stroke={C.line} strokeWidth={2} isAnimationActive={false} activeDot={{ r: 5, fill: C.line, stroke: C.surface, strokeWidth: 3 }} legendType="none"
                     dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
                       <g key={p.index}>
-                        {p.index === data.length - 1 ? <circle cx={p.cx} cy={p.cy} r={5.5} fill="#F7F2EC" stroke="#FF8A4C" strokeWidth={3} /> : null}
+                        {p.index === data.length - 1 ? <circle cx={p.cx} cy={p.cy} r={5.5} fill={C.now} stroke={C.surface} strokeWidth={3} /> : null}
                       </g>
                     )} />
                   {/* labels drawn last, so no dot or line covers them */}
@@ -190,8 +188,8 @@ export default function Body() {
                     dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
                       <g key={p.index}>
                         {labelled.has(p.index ?? -1) && p.payload && (
-                          <text x={(p.cx ?? 0) + (data.length > 1 && p.index === 0 ? -6 : data.length > 1 && p.index === data.length - 1 ? 6 : 0)} y={(p.cy ?? 0) - 11} textAnchor={data.length > 1 && p.index === 0 ? 'start' : data.length > 1 && p.index === data.length - 1 ? 'end' : 'middle'} fontSize={11.5} fontWeight={600} fontFamily="'Archivo Variable', sans-serif" fill="#F7F2EC" style={{ paintOrder: 'stroke', stroke: '#1B1F3B', strokeWidth: 4 }}>
-                            {p.payload.weight} lb{p.payload.waist != null ? ` · ${p.payload.waist} in` : ''}
+                          <text x={(p.cx ?? 0) + (data.length > 1 && p.index === 0 ? -6 : data.length > 1 && p.index === data.length - 1 ? 6 : 0)} y={(p.cy ?? 0) - 11} textAnchor={data.length > 1 && p.index === 0 ? 'start' : data.length > 1 && p.index === data.length - 1 ? 'end' : 'middle'} fontSize={11} fontWeight={450} fill="var(--bone)" style={{ ...MONO, paintOrder: 'stroke', stroke: C.surface, strokeWidth: 4 }}>
+                            {p.payload.weight} lb{p.payload.waist != null ? `, ${p.payload.waist} in` : ''}
                           </text>
                         )}
                       </g>
@@ -201,37 +199,37 @@ export default function Body() {
               )}
             </div>
             <details className="mt-3">
-              <summary className="flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-accent">Edit entries</summary>
+              <summary className="flex min-h-[44px] cursor-pointer items-center text-[14px] font-medium text-bone underline decoration-bone/40 decoration-1 underline-offset-4">Edit entries</summary>
               <div className="overflow-x-auto">
-                <table className="tnum mt-2 w-full text-left text-sm">
-                  <thead className="text-smoke"><tr><th className="py-1.5 font-normal">Date</th><th className="font-normal">Weight</th><th className="font-normal">7-day</th><th className="font-normal">Waist</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                <table className="t-data mt-2 w-full text-left text-bone">
+                  <thead className="t-label text-dim"><tr><th className="py-1.5 font-normal">Date</th><th className="font-normal">Weight</th><th className="font-normal">7-day</th><th className="font-normal">Waist</th><th><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody>
                     {[...body].reverse().slice(0, 30).map((b: BodyEntry) => (
-                      <tr key={b.date} className="border-t border-white/5">
-                        <td className="py-1.5">{fmtShort(b.date)}</td><td>{b.weight?.toFixed(1) ?? '–'}</td><td>{avg7(body, b.date)?.toFixed(1) ?? '–'}</td><td>{b.waist ?? '–'}</td>
-                        <td className="text-right"><button type="button" onClick={() => remove(b.date)} className="hit h-9 rounded-lg px-2 text-xs text-smoke hover:text-chalk" aria-label={`Delete entry for ${fmtShort(b.date)}`}>Delete</button></td>
+                      <tr key={b.date} className="border-t border-line">
+                        <td className="py-1.5 text-concrete">{fmtShort(b.date)}</td><td>{b.weight?.toFixed(1) ?? '–'}</td><td>{avg7(body, b.date)?.toFixed(1) ?? '–'}</td><td>{b.waist ?? '–'}</td>
+                        <td className="text-right"><button type="button" onClick={() => remove(b.date)} className="hit press h-9 rounded-s px-2 font-sans text-[13px] font-medium text-concrete underline decoration-bone/30 decoration-1 underline-offset-4" aria-label={`Delete entry for ${fmtShort(b.date)}`}>Delete</button></td>
                       </tr>
                     ))}
-                    {body.length === 0 && <tr><td colSpan={6} className="py-2 text-smoke">No entries yet. Log your first weigh-in to start the chart.</td></tr>}
+                    {body.length === 0 && <tr><td colSpan={6} className="py-2 font-sans text-[14px] text-dim">No weigh-ins yet. Log the first one.</td></tr>}
                   </tbody>
                 </table>
               </div>
             </details>
           </Card>
-          <div className="space-y-5">
+          <div className="space-y-4">
             <Card className="p-5">
-              <h2 className="text-[20px] font-bold tracking-[-0.02em]">Log a weigh-in</h2>
+              <h2 className="t-heading">Log a weigh-in</h2>
               <div className="mt-4"><ScaleDial value={weight} avg={avgNow} /></div>
               <label className="mt-4 block">
-                <span className="label">Date</span>
-                <input type="date" value={date} max={t} onChange={(e) => setDate(e.target.value)} className="mt-2 h-12 w-full rounded-[12px] bg-iron px-4 text-chalk [color-scheme:dark]" />
+                <span className="t-label">Date</span>
+                <input type="date" value={date} max={t} onChange={(e) => setDate(e.target.value)} className="field mt-2 [color-scheme:dark]" />
               </label>
               <div className="mt-5 space-y-5">
-                <div><span className="label">Weight</span><div className="mt-2"><Stepper value={weight} onChange={setWeight} step={0.2} min={120} max={350} unit="lb" label="Body weight" /></div></div>
-                <div><span className="label">Waist at the navel</span><div className="mt-2"><Stepper value={waist} onChange={setWaist} step={0.25} min={20} max={70} unit="in" label="Waist" /></div></div>
+                <div><span className="t-label">Weight</span><div className="mt-2"><Stepper value={weight} onChange={setWeight} step={0.2} min={120} max={350} unit="lb" label="Body weight" /></div></div>
+                <div><span className="t-label">Waist at the navel</span><div className="mt-2"><Stepper value={waist} onChange={setWaist} step={0.25} min={20} max={70} unit="in" label="Waist" /></div></div>
               </div>
               <Button variant="primary" icon={saved ? 'check' : undefined} className="mt-6 w-full" onClick={save}>{saved ? 'Saved' : 'Save entry'}</Button>
-              <p className="mt-3 text-xs text-smoke">Weigh after waking, before food. Only the 7-day average matters.</p>
+              <p className="t-label mt-3 text-dim">Weigh after waking, before food. Only the 7-day average matters.</p>
             </Card>
           </div>
         </div>

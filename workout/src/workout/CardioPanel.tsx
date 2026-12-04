@@ -38,26 +38,26 @@ export function CardioPanel({ c, session }: { c: CardioBlock; session: SessionLo
   const done = session.cardioDone.includes(c.id);
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
-      <div className="print px-5 pb-5 pt-6" role="group" aria-label={`${c.name}: machine card`}>
-        <p className="label">Machine card · {c.demo === 'bike' ? 'upright bike' : 'treadmill'}</p>
-        <p className="display mt-1.5 text-[34px] text-ink">{c.name}</p>
-        <ol className="typed mt-3 space-y-1.5 text-[15px] leading-snug text-ink">{c.details.map((d, i) => <li key={d} className="flex gap-2.5"><span className="w-4 shrink-0 text-ink-faded">{i + 1}.</span><span>{d}</span></li>)}</ol>
-        {c.intervals && <div className="mt-4 flex items-center gap-3"><MiniTempo tempo={{ down: c.intervals.hard, bottom: 0, up: c.intervals.easy, top: 0 }} size={76} /><p className="typed text-[13px] text-ink-faded">{c.intervals.rounds} rounds · {c.intervals.hard} s hard, {c.intervals.easy} s easy</p></div>}
+      <div className="plate p-5" role="group" aria-label={`${c.name}: machine card`}>
+        <p className="t-label">Machine card, {c.demo === 'bike' ? 'upright bike' : 'treadmill'}</p>
+        <p className="t-display-3 mt-1.5">{c.name}</p>
+        <ol className="t-body-2 mt-3 space-y-1.5">{c.details.map((d, i) => <li key={d} className="flex gap-2.5"><span className="t-data-s w-4 shrink-0 pt-0.5 text-dim">{i + 1}</span><span>{d}</span></li>)}</ol>
+        {c.intervals && <div className="mt-4 flex items-center gap-3"><MiniTempo tempo={{ down: c.intervals.hard, bottom: 0, up: c.intervals.easy, top: 0 }} size={76} ink="var(--bone)" /><p className="t-label">{c.intervals.rounds} rounds, {c.intervals.hard} s hard, {c.intervals.easy} s easy</p></div>}
       </div>
       <div className="mt-6 lg:mt-0">
         <Label>{c.minutes} min</Label>
-        <h2 className="display mt-2 text-[52px]">{c.name}</h2>
-        <ul className="mt-3 space-y-1.5 text-ash">{c.details.map((d) => <li key={d}>{d}</li>)}</ul>
+        <h2 className="t-display-2 mt-2">{c.name}</h2>
+        <ul className="mt-3 space-y-1.5 text-concrete">{c.details.map((d) => <li key={d}>{d}</li>)}</ul>
         <div className="mt-6 flex items-center gap-6">
-          <Ring value={c.intervals ? segLeft / seg.sec : 1 - elapsed / total} size={196} stroke={4} tone={seg.hard ? 'ember' : 'chalk'} label={`${seg.label}, ${Math.ceil(segLeft)} seconds left`}>
+          <Ring value={c.intervals ? segLeft / seg.sec : 1 - elapsed / total} size={196} live={running} label={`${seg.label}, ${Math.ceil(segLeft)} seconds left`}>
             <div className="text-center">
-              <Num value={mmss(c.intervals ? segLeft : total - elapsed)} className="text-[46px] leading-none" />
-              <p className="label mt-1">{c.intervals ? 'segment' : 'left'}</p>
+              <Num value={mmss(c.intervals ? segLeft : total - elapsed)} className="t-numeral-2" />
+              <p className="t-label mt-1.5">{c.intervals ? 'segment' : 'left'}</p>
             </div>
           </Ring>
           <div className="min-w-0">
-            <p className={`display text-[34px] ${seg.hard ? 'text-red' : ''}`} aria-live="polite">{seg.label}</p>
-            <p className="mt-1 text-sm text-smoke">{mmss(elapsed)} of {mmss(total)}</p>
+            <p className={`t-display-3 ${seg.hard ? 'text-amber' : ''}`} aria-live="polite">{seg.label}</p>
+            <p className="t-data mt-1.5 text-dim">{mmss(elapsed)} of {mmss(total)}</p>
           </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3">
@@ -66,7 +66,7 @@ export function CardioPanel({ c, session }: { c: CardioBlock; session: SessionLo
           </Button>
           <Button variant="secondary" size="lg" icon={done ? 'check' : 'flag'} onClick={() => toggleCardio(c.id)}>{done ? 'Done' : 'Mark done'}</Button>
         </div>
-        {elapsed > 0 && !running && <button type="button" className="mt-3 h-11 text-sm text-smoke hover:text-chalk" onClick={() => setClock({ base: 0, since: null })}>Reset timer</button>}
+        {elapsed > 0 && !running && <button type="button" className="press mt-3 h-11 text-[14px] text-dim underline decoration-1 underline-offset-4" onClick={() => setClock({ base: 0, since: null })}>Reset timer</button>}
       </div>
     </div>
   );

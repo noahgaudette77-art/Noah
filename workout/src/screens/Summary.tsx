@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CountUp } from '../components/CountUp';
 import { Icon } from '../components/Icon';
 import { WeekCard } from '../components/Motivation';
-import { Button, Card, Label } from '../components/ui';
+import { Button, Card, Label, Stat, StatGroup } from '../components/ui';
 import { EXERCISES, dayForSession } from '../data/program';
 import { fmtLong } from '../logic/dates';
 import { dayNumber, sessionPRs, streak } from '../logic/motivation';
@@ -12,7 +12,7 @@ import { recommendationFor, sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { navigate } from '../lib/router';
 import { drawSummaryCard, shareOrDownload } from '../lib/summaryCard';
-import { dur, spring, tween } from '../lib/motion';
+import { spring, tween } from '../motion/tokens';
 import { buzz, play } from '../lib/sfx';
 import { vibeOf } from '../logic/storage';
 import { narrate, vfx } from '../lib/vibe';
@@ -54,7 +54,7 @@ export default function Summary({ id }: { id: string }) {
   if (!s || !data) {
     return (
       <div className="gutter mx-auto grid min-h-screen max-w-md place-items-center text-center">
-        <div><Label>Not found</Label><p className="display mt-3 text-[48px]">No such session</p><Button className="mt-6" onClick={() => navigate('/history')}>History</Button></div>
+        <div><Label>Not found</Label><p className="t-display-2 mt-3">No such session</p><Button className="mt-6" onClick={() => navigate('/history')}>History</Button></div>
       </div>
     );
   }
@@ -77,42 +77,41 @@ export default function Summary({ id }: { id: string }) {
   return (
     <div className="gutter mx-auto min-h-screen max-w-3xl pb-[calc(40px+var(--safe-b))] pt-[calc(20px+var(--safe-t))]">
       <div className="flex h-12 items-center justify-between">
-        <p className="eyebrow">{fmtLong(s.date)}</p>
-        <button type="button" onClick={() => navigate('/')} className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-ash" aria-label="Close"><span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-steel"><Icon name="close" size={15} weight="bold" /></span></button>
+        <p className="t-label">{fmtLong(s.date)}</p>
+        <button type="button" onClick={() => navigate('/')} className="press -mr-2 grid h-11 w-11 place-items-center rounded-full text-concrete" aria-label="Close"><span className="grid h-8 w-8 place-items-center rounded-full bg-iron shadow-lit"><Icon name="close" size={15} weight="bold" /></span></button>
       </div>
       <div className="mt-6 flex items-center gap-4">
-        <motion.span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-void" initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : spring.firm}>
-          <Icon name="check" size={30} weight="bold" />
+        <motion.span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-iron text-bone shadow-lit" initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : spring.stamp}>
+          <Icon name="check" size={26} weight="bold" />
         </motion.span>
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold text-accent">Workout complete</p>
-          <h1 className="display title-in text-[34px] leading-tight">{plan.title}</h1>
-          <p className="text-[15px] text-smoke">{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'}</p>
+          <p className="t-label text-amber-core">Workout complete</p>
+          <h1 className="t-display-2 title-in mt-0.5"><span>{plan.title}</span></h1>
+          <p className="t-label mt-1 text-dim">{dayNumber(s.date) ? `Day ${dayNumber(s.date)} of 365` : 'Practice session'}</p>
         </div>
       </div>
-      <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <StatGroup className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { l: 'Volume', v: <><CountUp to={vol >= 1000 ? vol / 1000 : vol} decimals={vol >= 1000 ? 1 : 0} delay={landAt(0)} />{vol >= 1000 ? 'k' : ''}</>, u: 'lb' },
-          { l: 'Time', v: mins == null ? '–' : <CountUp to={mins} delay={landAt(1)} />, u: mins == null ? undefined : 'min' },
-          { l: 'Sets', v: <CountUp to={sets} delay={landAt(2)} /> },
-          { l: 'New bests', v: <CountUp to={prs.length} delay={landAt(3)} /> },
+          { l: 'Volume', v: <><CountUp to={vol >= 1000 ? vol / 1000 : vol} decimals={vol >= 1000 ? 1 : 0} delay={landAt(0)} />{vol >= 1000 ? 'k' : ''}</>, u: 'lb', z: vol >= 1000 ? `${(vol / 1000).toFixed(1)}k` : String(vol) },
+          { l: 'Time', v: mins == null ? '–' : <CountUp to={mins} delay={landAt(1)} />, u: mins == null ? undefined : 'min', z: String(mins ?? '–') },
+          { l: 'Sets', v: <CountUp to={sets} delay={landAt(2)} />, z: String(sets) },
+          { l: 'New bests', v: <CountUp to={prs.length} delay={landAt(3)} />, z: String(prs.length) },
         ].map((x, i) => (
-          <motion.div key={x.l} className="lit px-4 py-4"
-            initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : tween(dur.l, 'decel', CARDS_AT + i * 0.1)}>
-            <Label>{x.l}</Label>
-            <p className="mt-1 flex items-baseline gap-1"><span className={`display text-[36px] leading-none ${['text-move', 'text-accent', 'text-sky', 'text-caution'][i]}`}>{x.v}</span>{x.u && <span className={`text-[15px] font-semibold ${['text-move', 'text-accent', 'text-sky', 'text-caution'][i]}`}>{x.u}</span>}</p>
+          <motion.div key={x.l} className="plate p-4"
+            initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : tween('slow', 'weight', CARDS_AT + i * 0.1)}>
+            <Stat label={x.l} value={x.v} unit={x.u} sizer={x.z} />
           </motion.div>
         ))}
-      </div>
-      <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween(dur.l, 'decel', reduce ? 0 : REST_AT)}>
+      </StatGroup>
+      <motion.div initial={reduce ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={tween('slow', 'weight', reduce ? 0 : REST_AT)}>
       {prs.length > 0 && (
         <Card className="mt-4 p-5">
-          <p className="flex items-center gap-2 text-[17px] font-semibold"><Icon name="trophy" size={18} weight="fill" className="text-caution" />New bests</p>
+          <p className="t-heading flex items-center gap-2"><Icon name="trophy" size={18} weight="fill" className="text-amber-core" />New bests</p>
           <ul className="mt-3 space-y-3">
             {prs.map((p) => (
               <li key={p.exerciseId} className="flex items-center justify-between gap-3">
                 <span className="text-[16px] font-semibold leading-tight">{EXERCISES[p.exerciseId].name}</span>
-                <span className="shrink-0 text-right"><span className="display tnum text-[22px] text-caution">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="mt-0.5 block text-[12.5px] text-smoke">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
+                <span className="shrink-0 text-right"><span className="t-numeral-3 text-amber-core">{p.set.weight ? `${p.set.weight} × ` : ''}{p.set.reps}</span><span className="t-data-s mt-1 block text-dim">was {p.previous.weight ? `${p.previous.weight} × ` : ''}{p.previous.reps}</span></span>
               </li>
             ))}
           </ul>
@@ -121,12 +120,12 @@ export default function Summary({ id }: { id: string }) {
       <div className="mt-4"><WeekCard date={s.date} streak /></div>
       {next.length > 0 && (
         <Card className="mt-4 p-5">
-          <p className="text-[17px] font-semibold">Next time</p>
-          <ul className="mt-2 divide-y divide-white/[0.07]">
+          <p className="t-heading">Next time</p>
+          <ul className="mt-2 divide-y divide-line">
             {next.map((n) => (
               <li key={n.id} className="flex items-center justify-between gap-3 py-3">
                 <span className="font-medium">{n.name}</span>
-                <span className={n.rec.kind === 'hold' ? 'text-ash' : 'font-semibold text-accent'}>{n.rec.headline}</span>
+                <span className={`text-right ${n.rec.kind === 'hold' ? 'text-concrete' : 'font-semibold text-bone'}`}>{n.rec.headline}</span>
               </li>
             ))}
           </ul>
@@ -137,8 +136,8 @@ export default function Summary({ id }: { id: string }) {
         <Button variant="secondary" size="lg" onClick={() => navigate('/')}>Done</Button>
       </div>
       </motion.div>
-      {(saving === 'shared' || saving === 'downloaded') && <p className="mt-3 text-center text-sm text-ash" role="status">{saving === 'shared' ? 'Card shared.' : 'Card saved to your downloads.'}</p>}
-      <p className="mt-3 text-center text-sm text-smoke">{st.current > 0 ? `${st.current}-day streak.` : ''} {plan.cardio.length && !s.cardioDone.length ? `Still to do: ${plan.cardio[0].name.toLowerCase()}.` : ''}</p>
+      {(saving === 'shared' || saving === 'downloaded') && <p className="t-body-2 mt-3 text-center text-concrete" role="status">{saving === 'shared' ? 'Card shared.' : 'Card saved to your downloads.'}</p>}
+      <p className="t-body-2 mt-3 text-center text-dim">{st.current > 0 ? `${st.current}-day streak.` : ''} {plan.cardio.length && !s.cardioDone.length ? `Still to do: ${plan.cardio[0].name.toLowerCase()}.` : ''}</p>
     </div>
   );
 }

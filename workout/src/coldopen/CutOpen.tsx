@@ -12,7 +12,6 @@ import { unlockAudio } from '../lib/audio';
 import { dayNumber, suggestedKey } from '../logic/motivation';
 import { featuredDay } from '../logic/schedule';
 import { META, dayByKey } from '../data/program';
-import { skyColors, skyForPlan } from '../lib/sky';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -26,15 +25,17 @@ function lineGroup(): 'open' | 'missed' {
 }
 
 /** Today's line: the day and the session the app opens on. Never throws. */
+// the lamp: amber, and its hot centre
+const LAMP: [string, string] = ['#FF9A2E', '#FFD45A'];
 function billing(): { day: string; title: string; sky: [string, string] } {
   try {
     const d = todayISO();
     const fd = featuredDay(d);
     const key = fd.started ? suggestedKey(getState().sessions, d) : fd.plan.key;
     const plan = dayByKey(key);
-    return { day: fd.started ? `Day ${dayNumber(d)}` : `Starts ${META.startDate}`, title: plan.title, sky: skyColors(skyForPlan(plan)) };
+    return { day: fd.started ? `Day ${dayNumber(d)}` : `Starts ${META.startDate}`, title: plan.title, sky: LAMP };
   } catch {
-    return { day: 'Today', title: '', sky: skyColors('dawn') };
+    return { day: 'Today', title: '', sky: LAMP };
   }
 }
 
@@ -47,7 +48,7 @@ function Sunrise({ run, fast, sky }: { run: boolean; fast?: boolean; sky: [strin
         <motion.div className="absolute left-1/2 top-0 h-[150px] w-[150px] -ml-[75px] rounded-full" style={{ background: `radial-gradient(circle at 50% 35%, ${b}, ${a})` }}
           initial={{ y: 160 }} animate={{ y: run ? 52 : 160 }} transition={{ duration: fast ? 0.8 : 1.6, ease: EASE }} />
       </div>
-      <motion.div className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#F7F2EC]/40" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: fast ? 0.5 : 0.9, ease: EASE }} />
+      <motion.div className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-bone/40" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: fast ? 0.5 : 0.9, ease: EASE }} />
     </div>
   );
 }
@@ -100,7 +101,7 @@ export function CutOpen({ mode, reduce, onDone }: { mode: 'full' | 'short'; redu
   const run = phase !== 'gate' && !reduce;
 
   return (
-    <motion.div className="co fixed inset-0 z-[90] grid place-items-center overflow-hidden bg-[#12152B]" onClick={tap} role="presentation"
+    <motion.div className="co fixed inset-0 z-[90] grid place-items-center overflow-hidden bg-soot" onClick={tap} role="presentation"
       animate={{ opacity: phase === 'out' ? 0 : 1 }} transition={{ duration: phase === 'out' ? 0.5 : 0, ease: [0.4, 0, 0.2, 1] }}>
       {/* the sky lights up as the sun comes over */}
       <motion.div className="pointer-events-none absolute inset-0" aria-hidden="true"
@@ -108,15 +109,15 @@ export function CutOpen({ mode, reduce, onDone }: { mode: 'full' | 'short'; redu
         initial={{ opacity: 0 }} animate={{ opacity: run || (reduce && phase !== 'gate') ? 1 : 0.15 }} transition={{ duration: mode === 'short' ? 0.8 : 1.8, ease: EASE }} />
       <motion.div className="flex flex-col items-center" animate={phase === 'out' && !reduce ? { scale: 1.06 } : { scale: 1 }} transition={{ duration: 0.5, ease: EASE }}>
         <Sunrise run={run || (reduce && phase !== 'gate')} fast={mode === 'short'} sky={bill.sky} />
-        <motion.p className="relative mt-8 text-[20px] font-bold tracking-[-0.02em] text-[#F7F2EC]" initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15, ease: EASE }}>
-          N/G12 <span className="font-medium text-[#B3B6D1]">Iron Room</span>
+        <motion.p className="relative mt-8 text-[20px] font-semibold tracking-[-0.02em] text-bone" initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15, ease: EASE }}>
+          N/G12 <span className="font-medium text-concrete">Iron Room</span>
         </motion.p>
         <div className="relative mt-3 h-[64px]">
           <AnimatePresence>
             {phase !== 'gate' && mode === 'full' && bill.title && (
               <motion.div key="bill" className="text-center" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: reduce ? 0 : 0.6 }}>
-                <p className="text-[14px] font-semibold text-[#B3B6D1]">{bill.day}</p>
-                <p className={`display text-[34px] leading-none text-[#F7F2EC] ${reduce ? '' : 'title-in'}`} style={{ animationDelay: '0.65s' }}>{bill.title}</p>
+                <p className="text-[14px] font-medium text-concrete">{bill.day}</p>
+                <p className={`t-display-2 text-bone ${reduce ? '' : 'title-in'}`} style={{ animationDelay: '0.65s' }}>{bill.title}</p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -125,14 +126,14 @@ export function CutOpen({ mode, reduce, onDone }: { mode: 'full' | 'short'; redu
       <AnimatePresence>
         {mode === 'full' && phase === 'gate' && (
           <motion.div key="gate" className="pointer-events-none absolute inset-x-0 bottom-[calc(48px+var(--safe-b))] flex justify-center" exit={{ opacity: 0, transition: { duration: 0.25 } }}>
-            <motion.span className="rounded-full bg-[#F7F2EC]/[0.12] px-5 py-2.5 text-[15px] font-semibold text-[#F7F2EC] backdrop-blur-md" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 0.5, duration: 0.5 }}>
+            <motion.span className="rounded-full bg-bone/[0.12] px-5 py-2.5 text-[15px] font-semibold text-bone" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 0.5, duration: 0.5 }}>
               Tap to start
             </motion.span>
           </motion.div>
         )}
       </AnimatePresence>
       {mode === 'full' && phase === 'gate' && (
-        <button type="button" className="absolute right-3 top-[calc(10px+var(--safe-t))] h-11 px-3 text-[15px] font-medium text-[#B3B6D1]"
+        <button type="button" className="absolute right-3 top-[calc(10px+var(--safe-t))] h-11 px-3 text-[15px] font-medium text-concrete"
           onClick={(e) => { e.stopPropagation(); out(false, 0.4); }}>Skip</button>
       )}
       <span className="sr-only" aria-live="polite">{phase === 'gate' ? 'N/G12 Iron Room. Tap to start.' : ''}</span>
