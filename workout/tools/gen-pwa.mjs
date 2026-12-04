@@ -3,7 +3,7 @@
 //   public/splash/* iPhone launch screens (portrait)
 // The mark and the wordmark are rendered once, large, in Chromium (the only renderer here that loads the
 // self-hosted Bodoni Moda / Instrument Sans woff2), trimmed, then scaled by sharp onto a dithered soot + amber pool.
-import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -108,12 +108,20 @@ writeFileSync(`${OUT_I}/icon.svg`, `<svg xmlns="http://www.w3.org/2000/svg" view
 
 // ---------- 4. splash screens ----------
 const SPLASH = [[1320, 2868], [1290, 2796], [1260, 2736], [1206, 2622], [1179, 2556], [1170, 2532], [1284, 2778], [1125, 2436], [1242, 2688], [828, 1792], [750, 1334]];
+// The launch screen is the app's own first paint (tools/gen-boot.mjs writes it into index.html): the same mark at
+// the same size in the same place, on the same soot. iOS shows this, the page takes over, and nothing moves.
+const bootUri = /class="boot"><img[^>]*src="data:image\/webp;base64,([^"]+)"/.exec(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
+const boot = bootUri ? await sharp(Buffer.from(bootUri[1], 'base64')).png().toBuffer({ resolveWithObject: true }) : null;
+if (!boot) console.warn('index.html has no launch mark yet (run tools/gen-boot.mjs): the launch screens use the drawn wordmark');
 for (const [w, h] of SPLASH) {
-  const ww = Math.round(w * 0.5), wh = Math.round(ww * WORD.info.height / WORD.info.width);
-  const word = await scaled(WORD.data, ww, wh);
-  const base = await bg(w, h, { peak: 0.2, reach: 1.0 }).png().toBuffer();
-  const img = sharp(base).composite([{ input: word, left: Math.round((w - ww) / 2), top: Math.round(h * 0.42 - wh / 2) }]);
-  // flat soot + a gentle pool: a palette keeps each file small; dither is already in the pixels
+  // the mark was photographed at 3x; the two older sizes are 2x screens
+  const dpr = w >= 1000 ? 3 : 2;
+  const ww = boot ? Math.round(boot.info.width * dpr / 3) : Math.round(w * 0.5);
+  const wh = boot ? Math.round(boot.info.height * dpr / 3) : Math.round(ww * WORD.info.height / WORD.info.width);
+  const word = boot ? (dpr === 3 ? boot.data : await scaled(boot.data, ww, wh)) : await scaled(WORD.data, ww, wh);
+  const base = await sharp({ create: { width: w, height: h, channels: 3, background: { r: SOOT[0], g: SOOT[1], b: SOOT[2] } } }).png().toBuffer();
+  const img = sharp(base).composite([{ input: word, left: Math.round((w - ww) / 2), top: Math.round((h - wh) / 2) }]);
+  // flat soot and one small mark: a palette keeps each file tiny
   await img.png({ palette: true, quality: 100, colours: 192, dither: 0, effort: 10, compressionLevel: 9 }).toFile(`${OUT_S}/splash-${w}x${h}.png`);
 }
 console.log('pwa icons + splash written');
