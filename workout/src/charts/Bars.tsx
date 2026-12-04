@@ -6,6 +6,7 @@ import { firstReveal, onScreen } from '../motion/Odometer';
 import { STAGGER_MAX, STAGGER_STEP, ms, reducedMotion } from '../motion/tokens';
 import { labelStride, monoWidth, useWidth } from './scale';
 import { useScrub } from './scrub';
+import { useOnStage } from '../motion/route';
 import './charts.css';
 
 export interface Bar {
@@ -51,11 +52,12 @@ export function Bars({ id, label, bars, today, height = 168, format, unit = '', 
   // arrival: once a session, and only if it is on screen when it mounts
   const [arriving, setArriving] = useState(false);
   const decided = useRef(false);
+  const onStage = useOnStage();
   useLayoutEffect(() => {
-    if (decided.current || !W || !root.current) return;
+    if (decided.current || !onStage || !W || !root.current) return;
     decided.current = true;
     if (firstReveal(id) && !reducedMotion() && onScreen(root.current)) setArriving(true);
-  }, [W, id]);
+  }, [W, id, onStage]);
 
   useEffect(() => {
     if (!arriving) return;

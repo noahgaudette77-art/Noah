@@ -3,12 +3,13 @@
 //   rest      a dim dot                           today     the amber ring: the one under the lamp
 // <WeekCells> is the row itself (Today's momentum uses it bare, on the wall); <GlassWeek> is the same row on a
 // plate with the session count, and the streak figures when asked (the summary).
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fmtWeekday } from '../logic/dates';
 import { WEEK_SESSIONS, dayDone, streak, weekDone } from '../logic/motivation';
 import { programDay, weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { firstReveal } from '../motion/Odometer';
+import { useOnStage } from '../motion/route';
 import { Icon } from './Icon';
 import { ExecNum } from './ExecNum';
 import '../screens/today.css';
@@ -39,8 +40,15 @@ const WORD: Record<CellState, string> = { done: 'done', planned: 'planned', rest
  */
 export function WeekCells({ date, id = 'week', className = '' }: { date: string; id?: string; className?: string }) {
   const { days } = useWeek(date);
-  // decided once per mount, so a re-render never replays it
-  const [arrive] = useState(() => firstReveal(`cells:${id}`));
+  // decided once, on stage (a page prepared ahead of its cut waits), so neither a re-render nor a revisit replays it
+  const onStage = useOnStage();
+  const [arrive, setArrive] = useState(false);
+  const decided = useRef(false);
+  useLayoutEffect(() => {
+    if (decided.current || !onStage) return;
+    decided.current = true;
+    if (firstReveal(`cells:${id}`)) setArrive(true);
+  }, [onStage, id]);
   let n = 0;
   return (
     <ol className={`td-week ${className}`} aria-label={`This week: ${days.map(({ d, state }) => `${fmtWeekday(d, true)} ${WORD[state]}${d === date ? ', today' : ''}`).join('; ')}`}>

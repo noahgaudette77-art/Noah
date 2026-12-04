@@ -13,6 +13,7 @@ import { Odometer, bezier, firstReveal, onScreen } from '../motion/Odometer';
 import { STAGGER_MAX, STAGGER_STEP, ease, ms, reducedMotion } from '../motion/tokens';
 import { RULES, labelStride, monoWidth, niceDomain, touches, useWidth, type Box, type Pt } from './scale';
 import { useScrub } from './scrub';
+import { useOnStage } from '../motion/route';
 import './charts.css';
 
 export interface LinePoint { x: number; y: number; /** what the readout calls this reading, e.g. "Dec 8" */ label: string }
@@ -99,12 +100,13 @@ export function LineChart({ id, label, points, window: win, xTicks, compare, goa
   // ---------- arrival: once a session, and only if the chart is on screen when it mounts ----------
   const [arriving, setArriving] = useState(false);
   const decided = useRef(false);
+  const onStage = useOnStage();
   useLayoutEffect(() => {
-    if (decided.current || !W || !root.current) return;
+    if (decided.current || !onStage || !W || !root.current) return;
     decided.current = true;
     const fresh = firstReveal(id);
     if (fresh && !reducedMotion() && onScreen(root.current)) setArriving(true);
-  }, [W, id]);
+  }, [W, id, onStage]);
   const drawMs = points.length > 8 ? ms.cinematic : ms.slow;
   const lineAt = STAGGER_MAX * STAGGER_STEP * 1000;
   useEffect(() => {

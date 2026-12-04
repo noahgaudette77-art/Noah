@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { figureRoute, firstReveal, onScreen } from '../motion/Odometer';
 import { reducedMotion } from '../motion/tokens';
+import { useOnStage } from '../motion/route';
 import './charts.css';
 
 export function Spark({ values, width = 56, height = 18, id, label, className = '' }: { values: number[]; width?: number; height?: number; /** stable name for the arrival memory; the default is the route and the values */ id?: string; /** read out when given; otherwise the spark is decoration beside a figure that already says it */ label?: string; className?: string }) {
@@ -9,11 +10,12 @@ export function Spark({ values, width = 56, height = 18, id, label, className = 
   const [arriving, setArriving] = useState(false);
   const decided = useRef(false);
   const key = id ?? `${figureRoute()}#spark:${values.join(',')}`;
+  const onStage = useOnStage();
   useLayoutEffect(() => {
-    if (decided.current || !el.current) return;
+    if (decided.current || !onStage || !el.current) return;
     decided.current = true;
     if (firstReveal(key) && !reducedMotion() && onScreen(el.current)) setArriving(true);
-  }, [key]);
+  }, [key, onStage]);
   if (!values.length) return null;
   const lo = Math.min(...values), hi = Math.max(...values);
   const r = 2.25, pad = r + 0.5;

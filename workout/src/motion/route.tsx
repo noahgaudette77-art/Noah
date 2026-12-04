@@ -26,7 +26,7 @@
 //   <span {...sharedTo('title')}>                     its counterpart on the page it opens
 // One element at most travels across a cut.
 import { animate } from 'framer-motion';
-import { type ReactNode, startTransition, useEffect, useRef, useState } from 'react';
+import { type ReactNode, createContext, startTransition, useContext, useEffect, useRef, useState } from 'react';
 import { CUT_ANGLE, duration, ease, lastTap, ms, reducedMotion } from './tokens';
 import './route.css';
 
@@ -375,6 +375,16 @@ export function useAfterCut(): boolean {
   return past;
 }
 
+// Is this page the one on screen? A page is mounted ahead of its cut, unseen (RouteStack below), where anything
+// that plays on arrival (a figure rolling in, a chart drawing, cells stamping) would be spent with no one watching.
+const OnStage = createContext(true);
+/**
+ * False while the page this is called from is being prepared off screen for its cut; true once it is the page on
+ * screen (and always true outside a page). Anything that plays an arrival decides whether to play it only once
+ * this is true: `const on = useOnStage(); useLayoutEffect(() => { if (!on) return; ... }, [on])`.
+ */
+export const useOnStage = () => useContext(OnStage);
+
 /** A page in the stack: the one on screen, or the one being prepared for the next cut (`ahead`). */
 export type StackPage = { id: string; node: ReactNode; ahead?: boolean; onReady?: () => void };
 
@@ -408,7 +418,7 @@ export function RouteStack({ pages }: { pages: StackPage[] }) {
       {pages.map((p) => (
         <div key={p.id} {...(p.ahead ? AHEAD : STAGE)}>
           {!p.ahead && <i data-cut-slot aria-hidden="true" />}
-          {p.node}
+          <OnStage.Provider value={!p.ahead}>{p.node}</OnStage.Provider>
           {p.ahead && p.onReady ? <Ready then={p.onReady} /> : null}
         </div>
       ))}

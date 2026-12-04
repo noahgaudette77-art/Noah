@@ -12,6 +12,7 @@
 // changes. The memory is module level, keyed by `id`, or by route and value when no id is given.
 import { useLayoutEffect, useRef } from 'react';
 import { STAGGER_MAX, STAGGER_STEP, cssEase, ease, ms, reducedMotion } from './tokens';
+import { useOnStage } from './route';
 import './numbers.css';
 
 const routeKey = () => (typeof location === 'undefined' ? '' : location.hash.split('?')[0]);
@@ -63,6 +64,8 @@ const digitsOf = (ps: Part[]) => new Map(ps.filter((p) => p.digit != null && !p.
 const numberOf = (text: string) => Number(text.replace(/,/g, ''));
 
 export const onScreen = (el: Element) => {
+  // a page being prepared for its cut is laid out where it will stand, but nobody can see it yet
+  if (el.closest('[data-route-ahead]')) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.bottom > 0 && r.top < (window.innerHeight || 0);
 };
@@ -98,10 +101,12 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
   const root = useRef<HTMLSpanElement>(null);
   const prev = useRef<{ text: string; digits: Map<string, number> } | null>(null);
   const key = id ?? `${routeKey()}#${prefix ?? ''}${text}${suffix ?? ''}`;
+  // on a page still being prepared for its cut, the figure waits as plain cells: its arrival is decided on stage
+  const onStage = useOnStage();
 
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || !onStage) return;
     const now = digitsOf(ps);
     const was = prev.current;
     prev.current = { text, digits: now };
@@ -218,10 +223,13 @@ export function CountUp({ value, duration = ms.slow, format, decimals = 0, class
   const el = useRef<HTMLSpanElement>(null);
   const shown = useRef<number | null>(null);
   const key = id ?? `${routeKey()}#${final}`;
+  const onStage = useOnStage();
 
   useLayoutEffect(() => {
     const node = el.current;
     if (!node) return;
+    // a page still being prepared for its cut shows the value and decides nothing until it is on stage
+    if (!onStage) { node.textContent = fmt(value); return; }
     const was = shown.current;
     shown.current = value;
     const set = (v: number) => { node.textContent = fmt(v); };
@@ -248,7 +256,7 @@ export function CountUp({ value, duration = ms.slow, format, decimals = 0, class
     set(start);
     raf = requestAnimationFrame(frame);
     return () => { done = true; cancelAnimationFrame(raf); io?.disconnect(); };
-  }, [value, final]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value, final, onStage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <span className={`count ${className}`} role="img" aria-label={final}>
