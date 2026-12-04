@@ -1,7 +1,7 @@
 // The wall renderer: raw WebGL on one canvas, at most about 0.6 megapixels and 30 frames a second.
 // It draws while the page is visible and something is alive (breath, dust, a flicker, a scene easing in),
 // and it draws exactly one frame per change when the room has to hold still (reduced motion, Save-Data,
-// the app's own battery and data settings, or a device that cannot keep up).
+// the app's own battery and data settings, a battery under a fifth, or a device that cannot keep up).
 // A browser that would draw it in software is refused outright (failIfMajorPerformanceCaveat): the still in
 // index.ts takes over there, so a phone without a usable graphics chip never pays for a full-screen shader.
 import { ease, ms } from '../motion/tokens';
@@ -68,8 +68,19 @@ const target = (): Scene => ({ ...sceneForPath(path ?? '/'), ...over });
 const motion = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 const reduced = () => !!motion?.matches;
 const saveData = () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+// low power: where the browser reports the battery, the room holds still under a fifth of a charge unless plugged in
+let lowPower = false;
+type Battery = { level: number; charging: boolean; addEventListener: (t: string, f: () => void) => void };
+if (typeof navigator !== 'undefined') {
+  void (navigator as Navigator & { getBattery?: () => Promise<Battery> }).getBattery?.().then((b) => {
+    const read = () => { const low = b.level <= 0.2 && !b.charging; if (low !== lowPower) { lowPower = low; live?.wake(); } };
+    read();
+    b.addEventListener('levelchange', read);
+    b.addEventListener('chargingchange', read);
+  }).catch(() => { /* not reported here */ });
+}
 /** one still frame per change, then stop */
-const still = () => calm || slow || reduced() || saveData();
+const still = () => calm || slow || lowPower || reduced() || saveData();
 
 function aim(msSpan: number) {
   const t = now(), s = target();
