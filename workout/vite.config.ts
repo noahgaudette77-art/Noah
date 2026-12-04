@@ -65,17 +65,26 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // precache the app shell, fonts, textures, phone-size rooms, posters and sounds (small, needed offline)
-        // fonts: the latin files only (the other scripts' subsets load on demand and are never needed here)
-        globPatterns: ['**/*.{js,css,html,svg}', 'assets/*-latin-{opsz,wdth,wght,400}-normal-*.woff2', 'icons/*.png', 'assets/tex/*', 'assets/room/*-2k.webp', 'assets/art/*.{webp,avif}', 'assets/audio/*.mp3', 'assets/coldopen/*.{webp,mp4,mp3,glb}', 'assets/coldopen/*/*.mp3', 'assets/ph/studio_small_09_env.webp'],
+        // Precached, so the app is whole in a gym with no signal: the shell, the fonts (latin files only; the other
+        // scripts' subsets are never needed here), the wall and its stills, the paper, ink and medal stills, every
+        // sound, and the TV's own textures. Anything heavy and occasional (the medal turntables) is cached the
+        // first time it is used instead. About 4 MB in all; it was 12 MB when it still carried the old rooms.
+        globPatterns: [
+          '**/*.{js,css,html,svg}', 'icons/*.png',
+          'assets/*-latin-{opsz,wdth,wght,400}-normal-*.woff2',
+          'assets/iron/*.webp',
+          'assets/objects/renders/{medal-iron,medal-brass,seal,trophy,blade}{,@512}.webp',
+          'assets/audio/*.mp3', 'assets/coldopen/*/*.mp3',
+          'assets/tex/*', 'assets/ph/weathered_brown_planks_diffuse_1k.webp',
+        ],
         globIgnores: ['**/node_modules/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [
           // MuscleWiki terms: their videos are never stored, and neither is anything from our token Worker
           { urlPattern: ({ url }) => url.hostname === 'api.musclewiki.com' || url.pathname.startsWith('/mw/'), handler: 'NetworkOnly' },
-          // heavy room assets: cached on first use, so a second visit and the gym are offline-ready
-          { urlPattern: ({ url }) => /\/assets\/(room\/.*-4k\.webp|art\/.*\.(mp4|webm)|coldopen\/.*\.webm|props\/.*\.glb|ph\/.*)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'room-heavy', expiration: { maxEntries: 60 } } },
+          // heavy and occasional: cached on first use, so the second time (and the gym) needs no network
+          { urlPattern: ({ url }) => /\/assets\/(objects\/renders\/.*-spin\.webp|iron\/loop-.*|ph\/.*)$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'iron-heavy', expiration: { maxEntries: 40 } } },
         ],
       },
     }),
