@@ -1,0 +1,45 @@
+/* SCROLL (src/motion/scroll.ts): the collapsed page header and the parallax utility.
+   Transform and opacity only: the bar is always laid out, it is only ever revealed.
+   Each rule is written twice: once reading --scroll (0..1 over the first 96 px, written by one scroll listener),
+   and once, where the browser can, as a scroll-driven animation that never touches the main thread. */
+
+/* ---------- the page bar: 52 px, a 17 px title, a soot backing and a hairline ---------- */
+.page-bar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; height: calc(52px + var(--safe-t)); padding-top: var(--safe-t); pointer-events: none;
+  /* px of scroll: the backing fades in from a to b (the large title is passing under it), the small title from c to d */
+  --bar-a: 14; --bar-b: 44; --bar-c: 40; --bar-d: 72; }
+/* with a Back row above the title, the title leaves 48 px later */
+.page-bar.has-back { --bar-a: 46; --bar-b: 78; --bar-c: 72; --bar-d: 96; }
+@media (min-width: 1024px) { .page-bar { left: 248px; } }
+.page-bar-back { position: absolute; inset: 0; background: var(--soot); box-shadow: inset 0 -1px 0 var(--line);
+  opacity: clamp(0, calc((var(--scroll, 0) * 96 - var(--bar-a)) / (var(--bar-b) - var(--bar-a))), 1); }
+.page-bar-row { position: relative; display: flex; align-items: center; height: 52px; visibility: hidden;
+  --p: clamp(0, calc((var(--scroll, 0) * 96 - var(--bar-c)) / (var(--bar-d) - var(--bar-c))), 1);
+  opacity: var(--p); transform: translateY(calc((1 - var(--p)) * 6px)); }
+html[data-scrolled] .page-bar:not(.has-back) .page-bar-row, html[data-scrolled='2'] .page-bar-row { visibility: visible; }
+.page-bar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--sans); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.014em; color: var(--bone); }
+.page-bar-btn { pointer-events: auto; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; border-radius: var(--r-s); color: var(--bone); }
+
+/* ---------- parallax: drifts at -0.25 of the scroll for the first 96 px, then holds ---------- */
+.parallax { transform: translateY(calc(var(--scroll, 0) * 96px * var(--parallax, -0.25))); will-change: transform; }
+
+@supports (animation-timeline: scroll()) {
+  .page-bar-back { opacity: 0; animation: page-bar-back linear both; animation-timeline: scroll(root block);
+    animation-range: calc(var(--bar-a) * 1px) calc(var(--bar-b) * 1px); }
+  .page-bar-row { opacity: 0; transform: translateY(6px); animation: page-bar-row linear both; animation-timeline: scroll(root block);
+    animation-range: calc(var(--bar-c) * 1px) calc(var(--bar-d) * 1px); }
+  .parallax { transform: none; animation: parallax linear both; animation-timeline: scroll(root block); animation-range: 0px 96px; }
+}
+/* It stops at 0.999, on purpose. An opaque layer held at opacity 1 by a finished scroll-driven animation is taken by
+   Chromium's compositor (2026 builds, software GL) as covering the page, and a strip of the page as tall as the bar is
+   then left unpainted at the bottom of the viewport. A thousandth short of 1 keeps it out of that path and cannot be seen. */
+@keyframes page-bar-back { to { opacity: 0.999; } }
+/* visibility flips as soon as the title starts to show, so the bar's Back control is never an invisible target */
+@keyframes page-bar-row { from { opacity: 0; transform: translateY(6px); visibility: hidden; } to { opacity: 1; transform: none; visibility: visible; } }
+@keyframes parallax { to { transform: translateY(calc(96px * var(--parallax, -0.25))); } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* the bar still appears (it is tied to the finger, not to a clock); nothing travels */
+  .page-bar-row { transform: none !important; }
+  .parallax { transform: none !important; animation: none !important; }
+}

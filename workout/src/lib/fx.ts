@@ -1,9 +1,8 @@
-// Physical effects: camera shake and press light-bloom. Colours come from the CSS tokens.
-// Both are skipped under reduced motion; bloom is also skipped in Clean mode.
-import { getState } from '../logic/store';
+// Physical effects: camera shake. Colours come from the CSS tokens. Skipped under reduced motion.
+// The press itself (pressed state, tick, haptic) lives in src/motion/press.ts.
+import { installPress } from '../motion/press';
 
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const clean = () => getState().settings.clean;
 
 /** Shake the scene by `px`: every `[data-shake]` block. Never the video player and never an element
  *  that contains position:fixed children (a transform would unpin them), so the Log bar stays put. */
@@ -20,20 +19,8 @@ export function shake(px = 2, ms = 260) {
   els.forEach((el) => el.animate(k, { duration: ms, easing: 'linear' }));
 }
 
-/** Centre of an element on screen (for blooms). */
+/** Centre of an element on screen. */
 export const centreOf = (el: Element | null) => { const r = el?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
 
-/** Press light-bloom: a warm lamp-coloured flash spreading from the touch point inside `.press`/`.press-row`. */
-export function installPressBloom() {
-  if (typeof window === 'undefined') return;
-  addEventListener('pointerdown', (e) => {
-    if (reduced() || clean()) return;
-    const el = (e.target as Element | null)?.closest<HTMLElement>('.press, .press-row, .ember-btn, .lamp-btn');
-    if (!el || el.closest('[data-no-bloom]')) return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--bx', `${e.clientX - r.left}px`);
-    el.style.setProperty('--by', `${e.clientY - r.top}px`);
-    el.classList.remove('bloom'); void el.offsetWidth; el.classList.add('bloom');
-    setTimeout(() => el.classList.remove('bloom'), 620);
-  }, { passive: true, capture: true });
-}
+/** The older name for the press installer. The light bloom is gone: a press is a scale, one level darker, a tick and a tap. */
+export const installPressBloom = installPress;

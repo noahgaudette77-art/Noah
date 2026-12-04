@@ -1,12 +1,12 @@
 import { MotionConfig } from 'framer-motion';
-import { Suspense, lazy, useEffect } from 'react';
+import { type ComponentType, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Skeleton } from './components/ui';
 import { Shell } from './components/Shell';
 import { ErrorBoundary } from './components/states';
 import { Ambient, setAmbientForPath } from './ambient';
 import { ColdOpen } from './components/ColdOpen';
 import { setRoom, zoneForPath } from './room/state';
-import { match, useRoute } from './lib/router';
+import { match, useRoute, useTarget } from './lib/router';
 import { RouteStage } from './motion/route';
 import { getState, useStore } from './logic/store';
 import { execLevel, vibeOf } from './logic/storage';
@@ -34,10 +34,22 @@ function screenFor(path: string) {
   return <Today />;
 }
 
-const Body = lazy(() => import('./screens/Body'));
-const BodyPage = () => (
-  <Suspense fallback={<div className="gutter mx-auto max-w-5xl space-y-5 pt-16"><Skeleton className="h-24 w-64" /><Skeleton className="h-80" /><Skeleton className="h-72" /></div>}><Body /></Suspense>
-);
+// Progress is its own chunk. It is fetched as soon as the app is idle, so the tab cut lands on the finished page:
+// once the chunk is in, the page renders in the same pass as the cut and the skeleton never shows under the edge.
+let BodyNow: ComponentType | null = null;
+const loadBody = () => import('./screens/Body').then((m) => { BodyNow = m.default; return m; });
+const Body = lazy(loadBody);
+if (typeof window !== 'undefined') {
+  const idle = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  const warm = () => { loadBody().catch(() => { /* offline: the page asks again when it is opened */ }); };
+  if (idle) idle(warm, { timeout: 2500 }); else setTimeout(warm, 1200);
+}
+function BodyPage() {
+  // decided once per mount, so a page that began on the skeleton is not remounted when the chunk lands
+  const [Ready] = useState(() => BodyNow);
+  if (Ready) return <Ready />;
+  return <Suspense fallback={<div className="gutter mx-auto max-w-5xl space-y-5 pt-16"><Skeleton className="h-24 w-64" /><Skeleton className="h-80" /><Skeleton className="h-72" /></div>}><Body /></Suspense>;
+}
 
 const FULLSCREEN = (p: string) => p === '/workout' || p.startsWith('/summary');
 
@@ -62,12 +74,18 @@ export default function App() {
     document.title = `${titles[path] ?? (path.startsWith('/summary') ? 'Session complete' : 'N/G12 Iron Room')} · N/G12`;
   }, [path]);
 
-  // every change of page is a cut (src/motion/route.tsx); the router decides which kind
-  const page = (
+  // every change of page is a cut (src/motion/route.tsx); the router decides which kind.
+  // One element per page: when only the heading changes (a tab was tapped, the cut has not swapped yet) the page
+  // on screen is not rendered again.
+  const page = useMemo(() => (
     <RouteStage id={path === '/settings' ? path : `${path}|${day1}`}>
       <ErrorBoundary key={path}>{path === '/workout' ? <Workout /> : screenFor(path)}</ErrorBoundary>
     </RouteStage>
-  );
+  ), [path, day1]);
+  // chrome confirms in place: the tab bar follows the tap at once, the page follows in its cut. Into or out of a
+  // focus screen the bar is part of the page being cut, so it waits for the page.
+  const heading = useTarget();
+  const barPath = FULLSCREEN(heading) || FULLSCREEN(path) ? path : heading;
   return (
     <MotionConfig reducedMotion="user">
       <div className="backdrop" aria-hidden="true" />
@@ -77,7 +95,7 @@ export default function App() {
         <filter id="chalk-rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" /><feDisplacementMap in="SourceGraphic" scale="2.4" /></filter>
       </svg>
       <ColdOpen />
-      <Shell path={path} bare={FULLSCREEN(path)}>{page}</Shell>
+      <Shell path={barPath} bare={FULLSCREEN(path)}>{page}</Shell>
     </MotionConfig>
   );
 }

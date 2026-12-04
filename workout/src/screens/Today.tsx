@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { OfflineBanner } from '../components/states';
 import { tween } from '../motion/tokens';
+import { useSwipeStep } from '../motion/physics';
 import { useStore } from '../logic/store';
 import { WEEK_SESSIONS, suggestedKey, weekDone } from '../logic/motivation';
 import { addDays, diffDays, fmtLong, fmtShort } from '../logic/dates';
@@ -63,6 +64,8 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
     : `Starts ${fmtLong(META.startDate)} · in ${fd.daysUntilStart} day${fd.daysUntilStart === 1 ? '' : 's'}`;
   const longDate = new Date(`${sessionDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const [switching, setSwitching] = useState(false);
+  // a horizontal swipe on the hero steps a day, through the same handlers as the two chevrons
+  const swipe = useSwipeStep<HTMLDivElement>({ onPrev: onBack, onNext });
   return (
     <div>
       <header className="relative pt-[var(--safe-t)]">
@@ -85,7 +88,7 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
             </div>
           )}
           {/* the hero stands in the lamp's pool: the day, the session, one lit button */}
-          <div className="pb-2 pt-[9vh] sm:pt-[12vh]">
+          <motion.div ref={swipe.ref} style={swipe.style} className="pb-2 pt-[9vh] sm:pt-[12vh]">
             <p className="t-label">{fd.started ? <><span className="text-bone">{longDate}</span>, day {dayNumber(date)} of 365</> : eyebrow}</p>
             <h1 className="t-display-1 title-in mt-3"><span className="sr-only">{plan.title}: </span><span aria-hidden="true">{plan.title}</span></h1>
             <p className="mt-3 text-concrete">{plan.subtitle}{plan.sauna ? `, then ${plan.sauna} min of sauna` : ''}</p>
@@ -97,7 +100,7 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
                 {switching ? 'Keep this workout' : left.length ? `Do a different one (${left.length} left this week)` : 'Do a different one'}
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
         <AnimatePresence initial={false}>
           {switching && (

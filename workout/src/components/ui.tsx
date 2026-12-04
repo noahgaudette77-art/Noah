@@ -1,10 +1,9 @@
 // The component set (DESIGN.md section 4): one of each. Surfaces and type come from the classes in
 // src/styles/index.css (.plate, .control, .lamp, .doc, .t-*); timings come from src/motion/tokens.ts.
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { createPortal } from 'react-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { type ButtonHTMLAttributes, Children, type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { Icon, type IconName } from './Icon';
-import { cssEase, ms, spring, tween } from '../motion/tokens';
+import { cssEase, ms, tween } from '../motion/tokens';
 
 /** `ghost` and `danger` are the older names for `quiet` and `destructive`. */
 type Variant = 'primary' | 'secondary' | 'quiet' | 'destructive' | 'ghost' | 'danger';
@@ -144,54 +143,8 @@ export function Toggle({ checked, onChange, label, detail, icon }: { checked: bo
   );
 }
 
-/** Modal dialog: focuses itself, traps Tab, Esc closes, restores focus. Its drag physics come later. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'Tab' && ref.current) {
-        const f = ref.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-        if (!f.length) return;
-        const first = f[0], last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    };
-    window.addEventListener('keydown', k);
-    return () => { window.removeEventListener('keydown', k); prev?.focus?.(); };
-  }, [open, onClose]);
-  // drawn into <body>, so it always sits above the tab bar and session bar (a page transform would trap it below them)
-  return createPortal(
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
-          <motion.div className="absolute inset-0 bg-soot/75" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: tween('base', 'weight') }} exit={{ opacity: 0, transition: tween('fast', 'lift') }} onClick={onClose} />
-          <motion.div
-            ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-            initial={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 48, opacity: 0 }}
-            transition={reduce ? tween('fast') : spring.sheet}
-            className="sheet relative max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 pb-[calc(24px+var(--safe-b))] outline-none"
-          >
-            <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-bone/20 sm:hidden" />
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <h2 className="t-display-3">{title}</h2>
-              <button type="button" onClick={onClose} className="press -mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-concrete" aria-label="Close">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-iron shadow-lit"><Icon name="close" size={15} weight="bold" /></span>
-              </button>
-            </div>
-            {children}
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>,
-    document.body,
-  );
-}
+// The sheet lives in ./Sheet (drag to dismiss, rubber-banding, focus trap); it is re-exported here for older imports.
+export { Sheet, type SheetProps } from './Sheet';
 
 // Stat tiles in one row share one numeral size: the smallest any of them needs.
 const FitGroup = createContext<{ report: (id: object, fit: number) => void; drop: (id: object) => void } | null>(null);

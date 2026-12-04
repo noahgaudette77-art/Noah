@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { navigate } from '../lib/router';
 import { useStore } from '../logic/store';
 import { spring } from '../motion/tokens';
@@ -93,28 +93,57 @@ export function Shell({ path, children, bare = false }: { path: string; children
   );
 }
 
+/** An element's words on one line: text from separate elements is joined by a space ("Week 3" + "of 52"). */
+function textOf(el: Element | null): string {
+  if (!el) return '';
+  const out: string[] = [];
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) { const t = (n.nodeValue ?? '').replace(/\s+/g, ' ').trim(); if (t) out.push(t); }
+  return out.join(' ');
+}
+
 /**
  * The page header. The title sits on one baseline across tabs, in `display-2`; `line` is one optional line under
  * it (`eyebrow` is the older name for the same line); `right` is one optional trailing action; `back` adds a
  * 44 px Back control above the title. Children follow the header (a rail, a filter).
+ *
+ * It collapses as the page scrolls: the large title scrolls away with the page, and a 52 px bar with the title at
+ * 17 px, a soot backing and a hairline fades in over it (src/motion/scroll.css; transform and opacity only, so
+ * nothing reflows). On a page with `back`, the bar keeps a Back control. `barTitle` names the bar when the title
+ * is not plain text; otherwise the bar reads the title's own text.
  */
-export function PageHeader({ eyebrow, line, title, right, back, children }: { eyebrow?: ReactNode; line?: ReactNode; title: ReactNode; right?: ReactNode; back?: string; children?: ReactNode }) {
+export function PageHeader({ eyebrow, line, title, right, back, barTitle, children }: { eyebrow?: ReactNode; line?: ReactNode; title: ReactNode; right?: ReactNode; back?: string; barTitle?: string; children?: ReactNode }) {
   const under = line ?? eyebrow;
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const [text, setText] = useState(barTitle ?? (typeof title === 'string' ? title : ''));
+  // a title that is an element (a shared-element span) is read, never copied: its tags must stay unique on the page
+  useLayoutEffect(() => { setText(barTitle ?? (typeof title === 'string' ? title : textOf(h1.current))); }, [barTitle, title]);
+  const goBack = (e: React.MouseEvent) => { e.preventDefault(); if (back) { history.length > 1 ? history.back() : navigate(back); } };
   return (
-    <header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-6 pt-[calc(12px+var(--safe-t))] lg:pt-12">
-      {back ? (
-        <a href={`#${back}`} onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); }}
-          className="press -ml-2.5 mb-1 inline-flex h-11 items-center gap-1 rounded-s pl-1.5 pr-3 text-[16px] font-medium text-bone">
-          <Icon name="chevL" size={20} weight="bold" /> Back
-        </a>
-      ) : <div className="h-2" aria-hidden="true" />}
-      <div className="flex min-h-[44px] items-end justify-between gap-4">
-        <h1 className="t-display-2 title-in min-w-0"><span>{title}</span></h1>
-        {right}
+    <>
+      <header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-6 pt-[calc(12px+var(--safe-t))] lg:pt-12">
+        {back ? (
+          <a href={`#${back}`} onClick={goBack}
+            className="press -ml-2.5 mb-1 inline-flex h-11 items-center gap-1 rounded-s pl-1.5 pr-3 text-[16px] font-medium text-bone">
+            <Icon name="chevL" size={20} weight="bold" /> Back
+          </a>
+        ) : <div className="h-2" aria-hidden="true" />}
+        <div className="flex min-h-[44px] items-end justify-between gap-4">
+          <h1 ref={h1} className="t-display-2 title-in min-w-0"><span>{title}</span></h1>
+          {right}
+        </div>
+        {under && <p className="t-label mt-2">{under}</p>}
+        <OfflineBanner className="mt-4" />
+        {children}
+      </header>
+      {/* the collapsed header: always laid out, revealed by the scroll */}
+      <div className={`page-bar ${back ? 'has-back' : ''}`} data-page-bar>
+        <div className="page-bar-back" aria-hidden="true" />
+        <div className="page-bar-row gutter mx-auto max-w-5xl">
+          {back && <a href={`#${back}`} onClick={goBack} className="press page-bar-btn" aria-label="Back"><Icon name="chevL" size={20} weight="bold" /></a>}
+          <p className="page-bar-title" aria-hidden="true">{text}</p>
+        </div>
       </div>
-      {under && <p className="t-label mt-2">{under}</p>}
-      <OfflineBanner className="mt-4" />
-      {children}
-    </header>
+    </>
   );
 }

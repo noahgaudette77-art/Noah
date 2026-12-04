@@ -1,141 +1,91 @@
-// The room's sound (DESIGN.md §5). OFF by default. Web Audio with decoded buffers, one master gain
-// (the volume slider), created on the first tap (iOS rule). Files are ElevenLabs output, build time only.
+// The Web Audio graph, and the older call sites (cue, say, ambience) that now speak through src/lib/sound.ts.
+//
+// One chain for every sound in the app (DESIGN.md section 7):
+//
+//   voice gain -> channel gain (interface | cues | narrator | room) -> master gain (on or off, times volume) -> out
+//
+// The context is created on the first user gesture (iOS will not start one earlier) and resumed on every gesture
+// after that until it runs, so a context that iOS interrupted (a call, the app switcher) comes back by itself.
+// What the gains are set to is decided in one place: soundModel() in src/lib/sound.ts.
 import { getState } from '../logic/store';
+import { type Channel, CHANNELS, roomTone, sound } from './sound';
 
 export type CueName = 'plate' | 'stamp' | 'flap' | 'tick' | 'chalk' | 'hum' | 'click' | 'tack' | 'whoosh' | 'roll' | 'peel' | 'flare';
 export type VoiceName = 'three' | 'two' | 'one' | 'lower' | 'hold' | 'press' | 'last-rep' | 'rest' | 'set-complete' | 'next-exercise';
 
-const FILES: Record<string, string> = {
-  plate: 'sfx-plate-drop', stamp: 'sfx-stamp', flap: 'sfx-flap', tick: 'sfx-stopwatch-tick', chalk: 'sfx-chalk-clap', hum: 'sfx-lamp-hum', room: 'amb-room-tone',
-  click: 'sfx-press', tack: 'sfx-tack', whoosh: 'sfx-whoosh', roll: 'sfx-roll', peel: 'sfx-peel', flare: 'sfx-flare',
-  three: 'vo-three', two: 'vo-two', one: 'vo-one', lower: 'vo-lower', hold: 'vo-hold', press: 'vo-press',
-  'last-rep': 'vo-last-rep', rest: 'vo-rest', 'set-complete': 'vo-set-complete', 'next-exercise': 'vo-next-exercise',
-};
-const LEVEL: Partial<Record<string, number>> = { tick: 0.45, flap: 0.5, room: 0.35, hum: 0.6, click: 0.3, roll: 0.35, whoosh: 0.55, tack: 0.6, peel: 0.5, flare: 0.6 };
+export interface AudioGraph { ctx: AudioContext; master: GainNode; bus: Record<Channel, GainNode> }
 
-let ctx: AudioContext | null = null;
-let master: GainNode | null = null;
-const buffers = new Map<string, Promise<AudioBuffer | null>>();
-let room: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
-let lastVoice = 0;
+let graph: AudioGraph | null = null;
+const ready = new Set<(g: AudioGraph) => void>();
 
-const settings = () => getState().settings;
-const on = () => settings().audio;
+/** Run `fn` with the graph as soon as it exists (at once if it already does). */
+export function whenAudio(fn: (g: AudioGraph) => void) { if (graph) fn(graph); else ready.add(fn); }
 
-/** Create the context on a user gesture. Safe to call often. */
+/** Create the context on a user gesture, and wake it if the system put it to sleep. Safe to call often. */
 export function unlockAudio() {
-  if (ctx || typeof window === 'undefined') return;
-  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AC) return;
-  ctx = new AC();
-  master = ctx.createGain();
-  master.gain.value = settings().volume;
-  master.connect(ctx.destination);
+  if (typeof window === 'undefined') return;
+  if (!graph) {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    let ctx: AudioContext;
+    try { ctx = new AC(); } catch { return; }
+    const master = ctx.createGain();
+    master.gain.value = 0; // silent until the model says otherwise
+    master.connect(ctx.destination);
+    const bus = {} as Record<Channel, GainNode>;
+    for (const c of CHANNELS) { bus[c] = ctx.createGain(); bus[c].connect(master); }
+    graph = { ctx, master, bus };
+    // iOS: a context only counts as started once something has played inside a gesture
+    try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch { /* not needed here */ }
+    ready.forEach((fn) => fn(graph!));
+    ready.clear();
+  }
+  if (graph.ctx.state !== 'running') void graph.ctx.resume().catch(() => undefined);
 }
 
-/** The shared context and master gain (the Volume slider), for the Cold Open engine (lib/vibe.ts). */
-export function audioGraph(): { ctx: AudioContext; master: GainNode } | null {
+/** The shared context and its gains, or null before the first gesture. */
+export function audioGraph(): AudioGraph | null {
   unlockAudio();
-  return ctx && master ? { ctx, master } : null;
+  return graph;
 }
+/** The graph if it already exists; never creates one. */
+export const audioGraphNow = () => graph;
 
+/** Move the master to a new volume at once (the Volume slider, while it is being dragged). The stored setting is still the truth. */
 export function setVolume(v: number) {
-  if (master && ctx) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+  if (graph) graph.master.gain.setTargetAtTime(Math.max(0, Math.min(1, v)), graph.ctx.currentTime, 0.03);
 }
 
-function load(name: string): Promise<AudioBuffer | null> {
-  if (!ctx) return Promise.resolve(null);
-  let p = buffers.get(name);
-  if (!p) {
-    p = fetch(`assets/audio/${FILES[name]}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-      .then((b) => new Promise<AudioBuffer>((res, rej) => ctx!.decodeAudioData(b, res, rej))).catch(() => null);
-    buffers.set(name, p);
-  }
-  return p;
-}
+// ---- older call sites ----
+// The classic cue files were levelled by ear in the old engine; these trims keep them where they sat.
+const TRIM: Partial<Record<CueName, number>> = { click: 0.5, roll: 0.5, flare: 0.3, peel: 0.8, plate: 1.4, stamp: 1.4, chalk: 1.4 };
 
-// Loudness matching at playback (the files are never re-encoded): each buffer's RMS is measured once and
-// brought towards one target, so a stamp and a voice line sit at the same perceived level before LEVEL applies.
-const TARGET_RMS = 0.1;
-const norm = new WeakMap<AudioBuffer, number>();
-function normFor(b: AudioBuffer) {
-  let n = norm.get(b);
-  if (n == null) {
-    const d = b.getChannelData(0); let sum = 0, k = 0;
-    for (let i = 0; i < d.length; i += 4) { sum += d[i] * d[i]; k++; }
-    const rms = Math.sqrt(sum / Math.max(1, k));
-    n = rms > 1e-4 ? Math.max(0.5, Math.min(2, TARGET_RMS / rms)) : 1;
-    norm.set(b, n);
-  }
-  return n;
-}
-
-async function playBuf(name: string, gain = 1, when = 0) {
-  if (!ctx || !master) return;
-  if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
-  const b = await load(name);
-  if (!b || !ctx || !master) return;
-  const src = ctx.createBufferSource();
-  const g = ctx.createGain();
-  const v = gain * (LEVEL[name] ?? 1) * normFor(b);
-  // 4 ms fade-in and 12 ms fade-out: no click at either edge of the sample
-  const t0 = ctx.currentTime + when, t1 = t0 + b.duration;
-  g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(v, t0 + 0.004);
-  g.gain.setValueAtTime(v, Math.max(t0 + 0.004, t1 - 0.012));
-  g.gain.linearRampToValueAtTime(0, t1);
-  src.buffer = b;
-  src.connect(g).connect(master);
-  src.start(t0);
-}
-
-/** A sound effect. Flip ticks and tempo ticks have their own switches. */
+/** A sound effect by its older name. The tick and rest-click switches are applied by sound(). */
 export function cue(name: CueName) {
-  if (!on()) return;
-  if (name === 'flap' && !settings().flips) return;
-  if (name === 'tick' && !settings().ticks) return;
-  void playBuf(name);
+  sound(name, { gain: TRIM[name] ?? 1 });
 }
 
+let lastVoice = 0;
 /** A coach voice line. Lines never overlap: a new one waits for a short gap. */
 export function say(name: VoiceName) {
-  if (!on() || !settings().voice) return;
   const now = performance.now();
   if (now - lastVoice < 350) return;
   lastVoice = now;
-  void playBuf(name, 1);
+  sound(name);
 }
 
-/** Warm the buffers a screen is about to use, so the first cue lands on time. */
-export function preload(names: string[]) {
-  if (!on() || !ctx) return;
-  names.forEach((n) => void load(n));
-}
+/** Warm the sounds a screen is about to use, so the first one lands on time. */
+export { prefetch as preload } from './sound';
 
-/** The room-tone bed, looping, only while sound + ambience are on and the page is visible. */
+/** The room-tone bed. Kept for older callers: roomTone.start() and roomTone.stop() in src/lib/sound.ts are the API. */
 export async function ambience(want: boolean) {
-  const s = settings();
-  const should = want && s.audio && s.ambience && !document.hidden;
-  if (!should) {
-    if (room && ctx) { const r = room; r.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4); setTimeout(() => { try { r.src.stop(); } catch { /* stopped */ } }, 1500); room = null; }
-    return;
-  }
-  if (room || !ctx || !master) return;
-  const b = await load('room');
-  if (!b || room || !ctx || !master) return;
-  const src = ctx.createBufferSource();
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  src.buffer = b; src.loop = true;
-  src.connect(gain).connect(master);
-  src.start();
-  gain.gain.setTargetAtTime(LEVEL.room ?? 0.35, ctx.currentTime, 1.2);
-  room = { src, gain };
+  if (want && getState().settings.ambience) roomTone.start(); else roomTone.stop();
 }
 
 if (typeof document !== 'undefined') {
-  const unlock = () => unlockAudio();
-  document.addEventListener('pointerdown', unlock, { capture: true });
-  document.addEventListener('keydown', unlock, { capture: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) void ambience(false); else void ambience(true); });
+  // every kind of gesture, because iOS only honours some of them (touchend and click, not touchstart)
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const) {
+    document.addEventListener(type, unlockAudio, { capture: true, passive: true });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && graph && graph.ctx.state !== 'running') void graph.ctx.resume().catch(() => undefined); });
 }

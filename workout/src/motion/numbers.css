@@ -1,0 +1,29 @@
+/* Numbers (DESIGN.md section 6): figures roll in fixed-width cells or count; they never pop.
+   src/motion/Odometer.tsx drives these; timings come from src/motion/tokens.ts through the Web Animations API. */
+
+/* A figure. It lays out exactly like the text it replaces: same baseline, same line box, same width as tabular type. */
+.odo { display: inline-flex; align-items: baseline; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+
+/* One digit: a window one row high onto a column of 0 to 9. The column is as wide as its widest digit, so the cell
+   has one width whatever it shows, in a proportional face as in a monospace one. A row is the line height plus a
+   pad above and below (tight display type would otherwise let the neighbours show); the negative margin gives the
+   pad back, so the line box is the text's own. The pad is a whole number of pixels: the baseline lands exactly
+   where plain text puts it. The window is a clip-path, not overflow, so the baseline is the digit's. */
+.odo-cell { --odo-pad: 0.2em; display: inline-flex; align-items: flex-start; flex: none; height: 1.4em; height: calc(1lh + 2 * var(--odo-pad));
+  margin-block: calc(-1 * var(--odo-pad)); clip-path: inset(0 -0.2em); }
+.odo-col { display: block; flex: none; text-align: center; line-height: 1.4em; line-height: calc(1lh + 2 * var(--odo-pad)); }
+@supports (width: round(up, 1em, 1px)) { .odo-cell { --odo-pad: round(up, 0.2em, 1px); } }
+/* 21 rows: 0 to 9, then 0 to 9 and one more 0 so a wheel can turn past nine in either direction */
+.odo-col::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0'; display: block; white-space: pre; }
+.odo-cell.is-blank > .odo-col { opacity: 0; }
+/* separators, signs and units hold still. Drawn from an attribute, like the digits, so the element's text is the value once */
+.odo-sym { flex: none; white-space: pre; }
+.odo-sym::before { content: attr(data-c); }
+/* the plain value for copy and for anything that reads text; the figure itself is labelled */
+.odo-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A counted figure: digits in tabular cells, and the final value's width held from the first frame (the label is
+   laid under the running text, unseen), so nothing beside it moves while it counts. */
+.count { display: inline-grid; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.count::before { content: attr(aria-label); grid-area: 1 / 1; visibility: hidden; }
+.count > span { grid-area: 1 / 1; justify-self: start; }

@@ -30,8 +30,14 @@ let target = path;
 let openAt = 0;
 const subs = new Set<() => void>();
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
-/** Swap the page, now, and put the scroll where the new page opens. Always lands on the latest target. */
+// state changes that belong to a move (starting a session): they wait here until the page swaps
+const prepares: (() => void)[] = [];
+/**
+ * Swap the page, now, and put the scroll where the new page opens. Always lands on the latest target. Runs inside
+ * the cut's update callback: the old page has been captured by then, so nothing it does can show on that page.
+ */
 function commit() {
+  for (const f of prepares.splice(0)) f();
   if (path !== target) {
     path = target;
     flushSync(() => subs.forEach((f) => f()));
@@ -41,6 +47,13 @@ function commit() {
 
 export function useRoute() {
   return useSyncExternalStore(subscribe, () => path);
+}
+// where the last tap is headed. It changes the moment you tap, before the page does, so chrome can confirm in
+// place (the tab lights under the finger) while the page is still being prepared for its cut.
+const heading = new Set<() => void>();
+const subscribeTarget = (f: () => void) => { heading.add(f); return () => { heading.delete(f); }; };
+export function useTarget() {
+  return useSyncExternalStore(subscribeTarget, () => target);
 }
 
 // ---- history: each entry carries its index, so a step back is known as one, and remembers its scroll ----
@@ -59,6 +72,12 @@ export type NavOptions = {
   blade?: boolean;
   /** carry one shared slot only ('title', 'start', 'media'), or 'none' */
   shared?: string;
+  /**
+   * A state change that belongs to this move (start the session, then open it). It runs once, inside the cut, just
+   * before the page swaps: the page you leave is captured as it was when you tapped, and the page you reach
+   * already has the new state.
+   */
+  before?: () => void;
 };
 
 function go(from: string, cut: Cut, shared?: string) {
@@ -66,10 +85,12 @@ function go(from: string, cut: Cut, shared?: string) {
 }
 
 export function navigate(to: string, opts: NavOptions = {}) {
-  if (target === to && read() === to) return;
+  if (target === to && read() === to) { opts.before?.(); return; }
+  if (opts.before) prepares.push(opts.before);
   const from = target;
   scrolls.set(idx, window.scrollY);
   target = to;
+  heading.forEach((f) => f());
   openAt = 0;
   location.hash = to;
   idx += 1;
@@ -90,6 +111,7 @@ function onUrl(e: Event) {
   const back = at !== null && at < idx;
   if (at !== null) idx = at; else { idx += 1; stamp(); }
   target = to;
+  heading.forEach((f) => f());
   openAt = at !== null ? scrolls.get(idx) ?? 0 : 0;
   const cut = cutFor(from, to, back);
   // a swipe the browser already animated: do not animate it twice

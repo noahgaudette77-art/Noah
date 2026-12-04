@@ -39,10 +39,11 @@ export function StartButton({ plan, date, hero = false }: { plan: DayPlan; date:
       </Card>
     );
   }
+  // the session starts inside the cut (router `before`): Today is captured as it was when tapped, and nothing flashes
   const begin = () => {
-    if (!active) { startSession(plan.key, date); play('start'); }
+    if (!active) play('start');
     play('whoosh');
-    navigate('/workout');
+    navigate('/workout', active ? undefined : { before: () => startSession(plan.key, date) });
   };
   const n = plan.slots.length;
   const label = active ? 'Back to your session' : plan.kind === 'rest' ? 'Start the incline walk' : 'Start workout';

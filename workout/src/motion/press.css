@@ -1,0 +1,45 @@
+/* PRESS, SHEETS AND SWIPES: everything that answers the finger (DESIGN.md sections 4 and 6).
+   src/motion/press.ts sets `data-pressed` on a control at pointer down and takes it off on release.
+   Only `scale` and `opacity` move; a surface's "one level darker" is a swap, not a fade. Durations are tokens:
+   90 ms in (--dur-instant), 160 ms out (--dur-fast). `scale` is its own property, so it stacks with whatever
+   transform the control already has (a framer-motion layout, a Tailwind translate). */
+
+/* release: the control comes back up in `fast` */
+html[data-press-ready] :where(button, a[href], [role='button'], [role='tab'], [role='radio'], [role='checkbox'], [role='switch'], summary, [data-press]):not(.mtv-set *) {
+  transition: scale var(--dur-fast) var(--ease-weight), opacity var(--dur-fast) var(--ease-weight);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* press: down in `instant` */
+html[data-press-ready] [data-pressed] { scale: 0.97; transition-duration: var(--dur-instant); }
+/* a full-width row gives less: 3% of 350 px would read as a flinch */
+html[data-press-ready] .press-row[data-pressed], html[data-press-ready] [data-press='row'][data-pressed] { scale: 0.985; opacity: 0.82; }
+
+/* the older :active rules in index.css scaled with `transform`; the press now owns the scale, so the two never stack */
+html[data-press-ready] .btn:active:not(:disabled), html[data-press-ready] .press:active:not(:disabled), html[data-press-ready] .press-row:active { transform: none; }
+
+/* one level darker, by surface (section 1: steel is the pressed state of iron) */
+html[data-press-ready] :is(.btn-secondary, .control, .chip, .seg-item)[data-pressed] { background: var(--steel); }
+html[data-press-ready] .plate[data-pressed] { background: var(--iron); }
+html[data-press-ready] .lamp[data-pressed] { box-shadow: inset 0 0 0 999px rgb(154 61 20 / 0.28), var(--halo); }
+html[data-press-ready] :is(.chip.is-on, .chip[aria-pressed='true'], .chip[aria-checked='true'], .chip[aria-selected='true'], .seg-item[aria-checked='true'], .seg-item[aria-selected='true'], .bg-bone, .doc)[data-pressed] { background: var(--bone-2); }
+html[data-press-ready] .btn-destructive[data-pressed] { background: var(--blood-dark); }
+html[data-press-ready] .btn-destructive.is-confirm[data-pressed] { background: var(--blood-deep); }
+html[data-press-ready] .btn-quiet[data-pressed] { opacity: 0.6; }
+/* a control with no surface of its own (an icon, a link, a tab): the glyph dims */
+html[data-press-ready] [data-pressed]:not(.btn, .control, .chip, .seg-item, .plate, .lamp, .doc, .bg-bone, .press-row) { opacity: 0.72; }
+
+/* ---------- the sheet (src/components/Sheet.tsx) ---------- */
+/* the scrim dims the room with soot, never with flat black */
+.sheet-scrim { background: rgb(13 11 9 / 0.76); touch-action: none; }
+[data-sheet-panel] { will-change: transform; touch-action: pan-y; }
+/* pulled up past its resting place, the sheet does not show the room under its foot */
+@media (max-width: 639.98px) {
+  [data-sheet-panel]::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 40vh; background: var(--pit); box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line); pointer-events: none; }
+}
+/* a sheet arrives complete: nothing inside it rises or staggers */
+[data-sheet-panel] :is(.arrive, .stagger > *, .title-in > :not(.sr-only)) { animation: none; }
+
+/* ---------- the step swipe (useSwipeStep in src/motion/physics.ts) ---------- */
+/* a page that arrives from a swipe is already moving: its title does not rise as well */
+[data-swipe-in] .title-in > :not(.sr-only) { animation: none; }

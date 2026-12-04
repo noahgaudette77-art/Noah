@@ -1,34 +1,18 @@
-import { useMemo, useState } from 'react';
-import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useState } from 'react';
 import { PageHeader } from '../components/Shell';
 import { Button, Card, Stepper } from '../components/ui';
 import { META } from '../data/program';
 import type { BodyEntry } from '../data/types';
 import { avg7, paceCheck } from '../logic/body';
-import { addDays, diffDays, fmtShort } from '../logic/dates';
+import { fmtShort } from '../logic/dates';
 
 import { setState, useStore } from '../logic/store';
 import { today } from '../lib/today';
 import { ScaleDial } from '../components/ScaleDial';
 import { ExecNum } from '../components/ExecNum';
+import { WeightChart } from '../charts/WeightChart';
 
 const RANGES = [{ k: '4W', days: 28 }, { k: '12W', days: 84 }, { k: 'Year', days: 364 }] as const;
-// the chart is ink on the wall: a bone line, hairline rules, and the lamp on the latest weigh-in only
-const C = { line: 'var(--bone)', now: 'var(--amber)', grid: 'var(--line)', axis: 'var(--dim)', surface: 'var(--pit)' };
-const MONO = { fontFamily: 'var(--mono)', fontStretch: '80%' } as const;
-
-function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: { date: string; weight?: number; waist?: number } }[] }) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0].payload;
-  return (
-    <div className="control t-data-s rounded-s px-3 py-2">
-      <p className="mb-1 text-bone">{fmtShort(p.date)}</p>
-      {p.weight != null && <p className="text-concrete">Weight <span className="text-bone">{p.weight} lb</span></p>}
-      {p.waist != null && <p className="text-concrete">Waist <span className="text-bone">{p.waist} in</span></p>}
-    </div>
-  );
-}
-
 /** The log: every weigh-in as a row of tabular figures, newest first, with the change since the
  *  entry before it, and the weight and waist trend since the first entry. Read-only; entries are edited below. */
 /** The plan's weekly rule, in one line: the 2-week trend in lb a week, and what to do about it. */
@@ -119,25 +103,11 @@ export default function Body() {
   const remove = (d: string) => setState((s) => ({ ...s, body: s.body.filter((b) => b.date !== d) }));
 
   const avgNow = avg7(body, t);
-  // your weigh-ins in the chosen window (ending today), joined by a line; each dot is labelled with weight and waist
   const days = RANGES.find((r) => r.k === range)!.days;
-  const from = addDays(t, -days);
-  const data = useMemo(() => body.filter((b) => b.weight != null && b.date >= from && b.date <= t)
-    .map((b) => ({ date: b.date, day: diffDays(b.date, META.startDate), weight: b.weight!, waist: b.waist })), [body, from, t]);
   const weighed = body.filter((b) => b.weight != null);
   const latest = weighed[weighed.length - 1];
   const firstEver = weighed[0];
   const change = latest && firstEver && latest !== firstEver ? +(latest.weight! - firstEver.weight!).toFixed(1) : null;
-  // label every point when there are few; with many, the first, the lowest and the latest
-  const lowest = data.reduce<number>((m, d, i) => (d.weight < data[m].weight ? i : m), 0);
-  const labelled = new Set(data.length <= 8 ? data.map((_, i) => i) : [0, lowest, data.length - 1]);
-  const ys = data.length ? data.map((d) => d.weight) : [META.start.weightLb];
-  // even y-ticks: a step of 1, 2 or 5 lb, the domain snapped to whole steps, with room above for the labels
-  const lo = Math.min(...ys) - 1, hi = Math.max(...ys) + 2;
-  const step = hi - lo > 14 ? 5 : hi - lo > 6 ? 2 : 1;
-  const domain: [number, number] = [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
-  const yTicks = Array.from({ length: Math.round((domain[1] - domain[0]) / step) + 1 }, (_, i) => domain[0] + i * step);
-  const xd: [number, number] = data.length ? [data[0].day - 2, data[data.length - 1].day + 2] : [0, 7];
 
   const goalLine = `Start ${META.start.weightLb} lb · goal ${META.goal.weightLb} lb · waist ${META.goal.waistIn[0]} to ${META.goal.waistIn[1]} in`;
   return (
@@ -167,37 +137,8 @@ export default function Body() {
                 ))}
               </div>
             </div>
-            <div className="h-[260px] sm:h-[300px]" role="img" aria-label={`Weight chart: ${data.length} weigh-ins${latest ? `, latest ${latest.weight} lb` : ''}. Table below.`}>
-              {data.length === 0 ? (
-                <p className="t-body-2 grid h-full place-items-center text-center text-concrete">No weigh-ins yet. Log the first one below.</p>
-              ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data} margin={{ top: 26, right: 30, bottom: 0, left: -14 }}>
-                  <CartesianGrid stroke={C.grid} vertical={false} />
-                  <XAxis dataKey="day" type="number" domain={xd} tickFormatter={(d: number) => fmtShort(addDays(META.startDate, Math.round(d)))} tick={{ fill: C.axis, fontSize: 11, ...MONO }} axisLine={false} tickLine={false} minTickGap={28} allowDecimals={false} />
-                  <YAxis domain={domain} ticks={yTicks} interval={0} tick={{ fill: C.axis, fontSize: 11, ...MONO }} axisLine={false} tickLine={false} width={44} allowDecimals={false} />
-                  <Tooltip content={<ChartTip />} cursor={{ stroke: 'var(--line-2)', strokeWidth: 1 }} />
-                  <Line dataKey="weight" type="monotone" stroke={C.line} strokeWidth={2} isAnimationActive={false} activeDot={{ r: 5, fill: C.line, stroke: C.surface, strokeWidth: 3 }} legendType="none"
-                    dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
-                      <g key={p.index}>
-                        {p.index === data.length - 1 ? <circle cx={p.cx} cy={p.cy} r={5.5} fill={C.now} stroke={C.surface} strokeWidth={3} /> : null}
-                      </g>
-                    )} />
-                  {/* labels drawn last, so no dot or line covers them */}
-                  <Line dataKey="weight" stroke="none" isAnimationActive={false} activeDot={false} legendType="none" tooltipType="none"
-                    dot={(p: { cx?: number; cy?: number; index?: number; payload?: { weight: number; waist?: number } }) => (
-                      <g key={p.index}>
-                        {labelled.has(p.index ?? -1) && p.payload && (
-                          <text x={(p.cx ?? 0) + (data.length > 1 && p.index === 0 ? -6 : data.length > 1 && p.index === data.length - 1 ? 6 : 0)} y={(p.cy ?? 0) - 11} textAnchor={data.length > 1 && p.index === 0 ? 'start' : data.length > 1 && p.index === data.length - 1 ? 'end' : 'middle'} fontSize={11} fontWeight={450} fill="var(--bone)" style={{ ...MONO, paintOrder: 'stroke', stroke: C.surface, strokeWidth: 4 }}>
-                            {p.payload.weight} lb{p.payload.waist != null ? `, ${p.payload.waist} in` : ''}
-                          </text>
-                        )}
-                      </g>
-                    )} />
-                </ComposedChart>
-              </ResponsiveContainer>
-              )}
-            </div>
+            {/* the chart: src/charts. It draws in once a session, holds its frame when the range changes, and scrubs. */}
+            <WeightChart body={body} today={t} days={days} />
             <details className="mt-3">
               <summary className="flex min-h-[44px] cursor-pointer items-center text-[14px] font-medium text-bone underline decoration-bone/40 decoration-1 underline-offset-4">Edit entries</summary>
               <div className="overflow-x-auto">

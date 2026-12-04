@@ -1,23 +1,13 @@
-// Odometer roll: each digit rolls up into place from below, rightmost first, the way a mechanical counter turns.
-// The text content is exactly the value (screen readers and copy are unchanged); only the glyphs move.
-import { useReducedMotion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+// A figure given as text ("3.4"): the same odometer as every other number (src/motion/Odometer.tsx). It rolls in
+// the first time it is revealed in a session and whenever the value changes, with the counter sound only when the
+// wheels actually turn. Text that is not a number is printed as it is.
+import { Odometer } from '../motion/Odometer';
 import { play } from '../lib/sfx';
 
-export function RollNum({ value, className = '' }: { value: string; className?: string }) {
-  const reduce = useReducedMotion();
-  const [key, setKey] = useState(0);
-  useEffect(() => { setKey((k) => k + 1); if (!reduce) play('roll'); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chars = value.split('');
-  const digits = chars.filter((c) => /\d/.test(c)).length;
-  let di = 0;
-  return (
-    <span className={`roll ${className}`} key={key}>
-      {chars.map((c, i) => {
-        if (!/\d/.test(c)) return <span key={i}>{c}</span>;
-        const fromRight = digits - 1 - di++;
-        return <span key={i} className="roll-digit" style={{ animationDelay: `${0.12 + fromRight * 0.07}s` }}>{c}</span>;
-      })}
-    </span>
-  );
+export function RollNum({ value, className = '', id }: { value: string; className?: string; id?: string }) {
+  const n = Number(value.replace(/,/g, ''));
+  if (value.trim() === '' || !Number.isFinite(n)) return <span className={className}>{value}</span>;
+  const decimals = value.includes('.') ? value.length - value.indexOf('.') - 1 : 0;
+  // TODO: sound('ui-tick') from src/lib/sound.ts once the facade exists
+  return <Odometer className={className} value={n} decimals={decimals} id={id} animateOnMount speed="arrive" onRoll={() => play('roll')} />;
 }
