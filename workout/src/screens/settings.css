@@ -1,0 +1,196 @@
+/* SETTINGS AND THE EXERCISE PAGE (DESIGN.md sections 3, 4, 7 and 8; taste board rows 14 and 24).
+   Colours are DESIGN.md section 1 only; durations and curves are the motion tokens (src/motion/motion.css); only
+   transform and opacity move.
+
+   Settings (.st-*): four titled groups of plates, every line one row:
+   .st-row       56 px for a label and its control, 72 px with one line of help. A 20 px glyph in a 32 px well,
+                 the words, the control on the right; a hairline from the text column to the next row.
+                 .is-sub: a line that belongs to the one above (no well); .is-wide: the help runs under the control.
+   .st-seg       two choices on an iron track; the bone thumb slides and carries the ink words inside it
+   .st-zone      the end: set apart; its actions only fill with blood inside their sheets
+
+   The exercise page (.ex-*): the TV in its frame, the form, the muscles, your history as aligned set cells. */
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Settings
+   --------------------------------------------------------------------------------------------------------------- */
+.st-page { display: grid; gap: 32px; max-width: 42rem; }
+/* what stands in for the groups below the fold while the cut runs: about their height, so nothing moves */
+.st-later { height: 1130px; }
+.st-group { display: grid; gap: 12px; }
+.st-title { color: var(--bone); }
+
+/* a plate of rows: the rows carry their own padding (no clip: a focused row's ring must show) */
+.st-plate { display: grid; }
+
+.st-row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; align-content: center;
+  width: 100%; min-height: 56px; padding: 10px 16px; border-radius: var(--r-m); text-align: left; color: var(--bone); }
+.st-row:focus-visible { outline-offset: -2px; }
+.st-row.has-help { min-height: 72px; }
+/* hairlines between rows, from the text column to the edge */
+.st-plate > .st-row + .st-row::before, .st-plate > .st-row + .st-vol::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; height: 1px;
+  background: var(--line); pointer-events: none; }
+
+.st-well { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s);
+  background: var(--iron); color: var(--concrete); box-shadow: var(--edge); }
+.st-well.is-empty { background: none; box-shadow: none; }
+/* a switch that is on lights its own glyph: bone, never amber (the knob already is) */
+.st-row.is-on > .st-well { color: var(--bone); }
+.st-row.has-help:not(.is-wide) > .st-well { grid-row: 1 / span 2; }
+
+.st-label { grid-column: 2; grid-row: 1; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 500; letter-spacing: -0.008em; color: var(--bone); }
+.st-help { grid-column: 2; grid-row: 2; display: block; margin-top: 2px; font-size: 13px; line-height: 17px; font-weight: 500; color: var(--concrete); }
+/* news in the help line: good news is the hot centre of the light, bad news is the cut (14 px and up) */
+.st-help.is-core { color: var(--amber-core); }
+.st-help.is-cut { font-size: 14px; line-height: 18px; color: var(--cut); }
+
+.st-end { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; }
+.st-row.has-help:not(.is-wide) > .st-end { grid-row: 1 / span 2; }
+.st-row.is-wide > .st-help { grid-column: 2 / span 2; }
+.st-row > .st-end > svg { color: var(--dim); }
+.st-value { font-size: 15px; line-height: 20px; color: var(--concrete); white-space: nowrap; }
+.st-value.t-data { font-size: 13px; }
+/* a block under the words: a code, a pair of buttons, a list */
+.st-more { grid-column: 2 / span 2; min-width: 0; }
+.st-row.has-more { padding-bottom: 16px; }
+
+/* a switch beside a second control (a Test): the switch is its own 52 by 44 target */
+.st-aside { gap: 4px; }
+.st-switch { display: grid; place-items: center; width: 52px; height: 44px; border-radius: 9999px; }
+.st-test { padding-inline: 12px; }
+/* a line under a plate, on the wall */
+.st-foot { padding: 0 4px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--concrete); }
+
+/* disabled: 40%, no press. The parts dim, not the row, so the hairline above it keeps its weight. */
+.st-row:disabled > *, .st-row.is-off > * { opacity: 0.4; }
+.st-row:disabled { cursor: default; }
+
+/* the value that just changed is set down in place (only when it changes, never on arrival) */
+.st-swap { animation: st-swap var(--dur-fast) var(--ease-weight) both; }
+@keyframes st-swap { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------- two choices: the thumb slides, the ink words ride inside it ---------- */
+.st-seg { position: relative; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 0; isolation: isolate; }
+.st-seg-item { position: relative; padding-inline: 10px; white-space: nowrap; }
+/* the thumb is the selection: the item under it stays as it was */
+.st-seg .seg-item[aria-checked='true'] { background: transparent; color: var(--concrete); }
+.st-seg-thumb { position: absolute; z-index: 1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); overflow: hidden;
+  border-radius: var(--r-s); background: var(--bone); pointer-events: none; }
+.st-seg-ink { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% * var(--n, 2)); display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  align-items: center; justify-items: center; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+/* ---------- the volume: amber up to the thumb ---------- */
+.st-vol { grid-template-columns: 32px auto minmax(0, 1fr) 44px; }
+.st-vol > .st-label { grid-column: 2; }
+.st-range { grid-column: 3; grid-row: 1; width: 100%; height: 44px; margin: 0; }
+.st-vol-value { grid-column: 4; grid-row: 1; text-align: right; color: var(--concrete); }
+input.st-range[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--amber) calc(14px + (100% - 28px) * var(--v, 0)), var(--iron) 0); }
+input.st-range[type='range']::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--amber); }
+input.st-range[type='range']:focus-visible { outline: none; }
+input.st-range[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--pit), 0 0 0 6px var(--amber); }
+input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--pit), 0 0 0 6px var(--amber); }
+
+/* ---------- the recovery code: Martian Mono, in fours ---------- */
+.st-code { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 6px; color: var(--bone); cursor: text; user-select: all; -webkit-user-select: all; }
+.st-code.is-grid { display: grid; grid-template-columns: repeat(5, max-content); justify-content: start; }
+.st-code > span { font-family: var(--mono); font-stretch: 80%; font-size: 14px; line-height: 22px; font-weight: 450; letter-spacing: 0.01em; }
+.st-code > .st-code-dash { color: var(--dim); text-align: center; }
+.st-more > .st-help { margin-top: 8px; }
+.st-copy { min-width: 112px; }
+.st-code-field { font-family: var(--mono); font-stretch: 80%; font-size: 15px; letter-spacing: 0.02em; }
+
+/* ---------- Day 1: the two ways to set it ---------- */
+.st-pair { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.st-pair > .btn-sm { padding-inline: 14px; }
+.st-date { position: relative; cursor: pointer; }
+.st-date > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* ---------- credits: small print under the About plate, on the wall ---------- */
+.st-credits { display: grid; gap: 8px; padding: 4px 4px 0; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--concrete); }
+.st-version > .t-data { margin-left: 4px; color: var(--bone); }
+.st-link { color: var(--bone); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgb(238 233 222 / 0.5); }
+
+/* ---------- confirmations, said in place ---------- */
+.st-note { display: flex; align-items: flex-start; gap: 8px; padding-inline: 4px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--bone); }
+.st-note > svg { flex: none; margin-top: 2px; color: var(--amber-core); }
+.st-error { font-size: 14px; line-height: 1.4; color: var(--cut); }
+
+/* ---------- the end ---------- */
+.st-zone { display: grid; gap: 16px; margin-top: 16px; padding-top: 32px; box-shadow: inset 0 1px 0 var(--line); }
+.st-zone-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 12px; }
+
+/* ---------- inside the sheets ---------- */
+.st-terms { display: grid; gap: 12px; }
+.st-terms > div { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; }
+.st-terms dt { font-size: 13px; line-height: 22px; font-weight: 500; color: var(--concrete); }
+.st-terms dd { margin: 0; font-size: 16px; line-height: 22px; color: var(--bone); }
+.st-sheet-rows { display: grid; margin-top: 20px; box-shadow: inset 0 1px 0 var(--line); }
+.st-sheet-rows > .st-row { padding-inline: 0; }
+.st-sheet-choice { display: grid; gap: 8px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--line); }
+.st-sheet-choice > .st-seg { width: 100%; }
+.st-sheet-actions { display: grid; gap: 12px; margin-top: 24px; }
+.st-sheet-foot { margin-top: 12px; font-size: 13px; line-height: 1.35; font-weight: 500; color: var(--concrete); }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-swap { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The exercise page
+   --------------------------------------------------------------------------------------------------------------- */
+.ex-cols { display: grid; gap: 32px; }
+.ex-side { display: grid; gap: 32px; align-content: start; }
+/* the TV's slot: the TV draws its own frame; this only holds it still */
+.ex-frame { position: relative; min-width: 0; }
+/* the slate: the frame when there will be no film. A dark 16:9 screen on a plate, the reason in one line. */
+.ex-slate { padding: 12px; }
+.ex-slate-screen { position: relative; display: grid; place-content: center; justify-items: center; gap: 12px; aspect-ratio: 16 / 9; padding: 40px 24px 24px;
+  border-radius: 12px; background: var(--soot); box-shadow: inset 0 0 0 1px var(--line); color: var(--concrete); text-align: center; }
+.ex-slate-screen > svg { color: var(--dim); }
+.ex-slate-tag { position: absolute; top: 12px; left: 12px; }
+@media (min-width: 1024px) {
+  .ex-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .ex-frame { position: sticky; top: 32px; }
+}
+
+.ex-sec { display: grid; gap: 12px; min-width: 0; }
+.ex-sec > .t-heading { color: var(--bone); }
+
+/* the form: tempo as a labelled row, then the cues, then the one rule that keeps the back safe */
+.ex-spec { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); }
+.ex-spec > .t-label { color: var(--concrete); }
+.ex-spec-value { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--bone); text-align: right; }
+.ex-cues { display: grid; gap: 12px; padding-top: 16px; }
+.ex-cues > li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; }
+.ex-cue-n { padding-top: 4px; color: var(--concrete); }
+.ex-spine { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; margin-top: 16px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--line); color: var(--concrete); }
+.ex-spine > svg { margin-top: 1px; color: var(--concrete); }
+
+/* muscles: the ones that do the work on iron, the ones that help in outline */
+.ex-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-chip { color: var(--bone); }
+.ex-chip.is-help { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--concrete); }
+
+/* history: the estimate with its trend, then one line a session, sets in aligned cells */
+.ex-max { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; min-height: 56px; padding-bottom: 8px;
+  box-shadow: inset 0 -1px 0 var(--line); }
+.ex-max > .t-label { color: var(--concrete); }
+/* the figure's wheels are windows cut with clip-path, which leaves the rest of each 0-to-9 column in the page's
+   scroll area (600 px of nothing at the foot of this page): the box clips them, with room for the digits' own pad */
+.ex-max-fig { display: inline-flex; align-items: baseline; gap: 6px; color: var(--bone); overflow: clip; overflow-clip-margin: 8px; padding-block: 8px; margin-block: -8px; }
+.ex-max-fig > .t-label { color: var(--concrete); }
+.ex-max > .spark { color: var(--concrete); }
+.ex-best { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
+.ex-best > .t-label { color: var(--concrete); }
+.ex-log { display: grid; }
+/* one session a line: the date (and the seal, if its set is the best there is), then its sets on fixed columns */
+.ex-log-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; align-items: start; min-height: 44px; padding-block: 12px;
+  box-shadow: inset 0 -1px 0 var(--line); }
+.ex-log-date { display: inline-flex; align-items: center; gap: 6px; line-height: 20px; color: var(--concrete); white-space: nowrap; }
+.ex-log-date > svg { flex: none; color: var(--amber-core); }
+.ex-log-sets { display: grid; grid-template-columns: repeat(var(--cols, 3), 72px); gap: 4px 12px; }
+.ex-cell { line-height: 20px; color: var(--bone); white-space: nowrap; word-spacing: -0.28em; }
+/* the best set there is: the hot centre of the light */
+.ex-cell[data-best] { color: var(--amber-core); }
+.ex-empty { color: var(--concrete); }
