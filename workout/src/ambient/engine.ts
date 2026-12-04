@@ -2,6 +2,8 @@
 // It draws while the page is visible and something is alive (breath, dust, a flicker, a scene easing in),
 // and it draws exactly one frame per change when the room has to hold still (reduced motion, Save-Data,
 // the app's own battery and data settings, or a device that cannot keep up).
+// A browser that would draw it in software is refused outright (failIfMajorPerformanceCaveat): the still in
+// index.ts takes over there, so a phone without a usable graphics chip never pays for a full-screen shader.
 import { ease, ms } from '../motion/tokens';
 import { attach, onGyro } from '../room/gyro';
 import { type Dip, type Scene, SCENE_KEYS, SCENES, dipAllowed, nextFlickerIn, planFlicker, sceneForPath } from './scenes';
@@ -15,6 +17,8 @@ const FRAME = 1000 / 30;
 const SLOW_MS = 24;
 const TEX = ['wall-concrete-albedo', 'wall-concrete-normal', 'wall-brick-albedo', 'wall-brick-normal'];
 const DIM = 0.34;
+/** QA captures (qa/*.mjs) run on a software renderer and still need the live wall with every pulse: they set this key. */
+const QA = (() => { try { return localStorage.getItem('tempo.qa.softgl') === '1'; } catch { return false; } })();
 
 // ---------- curves (ease.weight from the motion tokens) ----------
 const bezier = ([x1, y1, x2, y2]: readonly number[]) => (x: number) => {
@@ -52,6 +56,13 @@ let tilt = false, tiltX = 0, tiltY = 0;
 let offGyro: (() => void) | null = null;
 let live: { wake: () => void } | null = null;
 const stat = { frames: 0, ms: 0, slow: false, still: false, running: false, textures: 0, px: 0 };
+// whoever stands in for the canvas (the still) follows the route and the dimmed rest through these
+const subs = new Set<() => void>();
+const tell = () => subs.forEach((f) => f());
+export function subscribe(fn: () => void): () => void { subs.add(fn); return () => { subs.delete(fn); }; }
+export const currentPath = () => path;
+/** where the room's level is headed: 1, or the dimmed rest */
+export const dimLevel = () => dimTo;
 
 const target = (): Scene => ({ ...sceneForPath(path ?? '/'), ...over });
 const motion = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -74,6 +85,7 @@ export function setPath(next: string) {
   if (path !== null) { over = {}; dimFrom = dimTo = 1; leakAt = -1e9; }
   path = next;
   aim(ms.cinematic);
+  tell();
 }
 
 /** Override parts of the current scene (eased over `msSpan`); `null` drops every override. They last until the route changes. */
@@ -87,6 +99,7 @@ export function pulse(kind: Pulse) {
   if (kind === 'dim' || kind === 'restore') {
     dimFrom = dimNow(t); dimTo = kind === 'dim' ? DIM : 1; dimT0 = t; dimSpan = kind === 'dim' ? ms.cinematic : ms.slow;
     if (kind === 'restore' && !still()) surgeAt = t;
+    tell();
   } else if (still()) return; // the rest are movement: a still room skips them
   else if (kind === 'flicker') { if (dipAllowed(lastDip, t)) { lastDip = t; dips = dips.filter((d) => t - d.at < 1000); dips.push({ at: t, depth: 0.42 }); } }
   else if (kind === 'surge') surgeAt = t;
@@ -121,9 +134,18 @@ const leakNow = (t: number) => {
 
 /** Start drawing on a canvas. Returns a stop function. `fail` is called if WebGL is missing or its context is lost. */
 export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
-  const ctx = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+  const ctx = canvas.getContext('webgl', {
+    alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power',
+    failIfMajorPerformanceCaveat: !(import.meta.env.DEV || QA),
+  });
   if (!ctx) { fail(); return () => {}; }
   const gl: WebGLRenderingContext = ctx;
+  // Some browsers hand out a software renderer without calling it a caveat. Name it and refuse it the same way.
+  if (!(import.meta.env.DEV || QA)) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const who = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(who)) { gl.getExtension('WEBGL_lose_context')?.loseContext(); fail(); return () => {}; }
+  }
 
   const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const prog = gl.createProgram()!;
@@ -156,8 +178,10 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
   let dead = false, raf = 0, hidden = document.hidden, seen = true, drawn = false;
   let w = 0, h = 0, k = 1, dirty = true;
   let last = 0, scroll = 0, gx = 0, gy = 0, born = 0;
-  // the frame-time probe: one second of every frame, twice if the first looks slow
-  let probeAt = 0, probeN = 0, probeT = 0, strikes = 0, probed = false;
+  // the frame-time probe: 800 ms of every frame, twice if the first looks slow
+  let probeAt = 0, probeN = 0, probeT = 0, strikes = 0, probed = QA;
+  // frames this device cannot draw: gaps of a quarter second in a row, or draw calls that block the page
+  let stalls = 0, heavy = 0;
 
   async function load(i: number) {
     const url = `${import.meta.env.BASE_URL}assets/iron/${TEX[i]}.webp`;
@@ -215,7 +239,8 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
     const lx = x * w + gx * 2.5, ly = y * h - Math.min(scroll * 0.18, h * 0.1) + gy * 2;
     const r = reach * h;
     const open = coneDeg >= 165, ang = coneDeg * (Math.PI / 180), soft = 15 * (Math.PI / 180);
-    const fade = (m: number) => weight((t - fadeAt[m]) / ms.slow);
+    // a slow device gets the material in one frame, not eased over a dozen it cannot afford
+    const fade = (m: number) => (slow ? (t >= fadeAt[m] ? 1 : 0) : weight((t - fadeAt[m]) / ms.slow));
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform3f(uView, w, h, k);
     gl.uniform4f(uLamp, lx, ly, r * 0.5, r);
@@ -232,7 +257,7 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
   }
 
   /** is anything still easing that a still room must finish (a material fading in)? */
-  const settling = (t: number) => fadeAt.some((f) => t >= f && t < f + ms.slow);
+  const settling = (t: number) => !slow && fadeAt.some((f) => t >= f && t < f + ms.slow);
 
   function frame(t: number) {
     raf = 0;
@@ -254,18 +279,26 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
         if (nextFlicker) { const plan = planFlicker(t, lastDip, Math.random); dips = dips.filter((d) => t - d.at < 1000).concat(plan); lastDip = plan[plan.length - 1].at; }
         nextFlicker = t + nextFlickerIn(Math.random);
       }
+      const c0 = now();
       draw(t, false);
+      // a draw call that holds the page for 50 ms is a long task: two of them and the room holds still
+      if (!QA && now() - c0 > 50 && ++heavy >= 2) { probed = true; slow = stat.slow = true; }
     }
     stat.running = true;
     raf = requestAnimationFrame(frame);
   }
 
   function probe(t: number, gap: number) {
-    if (!probeT || gap > 250) { probeT = t; probeN = 0; return; } // (re)start after a stall that is not ours
+    if (gap > 250) { // a stall: restart, unless it keeps happening, which means the stall is ours
+      if (probeT && ++stalls >= 3) { probed = true; slow = stat.slow = true; return; }
+      probeT = t; probeN = 0; return;
+    }
+    if (!probeT) { probeT = t; probeN = 0; return; }
+    stalls = 0;
     probeN++;
-    if (t - probeT < 1000) return;
+    if (t - probeT < 800) return;
     stat.ms = Math.round(((t - probeT) / probeN) * 10) / 10;
-    if (stat.ms > SLOW_MS && ++strikes < 2) { probeT = 0; probeAt = t + 3000; return; } // look once more before giving up
+    if (stat.ms > SLOW_MS && ++strikes < 2) { probeT = 0; probeAt = t + 1500; return; } // look once more before giving up
     probed = true;
     if (stat.ms > SLOW_MS) { slow = stat.slow = true; }
   }
@@ -298,7 +331,7 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
   const api = { wake };
   live = api;
   born = now();
-  probeAt = born + 1500;
+  probeAt = born + 1200;
   // land on the current scene without easing in from Today
   const s = target();
   SCENE_KEYS.forEach((key, i) => { cur[i] = from[i] = to[i] = s[key]; });

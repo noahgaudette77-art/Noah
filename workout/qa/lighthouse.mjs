@@ -10,7 +10,7 @@ const run = promisify(execFile);
 const OUT = process.argv[2] ?? 'qa/out/lighthouse';
 const RUNS = Number(process.argv[3] ?? 3);
 mkdirSync(OUT, { recursive: true });
-const srv = await preview(Number(process.env.PORT ?? 4641));
+const srv = await preview(Number(process.env.PORT ?? 4641), process.env.DIST);
 const rows = [];
 try {
   for (let i = 0; i < RUNS; i++) {

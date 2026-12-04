@@ -42,10 +42,10 @@ const STATES = [
   ['offline', 'mid-program', '/', async (p, ctx) => { await ctx.setOffline(true); await p.evaluate(() => { window.dispatchEvent(new Event('offline')); location.hash = '#/exercise/singleLegRdl'; }); await p.waitForTimeout(1600); }],
 ].filter(([n]) => !ONLY || ONLY.includes(n));
 
-const srv = await preview(Number(process.env.PORT ?? 4611));
+const srv = await preview(Number(process.env.PORT ?? 4611), process.env.DIST);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const block = async (p) => { await p.route('https://temp-mw.noahgaudette77.workers.dev/**', (r) => r.abort()); await p.route('https://tempo-backup.noahgaudette77.workers.dev/**', (r) => r.abort()); };
-const seed = (p, st) => p.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('tempo.reset.2026-11-28', '1'); localStorage.setItem('tempo.v1', JSON.stringify(s)); } }, st);
+const seed = (p, st) => p.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('tempo.reset.2026-11-28', '1'); localStorage.setItem('tempo.qa.softgl', '1'); localStorage.setItem('tempo.v1', JSON.stringify(s)); } }, st);
 const problems = [];
 
 for (const sz of SIZES) {
