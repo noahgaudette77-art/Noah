@@ -26,7 +26,7 @@
 //   <span {...sharedTo('title')}>                     its counterpart on the page it opens
 // One element at most travels across a cut.
 import { animate } from 'framer-motion';
-import { type ReactNode, startTransition, useEffect, useState } from 'react';
+import { type ReactNode, startTransition, useEffect, useRef, useState } from 'react';
 import { CUT_ANGLE, duration, ease, lastTap, ms, reducedMotion } from './tokens';
 import './route.css';
 
@@ -63,8 +63,11 @@ export const canCut = () => hasVT;
 let seq = 0;
 let live: ViewTransition | null = null;
 let committing = false;
+// the next page is being prepared off screen for its cut (RouteStack): to that page, the cut has already begun
+let staging = false;
+export function setStaging(v: boolean) { staging = v; }
 /** True while a cut is mounting its page: `initial={cutting() ? false : {...}}` skips an entrance under the edge. */
-export const cutting = () => committing;
+export const cutting = () => committing || staging;
 
 const pending = new Map<SharedSlot, HTMLElement>();
 let pendingTimer = 0;
@@ -160,15 +163,29 @@ function settle() {
 }
 
 // ---- what a running cut leaves on <html>, and takes away again ----
+// The geometry is read by the snapshots, which are pseudo-elements of <html>. It is not written to <html>'s own
+// style: any change there restyles every element in the document (about 45 ms on a slow phone, three times a cut).
+// It goes into one rule that matches the snapshots alone, which costs about a millisecond.
+const SNAPSHOTS = 'html::view-transition,html::view-transition-group(*),html::view-transition-image-pair(*),html::view-transition-old(*),html::view-transition-new(*)';
+let geometry: CSSStyleDeclaration | null | undefined;
+function vars(): CSSStyleDeclaration {
+  if (geometry === undefined) {
+    const el = document.createElement('style');
+    el.textContent = `${SNAPSHOTS}{}`;
+    document.head.appendChild(el);
+    geometry = (el.sheet?.cssRules[0] as CSSStyleRule | undefined)?.style ?? null;
+  }
+  // a browser that does not know the selector has no snapshots either; <html> is a harmless place to keep them
+  return geometry ?? document.documentElement.style;
+}
 const MARKS = ['cut', 'cutDir', 'cutEdge', 'cutBar', 'cutPage', 'cutPhase', 'cutOver', 'cutLone'] as const;
-const vars: string[] = [];
+const set: string[] = [];
 const px = (n: number) => `${n.toFixed(2)}px`;
-function setVar(name: string, value: string) { document.documentElement.style.setProperty(name, value); vars.push(name); }
+function setVar(name: string, value: string) { vars().setProperty(name, value); set.push(name); }
 function clear() {
   const root = document.documentElement;
   for (const k of MARKS) delete root.dataset[k];
-  for (const v of vars.splice(0)) root.style.removeProperty(v);
-  if (!root.getAttribute('style')) root.removeAttribute('style');
+  if (set.length) { const v = vars(); for (const name of set.splice(0)) v.removeProperty(name); }
   for (const el of named.splice(0)) bare(el);
 }
 
@@ -349,7 +366,7 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
  * stays short, and the rest mounts while the edge is already travelling on the compositor.
  */
 export function useAfterCut(): boolean {
-  const [past, setPast] = useState(() => !committing);
+  const [past, setPast] = useState(() => !cutting());
   useEffect(() => {
     if (past) return;
     const id = requestAnimationFrame(() => startTransition(() => setPast(true)));
@@ -358,10 +375,43 @@ export function useAfterCut(): boolean {
   return past;
 }
 
+/** A page in the stack: the one on screen, or the one being prepared for the next cut (`ahead`). */
+export type StackPage = { id: string; node: ReactNode; ahead?: boolean; onReady?: () => void };
+
+const STAGE = { 'data-route-stage': '', className: 'relative' };
+const AHEAD = { 'data-route-ahead': '', className: 'route-ahead', 'aria-hidden': true };
+
+/** Tells whoever is waiting that the page above it is in the document and has been laid out. */
+function Ready({ then }: { then: () => void }) {
+  const cb = useRef(then);
+  cb.current = then;
+  useEffect(() => {
+    // one frame for the browser to style and lay the page out, then a task of its own for the cut
+    let t = 0;
+    const r = requestAnimationFrame(() => { t = window.setTimeout(() => cb.current(), 0); });
+    return () => { cancelAnimationFrame(r); clearTimeout(t); };
+  }, []);
+  return null;
+}
+
 /**
- * The page's container. `id` changes when the page does, so the page remounts; the cut itself is drawn on
- * snapshots, never on this element. Its empty first child holds the new page's place in the paint order.
+ * The pages. Normally one: the page on screen. While a move is being prepared there are two: the next page is
+ * mounted behind it, unseen, at the same width, in a transition React can spread over as many frames as it needs.
+ * When it is ready the cut starts, and its update only swaps which of the two is the stage: nothing is rendered or
+ * laid out under the edge. A page keeps its place and its state when it goes from prepared to on screen. The cut
+ * itself is drawn on snapshots, never on these elements; the stage's empty first child holds the new page's place
+ * in the paint order.
  */
-export function RouteStage({ id, children }: { id: string; children: ReactNode }) {
-  return <div key={id} data-route-stage className="relative"><i data-cut-slot aria-hidden="true" />{children}</div>;
+export function RouteStack({ pages }: { pages: StackPage[] }) {
+  return (
+    <div className="route-stack">
+      {pages.map((p) => (
+        <div key={p.id} {...(p.ahead ? AHEAD : STAGE)}>
+          {!p.ahead && <i data-cut-slot aria-hidden="true" />}
+          {p.node}
+          {p.ahead && p.onReady ? <Ready then={p.onReady} /> : null}
+        </div>
+      ))}
+    </div>
+  );
 }

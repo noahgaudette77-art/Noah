@@ -11,14 +11,25 @@
      --cut-*         the geometry in px (see setClip in route.tsx)
    Durations and curves come from motion.css. Everything here moves by transform alone, on the compositor. */
 
-html { --cut-dur: var(--dur-base); }
-html[data-cut='push'], html[data-cut='session'], html[data-cut='summary'] { --cut-dur: var(--dur-settle); }
-html[data-cut='pop'] { --cut-dur: calc(var(--dur-settle) * 0.6); }
+/* how long this cut takes. Set on the snapshots themselves, not on <html>: a custom property that changes on the
+   root restyles the whole document. */
+html::view-transition-group(*), html::view-transition-image-pair(*), html::view-transition-old(*), html::view-transition-new(*) { --cut-dur: var(--dur-base); }
+html[data-cut='push']::view-transition-group(*), html[data-cut='push']::view-transition-image-pair(*), html[data-cut='push']::view-transition-old(*), html[data-cut='push']::view-transition-new(*),
+html[data-cut='session']::view-transition-group(*), html[data-cut='session']::view-transition-image-pair(*), html[data-cut='session']::view-transition-old(*), html[data-cut='session']::view-transition-new(*),
+html[data-cut='summary']::view-transition-group(*), html[data-cut='summary']::view-transition-image-pair(*), html[data-cut='summary']::view-transition-old(*), html[data-cut='summary']::view-transition-new(*) { --cut-dur: var(--dur-settle); }
+html[data-cut='pop']::view-transition-group(*), html[data-cut='pop']::view-transition-image-pair(*), html[data-cut='pop']::view-transition-old(*), html[data-cut='pop']::view-transition-new(*) { --cut-dur: calc(var(--dur-settle) * 0.6); }
 
 /* ---------- who is captured. The page you leave is cut-out; the page you reach is cut-in. An empty first child of
    the stage wears cut-in in the old page, which fixes the new page's place in the paint order: above the old page,
    below the traveller, the line and the tab bar. ---------- */
 [data-cut-slot] { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
+/* the next page, prepared before its cut (RouteStack in route.tsx). The two pages share one grid cell, so the
+   prepared page is laid out exactly as it will stand: when the cut commits, nothing is laid out again under the
+   edge. It is hidden by a clip, which also keeps taps off it. visibility, pointer-events and inert would do the
+   same, but each is inherited, so taking it away again restyles every element of the page inside the cut. */
+.route-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.route-stack > * { grid-area: 1 / 1; min-width: 0; align-self: start; }
+.route-ahead { position: relative; clip-path: inset(100%); }
 html[data-cut-page='stage'] [data-route-stage], html[data-cut-page='shell'] [data-shell] { view-transition-name: cut-out; }
 html[data-cut-page] [data-cut-slot] { view-transition-name: cut-in; }
 html[data-cut-page='stage'][data-cut-phase='in'] [data-route-stage], html[data-cut-page='shell'][data-cut-phase='in'] [data-shell] { view-transition-name: cut-in; }

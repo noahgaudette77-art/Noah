@@ -1,12 +1,12 @@
 import { MotionConfig } from 'framer-motion';
-import { type ComponentType, Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { type ComponentType, type ReactNode, Suspense, lazy, startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { Skeleton } from './components/ui';
 import { Shell } from './components/Shell';
 import { ErrorBoundary } from './components/states';
 import { Ambient, setAmbientForPath } from './ambient';
 import { ColdOpen } from './components/ColdOpen';
-import { match, setReady, useRoute, useTarget } from './lib/router';
-import { RouteStage } from './motion/route';
+import { match, setReady, setStager, useRoute, useTarget } from './lib/router';
+import { RouteStack, type StackPage, setStaging } from './motion/route';
 import { getState, useStore } from './logic/store';
 import { execLevel, vibeOf } from './logic/storage';
 import Today from './screens/Today';
@@ -103,18 +103,42 @@ export default function App() {
     document.title = `${titles[path] ?? (path.startsWith('/summary') ? 'Session complete' : 'N/G12 Iron Room')} · N/G12`;
   }, [path]);
 
-  // every change of page is a cut (src/motion/route.tsx); the router decides which kind.
-  // One element per page: when only the heading changes (a tab was tapped, the cut has not swapped yet) the page
-  // on screen is not rendered again.
-  const page = useMemo(() => (
-    <RouteStage id={path === '/settings' ? path : `${path}|${day1}`}>
-      <ErrorBoundary key={path}>{screenFor(path)}</ErrorBoundary>
-    </RouteStage>
-  ), [path, day1]);
   // chrome confirms in place: the tab bar follows the tap at once, the page follows in its cut. Into or out of a
   // focus screen the bar is part of the page being cut, so it waits for the page.
   const heading = useTarget();
   const barPath = FULLSCREEN(heading) || FULLSCREEN(path) ? path : heading;
+
+  // Every change of page is a cut (src/motion/route.tsx); the router decides which kind. The page a move is headed
+  // for is prepared first: mounted off screen in a transition, so React builds it in slices while the page on
+  // screen stays live, and the cut only swaps the two.
+  const [ahead, setAhead] = useState<string | null>(null);
+  const asked = useRef<{ to: string; done: () => void } | null>(null);
+  useEffect(() => {
+    setStager((to) => new Promise<void>((done) => {
+      asked.current = { to, done };
+      setStaging(true);
+      startTransition(() => setAhead(to));
+    }));
+    return () => { setStager(null); setStaging(false); };
+  }, []);
+  useEffect(() => { setStaging(false); }, [path]);
+  const staged = ahead !== null && ahead === heading && ahead !== path ? ahead : null;
+  // One element per page, kept for as long as the page is in the stack: a page that only goes from prepared to on
+  // screen, or whose tab bar changes, is not rendered again.
+  const nodes = useRef(new Map<string, ReactNode>());
+  const pages = useMemo(() => {
+    const keep = new Map<string, ReactNode>();
+    const page = (p: string): StackPage => {
+      const id = p === '/settings' ? p : `${p}|${day1}`;
+      const node = nodes.current.get(id) ?? <ErrorBoundary key={p}>{screenFor(p)}</ErrorBoundary>;
+      keep.set(id, node);
+      return { id, node };
+    };
+    const out = [page(path)];
+    if (staged) out.push({ ...page(staged), ahead: true, onReady: () => { if (asked.current?.to === staged) asked.current.done(); } });
+    nodes.current = keep;
+    return out;
+  }, [path, staged, day1]);
   return (
     <MotionConfig reducedMotion="user">
       <div className="backdrop" aria-hidden="true" />
@@ -124,7 +148,7 @@ export default function App() {
         <filter id="chalk-rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" /><feDisplacementMap in="SourceGraphic" scale="2.4" /></filter>
       </svg>
       <ColdOpen />
-      <Shell path={barPath} bare={FULLSCREEN(path)}>{page}</Shell>
+      <Shell path={barPath} bare={FULLSCREEN(path)}><RouteStack pages={pages} /></Shell>
     </MotionConfig>
   );
 }

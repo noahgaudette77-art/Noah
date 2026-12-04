@@ -87,16 +87,33 @@ export function setReady(f: (to: string) => Promise<unknown> | null) { ready = f
 /** the longest a cut waits for a page's code before it goes anyway (the page then shows its skeleton) */
 const READY_MS = 400;
 
+// The next page is prepared before its cut: App mounts it off screen in a transition (rendered in slices, laid out
+// unseen) and resolves when it stands. The cut's own update then only swaps two elements, so the edge never waits
+// on a page being built under it.
+let stager: ((to: string) => Promise<void>) | null = null;
+export function setStager(f: ((to: string) => Promise<void>) | null) { stager = f; }
+/** the longest a cut waits for its page to be prepared before it mounts the page itself, the old way */
+const STAGE_MS = 700;
+let move = 0;
+
 function go(from: string, cut: Cut, shared?: string) {
-  const to = target;
-  const start = () => runCut(cut, commit, { from, to: target, shared, bar: !FOCUS(from) && !FOCUS(target), y: openAt });
-  const wait = ready(to);
-  if (!wait) { start(); return; }
-  let done = false;
+  const to = target, id = ++move;
   // a newer move may have replaced this one while it waited: that move runs its own cut
-  const run = () => { if (done) return; done = true; if (target === to && path !== to) start(); };
-  wait.then(run, run);
-  setTimeout(run, READY_MS);
+  const mine = () => id === move && target === to && path !== to;
+  const start = () => runCut(cut, commit, { from, to: target, shared, bar: !FOCUS(from) && !FOCUS(target), y: openAt });
+  const once = (f: () => void) => { let done = false; return () => { if (!done) { done = true; f(); } }; };
+  const prepare = once(() => {
+    if (!mine()) return;
+    // a move that changes state first (starting a session) cannot be drawn before that state exists
+    if (!stager || prepares.length || document.hidden) { start(); return; }
+    const run = once(() => { if (mine()) start(); });
+    stager(to).then(run, run);
+    setTimeout(run, STAGE_MS);
+  });
+  const wait = ready(to);
+  if (!wait) { prepare(); return; }
+  wait.then(prepare, prepare);
+  setTimeout(prepare, READY_MS);
 }
 
 export function navigate(to: string, opts: NavOptions = {}) {
