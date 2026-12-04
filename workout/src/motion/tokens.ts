@@ -5,9 +5,13 @@
 // How to choose:
 //   instant   a press, a toggle: feedback that must land with the finger
 //   fast      small state changes and anything leaving
-//   base      the tab cut, chips, rows: the everyday move
-//   slow      push and pop with a shared element, sheets
-//   cinematic session start, a record, the Cold Open: once in a while, on purpose
+//   base      the tab cut, chips, rows, anything that travels less than about 200 px
+//   settle    sheets, and push or pop with a shared element: moves that cross the screen
+//   slow      a hero number or a medal landing, count-ups
+//   cinematic the Cold Open and the record's hold only: always skippable, never in front of logging
+//
+// The values were checked against 25 reference flows (design-notes/taste-board.md): 90 and 160 match how the
+// best apps stage presses and small changes; 260 is right inside a screen but brisk across one, hence `settle`.
 //
 //   ease.cut     the blade: slow in, violent through the middle, a dead stop. Wipes, anything that divides.
 //   ease.weight  iron being set down: fast off the mark, a long settle. Things arriving.
@@ -20,9 +24,9 @@
 import type { Transition } from 'framer-motion';
 
 /** seconds (framer-motion's unit) */
-export const duration = { instant: 0.09, fast: 0.16, base: 0.26, slow: 0.48, cinematic: 0.9 } as const;
+export const duration = { instant: 0.09, fast: 0.16, base: 0.26, settle: 0.34, slow: 0.48, cinematic: 0.9 } as const;
 /** the same in milliseconds, for the Web Animations API and timers */
-export const ms = { instant: 90, fast: 160, base: 260, slow: 480, cinematic: 900 } as const;
+export const ms = { instant: 90, fast: 160, base: 260, settle: 340, slow: 480, cinematic: 900 } as const;
 
 type Bezier = readonly [number, number, number, number];
 export const ease = {
@@ -45,10 +49,14 @@ export const spring = {
 export const tween = (d: keyof typeof duration | number, e: keyof typeof ease = 'weight', delay = 0): Transition =>
   ({ duration: typeof d === 'number' ? d : duration[d], ease: [...ease[e]] as [number, number, number, number], delay });
 
-/** Stagger: 40 ms a step, 6 steps at most (240 ms). Longer lists arrive as a group after that. */
+/** Stagger: 40 ms a step, 6 steps at most (240 ms), above the fold only. Longer lists arrive as a group after that. */
 export const STAGGER_STEP = 0.04;
 export const STAGGER_MAX = 6;
 export const stagger = (i: number) => Math.min(i, STAGGER_MAX) * STAGGER_STEP;
+/** Beat: hero items (a headline figure, three totals, a medal) arrive 100 ms apart, three at most. */
+export const BEAT_STEP = 0.1;
+export const BEAT_MAX = 3;
+export const beat = (i: number) => Math.min(i, BEAT_MAX) * BEAT_STEP;
 
 /** The blade's angle off vertical, in degrees, shared by every cut. */
 export const CUT_ANGLE = 12;

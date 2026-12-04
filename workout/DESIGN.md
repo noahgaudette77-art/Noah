@@ -114,30 +114,36 @@ Medals, seals and trophies are rendered objects (iron, brass, blood enamel) lit 
 
 ## 6. Motion
 
-Tokens live in `src/motion/tokens.ts` and are the only source of durations and curves.
+Tokens live in `src/motion/tokens.ts` and are the only source of durations and curves. They were checked against
+25 reference flows (`design-notes/taste-board.md`), which added the `settle` step and the beat.
 
 | Token | Value | Use |
 |---|---|---|
 | `instant` | 90 ms | press, toggle |
 | `fast` | 160 ms | small state changes, exits |
-| `base` | 260 ms | tab cut, chips, rows |
-| `slow` | 480 ms | push and pop with a shared element, sheets |
-| `cinematic` | 900 ms and up | session start, record, the Cold Open |
+| `base` | 260 ms | tab cut, chips, rows, moves under about 200 px |
+| `settle` | 340 ms | sheets; push and pop with a shared element |
+| `slow` | 480 ms | a hero number or medal landing, count-ups |
+| `cinematic` | 900 ms and up | the Cold Open and the record's hold; always skippable, never in front of logging |
 | `ease.cut` | `cubic-bezier(0.83, 0, 0.17, 1)` | the blade: wipes, anything that divides |
 | `ease.weight` | `cubic-bezier(0.22, 1, 0.36, 1)` | iron set down: things arriving |
 | `spring.press` / `sheet` / `heavy` / `stamp` | see file | press release; sheets and swipes; needles and medals; seals |
-| stagger | 40 ms a step, 6 steps at most | lists and tiles |
+| stagger | 40 ms a step, 6 steps at most, above the fold only | lists and rows |
+| beat | 100 ms a step, 3 at most | hero items: a headline figure, three totals, a medal |
 
 - **The cut.** Every route change is a hard diagonal wipe (12 degrees off vertical) on the View Transitions API;
   the new page is revealed behind the edge. Forward moves cut left to right, back moves right to left. Tab changes
-  use the plain edge at `base`. Decisive changes (start a session, finish, a record, the Cold Open) add the 2 px
+  use the plain edge at `base`; push and pop use `settle`. Decisive changes (start a session, finish, a record, the Cold Open) add the 2 px
   `--cut` line riding the edge. Shared elements morph across the cut (a day's title, an exercise's name, the Start
   button into the session). No cross-fades, except as the reduced-motion fallback.
 - **Press.** Every control has a pressed state (scale and one level darker) on pointer down, with a tick and a
   haptic where it helps.
 - **Sheets and swipes** follow the finger, rubber-band at their limits and settle with a spring that inherits the
   release velocity.
-- **Numbers** roll (odometer columns) or count; they never pop. **Charts** draw in: lines by stroke-dash, bars
+- **Chrome holds still.** The tab bar, the wall and the header line never take part in a cut; one element at most
+  travels across it. Confirm in place first, then move; feedback never blocks the next tap.
+- **Numbers** roll (odometer columns) or count; they never pop. The rest clock is the exception: its digits swap and
+  only its ring moves. **Charts** draw in: lines by stroke-dash, bars
   rising in a stagger; a finger on the chart scrubs a hairline and a readout.
 - **Loading** is a sheen skeleton that matches the final layout; content arrives in a 40 ms stagger; layout never
   shifts. Logging a set is optimistic: the chip fills on touch.
