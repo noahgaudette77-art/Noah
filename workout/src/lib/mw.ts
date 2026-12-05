@@ -23,7 +23,7 @@ let quota: Quota | null = null;
 const quotaListeners = new Set<(q: Quota | null) => void>();
 const setQuota = (q: Quota | null) => { quota = q; quotaListeners.forEach((l) => l(q)); };
 
-/** Why the last demo request fell back: 'setup' (Worker not set up yet), 'cap' (month's allowance), or another reason. */
+/** Why the last demo request fell back: 'setup' (Worker not set up yet), 'cap' (month's allowance), 'unreachable' (the request did not get through), or another reason. */
 export let lastReason = '';
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -31,8 +31,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     r = await fetch(`${MW_ENDPOINT}${path}`, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
   } catch (e) {
-    // online but blocked (no CORS headers): the Worker is not running Tempo's code yet
-    if (typeof navigator !== 'undefined' && navigator.onLine) { lastReason = 'setup'; return { fallback: true, reason: 'setup' } as T; }
+    // online but the request never arrived (a weak or captive connection, the Worker unreachable): the demo is not
+    // available right now. The Worker is deployed, so this is not 'setup'; a Worker that answers but is not set up
+    // still says so below.
+    if (typeof navigator !== 'undefined' && navigator.onLine) { lastReason = 'unreachable'; return { fallback: true, reason: 'unreachable' } as T; }
     throw e;
   }
   const body = await r.json().catch(() => null);
