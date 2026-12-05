@@ -1601,10 +1601,10 @@
     "iron-leak-red": {
       "tool": "procedural (sharp)",
       "file": "assets/iron/leak-red.webp",
-      "bytes": 76942,
-      "quality": 70,
+      "bytes": 56888,
+      "quality": 72,
       "cost": "free",
-      "updated": "2026-12-04"
+      "updated": "2026-12-05"
     },
     "iron-loop-embers": {
       "tool": "procedural (node frames, ffmpeg)",

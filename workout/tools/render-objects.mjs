@@ -12,6 +12,8 @@
 //         public/assets/objects/renders/<id>@512.webp    512x512, alpha
 //         public/assets/objects/renders/<id>-spin.webp   6x4 cells of 320 px, 24 frames, 15 degrees a frame,
 //                                                        frame 0 is the still's pose (medals and seal only)
+// The brass medal then gets its grade: keep the fresh renders in tools/.raw/renders and run
+// tools/grade-brass.py on them (it writes the shipped medal-brass files).
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';

@@ -32,7 +32,17 @@ const STATES = [
   ['session', 'active-session', '/workout', null, { full: true }],
   ['set-logged', 'active-session', '/workout', async (p) => { await logSet(p); await p.waitForTimeout(140); }],
   ['rest', 'active-session', '/workout', async (p) => { await logSet(p); await p.waitForTimeout(1700); }],
-  ['pr', 'active-session', '/workout', async (p) => { await p.getByRole('button', { name: 'Increase Weight' }).first().click(); await p.waitForTimeout(200); await logSet(p); await p.waitForTimeout(1500); }],
+  // the record mounts 650 ms after the tap: the shot is 1.6 s into it, when its three lines are at rest, and the
+  // sentence must be on screen (it resolves into the rest at 2.2 s)
+  ['pr', 'active-session', '/workout', async (p) => {
+    await p.getByRole('button', { name: 'Increase Weight' }).first().click(); await p.waitForTimeout(200); await logSet(p); await p.waitForTimeout(2300);
+    const seen = await p.locator('.rec-line').first().evaluate((el) => {
+      let o = 1;
+      for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+      return o > 0.95 && el.getBoundingClientRect().height > 0 && !!el.textContent?.trim();
+    }).catch(() => false);
+    if (!seen) throw new Error('the record sentence is not visible 1.6 s into the record');
+  }],
   ['summary', 'mid-program', '/summary/2026-12-10-upperB', null, { full: true }],
   // loading: hold the Progress chunk back so the skeleton shows
   ['loading', 'mid-program', '/body', null, { pre: async (p) => { await p.route('**/assets/Body-*.js', async (r) => { await new Promise((res) => setTimeout(res, 6000)); await r.continue().catch(() => {}); }); }, wait: 900 }],

@@ -321,27 +321,25 @@ async function ink() {
   }
 }
 
-/** A long-exposure light leak: a soft red glow along the right edge, on transparent. Procedural. */
+/** The record's light leak: red light falling from the top, the way the lamp falls (a cone from just above the
+ *  top centre that widens as it falls), no edge band, on transparent. Procedural. */
 async function leak() {
   const dst = join(OUT, 'leak-red.webp');
   if (!need(dst)) return console.log('skip leak-red');
-  const W = 540, H = 960, r = rng(4411), out = Buffer.alloc(W * H * 4);
-  const wob = Array.from({ length: 5 }, (_, k) => ({ f: k + 1, a: (0.5 + r()) / (k + 1.5), p: r() * 6.283 }));
-  const streak = unit(blurWrap(white(1024, rng(88)).subarray(0, 1024 * 8), 1024, 22, 0, 2).subarray(0, 1024)); // faint bands along the film's travel
-  const stops = [[0, P.bloodDark], [0.5, P.bloodDeep], [0.86, P.blood], [1, [P.blood[0] * 0.6 + P.cut[0] * 0.4, P.blood[1] * 0.6 + P.cut[1] * 0.4, P.blood[2] * 0.6 + P.cut[2] * 0.4]]];
+  const W = 540, H = 960, r = rng(7), out = Buffer.alloc(W * H * 4);
+  const cx = W * 0.52, cy = -H * 0.1;
+  const stops = [[0, P.bloodDark], [0.35, P.bloodDeep], [0.7, P.blood], [1, P.blood]];
   for (let y = 0; y < H; y++) {
-    const v = y / H; let m = 0; for (const w of wob) m += w.a * Math.sin(w.f * v * 6.283 + w.p);
-    const reach = 0.24 + 0.08 * m; // how far the light gets in from the edge on this row
-    const lobe = (Math.exp(-(((v - 0.36) / 0.32) ** 2)) * 0.9 + Math.exp(-(((v - 0.88) / 0.17) ** 2)) * 0.4) * (1 + 0.05 * streak[y]);
+    const spread = W * (0.62 + 0.55 * clamp(y / H)), dy = (y - cy) / (H * 0.62);
     for (let x = 0; x < W; x++) {
-      const u = 1 - x / W; // distance from the right edge, 0..1
-      const I = clamp(lobe * (0.82 * Math.exp(-((u / Math.max(0.06, reach)) ** 1.4)) + 0.18 * Math.exp(-((u / 0.1) ** 2))));
-      const c = ramp(stops, Math.pow(I, 1.1)), i = (y * W + x) * 4;
-      out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2];
-      out[i + 3] = Math.round(clamp(Math.pow(I, 0.8) * 0.9 * 255 + (r() - 0.5) * 1.6, 0, 255));
+      // a little grain so the falloff never bands once it is compressed and stretched
+      const I = clamp(Math.pow(clamp(1 - Math.hypot((x - cx) / spread, dy)), 1.8) + (r() - 0.5) * (2 / 255));
+      const c = ramp(stops, I), i = (y * W + x) * 4;
+      out[i] = Math.round(c[0]); out[i + 1] = Math.round(c[1]); out[i + 2] = Math.round(c[2]);
+      out[i + 3] = Math.round(clamp(I * 1.15) * 255);
     }
   }
-  const q = await webpFit(() => rawImg(out, W, 4, H), dst, 90_000, [86, 78, 70, 62]);
+  const q = await webpFit(() => rawImg(out, W, 4, H), dst, 90_000, [80, 72, 64]);
   record('iron-leak-red', { tool: 'procedural (sharp)', file: 'assets/iron/leak-red.webp', bytes: size(dst), quality: q, cost: 'free' });
   console.log('leak-red', kb(dst));
 }

@@ -106,7 +106,7 @@ for (const vp of RUN) {
     await p.waitForTimeout(2600);
     await shot(p, `${t}-04b-rest`);
     if (t === 'mobile') await shot(p, `${t}-04c-rest-full`, true);
-    await p.getByRole('button', { name: "I'm ready" }).click();
+    await p.getByRole('button', { name: /^I[’']m ready$/ }).click();
     await p.waitForTimeout(500);
     await shot(p, `${t}-05a-set-logged`);
     await p.getByRole('button', { name: /^5\. Superset A/ }).click();
@@ -115,9 +115,9 @@ for (const vp of RUN) {
     await p.getByRole('button', { name: /^6\. Incline Walk/ }).click();
     await p.waitForTimeout(800);
     await shot(p, `${t}-05c-cardio`);
-    await p.getByRole('banner').getByRole('button', { name: 'Finish' }).click();
+    await p.getByRole('button', { name: 'Finish workout' }).click();
     await shot(p, `${t}-12a-finish-sheet`);
-    await p.getByRole('button', { name: 'Save session' }).click();
+    await p.getByRole('button', { name: 'Finish session' }).click();
     await p.waitForTimeout(1800);
     await shot(p, `${t}-12b-summary`, t === 'mobile');
     if (t === 'mobile') {

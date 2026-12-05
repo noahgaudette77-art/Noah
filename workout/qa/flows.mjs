@@ -82,7 +82,7 @@ async function clearBetween(p) {
     await p.waitForTimeout(450);
     const cont = p.getByRole('button', { name: /^Continue$/ });
     if (await visible(cont)) { await cont.first().click(); continue; }
-    const ready = p.getByRole('button', { name: /^I'm ready$/ });
+    const ready = p.getByRole('button', { name: /^I[’']m ready$/ });
     if (await visible(ready)) { await ready.first().click(); continue; }
     if (await visible(p.getByRole('button', { name: /^Log set/ }))) return 'log';
     const next = p.getByRole('button', { name: /^Next exercise$/ });
@@ -125,7 +125,7 @@ async function clearBetween(p) {
   }
   const live = await stored(p);
   const sessionId = live?.active?.id;
-  await p.getByRole('button', { name: /^Finish$/ }).first().click();
+  await p.getByRole('button', { name: /^Finish workout$/ }).first().click();
   await p.getByRole('button', { name: /^Finish session$/ }).first().click();
   await p.waitForFunction(() => location.hash.startsWith('#/summary/'), null, { timeout: 6000 }).catch(() => {});
   check(F, 'Finish session lands on the summary', (await p.evaluate(() => location.hash)).startsWith('#/summary/'), await p.evaluate(() => location.hash.split('?')[0]));
@@ -166,7 +166,7 @@ async function clearBetween(p) {
   const { ctx, p, seed, errors } = await open('active-session', '/workout');
   const start = await stored(p);
   const doneAtStart = doneKeys(start);
-  await p.getByRole('button', { name: /^Finish$/ }).first().click();
+  await p.getByRole('button', { name: /^Finish workout$/ }).first().click();
   await p.getByRole('button', { name: /^Leave for now$/ }).first().click();
   await p.waitForFunction(() => !location.hash.startsWith('#/workout'), null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(1200);
@@ -179,7 +179,7 @@ async function clearBetween(p) {
     await p.waitForTimeout(1400);
     check(F, 'Resume opens the session again', (await p.evaluate(() => location.hash)).startsWith('#/workout'));
   }
-  await p.getByRole('button', { name: /^Finish$/ }).first().click();
+  await p.getByRole('button', { name: /^Finish workout$/ }).first().click();
   await p.getByRole('button', { name: /^Discard/ }).first().click();
   await p.waitForTimeout(300);
   const armed = await stored(p);
