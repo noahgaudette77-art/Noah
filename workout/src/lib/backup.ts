@@ -8,6 +8,9 @@ import { type AppState, parseState } from '../logic/storage';
 const URL = 'https://tempo-backup.noahgaudette77.workers.dev';
 const KEY = 'tempo.backup';
 const GAP = 65_000;
+/** A browser driven by automation (the QA scripts, Lighthouse) never sends a backup: what it holds is a test fixture,
+ *  and with a fresh id on every run it would fill the owner's backup store with copies of it. Phones never set this. */
+export const automated = () => typeof navigator !== 'undefined' && navigator.webdriver === true;
 
 type Info = { id: string; secret: string; lastAt?: string; lastHash?: string; error?: string };
 const listeners = new Set<() => void>();
@@ -35,7 +38,7 @@ let timer = 0;
 let inFlight = false;
 /** Send the current state now if it changed since the last backup (or always, with force). */
 export async function backupNow(force = false): Promise<boolean> {
-  if (inFlight || (typeof navigator !== 'undefined' && !navigator.onLine)) return false;
+  if (inFlight || automated() || (typeof navigator !== 'undefined' && !navigator.onLine)) return false;
   const body = JSON.stringify(getState());
   const h = hash(body);
   if (!force && h === info.lastHash) return true;
@@ -76,7 +79,7 @@ export function adoptCode(code: string) {
 
 let started = false;
 export function startAutoBackup() {
-  if (started || typeof window === 'undefined') return;
+  if (started || typeof window === 'undefined' || automated()) return;
   started = true;
   subscribe(schedule);
   document.addEventListener('visibilitychange', () => { if (document.hidden) void backupNow(); });
