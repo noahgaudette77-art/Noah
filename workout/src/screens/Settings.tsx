@@ -1,11 +1,14 @@
 // SETTINGS (DESIGN.md sections 4, 7 and 8; taste board row 24). Quiet and grouped: four titled groups of plates,
-// every line one row (Row below), then a destructive zone set apart at the end. The signature is the vibe, the one
-// sound model and haptics, done properly. Styles: src/screens/settings.css (.st-*).
+// every line one row (Row below). The signature is the vibe, the one sound model and haptics, done properly. The two
+// actions that wipe the log close the Data and backup group on a plate of their own, each saying what it removes;
+// Erase asks for the word before it does anything. Styles: src/screens/settings.css (.st-*).
 //
-// Presentation only. Data, backup, restore, start over, erase, import, export and Day 1 run through the same
-// handlers this page always had. Sound is read through soundModel() and written only through soundPatch.*
-// (src/lib/sound.ts), so the older stored fields of a pair always agree. Every press already ticks and taps by
-// itself (src/motion/press.ts); a switch plays its own on and off.
+// Presentation only. Data, backup, restore, start over, erase, import and export run through the same handlers this
+// page always had. Moving Day 1 asks first, says what changes, and can be undone for ten seconds; it writes nothing
+// but settings.startDate. Sound is read through soundModel() and written only through soundPatch.*
+// (src/lib/sound.ts), so the older stored fields of a pair always agree; choosing a vibe writes the master with it,
+// so the Sound switch stays where it is. Every press already ticks and taps by itself (src/motion/press.ts); a switch
+// plays its own on and off.
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { version } from '../../package.json';
@@ -21,8 +24,9 @@ import { adoptCode, backupInfo, backupNow, fetchBackup, onBackupChange, recovery
 import { canInstall, install, isStandalone, onInstallChange } from '../lib/install';
 import { mwLive, useQuota } from '../lib/mw';
 import { soundModel, soundPatch } from '../lib/sound';
+import { today } from '../lib/today';
 import { narrate, vfx } from '../lib/vibe';
-import { fmtLong, fmtShort, todayISO } from '../logic/dates';
+import { diffDays, fmtLong, fmtShort, fmtWeekday, todayISO, weekday } from '../logic/dates';
 import { type AppState, type Settings as Prefs, type Vibe, emptyState, mergeStates, parseState, vibeOf } from '../logic/storage';
 import { getState, replaceState, setState, useStore } from '../logic/store';
 import { haptic, hapticEngine } from '../motion/haptics';
@@ -48,6 +52,36 @@ const ago = (iso?: string) => {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `on ${day(new Date(iso))}`;
 };
+/** A program date by its weekday: "Mon, Dec 14". */
+const dayName = (iso: string) => `${fmtWeekday(iso)}, ${fmtShort(iso)}`;
+
+// ---------------------------------------------------------------------------------------------------------------
+// The rules this page writes by (pure, tested in tests/settings.test.ts)
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Choosing a vibe. Each vibe reads the master from its own older field (soundModel: vibeMute in the Cold Open, audio
+ * in Classic), so the vibe is written together with the master as it is now: the Sound switch keeps its place.
+ */
+export const vibePatch = (s: Prefs, v: Vibe): Partial<Prefs> => ({ vibe: v, ...soundPatch.master(soundModel(s).on) });
+
+/**
+ * What moving Day 1 from `from` to `to` does, said plainly: where today stands before and after, then the logged
+ * sessions that change sides of day one (History files the ones dated before it under Before day one).
+ */
+export function moveWords(sessions: readonly { date: string }[], from: string, to: string, now: string): string {
+  const number = (start: string) => { const d = diffDays(now, start); return d >= 0 ? d + 1 : 0; };
+  const was = number(from), will = number(to);
+  const ahead = diffDays(to, now);
+  const lead = will && was ? `Day ${was} becomes Day ${will}.`
+    : will ? `Today becomes Day ${will}.`
+    : `Day 1 moves from ${dayName(from)} to ${dayName(to)}, ${ahead === 1 ? 'tomorrow' : `in ${ahead} days`}.`;
+  const out = sessions.filter((s) => s.date >= from && s.date < to).length;
+  const back = sessions.filter((s) => s.date >= to && s.date < from).length;
+  const moves = out ? `${plural(out, 'session')} ${out === 1 ? 'moves' : 'move'} to Before day one.`
+    : back ? `${plural(back, 'session')} from before day one ${back === 1 ? 'joins' : 'join'} the program.` : '';
+  return moves ? `${lead} ${moves}` : lead;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // The row: one component for every line on the page
@@ -56,20 +90,27 @@ const ago = (iso?: string) => {
 type RowProps = {
   /** the glyph in the 32 px well. Leave it out for a line that belongs to the one above: indented, no well. */
   icon?: IconName;
+  /** a drawn glyph for the well that is not in the family's catalogue (the recovery code's key) */
+  glyph?: ReactNode;
   label: ReactNode;
   /** one line under the label */
   help?: ReactNode;
   /** the help line as news: `cut` when something failed, `core` when something just went right */
   tone?: 'cut' | 'core';
+  /** a row that removes data: its words and glyph are the cut */
+  danger?: boolean;
   /** a switch: the whole row is the switch */
   on?: boolean;
   onToggle?: (on: boolean) => void;
+  /** the switch turns a whole group on (Sound, the living wall): lit amber when on; every other switch is bone */
+  master?: boolean;
   /** an action: the whole row is the button */
   onPress?: () => void;
   /** the right-hand side: a value, a control, a chevron */
   end?: ReactNode;
-  /** a second control beside a switch (a Test): the row is then no longer one button, the switch is its own */
-  aside?: ReactNode;
+  /** a second control on a switch row (Haptics' Test), under the label where help would be: the row is then no
+   *  longer one button, the switch is its own. `help`, when given, stands in its place. */
+  action?: ReactNode;
   /** the help line runs under `end` too (a control too wide to share its line) */
   wide?: boolean;
   disabled?: boolean;
@@ -83,25 +124,28 @@ type RowProps = {
  * control on the right, a hairline from the text column to the next row. A switch row and an action row are one
  * button, edge to edge; everything else is a plain row whose controls are their own.
  */
-function Row({ icon, label, help, tone, on, onToggle, onPress, end, aside, wide, disabled, children, className = '', ...rest }: RowProps) {
+function Row({ icon, glyph, label, help, tone, danger, on, onToggle, master, onPress, end, action, wide, disabled, children, className = '', ...rest }: RowProps) {
   const id = useId();
-  const cls = `st-row${help ? ' has-help' : ''}${icon ? '' : ' is-sub'}${wide ? ' is-wide' : ''}${children ? ' has-more' : ''}${on ? ' is-on' : ''}${className ? ` ${className}` : ''}`;
+  const knob = master ? 'toggle is-master' : 'toggle';
+  const mark = glyph ?? (icon ? <Icon name={icon} size={20} /> : null);
+  const two = !!help || (!!onToggle && !!action);
+  const cls = `st-row${two ? ' has-help' : ''}${mark ? '' : ' is-sub'}${wide ? ' is-wide' : ''}${children ? ' has-more' : ''}${on ? ' is-on' : ''}${danger ? ' is-danger' : ''}${className ? ` ${className}` : ''}`;
   const parts = (
     <>
-      <span className={`st-well${icon ? '' : ' is-empty'}`} aria-hidden="true">{icon && <Icon name={icon} size={20} />}</span>
+      <span className={`st-well${mark ? '' : ' is-empty'}`} aria-hidden="true">{mark}</span>
       <span className="st-label" id={`${id}l`}>{label}</span>
       {help ? <span className={`st-help${tone ? ` is-${tone}` : ''}`} id={`${id}h`}>{help}</span> : null}
     </>
   );
   const named = { 'aria-labelledby': `${id}l`, 'aria-describedby': help ? `${id}h` : undefined };
-  if (onToggle && aside) {
+  if (onToggle && action) {
     return (
       <div className={`${cls}${disabled ? ' is-off' : ''}`} {...rest}>
         {parts}
-        <div className="st-end st-aside">
-          {aside}
+        {help ? null : <div className="st-act">{action}</div>}
+        <div className="st-end">
           <button type="button" role="switch" aria-checked={!!on} disabled={disabled} onClick={() => onToggle(!on)} className="st-switch" {...named}>
-            <span className="toggle"><span className="toggle-knob" /></span>
+            <span className={knob}><span className="toggle-knob" /></span>
           </button>
         </div>
       </div>
@@ -111,7 +155,7 @@ function Row({ icon, label, help, tone, on, onToggle, onPress, end, aside, wide,
     return (
       <button type="button" role="switch" aria-checked={!!on} disabled={disabled} onClick={() => onToggle(!on)} className={`${cls} press-row`} {...named} {...rest}>
         {parts}
-        <span className="toggle st-end" aria-hidden="true"><span className="toggle-knob" /></span>
+        <span className={`${knob} st-end`} aria-hidden="true"><span className="toggle-knob" /></span>
       </button>
     );
   }
@@ -190,7 +234,7 @@ function Choice<T extends string>({ value, options, onChange, label, labelledBy,
 // Pieces with their own state
 // ---------------------------------------------------------------------------------------------------------------
 
-/** The volume, under the master: the track lit amber up to a 28 px thumb, the level in mono. */
+/** The volume, under the master: the track filled in concrete up to a 28 px thumb, the level in mono. */
 function Volume({ value, on }: { value: number; on: boolean }) {
   const id = useId();
   const pct = Math.round(value * 100);
@@ -207,6 +251,22 @@ function Volume({ value, on }: { value: number; on: boolean }) {
   );
 }
 
+/**
+ * The recovery code's glyph, a key, drawn to the family's rules (DESIGN.md section 5: a 24 px grid, a 1.5 px stroke,
+ * butt caps, mitre joins, no fills, a 2 px margin): a true circle for the bow, the shaft, two teeth. It belongs in
+ * src/components/icons/glyphs.ts as `key` once that file can take it; the attributes here are Icon's own.
+ */
+function KeyGlyph({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.5}
+      strokeLinecap="butt" strokeLinejoin="miter" strokeMiterlimit={4} aria-hidden="true" focusable="false" className="ir-icon" data-icon="key">
+      <path d="M3.5 12a4.25 4.25 0 1 1 8.5 0a4.25 4.25 0 1 1-8.5 0z" />
+      <path d="M12 12h8.5v4.25" />
+      <path d="M16.75 12v3" />
+    </svg>
+  );
+}
+
 /** Copy, which says so in place: the glyph turns to a check and the word to Copied, then both come back. */
 function CopyCode({ code, onFail }: { code: string; onFail: () => void }) {
   const [done, setDone] = useState(false);
@@ -220,20 +280,31 @@ function CopyCode({ code, onFail }: { code: string; onFail: () => void }) {
 }
 
 /**
- * The recovery code in Martian Mono, in fours, on a five-column grid: the first part on the first line, the dash
- * under its start, the second part as a block beside it. Selecting it takes the whole code, exactly as it is typed.
+ * The recovery code in Martian Mono, on a fixed grid of four-character cells: the backup's five id groups, then the
+ * dash in a narrow cell of its own (the restore field reads `id-secret`, so the dash stays, and it never starts a
+ * line), then the secret's eight groups, four to a line. Hidden until asked: each group is four dots, and nothing
+ * can be selected. Shown, selecting it takes the whole code, exactly as it is typed.
  */
-function Code({ code }: { code: string }) {
+function Code({ code, shown }: { code: string; shown: boolean }) {
   const [a = '', b = ''] = code.split('-');
   const fours = (s: string) => s.match(/.{1,4}/g) ?? [];
   const head = fours(a), tail = fours(b);
-  // the usual shape (20 and 32 characters): five groups, then the dash and four, then a gap and four
-  const grid = head.length === 5 && tail.length % 4 === 0;
+  const cell = (c: string) => (shown ? c : '•'.repeat(c.length));
+  const cls = `st-code${shown ? '' : ' is-masked'}`;
+  // the usual shape (20 and 32 characters); any other wraps freely, with the dash held to the group before it
+  if (head.length !== 5 || tail.length !== 8) {
+    return (
+      <p className={`${cls} is-flow`} aria-hidden={shown ? undefined : true}>
+        {head.map((c, i) => <span key={`a${i}`}>{cell(c)}{i === head.length - 1 ? <span className="st-code-dash">-</span> : null}</span>)}
+        {tail.map((c, i) => <span key={`b${i}`}>{cell(c)}</span>)}
+      </p>
+    );
+  }
   return (
-    <p className={`st-code${grid ? ' is-grid' : ''}`} aria-label={`Recovery code: ${code}`}>
-      {head.map((c, i) => <span key={`a${i}`}>{c}</span>)}
-      <span className="st-code-dash">-</span>
-      {tail.map((c, i) => [grid && i > 0 && i % 4 === 0 ? <span key={`g${i}`} aria-hidden="true" /> : null, <span key={`b${i}`}>{c}</span>])}
+    <p className={cls} aria-hidden={shown ? undefined : true}>
+      {head.map((c, i) => <span key={`a${i}`} style={{ gridRow: 1, gridColumn: i + 1 }}>{cell(c)}</span>)}
+      <span className="st-code-dash" style={{ gridRow: 1, gridColumn: 6 }}>-</span>
+      {tail.map((c, i) => <span key={`b${i}`} style={{ gridRow: 2 + Math.floor(i / 4), gridColumn: 1 + (i % 4) }}>{cell(c)}</span>)}
     </p>
   );
 }
@@ -263,19 +334,37 @@ function RestoreForm({ onFound }: { onFound: (s: AppState, code: string, savedAt
   );
 }
 
+/** The type the app is set in, each with its notice (from the licence shipped with its package). */
+const OFL = 'SIL Open Font License, Version 1.1.';
+const TYPE: readonly { group: string; fonts: readonly (readonly [string, string, string])[] }[] = [
+  { group: 'The app', fonts: [
+    ['Bodoni Moda', 'Copyright 2020 The Bodoni Moda Project Authors.', OFL],
+    ['Instrument Sans', 'Copyright 2022 The Instrument Sans Project Authors.', OFL],
+    ['Martian Mono', 'Copyright 2020 The Martian Mono Project Authors.', OFL],
+  ] },
+  { group: 'The TV', fonts: [
+    ['Big Shoulders Display', 'Copyright 2019 The Big Shoulders Project Authors.', OFL],
+    ['Special Elite', 'Copyright 2010 Brian J. Bonislawsky DBA Astigmatic (AOETI).', 'Apache License, Version 2.0.'],
+    ['VT323', 'Copyright 2011 The VT323 Project Authors.', OFL],
+    ['Mr Dafoe', 'Copyright 2004 Alejandro Paul, with Reserved Font Name Mr Dafoe.', OFL],
+  ] },
+];
+
 // ---------------------------------------------------------------------------------------------------------------
 // The page
 // ---------------------------------------------------------------------------------------------------------------
 
 export default function Settings() {
   const settings = useStore((s) => s.settings);
-  const sessions = useStore((s) => s.sessions.length);
+  const log = useStore((s) => s.sessions);
+  const sessions = log.length;
   const weighIns = useStore((s) => s.body.length);
   const live = useStore((s) => !!s.active);
   const online = useOnline();
   const m = soundModel(settings);
   const vibe = vibeOf(settings);
   const later = useAfterCut();
+  const now = today();
 
   // ---- data ----
   const [pending, setPending] = useState<AppState | null>(null);
@@ -283,10 +372,11 @@ export default function Settings() {
   const [restoring, setRestoring] = useState(false);
   const [importError, setImportError] = useState('');
   const [exported, setExported] = useState(false);
-  const [dataNote, setDataNote] = useState('');
+  const [note, setNote] = useState('');
   const [info, setInfo] = useState(backupInfo());
   const [backing, setBacking] = useState<'' | 'busy' | 'done' | 'failed'>('');
   const [copyFailed, setCopyFailed] = useState(false);
+  const [showCode, setShowCode] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => onBackupChange(() => setInfo({ ...backupInfo() })), []);
   useEffect(() => { if (!exported) return; const t = setTimeout(() => setExported(false), 2400); return () => clearTimeout(t); }, [exported]);
@@ -296,26 +386,44 @@ export default function Settings() {
   // ---- the end ----
   const [over, setOver] = useState(false);
   const [erase, setErase] = useState(false);
+  const [typed, setTyped] = useState('');
   const [clearBody, setClearBody] = useState(false);
   const [keepDay, setKeepDay] = useState<'today' | 'keep'>('today');
-  const [endNote, setEndNote] = useState('');
+  const sure = typed.trim().toLowerCase() === 'erase';
 
   // ---- about ----
   const [installable, setInstallable] = useState(canInstall());
   useEffect(() => { const off = onInstallChange(() => setInstallable(canInstall())); return () => { off(); }; }, []);
   const standalone = isStandalone();
   const quota = useQuota();
+  const [licences, setLicences] = useState(false);
 
   // ---- day 1 ----
   const day1 = settings.startDate || META.startDate;
   // the date is set down in place when it changes here, never when the page arrives
   const arrivedWith = useRef(day1);
-  const [pick, setPick] = useState('');
-  const setDay1 = (d: string) => setState((s) => ({ ...s, settings: { ...s.settings, startDate: d } }));
+  // the Day 1 the sheet asks about (kept while the sheet leaves, so its words hold still)
+  const [moving, setMoving] = useState(false);
+  const [target, setTarget] = useState('');
+  // the move just made, for ten seconds of Undo: what was stored, the date it meant, the new date
+  const [moved, setMoved] = useState<{ stored?: string; was: string; to: string; back?: boolean } | null>(null);
+  useEffect(() => { if (!moved) return; const t = setTimeout(() => setMoved(null), moved.back ? 2400 : 10000); return () => clearTimeout(t); }, [moved]);
+  const ask = (d: string) => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d !== day1) { setTarget(d); setMoving(true); } };
+  const moveDay1 = () => {
+    const stored = getState().settings.startDate;
+    setState((s) => ({ ...s, settings: { ...s.settings, startDate: target } }));
+    setMoving(false);
+    setMoved({ stored, was: day1, to: target });
+  };
+  const undoDay1 = () => {
+    if (!moved || moved.back) return;
+    setState((s) => ({ ...s, settings: { ...s.settings, startDate: moved.stored } }));
+    setMoved({ ...moved, back: true });
+  };
 
   // ---- handlers (the same ones this page always had) ----
   const chooseVibe = (v: Vibe) => {
-    patch({ vibe: v });
+    setState((s) => ({ ...s, settings: { ...s.settings, ...vibePatch(s.settings, v) } }));
     // the Cold Open answers at once: the slash, and the lamp dips
     if (v === 'cold') { void vfx('slash', { gain: 0.7 }); ambient.pulse('flicker'); }
   };
@@ -323,9 +431,10 @@ export default function Settings() {
   const startOver = (d: string) => {
     setState((s) => ({ ...s, sessions: [], active: null, habits: {}, body: clearBody ? [] : s.body, settings: { ...s.settings, startDate: d } }));
     try { localStorage.removeItem('tempo.punched'); } catch { /* ignore */ }
-    setOver(false); setClearBody(false);
-    setEndNote(`Fresh start. Day 1 is ${fmtLong(d)}.`);
+    setOver(false); setClearBody(false); setMoved(null);
+    setNote(`Fresh start. Day 1 is ${fmtLong(d)}.`);
   };
+  const closeErase = () => { setErase(false); setTyped(''); };
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -357,6 +466,7 @@ export default function Settings() {
   const wallOn = !(settings.battery === 'on' || settings.dataSaver || settings.clean);
   const engine = hapticEngine();
   const foundAt = found ? new Date(found) : null;
+  const chevron = <Icon name="chevron-right" size={16} />;
 
   return (
     <div className="st-page-wrap">
@@ -373,7 +483,7 @@ export default function Settings() {
             <Row icon="replay" label="Replay the Cold Open" onPress={() => { unlockAudio(); replayIntro(); }} />
           </div>
           <div className="st-plate plate">
-            <Row icon={m.on ? 'sound-on' : 'sound-off'} label="Sound" on={m.on} onToggle={(v) => { unlockAudio(); patch(soundPatch.master(v)); }} />
+            <Row icon={m.on ? 'sound-on' : 'sound-off'} label="Sound" master on={m.on} onToggle={(v) => { unlockAudio(); patch(soundPatch.master(v)); }} />
             <Volume value={m.volume} on={m.on} />
             <Row icon="narrator" label="Narrator" on={m.channels.narrator > 0} disabled={!m.on}
               onToggle={(v) => { patch(soundPatch.narrator(v)); if (v) narrate('set', { gap: 0 }); }} />
@@ -382,25 +492,33 @@ export default function Settings() {
             <Row icon="timer" label="Rest clicks" on={m.restClicks} disabled={!m.on} onToggle={(v) => patch(soundPatch.restClicks(v))} />
           </div>
           <div className="st-plate plate">
-            <Row icon="layers" label="Living wall" help="Off holds the room still." on={wallOn}
+            <Row icon="layers" label="Living wall" help="Off holds the room still." master on={wallOn}
               onToggle={(v) => patch(v ? { battery: settings.battery === 'on' ? 'auto' : settings.battery, dataSaver: false, clean: false } : { battery: 'on' })} />
-            <Row icon="haptics" label="Haptics" help={engine === 'none' ? 'Nothing to feel on this device' : undefined} on={settings.haptics} onToggle={(v) => patch({ haptics: v })}
-              aside={<Button variant="quiet" size="sm" className="st-test" disabled={!settings.haptics || engine === 'none'} onClick={() => haptic('success')}>Test</Button>} />
+            {/* Test sits under the label, well clear of the switch; when there is nothing to feel, the line says why */}
+            <Row icon="haptics" label="Haptics" on={settings.haptics} onToggle={(v) => patch({ haptics: v })}
+              help={engine === 'none' ? 'Nothing to feel on this device' : settings.haptics ? undefined : 'Turn haptics on to test.'}
+              action={<Button variant="quiet" size="sm" className="st-test" onClick={() => haptic('success')}>Test</Button>} />
           </div>
         </Group>
 
         {/* below the fold: drawn once the cut has landed, behind a block of about the same height */}
         {later ? (<>
-          <Group id="program" title="Program">
+          <Group id="program" title="Program"
+            foot={moved ? (
+              <div className="st-note st-moved" role="status">
+                <Icon key={moved.back ? 'back' : 'now'} name="check" size={16} stamp />
+                <span>{moved.back ? `Day 1 is back to ${dayName(moved.was)}.` : `Day 1 is now ${dayName(moved.to)}.`}</span>
+                {!moved.back && <Button variant="quiet" size="sm" className="st-undo" onClick={undoDay1}>Undo</Button>}
+              </div>
+            ) : null}>
             <div className="st-plate plate">
               <Row icon="calendar" label="Day 1" wide help="Your weeks start on its weekday. Moving it keeps everything you logged."
                 end={<span key={day1} className={`st-value${day1 !== arrivedWith.current ? ' st-swap' : ''}`}>{fmtLong(day1)}</span>}>
                 <div className="st-pair">
-                  <Button size="sm" disabled={day1 === todayISO()} onClick={() => setDay1(todayISO())}>Day 1 is today</Button>
+                  <Button size="sm" disabled={day1 === now} onClick={() => ask(now)} aria-haspopup="dialog">Day 1 is today</Button>
                   <label className="btn btn-sm btn-secondary st-date" data-press="">
                     Pick a date
-                    <input type="date" aria-label="Pick your Day 1" value={pick || day1}
-                      onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { setPick(v); setDay1(v); } }} />
+                    <input type="date" aria-label="Pick your Day 1" value={moving ? target : day1} onChange={(e) => ask(e.target.value)} />
                   </label>
                 </div>
               </Row>
@@ -413,18 +531,28 @@ export default function Settings() {
           </Group>
 
           <Group id="data" title="Data and backup"
-            foot={dataNote ? <p className="st-note" role="status"><Icon name="check" size={16} stamp />{dataNote}</p> : null}>
+            foot={note ? <p className="st-note" role="status"><Icon name="check" size={16} stamp />{note}</p> : null}>
             <div className="st-plate plate">
               <Row icon="backup" label="Back up now" help={backupHelp} tone={backupTone} disabled={backing === 'busy' || !online} onPress={() => void backUp()} />
-              <Row icon="copy" label="Recovery code" wide end={<CopyCode code={mine} onFail={() => setCopyFailed(true)} />}>
-                <Code code={mine} />
-                <p className="st-help">{copyFailed ? 'Select the code and copy it.' : 'On a new phone it restores everything.'}</p>
+              <Row glyph={<KeyGlyph />} label="Recovery code" wide help={copyFailed ? 'Select the code and copy it.' : 'On a new phone it restores everything.'}>
+                <Code code={mine} shown={showCode} />
+                <div className="st-pair st-code-actions">
+                  <CopyCode code={mine} onFail={() => { setCopyFailed(true); setShowCode(true); }} />
+                  <Button variant="quiet" size="sm" className="st-show" onClick={() => setShowCode((v) => !v)}>{showCode ? 'Hide' : 'Show'}</Button>
+                </div>
               </Row>
               <Row icon="restore" label="Restore from a code" help={online ? undefined : 'Needs a connection'} disabled={!online}
-                onPress={() => setRestoring(true)} aria-haspopup="dialog" end={<Icon name="chevron-right" size={16} />} />
-              <Row icon="export" label="Export JSON" help={exported ? 'Downloaded' : undefined} tone="core" onPress={exportJson} />
-              <Row icon="import" label="Import JSON" help={importError || undefined} tone="cut" onPress={() => file.current?.click()} aria-haspopup="dialog" />
+                onPress={() => setRestoring(true)} aria-haspopup="dialog" end={chevron} />
+              <Row icon="export" label="Export a backup file" help={exported ? 'Downloaded' : undefined} tone="core" onPress={exportJson} />
+              <Row icon="import" label="Import a backup file" help={importError || undefined} tone="cut" onPress={() => file.current?.click()} aria-haspopup="dialog" />
               <input ref={file} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => onFile(e.target.files?.[0])} />
+            </div>
+            {/* the two that wipe the log, last, each saying what it removes. They only fill with blood inside their sheets. */}
+            <div className="st-plate plate" aria-label="Start over or erase" role="group">
+              <Row icon="restart" danger label="Start over" help="Clears workouts, the session in progress and habit check-offs. Weigh-ins stay unless you choose."
+                onPress={() => { setKeepDay('today'); setOver(true); }} aria-haspopup="dialog" end={chevron} />
+              <Row icon="trash" danger label="Erase all data" help="Removes everything on this phone and replaces the cloud backup."
+                onPress={() => { setTyped(''); setErase(true); }} aria-haspopup="dialog" end={chevron} />
             </div>
           </Group>
 
@@ -433,30 +561,19 @@ export default function Settings() {
               <ul className="st-credits" aria-label="Credits">
                 <li>
                   <span className="text-bone">Exercise data and videos provided by MuscleWiki.com</span>. They stream
-                  from <a className="st-link" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored here.
+                  from <a className="st-link hit xtall" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored here.
                 </li>
-                <li>Type: Bodoni Moda, Instrument Sans and Martian Mono; on the TV, Big Shoulders, Special Elite, VT323 and Mr Dafoe. SIL Open Font License.</li>
                 <li>The narrator and the sounds were made for this app with ElevenLabs.</li>
                 <li className="st-version">Version <span className="t-data">{version}</span></li>
               </ul>
             )}>
-            {!standalone && (
-              <div className="st-plate plate">
-                {installable
-                  ? <Row icon="install" label="Install the app" help="Works offline in the gym." onPress={() => void install()} />
-                  : <Row icon="install" label="Install the app" help="Share, then Add to Home Screen." />}
-              </div>
-            )}
-          </Group>
-
-          {/* the end: set apart. These only fill with blood inside their sheets. */}
-          <section className="st-zone" aria-label="Start over or erase">
-            <div className="st-zone-pair">
-              <Button variant="destructive" onClick={() => { setKeepDay('today'); setOver(true); }} aria-haspopup="dialog">Start over</Button>
-              <Button variant="destructive" onClick={() => setErase(true)} aria-haspopup="dialog">Erase all data</Button>
+            <div className="st-plate plate">
+              {!standalone && (installable
+                ? <Row icon="install" label="Install the app" help="Works offline in the gym." onPress={() => void install()} />
+                : <Row icon="install" label="Install the app" help="Share, then Add to Home Screen." />)}
+              <Row icon="info" label="Licences" help="The type this app is set in." onPress={() => setLicences(true)} aria-haspopup="dialog" end={chevron} />
             </div>
-            {endNote && <p className="st-note" role="status"><Icon name="check" size={16} stamp />{endNote}</p>}
-          </section>
+          </Group>
         </>) : <div className="st-later" aria-hidden="true" />}
       </div>
       </div>
@@ -470,12 +587,28 @@ export default function Settings() {
               {plural(pending.sessions.length, 'session')} and {plural(pending.body.length, 'weigh-in')}.
             </p>
             <div className="st-sheet-actions">
-              <Button variant="primary" size="lg" onClick={() => { replaceState(mergeStates(getState(), pending)); closeData(); setDataNote('Merged with this phone.'); }}>Merge with my data</Button>
-              <Button onClick={() => { replaceState({ ...pending, settings: getState().settings }); closeData(); setDataNote('Replaced from the backup.'); }}>Replace my data</Button>
+              <Button variant="primary" size="lg" onClick={() => { replaceState(mergeStates(getState(), pending)); closeData(); setNote('Merged with this phone.'); }}>Merge with my data</Button>
+              <Button onClick={() => { replaceState({ ...pending, settings: getState().settings }); closeData(); setNote('Replaced from the backup.'); }}>Replace my data</Button>
             </div>
-            <p className="st-sheet-foot">Merge adds what this phone is missing. Replace swaps this phone's log for the backup; your settings stay.</p>
+            <p className="st-sheet-foot">Merge adds what this phone is missing. Replace swaps this phone’s log for the backup; your settings stay.</p>
           </>
         ) : <RestoreForm onFound={onRestore} />}
+      </Sheet>
+
+      {/* moving Day 1: what changes, in plain words, before anything does */}
+      <Sheet open={moving} onClose={() => setMoving(false)} title="Move Day 1?">
+        {target && (
+          <>
+            <p className="t-body">{moveWords(log, day1, target, now)}</p>
+            <p className="st-sheet-foot">
+              {weekday(target) !== weekday(day1) ? `Weeks start on ${fmtWeekday(target, true)}s. ` : ''}Nothing you logged is removed.
+            </p>
+            <div className="st-sheet-actions">
+              <Button variant="primary" size="lg" onClick={moveDay1}>{target === now ? 'Make today Day 1' : `Make ${fmtShort(target)} Day 1`}</Button>
+              <Button onClick={() => setMoving(false)}>Cancel</Button>
+            </div>
+          </>
+        )}
       </Sheet>
 
       <Sheet open={over} onClose={() => setOver(false)} title="Start over?">
@@ -483,10 +616,10 @@ export default function Settings() {
           <div><dt>Removed</dt><dd>{sentence([sessions > 0 && plural(sessions, 'logged session'), live && 'the session in progress', 'your habit check-offs', clearBody && weighIns > 0 && plural(weighIns, 'weigh-in')])}</dd></div>
           <div><dt>Kept</dt><dd>{sentence([!clearBody && weighIns > 0 && plural(weighIns, 'weigh-in'), 'your settings'])}</dd></div>
         </dl>
-        <p className="st-sheet-foot">The cloud backup follows within a minute.</p>
+        <p className="st-sheet-foot">Your cloud backup is replaced within a minute.</p>
         <div className="st-sheet-rows">
           <Row icon="scale" label="Also clear weigh-ins" help={weighIns ? plural(weighIns, 'entry', 'entries') : 'None logged'} on={clearBody} onToggle={setClearBody} disabled={!weighIns} data-haptic="medium" />
-          {day1 !== todayISO() && (
+          {day1 !== now && (
             <div className="st-sheet-choice">
               <p className="t-label" id="st-day1-choice">Day 1</p>
               <Choice value={keepDay} onChange={setKeepDay} labelledBy="st-day1-choice"
@@ -494,18 +627,39 @@ export default function Settings() {
             </div>
           )}
         </div>
-        <Button variant="destructive" confirm size="lg" className="mt-6 w-full" data-haptic="heavy" onClick={() => startOver(keepDay === 'today' ? todayISO() : day1)}>Start over</Button>
+        <Button variant="destructive" confirm size="lg" className="mt-6 w-full" data-haptic="heavy" onClick={() => startOver(keepDay === 'today' ? now : day1)}>Start over</Button>
       </Sheet>
 
-      <Sheet open={erase} onClose={() => setErase(false)} title="Erase everything?">
+      {/* erase: the word first. The button stays dead until it is typed. */}
+      <Sheet open={erase} onClose={closeErase} title="Erase everything?">
         <dl className="st-terms">
           <div><dt>Removed</dt><dd>{sentence([sessions > 0 && plural(sessions, 'logged session'), weighIns > 0 && plural(weighIns, 'weigh-in'), 'your habits', 'your settings'])}</dd></div>
           <div><dt>Kept</dt><dd>Your recovery code.</dd></div>
         </dl>
-        <p className="st-sheet-foot">The cloud backup follows within a minute.</p>
-        <div className="st-sheet-actions">
-          <Button icon={exported ? 'check' : 'export'} onClick={exportJson} aria-live="polite">{exported ? 'Downloaded' : 'Export a copy first'}</Button>
-          <Button variant="destructive" confirm size="lg" data-haptic="heavy" onClick={() => { replaceState(emptyState()); setErase(false); setEndNote('Erased. This phone starts fresh.'); }}>Erase</Button>
+        <p className="st-sheet-foot is-plain">Your cloud backup is replaced within a minute. Export a copy first.</p>
+        <Button icon={exported ? 'check' : 'export'} className="mt-5 w-full" onClick={exportJson} aria-live="polite">{exported ? 'Downloaded' : 'Export a copy first'}</Button>
+        <label className="st-confirm">
+          <span className="t-label">Type <span className="st-word">erase</span> to confirm</span>
+          <input className="field" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off"
+            spellCheck={false} enterKeyHint="done" aria-describedby="st-erase-what" />
+        </label>
+        <p id="st-erase-what" className="sr-only">Erase stays off until the word is typed.</p>
+        <Button variant="destructive" confirm size="lg" className="mt-3 w-full" data-haptic="heavy" disabled={!sure}
+          onClick={() => { if (!sure) return; replaceState(emptyState()); closeErase(); setMoved(null); setNote('Erased. This phone starts fresh.'); }}>Erase</Button>
+      </Sheet>
+
+      <Sheet open={licences} onClose={() => setLicences(false)} title="Licences">
+        <div className="st-licences">
+          {TYPE.map(({ group, fonts }) => (
+            <section key={group} aria-label={group}>
+              <p className="t-label">{group}</p>
+              <ul>
+                {fonts.map(([name, copyright, licence]) => (
+                  <li key={name}><span className="st-font">{name}</span><span>{copyright}</span><span>{licence}</span></li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </Sheet>
     </div>

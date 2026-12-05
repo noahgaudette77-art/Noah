@@ -1,32 +1,35 @@
 import { MotionConfig } from 'framer-motion';
 import { type ComponentType, type ReactNode, Suspense, lazy, startTransition, useEffect, useMemo, useRef, useState } from 'react';
-import { Skeleton } from './components/ui';
 import { Shell } from './components/Shell';
-import { ErrorBoundary } from './components/states';
+import { ErrorBoundary, PageSkeleton } from './components/states';
 import { Ambient, setAmbientForPath } from './ambient';
 import { ColdOpen } from './components/ColdOpen';
+import { EXERCISES } from './data/program';
 import { match, setReady, setStager, useRoute, useTarget } from './lib/router';
-import { RouteStack, type StackPage, setStaging } from './motion/route';
+import { RouteStack, type StackPage, afterCut, setStaging } from './motion/route';
 import { getState, useStore } from './logic/store';
 import { execLevel, vibeOf } from './logic/storage';
+import { programDay } from './logic/schedule';
 import Today from './screens/Today';
 
 // Today is in the first download. Every other page is its own chunk, fetched while the app is idle, so a cut lands
 // on the finished page: once a chunk is in, its page renders in the same pass as the cut. A page whose chunk is
-// still on its way holds its cut for it (the tab has already lit), and shows a skeleton only if that takes too long.
+// still on its way holds its cut for it (the tab has already lit), and shows its own skeleton (states.tsx: its
+// header and its first fold, at their real places) only if that takes too long. The page then lands into that
+// skeleton: its title is already there and does not rise again (.sk-landed), and nothing moves.
 type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
-const PageSkeleton = () => <div className="gutter mx-auto max-w-5xl space-y-5 pt-16"><Skeleton className="h-24 w-64" /><Skeleton className="h-80" /><Skeleton className="h-72" /></div>;
 function chunk<P extends object>(load: Loader<P>) {
   let Now: ComponentType<P> | null = null;
   let pending: Promise<{ default: ComponentType<P> }> | null = null;
   // one fetch at a time; a failed one is forgotten, so the next ask (a retry, the next visit) fetches again
   const warm = () => (pending ??= load().then((m) => { Now = m.default; return m; }, (e) => { pending = null; throw e; }));
-  function Page(props: P) {
+  /** `at`: the path the page stands for, so its skeleton is its own */
+  function Page({ at, ...props }: P & { at: string }) {
     // decided once per mount, so a page that began on the skeleton is not remounted when the chunk lands
     const [Ready] = useState(() => Now);
     const Late = useMemo(() => lazy(warm) as unknown as ComponentType<P>, []);
-    if (Ready) return <Ready {...props} />;
-    return <Suspense fallback={<PageSkeleton />}><Late {...props} /></Suspense>;
+    if (Ready) return <Ready {...(props as P)} />;
+    return <Suspense fallback={<PageSkeleton path={at} />}><div className="sk-landed"><Late {...(props as P)} /></div></Suspense>;
   }
   return { Page, warm, loaded: () => Now !== null };
 }
@@ -54,18 +57,30 @@ function chunkFor(path: string) {
 
 function screenFor(path: string) {
   if (path === '/') return <Today />;
-  if (path === '/week') return <Week.Page />;
-  if (path === '/workout') return <Workout.Page />;
-  if (path === '/body') return <Body.Page />;
-  if (path === '/history') return <History.Page />;
-  if (path === '/settings') return <Settings.Page />;
+  if (path === '/week') return <Week.Page at={path} />;
+  if (path === '/workout') return <Workout.Page at={path} />;
+  if (path === '/body') return <Body.Page at={path} />;
+  if (path === '/history') return <History.Page at={path} />;
+  if (path === '/settings') return <Settings.Page at={path} />;
   let m = match(path, '/exercise/:id');
-  if (m) return <ExerciseDetail.Page id={m.id} />;
+  if (m) return <ExerciseDetail.Page at={path} id={m.id} />;
   m = match(path, '/day/:date');
-  if (m) return <DayScreen.Page date={m.date} />;
+  if (m) return <DayScreen.Page at={path} date={m.date} />;
   m = match(path, '/summary/:id');
-  if (m) return <Summary.Page id={m.id} />;
+  if (m) return <Summary.Page at={path} id={m.id} />;
   return <Today />;
+}
+
+/** What a page is called (its header when it fails to load, and the document's title) and where its Back goes. */
+function titleFor(path: string): { title: string; back?: string } {
+  const tabs: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };
+  if (tabs[path]) return { title: tabs[path] };
+  if (path.startsWith('/summary/')) return { title: 'Session complete', back: '/history' };
+  let m = match(path, '/exercise/:id');
+  if (m) return { title: EXERCISES[m.id]?.name ?? 'Exercise', back: '/' };
+  m = match(path, '/day/:date');
+  if (m) return { title: programDay(m.date).plan.title, back: '/week' };
+  return { title: 'N/G12 Iron Room' };
 }
 
 if (typeof window !== 'undefined') {
@@ -96,12 +111,10 @@ export default function App() {
   const path = useRoute();
   // Day 1 can move (Settings); re-mount the page so every date-based view recomputes
   const day1 = useStore((s) => s.settings.startDate ?? '');
-  // the wall behind every page follows the route
-  useEffect(() => { setAmbientForPath(path); }, [path]);
-  useEffect(() => {
-    const titles: Record<string, string> = { '/': 'Today', '/week': 'Week', '/body': 'Progress', '/history': 'History', '/settings': 'Settings', '/workout': 'Session' };
-    document.title = `${titles[path] ?? (path.startsWith('/summary') ? 'Session complete' : 'N/G12 Iron Room')} · N/G12`;
-  }, [path]);
+  // the wall behind every page follows the route, once the cut is over: it holds still under the edge (DESIGN.md
+  // section 6) and then its light changes on the page that has arrived
+  useEffect(() => afterCut(() => setAmbientForPath(path)), [path]);
+  useEffect(() => { document.title = `${titleFor(path).title} · N/G12`; }, [path]);
 
   // chrome confirms in place: the tab bar follows the tap at once, the page follows in its cut. Into or out of a
   // focus screen the bar is part of the page being cut, so it waits for the page.
@@ -130,7 +143,8 @@ export default function App() {
     const keep = new Map<string, ReactNode>();
     const page = (p: string): StackPage => {
       const id = p === '/settings' ? p : `${p}|${day1}`;
-      const node = nodes.current.get(id) ?? <ErrorBoundary key={p}>{screenFor(p)}</ErrorBoundary>;
+      // a page that fails keeps its own header; the panel stands under it
+      const node = nodes.current.get(id) ?? <ErrorBoundary key={p} {...titleFor(p)}>{screenFor(p)}</ErrorBoundary>;
       keep.set(id, node);
       return { id, node };
     };

@@ -127,8 +127,12 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
   );
 }
 
-/** A switch row. 52 by 32: off is iron with a concrete knob, on is amber with an ink knob. */
-export function Toggle({ checked, onChange, label, detail, icon }: { checked: boolean; onChange: (v: boolean) => void; label: string; detail?: string; icon?: IconName }) {
+/**
+ * A switch row. 52 by 32: off is iron with a concrete knob; on is bone with an ink knob. A `master` switch (one that
+ * turns a whole group on, like Sound or the living wall) is lit when it is on: amber with an ink knob. Amber is light,
+ * so a column of switches never glows (DESIGN.md section 4 and rule 1).
+ */
+export function Toggle({ checked, onChange, label, detail, icon, master = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; detail?: string; icon?: IconName; master?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="press-row flex min-h-[64px] w-full items-center justify-between gap-4 py-2 text-left">
       <span className="flex min-w-0 items-center gap-3">
@@ -138,7 +142,7 @@ export function Toggle({ checked, onChange, label, detail, icon }: { checked: bo
           {detail && <span className="t-body-2 block text-dim">{detail}</span>}
         </span>
       </span>
-      <span className="toggle"><span className="toggle-knob" /></span>
+      <span className={master ? 'toggle is-master' : 'toggle'}><span className="toggle-knob" /></span>
     </button>
   );
 }

@@ -1,11 +1,12 @@
-/* WEEK, THE WEEKLY REPORT AND HISTORY (DESIGN.md sections 3, 4, 6 and 8; taste board rows 14, 18, 19 and 24).
-   Surfaces, type and buttons come from src/styles/index.css; the bars come from src/charts. Colours are DESIGN.md
-   section 1 only; every duration and curve is a token from src/motion/motion.css; only transform, translate and
-   opacity move.
+/* WEEK, THE WEEKLY REPORT AND HISTORY (DESIGN.md sections 3, 4, 6 and 8; taste board rows 14, 18, 19, 21 and 24).
+   Surfaces, type and buttons come from src/styles/index.css; the bars come from src/charts; the report's sheet is the
+   shared one (src/components/Sheet.tsx). Colours are DESIGN.md section 1 only; every duration and curve is a token
+   from src/motion/motion.css; only transform, translate and opacity move.
 
-   .wk-*   Week: the week read without an axis, the date rail (today's row is the one under the lamp), the year
-   .wr-*   the weekly report: one page on bone stock (src/components/WeekReport.tsx)
-   .hx-*   History: three totals in one ruled row, then a timeline by week that reveals as it scrolls
+   .wk-*   Week: the report row, the week read without an axis, the date rail (today's row is the one under the
+           lamp), the year
+   .wr-*   the weekly report: a 64 px row that opens a full-height sheet of bone stock (src/components/WeekReport.tsx)
+   .hx-*   History: the all-time ledger, then a timeline by week that reveals as it scrolls
 */
 
 .wk-page, .hx-page { overflow-anchor: none; overflow-x: clip;
@@ -28,30 +29,41 @@
   text-decoration-color: rgb(238 233 222 / 0.5); white-space: nowrap; }
 .wk-pager { display: flex; gap: 8px; }
 
-/* the week turns as one piece: the bars and the rail (arrow taps come in from the side they point to) */
+/* the week before's report: leading the page in the first three days of a week, under the rail after that */
+.wk-lead { margin-bottom: 24px; }
+.wk-report { margin-top: 32px; }
+
+/* the rail turns with the week (arrow taps come in from the side they point to) */
 .wk-turn-in[data-from='1'] { animation: wk-turn-next var(--dur-base) var(--ease-weight) both; }
 .wk-turn-in[data-from='-1'] { animation: wk-turn-prev var(--dur-base) var(--ease-weight) both; }
 @keyframes wk-turn-next { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes wk-turn-prev { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 
 /* ---------- the week without an axis ---------- */
+/* A soot scrim under the chart only, soft at every edge: the brick steps back so the bars and their figures read.
+   It belongs to the chart's frame, which holds still when the week turns. */
+.wk-chart { position: relative; isolation: isolate; }
+.wk-chart::before { content: ''; position: absolute; z-index: -1; inset: -28px 0 -20px; background: rgb(13 11 9 / 0.7); pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent), linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent), linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-composite: intersect; }
 .wk-chart .bars { margin-top: 4px; }
 /* slimmer than the default: seven figures over seven bars, not seven slabs */
 .wk-chart .bars-bar { width: min(20px, 46%); }
-/* this chart stands on the lit wall: its quiet labels step up one level so they hold AA there */
 .wk-chart .bars-day { color: var(--concrete); }
 .wk-chart .bars-day.is-today { color: var(--amber); }
 .wk-chart .bars-val.is-zero { color: var(--concrete); }
-/* a day still to come is the plan, not the record: an outline (Today's planned cells), its figure a step down.
-   The outline's sides hold their width while the bar scales; Week.tsx sets --b, --e and --v per planned day. */
-.wk-chart .bars-col:nth-child(1) { --bar: var(--b1); --edge: var(--e1); --val: var(--v1); }
-.wk-chart .bars-col:nth-child(2) { --bar: var(--b2); --edge: var(--e2); --val: var(--v2); }
-.wk-chart .bars-col:nth-child(3) { --bar: var(--b3); --edge: var(--e3); --val: var(--v3); }
-.wk-chart .bars-col:nth-child(4) { --bar: var(--b4); --edge: var(--e4); --val: var(--v4); }
-.wk-chart .bars-col:nth-child(5) { --bar: var(--b5); --edge: var(--e5); --val: var(--v5); }
-.wk-chart .bars-col:nth-child(6) { --bar: var(--b6); --edge: var(--e6); --val: var(--v6); }
-.wk-chart .bars-col:nth-child(7) { --bar: var(--b7); --edge: var(--e7); --val: var(--v7); }
-.wk-chart .bars-col > .bars-bar:not(.is-zero) { background: var(--bar, var(--bone)); box-shadow: inset 0 0 0 1.5px var(--edge, transparent); }
+/* A day done is concrete, its figure bone. A day still to come is the plan: solid iron, its figure a step down.
+   Week.tsx sets --b and --v for each planned day. */
+.wk-chart .bars-col:nth-child(1) { --bar: var(--b1); --val: var(--v1); }
+.wk-chart .bars-col:nth-child(2) { --bar: var(--b2); --val: var(--v2); }
+.wk-chart .bars-col:nth-child(3) { --bar: var(--b3); --val: var(--v3); }
+.wk-chart .bars-col:nth-child(4) { --bar: var(--b4); --val: var(--v4); }
+.wk-chart .bars-col:nth-child(5) { --bar: var(--b5); --val: var(--v5); }
+.wk-chart .bars-col:nth-child(6) { --bar: var(--b6); --val: var(--v6); }
+.wk-chart .bars-col:nth-child(7) { --bar: var(--b7); --val: var(--v7); }
+.wk-chart .bars-col > .bars-bar:not(.is-zero) { background: var(--bar, var(--concrete)); }
 .wk-chart .bars-col > .bars-val:not(.is-zero) { color: var(--val, var(--bone)); }
 
 /* ---------- the date rail ---------- */
@@ -87,29 +99,23 @@
 .wk-day[data-today] .wk-meta { color: var(--concrete); }
 .wk-day[data-today] .wk-chev { color: var(--concrete); }
 
-/* ---------- the year: fifty-two weeks, four rows of thirteen. A cell fills as its sessions are logged. ---------- */
+/* ---------- the year: once eight weeks have passed. Four rows of thirteen, each named at its left edge. ---------- */
 .wk-year { margin-top: 48px; }
-.wk-grid { margin-top: 12px; }
-.wk-q { position: relative; padding-top: 20px; }
-.wk-q + .wk-q { margin-top: 4px; }
+.wk-grid { display: grid; gap: 8px; margin-top: 16px; }
+.wk-q { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; }
+/* the row's first week, in a cell of its own */
+.wk-q-label { line-height: 14px; color: var(--dim); white-space: nowrap; }
 .wk-q-cells { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
-/* a week is a laid course: 12 px high, as wide as the row allows (never under 8) */
-.wk-cell { position: relative; height: 12px; min-width: 8px; border-radius: 2px; background: rgb(238 233 222 / 0.07); overflow: hidden; }
-.wk-cell[data-s='past'] { background: rgb(238 233 222 / 0.14); }
+/* a week is a laid course: 14 px high, as wide as the row allows (never under 8) */
+.wk-cell { position: relative; height: 14px; min-width: 8px; border-radius: 2px; background: rgb(238 233 222 / 0.07); overflow: hidden; }
+.wk-cell[data-s='past'] { background: rgb(238 233 222 / 0.12); }
+/* it fills by the share of its sessions logged: a done week is concrete to the top */
 .wk-cell > i { position: absolute; inset: 0; background: var(--concrete); transform: scaleY(var(--f, 0)); transform-origin: 50% 100%; }
-/* the current week is live: outlined, and filling in amber */
-.wk-cell[data-s='now'] { background: rgb(255 154 46 / 0.16); box-shadow: 0 0 0 1px var(--soot), 0 0 0 2.5px var(--amber); overflow: visible; }
+/* this week is live: outlined in amber, filling in amber */
+.wk-cell[data-s='now'] { background: rgb(255 154 46 / 0.14); box-shadow: 0 0 0 1px var(--soot), 0 0 0 2.5px var(--amber); overflow: visible; }
 .wk-cell[data-s='now'] > i { border-radius: 2px; background: var(--amber); }
-/* the week being read, when it is not this one */
-.wk-cell[data-open] { box-shadow: 0 0 0 1px var(--soot), 0 0 0 2.5px var(--bone); overflow: visible; }
-.wk-q-label { position: absolute; top: 0; left: 0; line-height: 14px; color: var(--dim); white-space: nowrap; }
-.wk-q-mark { position: absolute; top: 0; left: calc((var(--c) + 0.5) * (100% + 4px) / 13 - 2px); transform: translateX(-50%); line-height: 14px; color: var(--amber); white-space: nowrap; }
-.wk-q-mark[data-edge='start'] { left: 0; transform: none; }
-.wk-q-mark[data-edge='end'] { left: auto; right: 0; transform: none; }
-
-/* the report and the year hold their place until the cut is under way (Week.tsx, useAfterCut) */
-.wk-later { height: 176px; }
-.wk-later[data-report] { height: 832px; }
+/* the week being read, when it is not this one: outlined, never filled */
+.wk-cell[data-open] { box-shadow: 0 0 0 1px var(--soot), 0 0 0 2px var(--concrete); overflow: visible; }
 
 @media (min-width: 1024px) {
   .wk-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
@@ -117,81 +123,111 @@
 }
 
 /* =====================================================================================================
-   THE WEEKLY REPORT: one page on bone stock, ink type, one blood seal if a record fell
+   THE WEEKLY REPORT
    ===================================================================================================== */
-.wr-wrap { margin-top: 48px; }
-.wr { padding: 20px 20px 8px; background-color: var(--bone); background-size: 256px 256px; overflow: hidden; }
-.wr-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.wr-top > .t-data-s { color: rgb(var(--ink-faded-rgb)); white-space: nowrap; }
-.wr-title { font-family: var(--sans); font-size: 13px; line-height: 1.3; font-weight: 600; color: var(--ink); }
 
-/* the answer: one figure in Bodoni, its "of four" and its unit on the same baseline */
-.wr-lead { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; min-height: 88px; }
-.wr-fig { display: flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--ink); white-space: nowrap; }
-.wr-fig > .t-numeral-1 { margin-left: -0.04em; font-size: clamp(72px, 22vw, 88px); }
-.wr-fig > .t-numeral-3 { color: rgb(var(--ink-faded-rgb)); }
-.wr-fig > .t-label { margin-left: 2px; }
-.wr-seal { flex: none; margin: -8px -10px -8px 0; }
+/* the row that opens it: 64 px, a plate, with a small page of bone stock carrying the answer */
+.wr-link { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; text-align: left; }
+.wr-link-page { flex: none; display: grid; place-items: center; width: 34px; height: 42px; border-radius: 3px; background: var(--bone); color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--bone-hi), inset 0 -1px 0 var(--bone-2);
+  font-family: var(--display); font-size: 24px; line-height: 1; font-weight: 500; font-variant-numeric: lining-nums; }
+.wr-link-text { flex: 1; min-width: 0; }
+.wr-link-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; color: var(--bone); }
+.wr-link-line { display: block; margin-top: 2px; }
+.wr-link-chev { flex: none; color: var(--concrete); }
 
-/* the week as seven small bars, in ink */
-.wr-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 16px; }
-.wr-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.wr-bar-plot { position: relative; width: 100%; height: 48px; box-shadow: inset 0 -1px 0 rgb(var(--ink-rgb) / 0.22); }
-.wr-bar-plot > i { position: absolute; left: 50%; bottom: 0; width: min(18px, 56%); height: 100%; margin-left: calc(min(18px, 56%) / -2); background: var(--ink);
-  transform: scaleY(var(--h, 0)); transform-origin: 50% 100%; }
-.wr-bar-plot > i[data-zero] { height: 3px; transform: none; background: rgb(var(--ink-rgb) / 0.28); }
-.wr-bar > .t-data-s { color: rgb(var(--ink-faded-rgb)); line-height: 1; }
+/* ---------- the sheet it opens: the shared sheet, full height, on bone stock (WeekReport.tsx lays the paper) ---------- */
+[data-sheet-panel]:has(.wr-doc) { height: calc(100% - max(12px, var(--safe-t) + 8px)); max-height: none;
+  background-color: var(--bone); background-size: 256px 256px; color: var(--ink); box-shadow: inset 0 1px 0 var(--bone-hi); }
+@media (min-width: 640px) { [data-sheet-panel]:has(.wr-doc) { height: min(880px, calc(100% - 48px)); } }
+/* pulled up past its resting place, the paper runs on under its foot */
+[data-sheet-panel]:has(.wr-doc)::after { background: var(--bone); box-shadow: none; }
+/* the grip: handle and close in ink; the title in the text face, so each page's answer is its one display figure */
+[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] > div:first-child { background: rgb(var(--ink-rgb) / 0.22); }
+[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] h2 { font-family: var(--sans); font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em;
+  font-variation-settings: normal; padding-top: 6px; }
+[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] button { color: var(--ink); }
+[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] button > span { background: rgb(var(--ink-rgb) / 0.07); box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.1); }
+[data-sheet-panel]:has(.wr-doc) :focus-visible { outline-color: var(--ink); }
+/* one finding per screenful: each page is the height of the sheet's window, less a strip where the next page's
+   rule and name show (the last page is the whole window, so it can be read from its top) */
+[data-sheet-panel]:has(.wr-doc) [data-sheet-body] { container-type: size; scroll-snap-type: y proximity; }
 
-.wr-line { margin-top: 20px; font-size: 16px; line-height: 1.4; font-weight: 500; letter-spacing: -0.008em; color: var(--ink); text-wrap: pretty; }
+.wr-doc { color: var(--ink); }
+.wr-doc .t-label { color: rgb(var(--ink-faded-rgb)); }
+/* (100cqh is the window less the sheet's bottom padding of 24 px and the safe area: the strip left is 44 px) */
+.wr-page { position: relative; display: flex; flex-direction: column; min-height: calc(100cqh + 24px + var(--safe-b) - 44px); padding-bottom: 40px; scroll-snap-align: start; }
+.wr-page:last-child { min-height: 100cqh; }
+.wr-page + .wr-page { padding-top: 20px; box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.14); }
+.wr-range { color: rgb(var(--ink-faded-rgb)); }
 
-/* the ledger: label left, value right, 44 pitch, ruled in ink */
-.wr-ledger { margin-top: 20px; box-shadow: inset 0 -1px 0 rgb(var(--ink-rgb) / 0.16); }
-.wr-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 9px 0 7px; box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.16); }
-.wr-row > dd { display: flex; align-items: baseline; gap: 5px; color: var(--ink); white-space: nowrap; }
+/* 1. the answer, a little above the middle of its page: the figure in Bodoni, its "of 4" and unit beside it, one
+   sentence */
+.wr-answer { padding-bottom: calc(40px + 8cqh); }
+.wr-lead { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.wr-fig { display: flex; align-items: flex-end; gap: 14px; min-width: 0; white-space: nowrap; }
+.wr-big { margin-left: -0.05em; font-size: clamp(136px, 40vw, 176px); line-height: 0.78; }
+.wr-of { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+.wr-of > .t-numeral-3 { color: rgb(var(--ink-faded-rgb)); }
+.wr-vol { font-size: clamp(56px, 17vw, 72px); }
+/* the seal: pressed into the page beside the figure, a little askew, as on the record's certificate */
+.wr-seal { flex: none; margin: -16px -10px -16px 0; transform: rotate(-9deg); }
+.wr-say { margin-top: 28px; margin-bottom: auto; max-width: 22em; font-size: 20px; line-height: 1.35; font-weight: 500; letter-spacing: -0.014em; text-wrap: pretty; }
+
+/* 2. the week: the sentence, the bars, the ledger */
+.wr-say-2 { margin-top: 8px; margin-bottom: 0; font-size: 18px; }
+.wr-plot { margin-top: 28px; }
+.wr-plot-wait { height: calc(var(--plot) + 29px); }
+.wr-plot .bars-bar { width: min(24px, 54%); background: var(--ink); }
+.wr-plot .bars-bar.is-zero { background: rgb(var(--ink-rgb) / 0.24); }
+.wr-plot .bars-val { color: var(--ink); }
+.wr-plot .bars-val.is-zero { color: rgb(var(--ink-faded-rgb)); }
+/* each figure carries its unit, set under it in the text face (a figure and its unit side by side would not fit
+   seven to a row at 360) */
+.wr-plot[data-unit='lb'] .bars-val:not(.is-zero)::after, .wr-plot[data-unit='min'] .bars-val:not(.is-zero)::after {
+  display: block; font-family: var(--sans); font-size: 10.5px; line-height: 12px; font-weight: 500; color: rgb(var(--ink-faded-rgb)); }
+.wr-plot[data-unit='lb'] .bars-val:not(.is-zero)::after { content: 'lb'; }
+.wr-plot[data-unit='min'] .bars-val:not(.is-zero)::after { content: 'min'; }
+.wr-plot .bars-base { background: rgb(var(--ink-rgb) / 0.22); }
+.wr-plot .bars-day { color: rgb(var(--ink-faded-rgb)); }
+.wr-plot .bars-hair { background: rgb(var(--ink-rgb) / 0.34); }
+.wr-plot .bars-tag { background: var(--ink); color: var(--bone); }
+.wr-plot .bars-plot:focus-visible::after { box-shadow: 0 0 0 2px var(--ink); }
+
+/* the ledger: label left, value right, 44 pitch, ruled in ink. Nothing that is zero or none is printed. */
+.wr-ledger { margin-top: 32px; box-shadow: inset 0 -1px 0 rgb(var(--ink-rgb) / 0.14); }
+.wr-ledger:empty { display: none; }
+.wr-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 9px 0 7px; box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.14); }
+.wr-row > dd { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .wr-row > dd > .t-display-3 { line-height: 28px; font-variant-numeric: lining-nums; }
 /* the sign in the text face, tight to its figure */
 .wr-sign { margin-right: 1px; font-family: var(--sans); font-size: 20px; line-height: 28px; font-weight: 500; }
-/* nothing to report is said quietly, in the text face */
-.wr-none { font-size: 15px; line-height: 28px; font-weight: 500; color: rgb(var(--ink-faded-rgb)); }
-.wr-row > dd[data-wrong] { color: var(--blood); }
-.wr-row > dd[data-wrong] > .t-label { color: var(--blood); }
+.wr-row > dd[data-wrong], .wr-row > dd[data-wrong] > .t-label { color: var(--blood); }
 
-.wr-next { margin-top: 16px; }
-.wr-next > .t-body-2 { margin-top: 4px; color: var(--ink); text-wrap: pretty; }
-
-.wr-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; min-height: 44px; }
-/* the quiet button, on stock */
-.wr .btn-quiet { margin-left: -12px; color: var(--ink); }
-.wr .btn-quiet > .btn-label { text-decoration-color: rgb(var(--ink-rgb) / 0.45); }
+/* 3. next week: the one thing, in Bodoni; the rest in the text face; Share at the foot of the page */
+.wr-note { margin-top: 16px; text-wrap: pretty; }
+.wr-more { margin-top: 12px; max-width: 30em; text-wrap: pretty; }
+.wr-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 32px; min-height: 44px; }
+.wr-doc .btn-quiet { margin-left: -12px; color: var(--ink); }
+.wr-doc .btn-quiet > .btn-label { text-decoration-color: rgb(var(--ink-rgb) / 0.45); }
 .wr-said { color: rgb(var(--ink-faded-rgb)); }
 
-/* the first time it comes into view: the page is set down, the bars rise, the seal is pressed last */
-.wr[data-wait] { opacity: 0; }
-.wr[data-arrive] { animation: arrive var(--dur-slow) var(--ease-weight) both; }
-.wr[data-arrive] .wr-bar-plot > i:not([data-zero]) { animation: wr-rise var(--dur-slow) var(--ease-weight) both; animation-delay: calc(var(--beat) + min(var(--i, 0), 6) * var(--stagger)); }
-.wr[data-arrive] .wr-seal { animation: wr-stamp var(--dur-slow) var(--ease-weight) calc(var(--beat) * 3 + var(--dur-base)) both; }
-@keyframes wr-rise { from { transform: scaleY(0); } }
-@keyframes wr-stamp { from { opacity: 0; transform: scale(1.3) rotate(-10deg); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
-
-/* the line that leads to the report from another screen */
-.wr-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 16px; text-align: left; }
-.wr-link-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
-.wr-link-line { display: block; margin-top: 2px; }
+/* the seal is pressed once the sheet has settled, the first time this report is opened in a session */
+.wr-seal[data-stamp] { animation: wr-stamp var(--dur-settle) var(--ease-weight) var(--dur-settle) both; }
+@keyframes wr-stamp { from { opacity: 0; transform: rotate(-19deg) scale(1.3); } 35% { opacity: 1; } to { opacity: 1; transform: rotate(-9deg); } }
 
 /* =====================================================================================================
    HISTORY
    ===================================================================================================== */
 
-/* three totals in one ruled row: the figures share one size and shrink together */
-.hx-totals { display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 0.95fr) minmax(0, 1.33fr);
-  box-shadow: inset 0 1px 0 var(--line-2), inset 0 -1px 0 var(--line-2); }
-.hx-total { position: relative; padding: 16px 12px 16px 16px; }
-.hx-total:first-child { padding-left: 0; }
-.hx-total:last-child { padding-right: 0; }
-.hx-total:not(:first-child)::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 1px; background: var(--line-2); }
+/* all time, as a ledger: a 13 px label on the left, a 24 px Bodoni figure on the right, 44 px apart, no boxes */
+.hx-sum-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 44px; padding-top: 8px; }
+.hx-sum-row > dd { display: flex; align-items: baseline; gap: 5px; color: var(--bone); white-space: nowrap; }
+.hx-sum-row > dd > .t-display-3 { line-height: 28px; font-variant-numeric: lining-nums tabular-nums; }
 
 /* ---------- the timeline ---------- */
-.hx-time { position: relative; margin-top: 16px; --node: calc(var(--gl) + 3px); --text: calc(var(--gl) + 28px); }
+/* three columns: the rail's node, the session's glyph, its name (week heads and the end of the rail share the last) */
+.hx-time { position: relative; margin-top: 24px; --node: calc(var(--gl) + 3px); --text: calc(var(--gl) + 28px); --name: calc(var(--text) + 36px); }
 /* the rail: one line from the first node to the last */
 .hx-time::before { content: ''; position: absolute; left: calc(var(--node) - 0.5px); width: 1px; top: var(--rail-top, 80px); bottom: var(--rail-bottom, 28px);
   background: var(--line-2); pointer-events: none; }
@@ -201,26 +237,28 @@
 /* a session where a record fell: the node is lit */
 .hx-node[data-record] { background: var(--amber); box-shadow: none; }
 
-/* a week: its range and its count */
-.hx-week-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; height: 44px; padding: 0 var(--gr) 8px var(--text); }
+/* a week, on the names' column: its name and range, and under them its count ("4 sessions, 2 cardio") */
+.hx-week-head { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 44px; padding: 0 var(--gr) 8px var(--name); }
 .hx-week-head > span:first-child { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
 .hx-week-head b { font-weight: 600; color: var(--bone); }
-.hx-week + .hx-week > .hx-week-head { height: 60px; }
+.hx-week-count { color: var(--concrete); white-space: nowrap; }
+.hx-week + .hx-week > .hx-week-head { height: 76px; }
 
 .hx-item { position: relative; }
 .hx-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px var(--gr) 12px var(--text); text-align: left; }
 .hx-glyph { flex: none; color: var(--concrete); }
 .hx-what { flex: 1; min-width: 0; }
 .hx-name { display: block; color: var(--bone); }
-.hx-data { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 4px; color: var(--concrete); }
-.hx-data > :first-child { color: var(--bone); }
+/* the line under the name: the day and its figures, quiet. Set tight enough that a heavy day
+   ("Thu 30  20 sets  12,000 lb  64 min") holds one line at 360. */
+.hx-data { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; color: var(--dim); word-spacing: -0.12em; }
 .hx-chev { flex: none; color: var(--dim); transition: transform var(--dur-base) var(--ease-weight); }
 .hx-row[aria-expanded='true'] .hx-chev { transform: rotate(180deg); }
 
 /* the fold: the ledger slides out from behind its row; nothing but translate moves (see useLedgerFold) */
 .hx-fold { position: relative; overflow: hidden; overflow: clip; }
 .hx-fold[data-state='closing'] { position: absolute; left: 0; right: 0; top: 100%; pointer-events: none; }
-.hx-body { padding: 0 var(--gr) 16px calc(var(--text) + 36px); }
+.hx-body { padding: 0 var(--gr) 16px var(--name); }
 
 /* the ledger: the lift on the left, its sets on the right as cells */
 .hx-ledger { box-shadow: inset 0 -1px 0 var(--line); }
@@ -235,17 +273,18 @@
 .hx-open { margin: 4px 0 0 -12px; }
 
 /* the end of the rail: where it started, or the way to older weeks */
-.hx-end { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 var(--gr) 0 var(--text); color: var(--dim); }
+.hx-end { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 var(--gr) 0 var(--name); color: var(--dim); }
 .hx-end > .t-data-s { color: var(--concrete); }
-.hx-more { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 56px; padding: 0 var(--gr) 0 var(--text); text-align: left; }
+.hx-more { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 56px; padding: 0 var(--gr) 0 var(--name); text-align: left; }
 .hx-more-label { font-size: 15px; font-weight: 600; color: var(--bone); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgb(238 233 222 / 0.5); }
 .hx-more > .t-data-s { color: var(--dim); }
 .hx-more .hx-node { box-shadow: inset 0 0 0 1.5px var(--dim); }
 
-/* nothing yet: the page stands. This week's head, one hollow node on the rail, one line, one action. The rail runs
-   on from the node past the action, where the sessions will hang. */
-.hx-none { position: relative; padding: 14px var(--gr) 24px var(--text); }
+/* nothing yet: the page stands. This week's head, one hollow node on the rail with the drawn glyph beside it, one
+   line and one action on the names' column. The rail runs on from the node past the action, where sessions will hang. */
+.hx-none { position: relative; padding: 14px var(--gr) 24px var(--name); }
 .hx-none .hx-node { top: 26px; }
+.hx-none-glyph { position: absolute; left: var(--text); top: 14px; }
 .hx-none-line { max-width: 22rem; color: var(--concrete); }
 .hx-none-line > b { display: block; font-weight: 600; color: var(--bone); }
 .hx-none .btn { margin-top: 20px; }
@@ -265,8 +304,8 @@
 @keyframes hx-set { from { transform: scale(0.2); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wk-turn-in[data-from], .wr[data-arrive], .wr[data-arrive] .wr-bar-plot > i, .wr[data-arrive] .wr-seal, .hx-time [data-reveal][data-in],
+  .wk-turn-in[data-from], .wr-seal[data-stamp], .hx-time [data-reveal][data-in],
   .hx-time [data-reveal][data-in] .hx-node, .wk-rail[data-lamp] .wk-day[data-today]::after { animation: none; }
-  .wr[data-wait], .hx-time [data-reveal][data-wait] { opacity: 1; }
+  .hx-time [data-reveal][data-wait] { opacity: 1; }
   .hx-chev { transition: none; }
 }

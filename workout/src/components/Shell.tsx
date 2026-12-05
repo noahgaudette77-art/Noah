@@ -1,8 +1,6 @@
-import { motion } from 'framer-motion';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { navigate } from '../lib/router';
 import { useStore } from '../logic/store';
-import { spring } from '../motion/tokens';
 import { Wordmark } from './Brand';
 import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './states';
@@ -36,6 +34,8 @@ function SessionBar({ onClick, className = '' }: { onClick: (e: React.MouseEvent
 // remounts, so entering and leaving the session animate like every other route.
 export function Shell({ path, children, bare = false }: { path: string; children: ReactNode; bare?: boolean }) {
   const active = tabFor(path);
+  // the lit tab's place: one 2 px bar per bar, moved by transform alone (index.css, .tab-lamp), never measured
+  const at = { '--at': Math.max(0, TABS.findIndex((t) => t.path === active)) } as CSSProperties;
   const live = useStore((s) => s.active);
   // Today already shows the running session as its main card, so the bar would duplicate it there.
   const showBar = !!live && active !== '/' && !path.startsWith('/workout');
@@ -47,14 +47,14 @@ export function Shell({ path, children, bare = false }: { path: string; children
       {/* desktop: the same bar, stood on its side */}
       <nav aria-label="Main" data-cut-hold="rail" className="rail sticky top-0 z-30 hidden h-screen w-[248px] shrink-0 flex-col px-4 py-8 lg:flex">
         <a href="#/" onClick={go('/')} className="mb-10 px-3"><Wordmark /></a>
-        <ul className="flex flex-col gap-1">
+        <ul className="relative flex flex-col gap-1" style={at}>
+          <li className="rail-lamp" aria-hidden="true" />
           {TABS.map((t) => {
             const on = active === t.path;
             return (
               <li key={t.path}>
                 <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined}
                   className={`press relative flex h-12 items-center gap-3 rounded-s px-3 text-[15px] font-medium ${on ? 'text-bone' : 'text-dim hover:text-concrete'}`}>
-                  {on && <motion.span layoutId="rail-lamp" className="absolute -left-4 top-3 h-6 w-[2px] bg-amber" transition={spring.press} />}
                   <Icon name={t.icon} size={22} className={on ? 'text-amber' : ''} weight={on ? 'fill' : 'regular'} />
                   <span>{t.label}</span>
                 </a>
@@ -73,14 +73,14 @@ export function Shell({ path, children, bare = false }: { path: string; children
         <div className="tabbar-fade" aria-hidden="true" />
         {showBar && <div className="bg-soot px-4 pb-2"><SessionBar onClick={go('/workout')} /></div>}
         {/* docked and opaque: five labelled tabs; the lit one wears a 2 px amber bar that slides to wherever you tap */}
-        <ul className="tabbar flex h-[calc(var(--tabbar-h)+var(--safe-b))] items-stretch px-1 pb-[var(--safe-b)]">
+        <ul className="tabbar flex h-[calc(var(--tabbar-h)+var(--safe-b))] items-stretch px-1 pb-[var(--safe-b)]" style={at}>
+          <li className="tab-lamp" aria-hidden="true" />
           {TABS.map((t) => {
             const on = active === t.path;
             return (
               <li key={t.path} className="min-w-0 flex-1">
                 <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined}
                   className={`press relative flex h-full flex-col items-center justify-center gap-[3px] ${on ? 'text-bone' : 'text-dim'}`}>
-                  {on && <motion.span layoutId="tab-lamp" className="absolute left-[calc(50%-16px)] top-0 h-[2px] w-8 bg-amber" transition={spring.press} />}
                   <Icon name={t.icon} size={24} className={on ? 'text-amber' : ''} weight={on ? 'fill' : 'regular'} />
                   <span className="text-[11px] font-medium leading-[14px] tracking-[0.01em]">{t.label}</span>
                 </a>

@@ -1,6 +1,6 @@
 // Motivation mechanics, all derived from data the app already stores. Pure functions, tested.
-import { DAYS, EXERCISES, HABITS, META } from '../data/program';
-import type { BodyEntry, ExerciseLog, HabitDay, SessionLog, SetLog } from '../data/types';
+import { DAYS, EXERCISES, HABITS, META, dayByKey, dayForSession } from '../data/program';
+import type { BodyEntry, DayPlan, ExerciseLog, HabitDay, SessionLog, SetLog } from '../data/types';
 import { avg7, leanAt, weightAtBodyFat } from './body';
 import { addDays, diffDays, fmtShort } from './dates';
 import { programDay, weekDates } from './schedule';
@@ -38,6 +38,27 @@ export function suggestedKey(sessions: SessionLog[], date: string): string {
   if (plan.kind === 'rest') return plan.key;
   const left = weekLeft(sessions, date);
   return left.some((x) => x.key === plan.key) ? plan.key : left[0]?.key ?? plan.key;
+}
+
+/** The session Today's picker chose for a date ("Do a different one": Today.tsx keeps it for the tab under
+ *  `tempo-pick-<date>`), or null. */
+export function storedPick(date: string): string | null {
+  try { return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(`tempo-pick-${date}`); } catch { return null; }
+}
+
+/**
+ * The session a day holds: one rule for every screen that names a day's session (Today, Week, a day's page).
+ * The session logged that day; else the pick made for it on Today; else, if the weekday's plan is rest, rest; else
+ * the planned session, unless it is already done this week, in which case the first one left (rest when none are
+ * left). `pick` defaults to the stored pick; pass null to leave it out.
+ */
+export function planFor(sessions: SessionLog[], date: string, pick: string | null = storedPick(date)): DayPlan {
+  const done = sessions.find((s) => s.date === date && hasWork(s));
+  if (done) return dayForSession(done);
+  if (pick) return dayByKey(pick);
+  const plan = programDay(date).plan;
+  if (plan.kind === 'rest' || !weekDone(sessions, date).has(plan.key)) return plan;
+  return weekLeft(sessions, date)[0] ?? dayByKey('off');
 }
 
 /** A day counts as done when any session that day has logged work (weeks are flexible). */

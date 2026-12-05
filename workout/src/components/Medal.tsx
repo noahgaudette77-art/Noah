@@ -4,15 +4,17 @@
 //
 //   <Medal kind="brass" figure={40} size={272} spin sweep />
 //
-//   figure   stamped into the field in Bodoni, sized to the field, cut in with two offset shadows
+//   figure   struck into the field in Bodoni, sized to the field: raised relief in the medal's own metal, its upper
+//            bevels lit by the lamp and its lower bevels in shadow (pressed in, on the wax seal)
 //   spin     one turn on the 24-frame turntable sheet (the `cinematic` token along the weight curve), settling on
 //            the front. It starts after `delay` ms. Reduced motion, Save-Data or a sheet that is not decoded in
 //            time show the still: the medal is never blank.
 //   sweep    one specular pass across the face, clipped to the object, after `sweepDelay` ms
-//   earned   false draws the same silhouette as a 1 px bone outline at 30%. Never a padlock.
+//   earned   false draws the same silhouette as a 1 px bone outline at 30%: the outer rim and its bevel, the rim's
+//            inner step and the field's edge, in the render's proportions. Never a padlock.
 //
 // Layout and the engraving live in src/screens/moments.css. Only transform and opacity move.
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useId, useRef } from 'react';
 import { bezier } from '../motion/Odometer';
 import { ease, ms, reducedMotion } from '../motion/tokens';
 import '../screens/moments.css';
@@ -47,6 +49,25 @@ export function preloadMedal(kind: MedalKind): Promise<boolean> {
 }
 
 const figureText = (f: string | number) => (typeof f === 'number' ? String(+f.toFixed(1)) : f);
+
+/** The rings of the render, as a share of the box (measured from the 1024 px stills): the outer edge of the rim and
+ *  the foot of its bevel, the rim's inner step and the edge of the field. */
+const RINGS = [40.5, 38.2, 31, 28.9];
+/** A medal not earned yet: the same silhouette, drawn as 1 px lines, with the coin's edge showing at the lower right
+ *  where the render shows its thickness. */
+function Ghost() {
+  const id = `mg${useId().replace(/:/g, '')}`;
+  return (
+    <svg className="medal-ghost" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+        <rect width="100" height="100" fill="#fff" stroke="none" />
+        <circle cx="50" cy="50" r={RINGS[0]} fill="#000" stroke="none" />
+      </mask>
+      <circle cx="50.7" cy="51.2" r={RINGS[0]} mask={`url(#${id})`} />
+      {RINGS.map((r) => <circle key={r} cx="50" cy="50" r={r} />)}
+    </svg>
+  );
+}
 
 export interface MedalProps {
   kind?: MedalKind;
@@ -113,7 +134,7 @@ export function Medal({ kind = 'iron', figure, size = 96, spin = false, delay = 
   if (!earned) {
     return (
       <span className={`medal is-ghost ${className}`} data-kind={kind} style={style} {...a11y}>
-        <span className="medal-ghost" />
+        <Ghost />
         {text && <span className="medal-fig" data-len={len}>{text}</span>}
       </span>
     );

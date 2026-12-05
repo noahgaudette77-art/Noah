@@ -42,9 +42,9 @@ const now = () => performance.now();
 // ---------- state that outlives the canvas (set before it mounts, kept across remounts) ----------
 let path: string | null = null;
 let over: Partial<Scene> = {};
-/** the scene being eased: from -> to over `span` ms starting at `t0` */
+/** the scene being eased: from -> to over `span` ms starting at `t0`; the material (concrete or brick) over `matSpan` */
 const cur = SCENE_KEYS.map((k) => SCENES.today[k]);
-let from = cur.slice(), to = cur.slice(), t0 = -1e9, span = 1;
+let from = cur.slice(), to = cur.slice(), t0 = -1e9, span = 1, matSpan = 1;
 let dimFrom = 1, dimTo = 1, dimT0 = -1e9, dimSpan = 1;
 let surgeAt = -1e9, leakAt = -1e9, lastDip = -1e9, nextFlicker = 0;
 let dips: Dip[] = [];
@@ -86,11 +86,16 @@ function aim(msSpan: number) {
   const t = now(), s = target();
   for (let i = 0; i < cur.length; i++) from[i] = cur[i];
   to = SCENE_KEYS.map((k) => s[k]);
-  t0 = t; span = msSpan;
+  // the light eases over msSpan; the wall's own material changes as a quick fade of its texture layers (base), so a
+  // new page's wall reads as the light changing on it, never as a second picture dissolving in
+  t0 = t; span = msSpan; matSpan = Math.min(msSpan, ms.base);
   live?.wake();
 }
 
-/** The route changed. Clears anything set by hand for the last screen (a dimmed rest, a leak). */
+/**
+ * The route changed. Clears anything set by hand for the last screen (a dimmed rest, a leak). App.tsx calls it once
+ * the cut that changed the page is over: the wall holds still under the edge (DESIGN.md section 6) and changes after.
+ */
 export function setPath(next: string) {
   if (next === path) return;
   if (path !== null) { over = {}; dimFrom = dimTo = 1; leakAt = -1e9; }
@@ -238,9 +243,9 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
 
   function draw(t: number, hold: boolean) {
     if (dirty) size();
-    // the scene
-    const e = hold ? 1 : weight((t - t0) / span);
-    for (let i = 0; i < cur.length; i++) cur[i] = from[i] + (to[i] - from[i]) * e;
+    // the scene (index 0 is the material, on its own shorter clock)
+    const e = hold ? 1 : weight((t - t0) / span), em = hold ? 1 : weight((t - t0) / matSpan);
+    for (let i = 0; i < cur.length; i++) cur[i] = from[i] + (to[i] - from[i]) * (i === 0 ? em : e);
     const [mat, x, y, reach, coneDeg, level, core, leak] = cur;
     // life
     const sec = hold ? 20 : (t - born) / 1000;

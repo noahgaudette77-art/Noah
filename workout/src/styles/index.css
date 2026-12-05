@@ -54,6 +54,8 @@ body {
   overflow-x: clip;
   font-family: var(--sans); color: var(--bone); background: var(--soot);
   font-size: 16px; line-height: 1.45; letter-spacing: -0.004em;
+  /* sentences never end on a word alone (titles balance instead: .t-display-*) */
+  text-wrap: pretty;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
 }
@@ -88,9 +90,12 @@ body {
   .t-numeral-2 { font-size: 44px; line-height: 1; font-variation-settings: 'opsz' 28; }
   .t-numeral-3 { font-size: 28px; line-height: 1; letter-spacing: -0.012em; }
   .t-heading { font-family: var(--sans); font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
-  .t-body { font-family: var(--sans); font-size: 16px; line-height: 1.45; font-weight: 400; }
-  .t-body-2 { font-family: var(--sans); font-size: 14px; line-height: 1.4; font-weight: 400; }
+  .t-body { font-family: var(--sans); font-size: 16px; line-height: 1.45; font-weight: 400; text-wrap: pretty; }
+  .t-body-2 { font-family: var(--sans); font-size: 14px; line-height: 1.4; font-weight: 400; text-wrap: pretty; }
   .t-label, .label { font-family: var(--sans); font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--concrete); }
+  .t-label { text-wrap: pretty; }
+  /* the TV keeps its own setting, line breaks included */
+  .mtv-set { text-wrap: wrap; }
   .t-data, .t-data-s { font-family: var(--mono); font-weight: 450; font-stretch: 80%; letter-spacing: 0; font-variant-numeric: tabular-nums; }
   .t-data { font-size: 13px; line-height: 1.3; }
   .t-data-s { font-size: 11.5px; line-height: 1.3; }
@@ -116,6 +121,8 @@ body {
   .print { --ink: var(--bone); --ink-rgb: 238 233 222; --ink-faded-rgb: 181 174 162; }
   .sheet { background: var(--pit); color: var(--bone); border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: var(--edge); }
   @media (min-width: 640px) { .sheet { border-radius: var(--r-l); } }
+  /* a sheet still arriving takes no tap in its content (Sheet.tsx sets inert too; this covers a browser without it) */
+  [data-sheet-body][data-arriving] { pointer-events: none; }
 
   /* ---------- controls (section 4) ---------- */
   .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 8px 20px;
@@ -155,11 +162,13 @@ body {
   .field { width: 100%; height: 52px; padding: 0 16px; border-radius: var(--r-m); background: var(--iron); color: var(--bone); box-shadow: var(--edge); outline: none; }
   .field::placeholder { color: var(--concrete); opacity: 0.7; }
   .field:focus-visible { box-shadow: inset 0 0 0 2px var(--amber); }
-  /* toggle: 52 by 32; off is iron with a concrete knob, on is amber with an ink knob */
+  /* toggle: 52 by 32; off is iron with a concrete knob, on is bone with an ink knob. A master switch (.is-master: the
+     one that turns a whole group on) is lit when it is on: amber with an ink knob. One lit switch per group at most. */
   .toggle { position: relative; flex: none; width: 52px; height: 32px; border-radius: 9999px; background: var(--iron); box-shadow: var(--edge); }
   .toggle-knob { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--concrete);
     transition: transform var(--dur-fast) var(--ease-weight); }
-  [aria-checked='true'] > .toggle { background: var(--amber); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.6); }
+  [aria-checked='true'] > .toggle { background: var(--bone); box-shadow: inset 0 1px 0 var(--bone-hi), inset 0 -1px 0 var(--bone-2); }
+  [aria-checked='true'] > .toggle.is-master { background: var(--amber); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.6); }
   [aria-checked='true'] > .toggle > .toggle-knob { transform: translateX(20px); background: var(--ink); }
   /* small tags: a quiet chip (History's best count; the form card's "No film") */
   .dymo { display: inline-flex; align-items: center; gap: 0.4em; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--iron);
@@ -181,6 +190,12 @@ body {
   .tabbar-fade { position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; pointer-events: none;
     background: linear-gradient(to top, var(--soot) 0%, rgb(13 11 9 / 0.86) 28%, rgb(13 11 9 / 0.5) 62%, rgb(13 11 9 / 0) 100%); }
   .rail { background: var(--soot); box-shadow: inset -1px 0 0 var(--line); }
+  /* the lit tab's 2 px amber bar: one per bar, one slot wide, moved to slot --at by transform alone (base, weight).
+     Nothing is measured: a slot is a fifth of the bar inside its 4 px padding, a rail row is 48 px and a 4 px gap. */
+  .tab-lamp, .rail-lamp { position: absolute; pointer-events: none; list-style: none; transition: transform var(--dur-base) var(--ease-weight); }
+  .tab-lamp { top: 0; left: 4px; width: calc((100% - 8px) / 5); height: 2px; transform: translateX(calc(100% * var(--at, 0))); }
+  .tab-lamp::before { content: ''; position: absolute; top: 0; left: calc(50% - 16px); width: 32px; height: 2px; background: var(--amber); }
+  .rail-lamp { top: 12px; left: -16px; width: 2px; height: 24px; background: var(--amber); transform: translateY(calc(52px * var(--at, 0))); }
 
   /* ---------- loading: a block one level up, with a sheen that sweeps once every 1.6 s ---------- */
   .skeleton { position: relative; overflow: hidden; border-radius: var(--r-m); background: var(--pit); }
@@ -188,6 +203,84 @@ body {
   .skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
     background: linear-gradient(100deg, transparent 18%, rgb(238 233 222 / 0.07) 50%, transparent 82%);
     animation: sheen var(--sheen) linear infinite; }
+
+  /* ---------- each page's skeleton (states.tsx, PageSkeleton): its header at once, its first fold at the real
+     places. The geometry below mirrors each page's own stylesheet, which is not loaded until the page is. ---------- */
+  .sk-page { --gl: max(var(--gutter), var(--safe-l)); --gr: max(var(--gutter), var(--safe-r)); }
+  @media (min-width: 640px) { .sk-page { --gl: max(32px, var(--safe-l)); --gr: max(32px, var(--safe-r)); } }
+  /* words still to come: the type role's own line box and baseline, a bar where the words will stand */
+  .sk-words { position: relative; display: inline-block; max-width: 100%; vertical-align: baseline; white-space: pre; color: transparent; }
+  .sk-words.is-block { display: block; }
+  .sk-words > .sk-bar { position: absolute; left: 0; right: 0; top: 50%; height: 0.6em; margin-top: -0.32em; border-radius: 6px; }
+  .sk-unit { font-size: 15px; line-height: 1; }
+  .sk-frame-base { position: absolute; left: 0; right: 0; height: 1px; background: var(--line-2); }
+  /* the page lands into its skeleton: its title is already standing, so it does not rise again */
+  .sk-landed { display: contents; }
+  .sk-landed .title-in > :not(.sr-only) { animation: none; }
+  /* Progress (progress.css) */
+  .sk-pg-now { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .sk-pg-fig { display: flex; align-items: baseline; gap: 6px; margin-left: -0.04em; }
+  .sk-pg-empty { display: flex; align-items: center; min-height: 44px; }
+  .sk-pg-stats { display: flex; margin-top: 16px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--line-2); }
+  .sk-pg-stat { flex: 1 1 0; min-width: 0; }
+  .sk-pg-stat + .sk-pg-stat { padding-left: 16px; box-shadow: inset 1px 0 0 var(--line-2); }
+  .sk-pg-stat-fig { display: flex; align-items: baseline; margin-top: 8px; }
+  .sk-pg-read { margin-top: 16px; }
+  .sk-pg-plot { position: relative; margin-top: 6px; }
+  .sk-pg-plot > .sk-frame-x { position: absolute; left: 0; bottom: 2px; }
+  .sk-seg { margin-top: 12px; border-radius: 13px; }
+  .sk-dock { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); padding-bottom: 36px; pointer-events: none; }
+  .sk-pg[data-dock='inline'] .sk-dock { position: static; padding: 24px 0 0; }
+  .sk-pg[data-dock='inline'] .sk-dock > div { max-width: none; margin: 0; padding: 0; }
+  @media (min-width: 1024px) { .sk-dock { position: static; padding: 24px 0 0; } .sk-dock > div { max-width: 28rem; margin: 0; padding: 0; } }
+  /* Week and History (week-history.css) */
+  .sk-pager { display: flex; gap: 8px; }
+  .sk-round { width: 44px; border-radius: 9999px; }
+  .sk-wk-lead { margin-bottom: 24px; }
+  .sk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .sk-bars { position: relative; height: 177px; margin-top: 4px; }
+  .sk-bars-days { position: absolute; left: 0; right: 0; top: 149px; display: flex; }
+  .sk-bars-days > span { flex: 1 1 0; display: flex; justify-content: center; padding: 7px 0 6px; }
+  .sk-rail { margin-top: 20px; }
+  .sk-row, .sk-hx-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px var(--gr) 12px var(--gl); }
+  .sk-row::before { content: ''; position: absolute; top: 0; left: var(--gl); right: var(--gr); height: 1px; background: var(--line-2); }
+  .sk-row-date { flex: none; width: 34px; }
+  .sk-row-what { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .sk-hx-sum-row { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+  .sk-hx-time { margin-top: 24px; }
+  .sk-hx-head { display: flex; align-items: center; height: 44px; }
+  .sk-hx-head.is-later { height: 76px; padding-top: 32px; }
+  .sk-hx-node { flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--dim); }
+  .sk-hx-glyph { flex: none; width: 24px; border-radius: 6px; }
+  /* Settings (settings.css): the headings are known and printed; the rows are blocks */
+  .sk-st-group { display: grid; gap: 12px; }
+  .sk-st-group + .sk-st-group { margin-top: 62px; }
+  .sk-st-title { color: var(--bone); }
+  .sk-st-plate { padding: 0 16px; }
+  .sk-st-row { display: flex; align-items: center; gap: 12px; }
+  .sk-st-row + .sk-st-row { box-shadow: inset 0 1px 0 var(--line); }
+  .sk-st-well { flex: none; width: 32px; border-radius: var(--r-s); }
+  /* an exercise (settings.css, .ex-*) */
+  .sk-ex-head { min-height: 22px; color: var(--bone); }
+  .sk-ex-spec { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; margin-top: 12px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); }
+  .sk-ex-value { line-height: 20px; }
+  .sk-ex-cues { display: grid; gap: 12px; padding-top: 16px; }
+  .sk-ex-cues > li { padding-left: 32px; }
+  /* a day, the summary, the session */
+  .sk-day-head { padding-top: calc(12px + var(--safe-t)); }
+  .sk-back { width: 78px; border-radius: var(--r-s); }
+  .sk-day-hero { display: grid; gap: 10px; padding-top: 24px; }
+  .sk-sum { padding-top: calc(20px + var(--safe-t)); }
+  .sk-sum-title { margin-top: 12px; }
+  .sk-sum-lead { margin-top: 40px; }
+  .sk-sum-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
+  .sk-ses-head { display: grid; gap: 20px; padding-top: calc(16px + var(--safe-t)); }
+  .sk-ses-segs { border-radius: 2px; }
+  .sk-ses-bar { position: fixed; left: 0; right: 0; bottom: 0; padding-top: 14px; padding-bottom: calc(14px + var(--safe-b)); }
+
+  /* ---------- a page that did not load: under its own header, a heading-size line, the sentence, two ways on ---------- */
+  .err-panel.is-under > .t-heading { color: var(--bone); }
+  .err-line { text-wrap: pretty; }
 }
 
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }

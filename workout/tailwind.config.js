@@ -9,6 +9,10 @@ const CUT = '#FF2A2F';
 const INK = { DEFAULT: 'rgb(var(--ink-rgb) / <alpha-value>)', faded: 'rgb(var(--ink-faded-rgb) / <alpha-value>)' };
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // Tailwind's defaults for its transform, ring, shadow and filter variables are written on the elements that use
+  // those utilities, not on every element and pseudo-element (`*, ::before, ::after`): fifty custom properties on
+  // each of a page's few hundred elements made every page's first style pass (inside its cut) half as long again.
+  experimental: { optimizeUniversalDefaults: true },
   theme: {
     extend: {
       colors: {

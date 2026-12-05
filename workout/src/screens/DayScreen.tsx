@@ -2,11 +2,11 @@ import { DayBar, DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useS
 import { HabitsRow } from '../components/Habits';
 import { Icon } from '../components/Icon';
 import { OfflineBanner } from '../components/states';
-import { dayByKey, dayForSession } from '../data/program';
+import { dayForSession } from '../data/program';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
 import { diffDays, fmtLong } from '../logic/dates';
-import { dayNumber, hasWork, weekDone, weekLeft } from '../logic/motivation';
+import { dayNumber, hasWork, planFor } from '../logic/motivation';
 import { programDay } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { sharedTo } from '../motion/route';
@@ -16,15 +16,15 @@ import './today.css';
 export default function DayScreen({ date }: { date: string }) {
   const sessions = useStore((s) => s.sessions);
   const planned = programDay(date);
-  // flexible weeks: the session done that day, or, if the planned one is already done this week, the next one left
+  // one rule with Today and Week (planFor): the session done that day, Today's pick, or the plan (the next one left once it is done)
   const logged = sessions.find((x) => x.date === date && hasWork(x));
-  const fallback = weekDone(sessions, date).has(planned.plan.key) ? weekLeft(sessions, date)[0] ?? dayByKey('off') : planned.plan;
+  const fallback = planFor(sessions, date);
   const pd = { ...planned, plan: logged ? dayForSession(logged) : fallback };
   const slot = useStartSlot(pd.plan, date, false);
   const back = '/week';
   const goBack = (e: React.MouseEvent) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); };
   return (
-    <div className="td-page" data-dock={slot === 'none' ? 'none' : undefined}>
+    <div className="td-page" data-dock={slot === 'none' || slot === 'ahead' ? slot : undefined}>
       <DayBar title={pd.plan.title} back={back} />
       <div className="mx-auto max-w-5xl">
         <header className="gutter relative pb-2 pt-[calc(12px+var(--safe-t))] lg:pt-12">
@@ -44,7 +44,7 @@ export default function DayScreen({ date }: { date: string }) {
           <StartBar plan={pd.plan} date={date} resume={false} />
         </header>
         <div className="gutter mt-10 space-y-8" data-fold-root="">
-          <Plate label="The session and the day's habits">
+          <Plate label="The session and the day’s habits">
             <ExercisesRow plan={pd.plan} defaultOpen />
             {/* a past day (or today) opened from the week: its basics can still be checked off */}
             {pd.started && diffDays(date, today()) <= 0 && <HabitsRow date={date} today={today()} />}

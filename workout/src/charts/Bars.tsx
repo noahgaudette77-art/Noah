@@ -1,12 +1,12 @@
 // A week (or more) read without an axis: bars rising from the baseline, each with its value printed above it,
 // zero days still printed, and today marked by a full-height band of lamp light behind an unchanged bar.
-// It rises in once a session (scaleY from the baseline, 40 ms apart) and scrubs like the line chart.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { firstReveal, onScreen } from '../motion/Odometer';
-import { STAGGER_MAX, STAGGER_STEP, ms, reducedMotion } from '../motion/tokens';
-import { labelStride, monoWidth, useWidth } from './scale';
+// It rises in once a session (scaleY from the baseline, 40 ms apart, once any cut has passed) and scrubs like the line
+// chart. Its width comes from an observer, so mounting it never forces a layout.
+import { type CSSProperties } from 'react';
+import { STAGGER_MAX, STAGGER_STEP, ms } from '../motion/tokens';
+import { labelStride, useWidth } from './scale';
 import { useScrub } from './scrub';
-import { useOnStage } from '../motion/route';
+import { useArrival } from './arrive';
 import './charts.css';
 
 export interface Bar {
@@ -40,30 +40,16 @@ const TAG_PAD = 7;
 
 export function Bars({ id, label, bars, today, height = 168, format, unit = '', onScrub, className = '' }: BarsProps) {
   const fmt = format ?? ((v: number) => String(Math.round(v * 10) / 10));
-  const [root, W] = useWidth<HTMLDivElement>();
-  const [cw, setCw] = useState(7.2);
-  useLayoutEffect(() => { if (root.current) { const w = monoWidth(root.current); if (Math.abs(w - cw) > 0.05) setCw(w); } });
+  // measured by an observer, never in the render or under the cut's update: a chart seen before draws at once
+  const [root, W, cw] = useWidth<HTMLDivElement>(id);
   const n = bars.length;
   const col = n ? W / n : 0;
   const max = Math.max(0, ...bars.map((b) => b.value));
   const room = height - LANE - VALUE;
   const text = (b: Bar) => b.text ?? fmt(b.value);
 
-  // arrival: once a session, and only if it is on screen when it mounts
-  const [arriving, setArriving] = useState(false);
-  const decided = useRef(false);
-  const onStage = useOnStage();
-  useLayoutEffect(() => {
-    if (decided.current || !onStage || !W || !root.current) return;
-    decided.current = true;
-    if (firstReveal(id) && !reducedMotion() && onScreen(root.current)) setArriving(true);
-  }, [W, id, onStage]);
-
-  useEffect(() => {
-    if (!arriving) return;
-    const t = setTimeout(() => setArriving(false), STAGGER_MAX * STAGGER_STEP * 1000 + ms.slow + ms.base + 80);
-    return () => clearTimeout(t);
-  }, [arriving]);
+  // arrival: once a session, only on screen, and only once any cut has passed (arrive.ts)
+  useArrival(root, id, W > 0, STAGGER_MAX * STAGGER_STEP * 1000 + ms.slow + ms.base + 80);
 
   const order = bars.map((_, i) => i);
   const { hit, sel, byKey, handlers } = useScrub<HTMLDivElement>({
@@ -86,7 +72,7 @@ export function Bars({ id, label, bars, today, height = 168, format, unit = '', 
   const tagX = sel != null ? Math.min(Math.max(0, (sel + 0.5) * col - tw / 2), Math.max(0, W - tw)) : 0;
 
   return (
-    <div ref={root} className={`bars ${className}`} role="group" aria-label={label} data-arrive={arriving ? '' : undefined} data-scrub={sel != null ? '' : undefined}>
+    <div ref={root} className={`bars ${className}`} role="group" aria-label={label} data-scrub={sel != null ? '' : undefined}>
       <ul className="sr-only">{bars.map((b, i) => <li key={i}>{b.name ?? b.label}: {text(b)}{unit ? ` ${unit}` : ''}{i === today ? ', today' : ''}</li>)}</ul>
       {today != null && today >= 0 && today < n && <span className="bars-band" aria-hidden="true" style={{ left: `${(today / n) * 100}%`, width: `${100 / n}%` }} />}
       <div ref={hit} className="bars-plot" style={{ height }} {...(n ? { tabIndex: 0, role: 'application', 'aria-label': `${label}. Arrow keys step through the bars.` } : {})} {...handlers}>

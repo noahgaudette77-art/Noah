@@ -1,12 +1,16 @@
-// This program week as seven cells (DESIGN.md: one of each). Four states, read without a legend:
+// This program week as seven cells (DESIGN.md: one of each). Five states, read without a legend:
 //   done      worked iron with its check          planned   a bone outline
-//   rest      a dim dot                           today     the amber ring: the one under the lamp
+//   rest      a dim dot                           missed    the outline struck once, 1.5 px in dim: a session
+//   today     the amber ring: the one under the lamp          day that went by without work
+// A day's kind comes from planFor, the rule Week and the day page use, so the strip and the rows agree.
 // <WeekCells> is the row itself (Today's momentum uses it bare, on the wall); <GlassWeek> is the same row on a
 // plate with the session count, and the streak figures when asked (the summary).
 import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { fmtWeekday } from '../logic/dates';
-import { WEEK_SESSIONS, dayDone, streak, weekDone } from '../logic/motivation';
-import { programDay, weekDates } from '../logic/schedule';
+import { META } from '../data/program';
+import { today } from '../lib/today';
+import { diffDays, fmtWeekday } from '../logic/dates';
+import { WEEK_SESSIONS, dayDone, planFor, streak, weekDone } from '../logic/motivation';
+import { weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { firstReveal } from '../motion/Odometer';
 import { useOnStage } from '../motion/route';
@@ -14,15 +18,18 @@ import { Icon } from './Icon';
 import { ExecNum } from './ExecNum';
 import '../screens/today.css';
 
-type CellState = 'done' | 'planned' | 'rest';
+type CellState = 'done' | 'planned' | 'rest' | 'missed';
 
 function useWeek(date: string) {
   const sessions = useStore((s) => s.sessions);
+  const real = today();
   const days = useMemo(() => weekDates(date).map((d) => {
-    const done = dayDone(sessions, d);
-    const state: CellState = done ? 'done' : programDay(d).plan.kind === 'rest' ? 'rest' : 'planned';
+    // missed: a session day of the program, gone by (before the real today) with nothing logged. The day being
+    // looked at is never struck: it is the one under the lamp, and it can still be logged.
+    const gone = d !== date && diffDays(d, real) < 0 && diffDays(d, META.startDate) >= 0;
+    const state: CellState = dayDone(sessions, d) ? 'done' : planFor(sessions, d, null).kind === 'rest' ? 'rest' : gone ? 'missed' : 'planned';
     return { d, state };
-  }), [sessions, date]);
+  }), [sessions, date, real]);
   const st = useMemo(() => streak(sessions, date), [sessions, date]);
   // flexible weeks: a session counts whichever day you did it on
   const doneKeys = useMemo(() => weekDone(sessions, date), [sessions, date]);
@@ -31,7 +38,7 @@ function useWeek(date: string) {
   return { days, st, done, planned };
 }
 
-const WORD: Record<CellState, string> = { done: 'done', planned: 'planned', rest: 'rest' };
+const WORD: Record<CellState, string> = { done: 'done', planned: 'planned', rest: 'rest', missed: 'missed' };
 
 /**
  * The seven cells, edge to edge on whatever they sit in, with the weekday letters under them. `id` names the row

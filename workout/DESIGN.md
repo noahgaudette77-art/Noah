@@ -93,7 +93,8 @@ set everywhere: `35 lb × 10`. Units follow the number in `label` style.
 - **Plate.** Level 1 surface, padding 20, radius 16. **Row.** 56 or 72 high, hairline between rows, chevron at 3:1.
 - **Chip.** 32 high, radius 10, iron; selected is bone fill with ink text. Bone fill means "selected", nothing else.
 - **Segmented control.** Iron track, bone thumb that slides (spring), ink text on the thumb.
-- **Toggle.** 52 by 32; off is iron with a concrete knob, on is amber with an ink knob.
+- **Toggle.** 52 by 32; off is iron with a concrete knob. On is amber for a master switch (the one that turns a
+  whole group on: Sound, the living wall), bone for the rest; the knob is ink on both. One lit switch per group.
 - **Stepper.** A numeral over its unit with minus and plus at 56 px on either side.
 - **Ring.** One primitive: 6 px stroke, round caps, track at 12% bone; amber when live, bone when idle.
 - **Stat tile.** Label, `numeral-2` value that shrinks to fit (never an ellipsis), unit. One colour.
@@ -135,16 +136,22 @@ Tokens live in `src/motion/tokens.ts` and are the only source of durations and c
   the new page is revealed behind the edge. Forward moves cut left to right, back moves right to left. Tab changes
   use the plain edge at `base`; push and pop use `settle`. Decisive changes (start a session, finish, a record, the Cold Open) add the 2 px
   `--cut` line riding the edge. Shared elements morph across the cut (a day's title, an exercise's name, the Start
-  button into the session). No cross-fades, except as the reduced-motion fallback.
+  button into the session). A title keeps one baseline and one cap height in both its faces; the face it leaves goes
+  in the first 40% of the move and the face it reaches comes in over the last 60%; the page it leaves opens a soft
+  hole along its path, so it never flies over data. The Start button lands in its own slot and the session's bar
+  settles down after the cut. No cross-fades, except as the reduced-motion fallback.
 - **Press.** Every control has a pressed state (scale and one level darker) on pointer down, with a tick and a
   haptic where it helps.
 - **Sheets and swipes** follow the finger, rubber-band at their limits and settle with a spring that inherits the
   release velocity.
 - **Chrome holds still.** The tab bar, the wall and the header line never take part in a cut; one element at most
-  travels across it. Confirm in place first, then move; feedback never blocks the next tap.
-- **Numbers** roll (odometer columns) or count; they never pop. The rest clock is the exception: its digits swap and
-  only its ring moves. **Charts** draw in: lines by stroke-dash, bars
-  rising in a stagger; a finger on the chart scrubs a hairline and a readout.
+  travels across it. The wall's light changes only once the edge has passed. Confirm in place first, then move;
+  feedback never blocks the next tap; a sheet takes no tap until it has arrived (`settle`, or the spring at rest).
+- **Numbers** roll (odometer columns) or count; they never pop, and never under a cut: a figure that arrives with its
+  page waits for the edge to pass. A page's own figures are stated when it is opened and roll only when their value
+  changes. The rest clock is the exception: its digits swap and only its ring moves. **Charts** draw in once the edge
+  has passed: the data line first by stroke-dash (`slow`, weight), then the comparison; bars rise in a stagger; a
+  finger on the chart scrubs a hairline and a readout.
 - **Loading** is a sheen skeleton that matches the final layout; content arrives in a 40 ms stagger; layout never
   shifts. Logging a set is optimistic: the chip fills on touch.
 - **Ambient.** The wall behind every screen is lit in real time by the lamp: a slow breath, dust in the cone, a

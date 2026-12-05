@@ -1,11 +1,12 @@
 // The cardio block, in the session's own language: the machine card where the form frame sits, one clock in one
-// ring, and one action in the slot Log set has. The timer and its marks are unchanged; only the layout is new.
+// ring, the quiet way out, and one action in the slot Log set has. The timer and its marks are unchanged.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Ring } from '../components/ui';
 import type { CardioBlock, SessionLog } from '../data/types';
 import { toggleCardio } from '../logic/session';
-import { buzz, play } from '../lib/sfx';
+import { sound } from '../lib/sound';
+import { haptic } from '../motion/haptics';
 import { Digits } from '../motion/Odometer';
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
@@ -36,12 +37,14 @@ function useRingSize() {
   return size;
 }
 
-export function CardioPanel({ c, session, head, clock, last = true, onAdvance }: {
+export function CardioPanel({ c, session, head, clock, last = true, onAdvance, exit }: {
   c: CardioBlock; session: SessionLog;
   /** the header's text slot (src/screens/Workout.tsx): the block names itself there */
   head?: HTMLElement | null; clock?: ReactNode;
   /** this is the session's last block */
   last?: boolean; onAdvance?: () => void;
+  /** the session's quiet way out (Finish workout), in its own row above the bar */
+  exit?: ReactNode;
 }) {
   const segs = useMemo(() => segmentsFor(c), [c]);
   const total = segs.reduce((a, s) => a + s.sec, 0);
@@ -53,7 +56,7 @@ export function CardioPanel({ c, session, head, clock, last = true, onAdvance }:
   for (let i = 0; i < segs.length; i++) { if (elapsed < acc + segs[i].sec) { seg = segs[i]; segLeft = acc + segs[i].sec - elapsed; segIdx = i; break; } acc += segs[i].sec; }
   const [lastIdx, setLastIdx] = useState(segIdx);
   useEffect(() => {
-    if (segIdx !== lastIdx) { setLastIdx(segIdx); if (timer.since) { play('rest-done'); buzz(seg.hard ? [200, 80, 200] : 150); } }
+    if (segIdx !== lastIdx) { setLastIdx(segIdx); if (timer.since) { sound('rest-done'); haptic(seg.hard ? [200, 80, 200] : 150); } }
   }, [segIdx]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (elapsed >= total && timer.since) { setClock({ base: total, since: null }); if (!session.cardioDone.includes(c.id)) toggleCardio(c.id); } }, [elapsed >= total]); // eslint-disable-line react-hooks/exhaustive-deps
   const running = timer.since !== null;
@@ -91,6 +94,9 @@ export function CardioPanel({ c, session, head, clock, last = true, onAdvance }:
         <button type="button" className="cardio-reset" onClick={() => setClock({ base: 0, since: null })}
           style={elapsed > 0 && !running ? undefined : { visibility: 'hidden' }}>Reset timer</button>
       </div>
+
+      {/* the way out, in its own row; when the bar itself is it (done, on the last block) the row keeps its place, empty */}
+      {exit && <div className="ses-exit" data-away={done && !running && onAdvance && last ? '' : undefined}>{exit}</div>}
 
       {/* one action. Running, the ring is the lit thing and the bar goes quiet; done, the bar moves you on. */}
       <div className="ses-bar">

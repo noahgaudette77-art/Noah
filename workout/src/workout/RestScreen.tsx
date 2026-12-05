@@ -1,9 +1,10 @@
 // REST (DESIGN.md section 8: one ring draining; the room dims with it and comes back up at zero).
 // Taste board rows 2, 4 and 5: the clock is about four times larger than anything else and sits low; one word
-// above it; one ring; one action in the slot Log set had. Nothing here waits: every control works from the
-// first frame, and the screen is complete when the cut reveals it.
+// above it; one ring with its two adjusters under it; the reps row; one action, in the box Log set had. Nothing here
+// waits: every control works from the first frame, and the screen is complete when the cut reveals it.
 import { useEffect, useRef, useState } from 'react';
 import { ambient } from '../ambient';
+import { Icon } from '../components/Icon';
 import { Button, Ring } from '../components/ui';
 import { say } from '../lib/audio';
 import { sound } from '../lib/sound';
@@ -38,7 +39,11 @@ function useRingSize() {
   return size;
 }
 
-export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; onChange: (r: RestState) => void; onEnd: () => void; onRir: (v: number) => void }) {
+export function RestScreen({ rest, onChange, onEnd, onRir, done }: {
+  rest: RestState; onChange: (r: RestState) => void; onEnd: () => void; onRir: (v: number) => void;
+  /** the block this rest closes ("Superset done"): one stamped line above Up next */
+  done?: string;
+}) {
   const cold = useStore((s) => vibeOf(s.settings) === 'cold');
   // the lamp comes back up once: at zero, or when you leave early
   const restored = useRef(false);
@@ -85,9 +90,10 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
   return (
     <div role="dialog" aria-modal="true" aria-label="Rest" className="rest gutter">
       <div className="rest-col">
-        {/* what comes next: one quiet row at the top, out of the thumb's way */}
+        {/* what comes next: one quiet row at the top, out of the thumb's way. After a block, its close is stamped above it. */}
         {rest.next ? (
           <div className="rest-next">
+            {done && <p className="rest-done"><Icon name="check" size={16} weight="bold" stamp /><span>{done}</span></p>}
             <p className="t-label">Up next</p>
             <p className="t-heading">{rest.next.name}</p>
             <p className="ses-facts t-data text-concrete">{(rest.next.facts ?? [rest.next.line]).map((x) => <span key={x}>{x}</span>)}</p>
@@ -100,6 +106,9 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
             <Ring value={f} size={size} live>
               <Digits text={mmss(shown)} className="t-numeral-1 rest-clock" />
             </Ring>
+          </div>
+          {/* the two adjusters: one row under the ring, 16 px apart, under the thumb */}
+          <div className="rest-steps">
             <button type="button" className="control rest-step t-data" aria-label="15 seconds less" onClick={() => onChange({ ...rest, endsAt: rest.endsAt - 15000 })}>−15</button>
             <button type="button" className="control rest-step t-data" aria-label="15 seconds more" onClick={() => onChange({ ...rest, endsAt: rest.endsAt + 15000, total: rest.total + 15 })}>+15</button>
           </div>
@@ -119,10 +128,9 @@ export function RestScreen({ rest, onChange, onEnd, onRir }: { rest: RestState; 
           </div>
         </div>
 
-        {/* the one action, in the slot Log set had; Skip is its quiet partner */}
+        {/* the one action, full width, in the box Log set had */}
         <div className="ses-bar">
-          <Button variant="quiet" size="lg" className="ses-bar-side" onClick={onEnd} aria-label="Skip rest">Skip</Button>
-          <Button variant="primary" size="lg" onClick={onEnd}>I'm ready</Button>
+          <Button variant="primary" size="lg" onClick={onEnd}>I’m ready</Button>
         </div>
       </div>
     </div>

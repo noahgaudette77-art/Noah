@@ -10,13 +10,17 @@
 // - The sheet arrives complete: nothing inside it staggers or rises (src/motion/press.css).
 // - Escape and a tap on the scrim close it. Focus moves into it, Tab stays inside it, and focus goes back to
 //   whatever opened it. A closing sheet never blocks the next tap.
+// - It takes no tap until it has arrived: its content is inert from the moment it opens until `settle` (340 ms) has
+//   passed and the spring has come to rest, whichever is later. The tap that opened it, or a habitual second tap,
+//   can never land on an action rising under the finger (Finish, Start over, Erase all sit where the page's own
+//   bottom action was). The handle, the header and the scrim stay live: the sheet can be caught or dismissed at once.
 // - Reduced motion: a 90 ms dissolve, no travel.
 import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion } from 'framer-motion';
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { sound } from '../lib/sound';
 import { AXIS_SLOP, clamp, createVelocity, rubberBand, shouldDismiss } from '../motion/physics';
-import { lastTap, spring, tween } from '../motion/tokens';
+import { lastTap, ms, spring, tween } from '../motion/tokens';
 import { Icon } from './Icon';
 
 export interface SheetProps { open: boolean; onClose: () => void; title: string; children: ReactNode }
@@ -55,6 +59,17 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
   const here = useRef(present);
   here.current = present;
   const opener = useRef<HTMLElement | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  /** the content takes taps once both are true: `settle` has passed, and the spring has come to rest */
+  const arrival = useRef({ floor: false, rest: reduce });
+  const arm = () => {
+    const a = arrival.current, el = body.current;
+    if (!a.floor || !a.rest || !el || !el.hasAttribute('data-arriving')) return;
+    el.removeAttribute('data-arriving');
+    el.inert = false;
+  };
+  /** the spring has set the sheet down (on arrival, or after a drag that let it spring back) */
+  const rested = () => { arrival.current.rest = true; arm(); };
 
   /** how far the sheet travels to leave the screen, and its own height */
   const measure = () => {
@@ -74,15 +89,21 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
       : document.elementsFromPoint(lastTap.x, lastTap.y).find((n) => !layer?.contains(n))?.closest<HTMLElement>('button, a[href], [role="button"], [tabindex]') ?? null;
     panel.current?.focus({ preventScroll: true });
     sound('ui-sheet');
+    // inert while it arrives (set before the first paint, so not one frame can take a tap)
+    const el = body.current;
+    if (el) { el.inert = true; el.setAttribute('data-arriving', ''); }
+    const floor = window.setTimeout(() => { arrival.current.floor = true; arm(); }, ms.settle);
+    // a spring that never reports rest (stopped by a finger that is still down) cannot keep the content shut for good
+    const cap = window.setTimeout(() => { arrival.current = { floor: true, rest: true }; arm(); }, ms.cinematic);
     if (reduce) {
       runs.current.y = animate(alpha, 1, tween('instant'));
       runs.current.scrim = animate(scrim, 1, tween('instant'));
     } else {
       y.set(measure().travel);
-      runs.current.y = animate(y, 0, spring.sheet);
+      runs.current.y = animate(y, 0, { ...spring.sheet, onComplete: rested });
       runs.current.scrim = animate(scrim, 1, tween('fast'));
     }
-    return stop;
+    return () => { clearTimeout(floor); clearTimeout(cap); stop(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // leave
@@ -213,8 +234,8 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
       settle(v);
     };
     const settle = (v: number) => {
-      if (reduce) { y.set(0); scrim.set(1); return; }
-      runs.current.y = animate(y, 0, { ...spring.sheet, velocity: v });
+      if (reduce) { y.set(0); scrim.set(1); rested(); return; }
+      runs.current.y = animate(y, 0, { ...spring.sheet, velocity: v, onComplete: rested });
       runs.current.scrim = animate(scrim, 1, tween('fast'));
     };
     const up = (e: PointerEvent) => end(e, false);
@@ -273,7 +294,7 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
             </button>
           </div>
         </div>
-        <div data-sheet-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[calc(24px+var(--safe-b))]">
+        <div ref={body} data-sheet-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[calc(24px+var(--safe-b))]">
           {children}
         </div>
       </motion.div>

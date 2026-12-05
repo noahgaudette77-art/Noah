@@ -5,9 +5,15 @@
 //
 //   tab            base, a quiet 1 px bone edge
 //   push           settle, the same edge; the thing you tapped travels to its place on the next page
-//   pop            the push at 0.6 of its time, right to left; the traveller goes home
-//   session        settle, with the blade: the 2 px --cut line riding the edge; the tab bar is cut away with the page
+//   pop            settle too, the edge mirrored (right to left); the traveller goes home
+//   session        settle, with the blade: the 2 px --cut line riding the edge; the tab bar is cut away with the page,
+//                  and the Start button lands where it stands: the session's bar waits in that slot and settles after
 //   summary        settle, with the blade
+//
+// The traveller is one thing in two faces (a day's name is Instrument Sans in the week and Bodoni on its page). Both
+// faces are set on one baseline at one cap height and the group carries them on ease.cut: the face it leaves goes in
+// the first 40% of the move, the face it reaches comes in over the last 60%, so the two are never both whole. It never
+// flies over data: the page it leaves has a soft-edged hole along its path from the first frame of the cut.
 //
 // Chrome holds still. Only the page takes part: the wall (the ambient canvas) stays live underneath for the whole
 // cut, and the tab bar stays live on top of it whenever both pages have one.
@@ -37,10 +43,9 @@ export type Cut = { kind: CutKind; dir: 1 | -1; blade: boolean };
 export type SharedSlot = 'title' | 'start' | 'media';
 export type CutNav = { from: string; to: string; /** one slot only, or 'none' */ shared?: string; /** the tab bar is on both pages */ bar?: boolean; /** the scroll offset the new page opens at */ y?: number };
 
-/** A pop runs at this share of the push. */
-export const POP_RATIO = 0.6;
-/** How long a cut of this kind takes, in seconds. Mirrored by `--cut-dur` in route.css. */
-export const cutSeconds = (k: CutKind) => (k === 'tab' ? duration.base : k === 'pop' ? duration.settle * POP_RATIO : duration.settle);
+/** How long a cut of this kind takes, in seconds: a tab at `base`, every other move at `settle` (a pop as long as its
+ *  push). Mirrored by `--cut-dur` in route.css. */
+export const cutSeconds = (k: CutKind) => (k === 'tab' ? duration.base : duration.settle);
 
 /** The view-transition-name a slot travels under. One element in the document may wear it at a time. */
 export const sharedName = (slot: SharedSlot) => `shared-${slot}`;
@@ -68,6 +73,32 @@ let staging = false;
 export function setStaging(v: boolean) { staging = v; }
 /** True while a cut is mounting its page: `initial={cutting() ? false : {...}}` skips an entrance under the edge. */
 export const cutting = () => committing || staging;
+
+// ---- when the running cut is over. Nothing plays an arrival under the edge (a figure rolling, a line drawing, the
+// wall changing its light): it waits for the edge to pass, then plays on a still page. ----
+/** performance.now() at which the running cut's edge will have passed; 0 when no cut is running */
+let edgeAt = 0;
+const afterwards = new Set<() => void>();
+const nowMs = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
+/** True from the moment a cut starts until its edge has passed. */
+export const cutRunning = () => edgeAt > 0;
+/** How long until the running cut's edge has passed, in ms (0 when none is running). An estimate until it starts. */
+export const cutRemaining = () => (edgeAt > 0 ? Math.max(0, edgeAt - nowMs()) : 0);
+/**
+ * Run `f` once the running cut is over (at once when none is running). Arrivals use it: a figure's roll, a chart's
+ * draw-in, the wall's change of light. Returns a cancel.
+ */
+export function afterCut(f: () => void): () => void {
+  if (!edgeAt) { f(); return () => {}; }
+  afterwards.add(f);
+  return () => { afterwards.delete(f); };
+}
+function edgePassed() {
+  edgeAt = 0;
+  const run = [...afterwards];
+  afterwards.clear();
+  for (const f of run) { try { f(); } catch (e) { console.error(e); } }
+}
 
 const pending = new Map<SharedSlot, HTMLElement>();
 let pendingTimer = 0;
@@ -114,7 +145,28 @@ function landing(slot: SharedSlot) {
   return null;
 }
 
-type Carry = { slot: SharedSlot; el: HTMLElement; box: DOMRect };
+/** a line of type's cap height and the distance from its box's top to its baseline, in px */
+type Face = { cap: number; base: number };
+type Carry = { slot: SharedSlot; el: HTMLElement; box: DOMRect; face: Face | null };
+let pen: CanvasRenderingContext2D | null | undefined;
+/** The face a traveller wears: its cap height from the font itself, its baseline from a probe set on it. */
+function faceOf(el: HTMLElement): Face | null {
+  const cs = getComputedStyle(el);
+  const size = parseFloat(cs.fontSize) || 16;
+  if (pen === undefined) pen = document.createElement('canvas').getContext('2d');
+  let cap = size * 0.7;
+  if (pen) {
+    pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = pen.measureText('H');
+    if (m.actualBoundingBoxAscent > 0) cap = m.actualBoundingBoxAscent;
+  }
+  const probe = document.createElement('span');
+  probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  el.appendChild(probe);
+  const base = probe.getBoundingClientRect().top - el.getBoundingClientRect().top;
+  probe.remove();
+  return Number.isFinite(base) ? { cap, base } : null;
+}
 /** Before the old page is captured: name the one thing that leaves with you. */
 function lift(cut: Cut, nav: CutNav): Carry | null {
   let out: Carry | null = null;
@@ -123,11 +175,11 @@ function lift(cut: Cut, nav: CutNav): Carry | null {
     if (cut.dir > 0) {
       for (const slot of SLOTS) {
         const el = want(slot) ? pending.get(slot) ?? sources(slot, nav.to)[0] : null;
-        if (el && el.isConnected) { out = { slot, el, box: el.getBoundingClientRect() }; break; }
+        if (el && el.isConnected) { out = { slot, el, box: el.getBoundingClientRect(), face: slot === 'title' ? faceOf(el) : null }; break; }
       }
     } else if (memory && memory.detail === nav.from && memory.list === nav.to && want(memory.slot)) {
       const el = landing(memory.slot);
-      if (el) out = { slot: memory.slot, el, box: el.getBoundingClientRect() };
+      if (el) out = { slot: memory.slot, el, box: el.getBoundingClientRect(), face: memory.slot === 'title' ? faceOf(el) : null };
     }
   }
   pending.clear();
@@ -135,7 +187,7 @@ function lift(cut: Cut, nav: CutNav): Carry | null {
   return out;
 }
 /** After the new page is in: hand the name to its counterpart, so the two are one element across the cut. */
-function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame) {
+function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect) {
   let matched: SharedSlot | null = null;
   if (c) {
     bare(c.el);
@@ -145,14 +197,65 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame) {
       document.documentElement.dataset.cutLone = c.slot;
       setClip('lone', c.box, cut.dir < 0, f);
     } else {
+      // the Start button lands where it stands: the bar it becomes waits in the Start bar's slot, and settles after
+      if (c.slot === 'start') raise(el, c.box);
       wear(el, sharedName(c.slot));
       matched = c.slot;
       // where it starts, measured from where it lands (transform only)
       const b = el.getBoundingClientRect();
-      setVar('--cut-carry', `translate(${px(c.box.left - b.left)}, ${px(c.box.top - b.top)}) scale(${(c.box.width / b.width).toFixed(4)}, ${(c.box.height / b.height).toFixed(4)})`);
+      const to = c.face ? faceOf(el) : null;
+      if (c.face && to && to.cap > 0) {
+        // one baseline, one cap height: the group is scaled so the two faces' capitals match, and the face it leaves
+        // is drawn at its own size inside it (its box divided by that scale), its baseline on the other's
+        const k = c.face.cap / to.cap;
+        setVar('--cut-old-w', px(c.box.width / k));
+        setVar('--cut-old-h', px(c.box.height / k));
+        setVar('--cut-old-top', px(to.base - c.face.base / k));
+        setVar('--cut-carry', `translate(${px(c.box.left - b.left)}, ${px(c.box.top - b.top - k * to.base + c.face.base)}) scale(${k.toFixed(4)})`);
+        document.documentElement.dataset.cutText = '';
+      } else {
+        setVar('--cut-carry', `translate(${px(c.box.left - b.left)}, ${px(c.box.top - b.top)}) scale(${(c.box.width / b.width).toFixed(4)}, ${(c.box.height / b.height).toFixed(4)})`);
+      }
+      // the page it leaves opens a soft hole along its path, so it never flies over figures or rows
+      if (c.slot === 'title') hole(c.box, b, page);
     }
   }
   if (cut.dir > 0) memory = matched ? { list: nav.from, detail: nav.to, slot: matched } : null;
+}
+
+/** A soft-edged hole in the page being left, over the box that holds both ends of the traveller's path. */
+function hole(a: DOMRect, b: DOMRect, page: DOMRect) {
+  const pad = 10, soft = 8;
+  const x0 = Math.max(0, Math.min(a.left, b.left) - pad - page.left), y0 = Math.min(a.top, b.top) - pad - page.top;
+  const w = Math.min(page.width, Math.max(a.right, b.right) + pad - page.left) - x0, h = Math.max(a.bottom, b.bottom) + pad - page.top - y0;
+  if (!(w > 0 && h > 0)) return;
+  const W = Math.round(w + 4 * soft), H = Math.round(h + 4 * soft);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}'><filter id='s' x='-25%' y='-25%' width='150%' height='150%'><feGaussianBlur stdDeviation='${soft / 2}'/></filter>`
+    + `<rect x='${2 * soft}' y='${2 * soft}' width='${Math.round(w)}' height='${Math.round(h)}' rx='${soft}' filter='url(#s)'/></svg>`;
+  setVar('--cut-hole', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  setVar('--cut-hole-x', px(x0 - 2 * soft));
+  setVar('--cut-hole-y', px(y0 - 2 * soft));
+  setVar('--cut-hole-w', `${W}px`);
+  setVar('--cut-hole-h', `${H}px`);
+  document.documentElement.dataset.cutHole = '';
+}
+
+/**
+ * The session's bar (the closest [data-cut-raise] around the Start button's counterpart, or the counterpart itself)
+ * waits raised in the slot the Start button stands in, so the button never travels over the tab bar; once the cut
+ * is over it settles down to its own slot on the weight curve (base). route.css draws both states.
+ */
+function raise(el: HTMLElement, from: DOMRect) {
+  const bar = el.closest<HTMLElement>('[data-cut-raise], .ses-bar') ?? el;
+  const dy = el.getBoundingClientRect().top - from.top;
+  if (!(dy > 0.5)) return;
+  bar.style.setProperty('--cut-raise', px(dy));
+  bar.setAttribute('data-arrive', 'raised');
+  afterCut(() => {
+    if (!bar.isConnected) return;
+    bar.setAttribute('data-arrive', 'settle');
+    window.setTimeout(() => { if (bar.getAttribute('data-arrive') === 'settle') { bar.removeAttribute('data-arrive'); bar.style.removeProperty('--cut-raise'); } }, ms.base + ms.instant);
+  });
 }
 
 /** Arrival animations finish on the spot: the page is complete behind the edge. */
@@ -178,7 +281,7 @@ function vars(): CSSStyleDeclaration {
   // a browser that does not know the selector has no snapshots either; <html> is a harmless place to keep them
   return geometry ?? document.documentElement.style;
 }
-const MARKS = ['cut', 'cutDir', 'cutEdge', 'cutBar', 'cutPage', 'cutPhase', 'cutOver', 'cutLone'] as const;
+const MARKS = ['cut', 'cutDir', 'cutEdge', 'cutBar', 'cutPage', 'cutPhase', 'cutOver', 'cutLone', 'cutText', 'cutHole'] as const;
 const set: string[] = [];
 const px = (n: number) => `${n.toFixed(2)}px`;
 function setVar(name: string, value: string) { vars().setProperty(name, value); set.push(name); }
@@ -280,6 +383,7 @@ function ghostCut(cut: Cut, commit: () => void, page: HTMLElement) {
     ghost.remove();
     mark.hidden = true;
     if (next) { next.style.removeProperty('clip-path'); if (!next.getAttribute('style')) next.removeAttribute('style'); }
+    edgePassed();
   };
   draw(0);
   ghostRun = animate(0, 1, { duration: cutSeconds(cut.kind), ease: [...ease.cut] as [number, number, number, number], onUpdate: draw, onComplete: () => ghostEnd?.() });
@@ -305,8 +409,12 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
     committing = !still;
     try { commit(); if (!still) settle(); } finally { committing = false; }
     if (reduced && !still) stage()?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms.instant, easing: 'linear' });
+    // no edge to wait for
+    edgePassed();
     return;
   }
+  // from here a cut runs: arrivals the commit asks for wait until its edge has passed (afterCut)
+  edgeAt = nowMs() + cutSeconds(cut.kind) * 1000 + 50;
   if (!hasVT) { pending.clear(); ghostCut(cut, commit, page); return; }
 
   ensureEdge();
@@ -348,15 +456,17 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
       const next = root.dataset.cutPage === 'shell' ? shell() : stage();
       if (next) setClip('in', next.getBoundingClientRect(), cut.dir > 0, f);
       if (over?.isConnected) root.dataset.cutOver = 'held';
-      land(cut, nav, carried, f);
+      land(cut, nav, carried, f, box);
     } finally { committing = false; }
   };
   let vt: ViewTransition;
-  try { vt = document.startViewTransition(update); } catch { update(); clear(); return; }
+  try { vt = document.startViewTransition(update); } catch { update(); clear(); edgePassed(); return; }
   live = vt;
-  const done = () => { if (seq === id) { clear(); live = null; } };
+  const span = cutSeconds(cut.kind) * 1000;
+  const done = () => { if (seq === id) { clear(); live = null; edgePassed(); } };
   vt.finished.then(done, done);
-  vt.ready.catch(() => { /* skipped: the page is already swapped */ });
+  // the edge starts moving once the new page has been captured: from then on its end is known exactly
+  vt.ready.then(() => { if (seq === id && edgeAt) edgeAt = nowMs() + span; }, () => { /* skipped: the page is already swapped */ });
   vt.updateCallbackDone.catch(() => { /* reported by React */ });
 }
 

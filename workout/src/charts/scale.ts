@@ -57,33 +57,58 @@ export function labelStride(boxes: (readonly [number, number])[], gap = 8): numb
   return Math.max(1, boxes.length);
 }
 
-/** The element's content width in px, kept current. 0 until measured. */
-export function useWidth<T extends HTMLElement>() {
+/** chart id -> its width when last drawn: a chart seen before draws in its first render, with nothing measured */
+const widths = new Map<string, number>();
+
+/**
+ * The element's content width in px and the advance of one data-s character, kept current. Both are read from a
+ * ResizeObserver, whose report comes after the browser's own layout, so a chart never forces one (a page that mounts
+ * a chart under a cut would otherwise lay itself out twice in the cut's update). The width is 0 until that first
+ * report, unless the chart (`key`) has been drawn before; the character is the face's own 7.13 px until measured.
+ */
+export function useWidth<T extends HTMLElement>(key?: string) {
   const ref = useRef<T>(null);
-  const [w, setW] = useState(0);
+  const [w, setW] = useState(() => (key ? widths.get(key) ?? 0 : 0));
+  const [cw, setCw] = useState(() => monoW || MONO_W);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const read = () => setW(Math.round(el.clientWidth));
-    read();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, []);
-  return [ref, w] as const;
+    const read = (width: number) => {
+      const v = Math.round(width);
+      if (key && v > 0) widths.set(key, v);
+      setW(v);
+      // layout is clean inside an observer's report: the one probe, once, costs no more than itself
+      const c = monoWidth();
+      setCw((was) => (Math.abs(was - c) > 0.05 ? c : was));
+    };
+    if (typeof ResizeObserver === 'undefined') { read(el.clientWidth); return; }
+    const ro = new ResizeObserver((es) => { const e = es[es.length - 1]; read(e.contentBoxSize?.[0]?.inlineSize ?? e.contentRect.width); });
+    ro.observe(el);
+    // the face arriving changes the advance, not the width: read it again then
+    let live = true;
+    void document.fonts?.load('450 11.5px "Martian Mono Variable"').then(() => { if (live) setCw(monoWidth()); }, () => { /* the fallback width stands */ });
+    return () => { live = false; ro.disconnect(); };
+  }, [key]);
+  return [ref, w, cw] as const;
 }
 
-/** The advance of one Martian Mono character at the data-s size, measured once (tags are sized from it). */
+/**
+ * The advance of one Martian Mono character at the data-s size (11.5 px at 80% width): 7.13 px with the face loaded.
+ * Measured once, the first time it is asked for with the face available (document.fonts.check; the document-wide
+ * status can stay "loading" for ever while the TV's own faces wait to be used), on a probe in <body>, never on the
+ * chart. Ask for it only where layout is already clean (an observer's report).
+ */
+const MONO_W = 7.13;
 let monoW = 0;
-export function monoWidth(host: HTMLElement): number {
+export function monoWidth(): number {
   if (monoW) return monoW;
+  if (typeof document === 'undefined' || !document.fonts?.check('450 11.5px "Martian Mono Variable"')) return MONO_W;
   const s = document.createElement('span');
   s.className = 't-data-s'; s.textContent = '0000000000';
-  s.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
-  host.appendChild(s);
+  s.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:pre;contain:layout style';
+  document.body.appendChild(s);
   const w = s.getBoundingClientRect().width / 10;
   s.remove();
-  // only trust it once the face has loaded
-  if (w > 0 && (typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded')) monoW = w;
-  return w > 0 ? w : 7.2;
+  monoW = w > 0 ? w : MONO_W;
+  return monoW;
 }

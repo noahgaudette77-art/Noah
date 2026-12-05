@@ -1,15 +1,16 @@
 // HISTORY (DESIGN.md section 8: a timeline by week that reveals as it scrolls. Taste board rows 11, 14 and 24).
 //
-//   the totals     sessions, sets and volume in one ruled row. One colour; the three figures share one size and
-//                  shrink together, so nothing is ever cut short.
-//   the timeline   grouped by program week under a quiet head (the week, its range, its count). A 1 px rail with a
-//                  6 px hollow node for each session (filled amber when a record fell in it), the session's glyph,
-//                  its name, one line of figures and a chevron on one centre line.
-//   the ledger     a row opens in place: each lift on the left, its sets on the right as `35 lb × 10` cells, a
+//   the ledger     all time, as rows: a 13 px label on the left, its figure in Bodoni on the right, 44 px apart, no
+//                  boxes (taste board row 14). Sessions are lifting sessions; cardio is counted on a row of its own.
+//   the timeline   grouped by program week under a quiet head on the names' column (the week, its range, its
+//                  count: "4 sessions, 2 cardio"). A 1 px rail with a 6 px hollow node for each session (filled amber
+//                  when a record fell in it), the session's glyph, its name in bone, one line of figures in dim and
+//                  a chevron on one centre line.
+//   the fold       a row opens in place: each lift on the left, its sets on the right as `35 lb × 10` cells, a
 //                  record marked with the seal glyph, and the way to the summary.
 //   the end        weeks beyond the first eight wait behind "Show earlier"; the rail ends where the log began.
-//   nothing yet    the same page with the data missing: the totals at zero, this week's head, one hollow node on
-//                  the rail, one line and one action.
+//   nothing yet    the same page with the data missing: no ledger (no row of zeros), this week's head, one hollow
+//                  node on the rail with the drawn glyph beside it, one line and one action.
 //
 // Motion: the rows on screen arrive in a 40 ms stagger the first time History is shown in a session (decided on
 // stage, never while the page is being prepared off screen for its cut); rows below the fold are armed by the first
@@ -18,22 +19,21 @@
 // once the cut is under way, behind a block of their height. Styles: week-history.css.
 import { animate } from 'framer-motion';
 import { type RefObject, startTransition, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ExecNum } from '../components/ExecNum';
 import { Icon, type IconName } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
-import { Button, Stat, StatGroup } from '../components/ui';
+import { Button } from '../components/ui';
 import { CARDIO, EXERCISES, META, dayForSession } from '../data/program';
 import type { DayPlan, SessionLog } from '../data/types';
 import { fmtVolume } from '../lib/format';
-import { navigate } from '../lib/router';
+import { navigate, useEntryState } from '../lib/router';
 import { today } from '../lib/today';
 import { addDays, diffDays, fmtShort, fmtWeekday } from '../logic/dates';
-import { type PR, sessionPRs } from '../logic/motivation';
+import { type PR, hasWork, sessionPRs } from '../logic/motivation';
 import { volume } from '../logic/progression';
 import { programDay } from '../logic/schedule';
 import { sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
-import { firstReveal } from '../motion/Odometer';
+import { Odometer, firstReveal } from '../motion/Odometer';
 import { cutting, useAfterCut, useOnStage } from '../motion/route';
 import { beat, cssEase, ease, ms, reducedMotion } from '../motion/tokens';
 import './week-history.css';
@@ -45,15 +45,21 @@ const WEEKS = 8;
 const FIRST = 8;
 const BATCH = 12;
 /** the heights the deferred rows will take, for the block that holds their place (week-history.css) */
-const ROW_H = 72, HEAD_H = 60, END_H = 56;
+const ROW_H = 72, HEAD_H = 76, END_H = 56;
 /** the tab bar and its fade: a row has entered once it clears this much of the bottom edge */
 const BAR = 72;
 
 interface Entry { plan: DayPlan; sets: number; vol: number; mins: number; prs: PR[] }
 interface Group { idx: number; from: string; to: string; sessions: SessionLog[] }
 
-/** a total as a figure that can roll: 138, 3.5k, 1.4M (one decimal once it is abbreviated) */
-const figure = (n: number) => (n >= 1e6 ? { value: n / 1e6, decimals: 1, suffix: 'M' } : n >= 1000 ? { value: n / 1000, decimals: 1, suffix: 'k' } : { value: n, decimals: 0, suffix: '' });
+/** a lifting session: iron was logged (the definition Summary and the weekly report count by) */
+const lifted = (s: SessionLog) => s.exercises.some((e) => e.sets.some((x) => x.done));
+/** a week's count: its lifting sessions, then its cardio when there is any ("4 sessions, 2 cardio") */
+function countOf(list: SessionLog[]): string {
+  const lifts = list.filter(lifted).length;
+  const cardio = list.filter((s) => !lifted(s) && hasWork(s)).length;
+  return [lifts ? `${lifts} ${lifts === 1 ? 'session' : 'sessions'}` : '', cardio ? `${cardio} cardio` : ''].filter(Boolean).join(', ') || 'Nothing logged';
+}
 /** One form for a set everywhere: `35 lb × 10`; a bodyweight set is its reps. */
 const setText = (s: { weight: number; reps: number }) => (s.weight ? `${+s.weight.toFixed(1)} lb × ${s.reps}` : `${s.reps} reps`);
 /** a cardio block's name in sentence case: "Incline walk", "Bike intervals" */
@@ -132,7 +138,8 @@ function useTimelineReveal(root: RefObject<HTMLElement>, key: unknown) {
  * it is simply there, or gone.
  */
 function useLedgerFold(root: RefObject<HTMLElement>) {
-  const [open, setOpen] = useState<string | null>(null);
+  // kept with the history entry: Back from a summary finds its row still open (src/lib/router.ts)
+  const [open, setOpen] = useEntryState<string | null>('history:open', null);
   const [closing, setClosing] = useState<string | null>(null);
   const stood = useRef<Map<Element, number> | null>(null);
   const run = useRef<{ anims: Animation[]; scroll: { stop: () => void } | null } | null>(null);
@@ -209,13 +216,19 @@ export default function History() {
   const past = useAfterCut();
   const [limit, setLimit] = useState(FIRST);
 
-  const totalSets = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.filter((x) => x.done).length, 0), 0);
-  const totalVol = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + volume(e), 0), 0);
-  const totals = [
-    { label: 'Sessions', unit: '', value: sessions.length, decimals: 0, suffix: '' },
-    { label: 'Sets', unit: '', ...figure(totalSets) },
-    { label: 'Volume', unit: 'lb', ...figure(totalVol) },
-  ];
+  // all time, as a ledger: lifting sessions, cardio when there is any, sets and pounds (the whole figure)
+  const totals = useMemo(() => {
+    const lifts = sessions.filter(lifted).length;
+    const cardio = sessions.filter((s) => !lifted(s) && hasWork(s)).length;
+    const sets = sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.filter((x) => x.done).length, 0), 0);
+    const vol = Math.round(sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + volume(e), 0), 0));
+    return [
+      { label: 'Sessions', value: lifts, unit: '' },
+      ...(cardio ? [{ label: 'Cardio', value: cardio, unit: '' }] : []),
+      { label: 'Sets', value: sets, unit: '' },
+      { label: 'Volume', value: vol, unit: 'lb' },
+    ];
+  }, [sessions]);
 
   // newest first, grouped by program week (a week runs from Day 1's weekday)
   const groups = useMemo(() => {
@@ -265,14 +278,21 @@ export default function History() {
     <div className="hx-page">
       <PageHeader title="History" />
       <div className="mx-auto max-w-5xl">
-        <section className="gutter" aria-label="All time">
-          <StatGroup className="hx-totals">
-            {totals.map((x, i) => (
-              <Stat key={x.label} className="hx-total" label={x.label} unit={x.unit || undefined}
-                value={<ExecNum value={x.value} decimals={x.decimals} suffix={x.suffix} id={`history:${x.label}`} delay={beat(i)} />} />
-            ))}
-          </StatGroup>
-        </section>
+        {!empty && (
+          <section className="gutter" aria-label="All time">
+            <dl className="hx-sum">
+              {totals.map((x, i) => (
+                <div key={x.label} className="hx-sum-row">
+                  <dt className="t-label">{x.label}</dt>
+                  <dd>
+                    <Odometer className="t-display-3" value={x.value} id={`history:${x.label}`} animateOnMount speed="arrive" delay={beat(i)} />
+                    {x.unit && <span className="t-label">{x.unit}</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
         {empty ? (
           <div className="hx-time" data-empty="">
@@ -282,6 +302,7 @@ export default function History() {
             </h2>
             <div className="hx-none">
               <span className="hx-node" aria-hidden="true" />
+              <Icon name="empty-history" size={24} className="hx-glyph hx-none-glyph" />
               <p className="hx-none-line t-body"><b>No sessions yet.</b> The first one lands here.</p>
               <Button variant="secondary" onClick={() => navigate('/')}>Go to Today</Button>
             </div>
@@ -293,7 +314,7 @@ export default function History() {
                 <li key={g.idx} className="hx-week">
                   <h2 className="hx-week-head t-label" data-flip="" data-reveal={`w${g.idx}`} data-week={g.idx} tabIndex={-1}>
                     <span><b>{g.idx >= 0 ? `Week ${g.idx + 1}` : 'Before day one'}</b><span>{fmtShort(g.from)} to {fmtShort(g.to)}</span></span>
-                    <span>{g.sessions.length} {g.sessions.length === 1 ? 'session' : 'sessions'}</span>
+                    <span className="hx-week-count">{countOf(g.sessions)}</span>
                   </h2>
                   <ol>
                     {g.sessions.slice(0, drawn[gi]).map((s) => (
@@ -351,7 +372,7 @@ function Row({ s, sessions, open, closing, onToggle }: { s: SessionLog; sessions
             {mins ? <span>{mins} min</span> : null}
           </span>
         </span>
-        <Icon name="chevron-down" size={20} className="hx-chev" />
+        <Icon name="chevron-down" size={16} className="hx-chev" />
       </button>
       {(open || closing) && (
         <div className="hx-fold" id={fold} data-state={open ? 'open' : 'closing'}>

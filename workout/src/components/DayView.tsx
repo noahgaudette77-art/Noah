@@ -2,22 +2,26 @@
 //
 //   <DayHero>      the date line, the session's name once in display-1, one supporting line. No card: it sits on the wall.
 //   <StartBar>     the one slot: a 64 px lit bar pinned above the tab bar. Its label changes with the state; when the
-//                  day is done it steps back to a quiet row that leads to the summary.
+//                  day is done it steps back to a quiet row that leads to the summary. A day still ahead is never
+//                  lit and never logged under its own date: its slot holds a 52 px iron "Do this today instead".
 //   <Plate>        one plate whose rows open in place: <PlateRow> (the primitive), <ExercisesRow> (the session list).
 //                  Habits.tsx adds <HabitsRow> on the same grid.
 //   <DayNotes>     the sauna and the recovery day, said once.
 //
-// Styles: src/screens/today.css. Nothing here changes what is stored or how a session starts.
+// Styles: src/screens/today.css. Nothing here changes what is stored or how a session runs: startSession is called
+// as before, with the date the session belongs to (startDateFor: its own day, or today for a day still ahead).
 import { animate } from 'framer-motion';
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { EXERCISES } from '../data/program';
+import { EXERCISES, META } from '../data/program';
 import type { DayPlan, Exercise } from '../data/types';
+import { today } from '../lib/today';
+import { diffDays } from '../logic/dates';
 import { estimateDay } from '../logic/estimate';
 import { weekDates } from '../logic/schedule';
 import { STAGE_LABEL, tempoForStage } from '../logic/progression';
 import { blocksFor, recommendationFor, sessionMinutes, startSession } from '../logic/session';
 import { useStore } from '../logic/store';
-import { navigate } from '../lib/router';
+import { navigate, useEntryState } from '../lib/router';
 import { sound } from '../lib/sound';
 import { ambient } from '../ambient';
 import { haptic } from '../motion/haptics';
@@ -30,13 +34,21 @@ import '../screens/today.css';
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
-/** The hero's one line, as its sentences: the focus, then the count and the estimate. "Chest, back, shoulders." "Six exercises, about 60 min." */
+/** A rest day's instruction, said first on its hero (the walk after it is the option it is). */
+export const RECOVERY = ['No lifting.', 'Eat the protein, sleep 7 to 9 hours.'] as const;
+
+/**
+ * The hero's one line, as its sentences: the focus, then the count and the estimate. "Chest, back, shoulders."
+ * "Six exercises, about 60 min." A rest day leads with what to do with it: "No lifting." "Eat the protein, sleep
+ * 7 to 9 hours." "Incline walk, optional." "About 20 min."
+ */
 export function daySentences(plan: DayPlan): string[] {
   const est = estimateDay(plan);
   const n = plan.slots.length;
   const focus = `${plan.subtitle}${plan.sauna ? `, then ${plan.sauna} min of sauna` : ''}.`;
-  if (n) return [focus, `${WORDS[n] ?? n} exercise${n === 1 ? '' : 's'}, about ${est.totalMin} min.`];
-  return est.totalMin ? [focus, `About ${est.totalMin} min.`] : [focus];
+  const lead = plan.kind === 'rest' ? [...RECOVERY] : [];
+  if (n) return [...lead, focus, `${WORDS[n] ?? n} exercise${n === 1 ? '' : 's'}, about ${est.totalMin} min.`];
+  return est.totalMin ? [...lead, focus, `About ${est.totalMin} min.`] : [...lead, focus];
 }
 /** The same line as an element: each sentence wraps as a whole, so a line never ends on an orphan. */
 export function DayLine({ plan }: { plan: DayPlan }) {
@@ -94,13 +106,26 @@ export interface StartBarProps {
   onPress?: (down: boolean) => void;
 }
 
-/** What the slot holds for this plan: 'bar', 'done', or 'none' (so a page can pad for it). */
-export function useStartSlot(plan: DayPlan, date: string, resume = true): 'bar' | 'done' | 'none' {
+/**
+ * A day still ahead of `now`: it can only be done today instead, never logged under its own date. `early` is Today
+ * before the program starts, whose bar runs day one early on purpose.
+ */
+export const isAhead = (date: string, now: string, early = false) => !early && diffDays(date, now) > 0;
+/** Where a session started for `date` on `now` is stored: its own day (today, or a day you missed), or today for a
+ *  day still ahead. Before the program starts that is day one: an early first session counts as day one. */
+export function startDateFor(date: string, now: string, early = false): string {
+  if (!isAhead(date, now, early)) return date;
+  return diffDays(now, META.startDate) < 0 ? META.startDate : now;
+}
+
+/** What the slot holds for this plan: 'bar' (lit), 'ahead' (the 52 px iron bar), 'done', or 'none' (so a page can pad for it). */
+export function useStartSlot(plan: DayPlan, date: string, resume = true, early = false): 'bar' | 'ahead' | 'done' | 'none' {
   const active = useStore((s) => s.active);
   const done = useFinished(plan, date);
   if (plan.kind === 'rest' && !plan.cardio.length) return 'none';
   if (done) return 'done';
-  return active && !resume ? 'none' : 'bar';
+  if (active && !resume) return 'none';
+  return isAhead(date, today(), early) && !active ? 'ahead' : 'bar';
 }
 
 // flexible weeks: a session counts as done if you did it on any day of this program week
@@ -145,12 +170,34 @@ export function StartBar({ plan, date, early = false, resume = true, onPress }: 
   }
   if (!pinned) return null;
 
+  // a day still ahead is done today instead: stored under today's date (startSession is unchanged), and made
+  // today's pick on Today (the key Today.tsx keeps: tempo-pick-<date>), so Today names what was done
+  const now = today();
+  const ahead = !active && isAhead(date, now, early);
+  const on = ahead ? startDateFor(date, now, early) : date;
   // the session starts inside the cut (router `before`): the page is captured as it was when tapped, and nothing flashes
   const begin = () => {
     onPress?.(true);
     if (!active) { sound('session-start'); haptic('medium'); ambient.pulse('surge'); }
-    navigate('/workout', active ? undefined : { before: () => startSession(plan.key, date) });
+    navigate('/workout', active ? undefined : {
+      before: () => {
+        if (ahead) { try { sessionStorage.setItem(`tempo-pick-${on}`, plan.key); } catch { /* private mode */ } }
+        startSession(plan.key, on);
+      },
+    });
   };
+  if (ahead) {
+    // not lit: amber is for today. Iron, 52 high, in the same slot, bottom on the same line as the lit bar
+    return (
+      <div className="td-dock" data-start-dock="" data-fold-skip="">
+        <div className="gutter mx-auto max-w-5xl">
+          <Button variant="secondary" onClick={begin} {...sharedFrom('start', '/workout')}>
+            {plan.kind === 'rest' ? 'Walk today instead' : 'Do this today instead'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
   const label = active ? 'Resume session' : early ? 'Run day one early' : plan.kind === 'rest' ? 'Start the walk' : 'Start workout';
   // the one lit action: amber, ink type, 64 high under the thumb, and nothing in it but its label
   return (
@@ -317,6 +364,8 @@ const catIcon = (ex: Exercise): IconName => CATS.find(([r]) => r.test(ex.muscles
 
 /** The session as a row of the plate: its split in one line, and the exercises when opened. A day that is only a walk states it. */
 export function ExercisesRow({ plan, defaultOpen = false }: { plan: DayPlan; defaultOpen?: boolean }) {
+  // kept with the history entry: Back from an exercise finds the list as it was left (src/lib/router.ts)
+  const [open, setOpen] = useEntryState('day:exercises', defaultOpen);
   const blocks = blocksFor(plan);
   const est = estimateDay(plan);
   if (!plan.slots.length && !plan.cardio.length) return null;
@@ -326,7 +375,7 @@ export function ExercisesRow({ plan, defaultOpen = false }: { plan: DayPlan; def
   }
   const supersets = plan.slots.some((s) => s.superset);
   return (
-    <PlateRow title="Exercises" defaultOpen={defaultOpen}
+    <PlateRow title="Exercises" open={open} onToggle={setOpen}
       line={est.cardioMin ? `${est.liftMin} min lifting, then ${est.cardioMin} min walking` : `${est.liftMin} min lifting`}>
       <ol className="dp-list">
         {blocks.map((b, bi) => {
@@ -386,7 +435,10 @@ export function SessionList({ plan, foldable = false }: { plan: DayPlan; foldabl
 // Notes
 // ---------------------------------------------------------------------------------------------------------------
 
-/** What else the day holds, each said once: the sauna, and what a recovery day is for. */
+/**
+ * What else the day holds, each said once: the sauna, and why a rest day matters. The day's name is its title and
+ * its instruction leads the hero (RECOVERY), so the rest note is the one sentence left: the reason.
+ */
 export function DayNotes({ plan, className = '' }: { plan: DayPlan; className?: string }) {
   if (!plan.sauna && plan.kind !== 'rest') return null;
   return (
@@ -401,12 +453,9 @@ export function DayNotes({ plan, className = '' }: { plan: DayPlan; className?: 
         </div>
       ) : null}
       {plan.kind === 'rest' && (
-        <div className="td-note">
+        <div className="td-note is-one">
           <Icon name="moon" size={20} />
-          <div>
-            <p className="font-semibold">Recovery day</p>
-            <p className="t-body-2 mt-0.5 text-concrete">No lifting. Eat the protein and sleep 7 to 9 hours: this is when the week's work turns into muscle.</p>
-          </div>
+          <p className="t-body-2 text-concrete">Rest is when the week’s work turns into muscle.</p>
         </div>
       )}
     </div>

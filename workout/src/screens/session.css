@@ -9,18 +9,20 @@
 .ses-page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .ses-page[data-away] { visibility: hidden; }
 
-/* ---------- the header: 84 px and the safe area. Name, set, clock, one progress device, one exit ---------- */
+/* ---------- the header: 108 px and the safe area. Name, set, the running clock, one progress device ---------- */
 .ses-head { position: sticky; top: 0; z-index: 40; flex: none; padding-top: calc(8px + var(--safe-t)); }
-.ses-head-row { display: flex; align-items: center; gap: 12px; height: 48px; margin-inline: auto; max-width: 72rem; }
+.ses-head-row { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-inline: auto; max-width: 72rem; }
 .ses-head-text { min-width: 0; flex: 1; }
 .ses-head-text > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ses-meta { display: flex; align-items: baseline; gap: 12px; margin-top: 2px; white-space: nowrap; }
 .ses-meta > .t-data { color: var(--concrete); }
-.ses-meta > .t-data-s { color: var(--dim); }
+/* the elapsed clock runs: it is live, so it is lit */
+.ses-meta > .t-data-s { color: var(--amber); }
 
-/* one segment per exercise: done is full, the current one fills as its sets are logged */
-.ses-segs { display: flex; gap: 6px; margin-inline: auto; max-width: 72rem; }
-.ses-seg { display: flex; flex: 1; align-items: center; height: 28px; }
+/* one segment per exercise: done is full, the current one fills as its sets are logged. Each is a 44 px target
+   with its 4 px track in the middle, 12 px clear of the header row, so no target reaches into another's box. */
+.ses-segs { display: flex; gap: 6px; margin: 12px auto 0; max-width: 72rem; }
+.ses-seg { display: flex; flex: 1; align-items: center; height: 44px; min-width: 0; }
 .ses-seg > span { position: relative; display: block; width: 100%; height: 4px; overflow: hidden; border-radius: 2px; background: rgb(238 233 222 / 0.12); }
 .ses-seg > span > i { position: absolute; inset: 0; border-radius: 2px; background: var(--bone); transform-origin: 0 50%; transform: scaleX(var(--f, 0));
   transition: transform var(--dur-base) var(--ease-weight); }
@@ -28,13 +30,16 @@
 .ses-seg[aria-current] > span { background: rgb(238 233 222 / 0.24); }
 
 /* ---------- one exercise (or the cardio block): fills what the header leaves ---------- */
-.ses-block { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin-inline: auto; width: 100%; max-width: 72rem; padding-top: 4px; touch-action: pan-y; }
+/* 8 px under the segment band, so its track sits about as far from the strip as from the name above it */
+.ses-block { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin-inline: auto; width: 100%; max-width: 72rem; padding-top: 8px; touch-action: pan-y; }
 
 /* the form frame: a 56 px strip that is always there, and the TV under it in whatever room is left */
 .ses-stage { position: relative; flex: 1 1 0; min-height: 56px; }
 .ses-strip { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 12px 0 16px; text-align: left; }
-.ses-strip-text { min-width: 0; flex: 1; }
+/* a fixed box: open it holds "Form", folded "Form" and the tempo; the box never moves when the line comes and goes */
+.ses-strip-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; height: 40px; }
 .ses-strip-text > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ses-strip-name { font-family: var(--sans); font-size: 13px; line-height: 1.3; font-weight: 500; color: var(--concrete); }
 .ses-strip-text > .t-body-2 { color: var(--bone); font-weight: 500; }
 .ses-strip-chev { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--concrete); transition: transform var(--dur-base) var(--ease-weight); }
 .ses-strip[aria-expanded='true'] .ses-strip-chev { transform: rotate(180deg); }
@@ -48,24 +53,46 @@
 .ses-coach { font-family: var(--sans); font-size: 16px; line-height: 1.35; font-weight: 500; letter-spacing: -0.008em; color: var(--bone); text-wrap: balance; }
 .ses-coach + .t-label { margin-top: -8px; }
 
-.ses-chips { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
+/* One row of equal cells, sized in the chips' own mono face: a cell must hold the widest set the row will show
+   once logged (--len, in ch, plus its padding). When it cannot, the row becomes two even rows (5 is 3 + 2), never
+   a lone cell and never a dropped unit. --one is the one-row cell, --two the two-row cell; the clamp() is a step:
+   0 while a one-row cell is wide enough, enough to take the cell to --two once it is not. No script measures it. */
+.ses-chips { --gap: 6px; display: grid; gap: var(--gap); font-family: var(--mono); font-size: 13px; font-stretch: 80%;
+  --one: calc((100% - (var(--n, 4) - 1) * var(--gap)) / var(--n, 4) - 0.5px);
+  --two: calc((100% - (var(--half, 2) - 1) * var(--gap)) / var(--half, 2) - 0.5px);
+  --need: calc(var(--len, 7.5) * 1ch + 12px);
+  grid-template-columns: repeat(auto-fit, minmax(max(var(--one), min(var(--two), var(--one) + clamp(0px, (var(--need) - var(--one)) * 100000, 100000px))), 1fr)); }
 .ses-chips > li { min-width: 0; }
-.ses-chip { position: relative; display: grid; place-items: center; width: 100%; height: 44px; border-radius: var(--r-s); white-space: nowrap; }
-.ses-chips[data-tight] .ses-chip { font-size: 11.5px; }
+.ses-chip { position: relative; display: grid; place-items: center; width: 100%; height: 44px; padding: 0 6px; border-radius: var(--r-s); white-space: nowrap; }
+/* to come: a faint outline and the set's number */
 .ses-chip.is-pending { color: var(--dim); box-shadow: inset 0 0 0 1px var(--line-2); }
-/* the one lit thing in the row */
-.ses-chip.is-current { color: var(--bone); box-shadow: inset 0 0 0 1px var(--amber); }
-.ses-chip.is-done { background: var(--bone); color: var(--ink); }
+/* the set you are on: an open slot, a bone hairline. The bar below is the only lit thing. */
+.ses-chip.is-current { color: var(--bone); box-shadow: inset 0 0 0 1px var(--bone); }
+/* logged: iron, the set in bone (.control gives the surface, its edge and its pressed steel) */
+.ses-chip.is-done { border-radius: var(--r-s); color: var(--bone); }
+.ses-chip-fig { display: inline-flex; align-items: baseline; }
+.ses-chip-u { margin-left: 2px; font-family: var(--sans); font-stretch: 100%; font-size: 11.5px; font-weight: 500; color: var(--concrete); }
+.ses-chip-d { margin-right: 4px; font-family: var(--sans); font-stretch: 100%; font-size: 11.5px; font-weight: 500; color: var(--concrete); }
+.ses-chip-x { margin-inline: 4px; color: var(--concrete); }
+/* the set just logged: a 1.5 px notch on the blade's angle, cut through the corner (DESIGN.md section 5), held while
+   the stamp holds the row, then gone in `fast` */
+.ses-notch { position: absolute; top: 0; right: 8px; width: 1.5px; height: 13px; background: var(--soot); pointer-events: none;
+  transform: rotate(var(--cut-angle)); transform-origin: 50% 0; opacity: 0; transition: opacity var(--dur-fast) var(--ease-lift); }
+.ses-chip[data-stamped] .ses-notch { opacity: 1; transition: none; }
+/* the record set keeps a seal in that corner, set over the edge like a seal on paper */
+.ses-seal { position: absolute; top: -7px; right: 4px; color: var(--cut); pointer-events: none; }
 
 .ses-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ses-nums[data-solo] { grid-template-columns: minmax(0, 1fr); }
-.ses-num { display: grid; gap: 4px; padding: 12px; }
-/* the figure and its unit on one baseline. It is a button: a tap opens the keypad. */
-.ses-num-fig { display: flex; align-items: baseline; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding-bottom: 18px; border-radius: var(--r-s); color: var(--bone); }
-.ses-fig { font-size: calc(clamp(72px, 22vw, 96px) * var(--fit, 1)); }
-.ses-unit { position: relative; flex: none; font-size: clamp(15px, 4.6vw, 19px); line-height: 1; white-space: nowrap; }
-/* "each", "each side": hangs under the unit, in the space the figure's line leaves */
-.ses-unit-note { position: absolute; right: 0; top: calc(100% + 5px); font-family: var(--mono); font-stretch: 80%; font-size: 11.5px; line-height: 1; font-weight: 450; color: var(--dim); }
+/* the figure, its unit line under it, then the steppers 12 px clear of the figure's box (DESIGN.md section 4) */
+.ses-num { display: grid; gap: 12px; padding: 12px; }
+/* a button: a tap opens the keypad. Both plates have the same figure line, so the two figures share a baseline. */
+.ses-num-fig { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 44px; padding-top: 4px; border-radius: var(--r-s); color: var(--bone); }
+.ses-fig-line { display: flex; align-items: flex-end; justify-content: center; height: calc(clamp(72px, 22vw, 96px) * 0.9); }
+/* two classes: .t-numeral-1 (the app sheet, linked after this one in a build) would otherwise win and drop --fit */
+.ses-fig-line > .ses-fig { font-size: calc(clamp(72px, 22vw, 96px) * var(--fit, 1)); }
+/* one unit line per plate: "lb each", "reps", "reps each side" (the plate's width, so a new unit never moves its box) */
+.ses-unit { display: block; width: 100%; text-align: center; font-family: var(--sans); font-size: 15px; line-height: 1.25; font-weight: 500; color: var(--concrete); white-space: nowrap; }
 .ses-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ses-key { display: grid; place-items: center; height: 56px; color: var(--bone); }
 .ses-key:disabled { opacity: 0.4; }
@@ -74,6 +101,11 @@
 .ses-done { display: flex; align-items: center; gap: 16px; min-height: 120px; padding: 20px; }
 .ses-done-mark { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--iron); box-shadow: var(--edge); color: var(--bone); }
 .ses-facts { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 2px; }
+
+/* ---------- the way out: Finish workout, quiet, right-aligned in its own row. 12 px (at least) under the plates,
+   16 px over the bar's button (4 here and the bar's own 12); its words land on the gutter. ---------- */
+.ses-exit { flex: none; display: flex; justify-content: flex-end; margin: 12px -12px 4px 0; }
+.ses-exit[data-away] { visibility: hidden; }
 
 /* ---------- the bar: one slot, 64 px, above the safe area. Log set, Next exercise, I'm ready, Start timer ---------- */
 .ses-bar { position: sticky; bottom: 0; z-index: 30; flex: none; display: flex; gap: 12px; padding: 12px 0 calc(16px + var(--safe-b)); }
@@ -86,6 +118,11 @@
   .ses-stage { grid-row: 1 / span 3; min-height: 520px; }
   .ses-bar { position: static; padding-bottom: 24px; }
   .ses-dock { align-self: start; }
+}
+/* a short phone (360 x 740 and the like): the dock packs a step tighter so the open TV keeps a usable window */
+@media (max-height: 780px) {
+  .ses-dock { gap: 8px; }
+  .ses-num { padding-block: 8px; }
 }
 /* a very short screen (a phone on its side): the page scrolls and the bar needs something behind it */
 @media (max-height: 520px) {
@@ -101,10 +138,14 @@
 .rest-next > .t-heading { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rest-mid { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-block: 16px 24px; }
 .rest-word { text-align: center; }
-/* the ring's box, with the two steps in its lower corners: under the thumb, clear of the stroke */
-.rest-dial { position: relative; display: grid; place-items: center; width: 100%; margin-top: 12px; }
-.rest-step { position: absolute; bottom: -8px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--bone); white-space: nowrap; }
-.rest-step:first-of-type { left: 0; } .rest-step:last-of-type { right: 0; }
+/* the ring, then its two adjusters in one row under it: 56 px, round, 16 px apart, 16 px below the ring */
+.rest-dial { display: grid; place-items: center; width: 100%; margin-top: 12px; }
+.rest-steps { display: flex; justify-content: center; gap: 16px; margin-top: 16px; }
+/* two classes: the app sheet (.control) is linked after this one in a build, and must not square them off */
+.rest-steps > .rest-step { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--bone); white-space: nowrap; }
+/* a block closed by this rest: one stamped line over Up next */
+.rest-done { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-family: var(--sans); font-size: 13px; line-height: 1.3; font-weight: 500; color: var(--bone); }
+.rest-done > svg { color: var(--bone); }
 .rest-clock { color: var(--bone); transition: none; }
 /* the last three seconds burn hotter */
 .rest-dial[data-late] .rest-clock { color: var(--amber-core); }
@@ -112,7 +153,7 @@
 .rest-rir { display: grid; gap: 8px; }
 .rest-rir-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rest-rir-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.rest-rir-row > button { height: 48px; border-radius: var(--r-s); font-size: 14px; color: var(--concrete); box-shadow: inset 0 0 0 1px var(--line-2); }
+.rest-rir-row > button { height: 56px; border-radius: var(--r-s); font-size: 14px; color: var(--concrete); box-shadow: inset 0 0 0 1px var(--line-2); }
 .rest-rir-row > button[aria-checked='true'] { background: var(--bone); color: var(--ink); box-shadow: none; }
 .rest .ses-bar { padding-top: 16px; }
 
@@ -127,13 +168,15 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
 .cardio-card li > .t-data-s { flex: none; width: 12px; padding-top: 3px; color: var(--dim); }
 .cardio-mid { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-block: 12px 4px; }
 .cardio-seg { text-align: center; }
-.cardio-clock { font-size: clamp(56px, 17vw, 72px); }
+.cardio-mid .cardio-clock { font-size: clamp(56px, 17vw, 72px); }
 .cardio-reset { height: 44px; padding-inline: 12px; font-size: 14px; color: var(--concrete); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
 /* ---------- the keypad sheet: the value is the hero, the keys are type ---------- */
 .pad { display: grid; gap: 8px; }
 .pad-value { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 88px; }
 .pad-value > .t-numeral-1 { font-variant-numeric: lining-nums tabular-nums; }
+/* nothing typed: the current value stands in, dim, at the same size */
+.pad-value > [data-placeholder] { color: var(--dim); }
 .pad-value > .t-label { font-size: 19px; line-height: 1; }
 .pad-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pad-quick > button { height: 48px; border-radius: var(--r-s); }
@@ -148,6 +191,16 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
 .fin-ledger > div { display: flex; align-items: baseline; justify-content: space-between; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
 .fin-ledger .t-numeral-3 { color: var(--bone); }
 .fin-actions { display: grid; gap: 12px; margin-top: 20px; }
+/* discard: first, quiet and in --cut, in a 52 px row of its own 24 px above the others. Armed, its confirm fills the
+   same row (never the bottom slot), at 40% and deaf to taps for 700 ms, then up in `fast`. */
+.fin-discard { display: grid; align-items: center; height: 52px; margin-bottom: 12px; }
+.fin-discard > .btn { width: 100%; }
+.fin-discard > .btn-quiet { color: var(--cut); }
+.fin-discard > .btn-quiet > .btn-label { text-decoration-color: rgb(255 42 47 / 0.5); }
+.fin-discard > .btn-destructive { transition: opacity var(--dur-fast) var(--ease-weight); }
+.fin-discard > [data-hold] { opacity: 0.4; }
+/* Finish owns the bottom slot, at Log set's height: 16 px above the safe area (the sheet's own foot is 24) */
+.fin-actions > :last-child { margin-bottom: -8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .ses-seg > span > i, .ses-strip-chev { transition: none; }

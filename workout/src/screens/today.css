@@ -4,11 +4,12 @@
    curve is a token from src/motion/motion.css; only transform (translate, scale, rotate) and opacity move.
 
    .td-page      the screen's root: scroll anchoring off, so a row that opens never drags the page
-   .td-first     Today's first screen: hero at the top, the week at the bottom, the wall between them
+   .td-first     Today's first screen: the hero, the week 48 px under it, then the wall down to the bar
    .td-lamp      the pendant, drawn once, hanging from the top edge (Today's signature)
+   .td-pager     '<' and '>' at the top right: each drawn only when it can act, each in a slot that holds still
    .td-hero      the date line, the name, one line
-   .td-dock      the slot: a 64 px bar pinned above the tab bar
-   .td-week      seven day cells and their letters
+   .td-dock      the slot: a 64 px bar pinned above the tab bar (52 px iron for a day still ahead)
+   .td-week      seven day cells and their letters; .td-say, the one label line under them
    .dp           the day plate: rows that open in place (.dp-head, .dp-fold, .dp-body, .dp-foot)
 */
 
@@ -18,10 +19,17 @@
 /* The dock takes 64 (bar) + 36 (the tab bar's own fade, which the bar must clear: it is drawn above the page). */
 .td-page { --dock-bar: 64px; --dock-gap: 36px; --dock-h: calc(var(--dock-bar) + var(--dock-gap)); }
 .td-page[data-dock='none'] { --dock-h: 0px; }
+/* a day still ahead: the slot holds a 52 px secondary, its bottom on the lit bar's line */
+.td-page[data-dock='ahead'] { --dock-bar: 52px; }
+/* The first screen still fills the view (the plate stays below the fold), but it reads as one block: the week
+   stands 48 px under the hero and the spare wall falls between the week and the bar, under the lamp's pool. */
 .td-first { display: flex; flex-direction: column;
   min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) - 32px);
   min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) - 32px); }
-.td-first > .td-low { margin-top: auto; padding-top: 48px; }
+.td-first > .td-low { padding-top: calc(48px - var(--under, 0px)); }
+/* the quiet "Do a different one" is a 44 px target whose words sit in its upper part: the 48 is measured from the
+   words, so the low block gives back the 12 px the target carries below them */
+.td-first > .td-low[data-after='swap'] { --under: 12px; }
 /* content never hides under the bar: the shell already pads for the tab bar plus 24 */
 .td-end { height: calc(var(--dock-h) + 8px); }
 @media (min-width: 1024px) {
@@ -74,7 +82,10 @@
 .td-live .is-live { color: var(--amber); }
 /* the quiet control under the hero: 44 px, its words on the gutter */
 .td-swap { margin-left: -12px; }
-.td-swap .td-count { color: var(--concrete); font-weight: 500; }
+
+/* the pager: 44 px iron rounds; an empty slot keeps the place of a control that cannot act */
+.td-pager { display: flex; align-items: center; gap: 8px; }
+.td-pager-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--concrete); }
 
 /* one line, iron: the day being logged is not today */
 .td-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px 4px 16px; border-radius: var(--r-s); }
@@ -83,8 +94,9 @@
 /* ---------- the dock: the one slot ---------- */
 .td-dock { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); pointer-events: none;
   padding: 40px 0 var(--dock-gap);
-  /* soot under the bar and up to its middle, then the page fades out above it */
-  background: linear-gradient(to top, var(--soot) 0, var(--soot) calc(var(--dock-gap) + 40px), rgb(13 11 9 / 0.86) calc(var(--dock-gap) + 64px), rgb(13 11 9 / 0.5) calc(var(--dock-gap) + 82px), rgb(13 11 9 / 0) 100%); }
+  /* soot under the bar and up past its middle, then the page fades out above it (measured from the bar's height) */
+  background: linear-gradient(to top, var(--soot) 0, var(--soot) calc(var(--dock-gap) + var(--dock-bar) * 0.625), rgb(13 11 9 / 0.86) calc(var(--dock-gap) + var(--dock-bar)),
+    rgb(13 11 9 / 0.5) calc(var(--dock-gap) + var(--dock-bar) + 18px), rgb(13 11 9 / 0) 100%); }
 .td-dock > div > * { pointer-events: auto; }
 .td-dock .btn { width: 100%; }
 .td-dock.is-static, .td-inline { position: static; padding: 0; background: none; }
@@ -108,6 +120,11 @@
 .td-cell[data-state='rest']::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
 /* done: iron that has been worked, with its mark */
 .td-cell[data-state='done'] { background: var(--steel); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.1); }
+/* missed: a session day gone by with nothing logged. Its outline stays and one 1.5 px stroke in dim strikes it,
+   corner to corner, ending on the outline (never blood: blood is for records and destructive confirms) */
+.td-cell[data-state='missed'] { box-shadow: inset 0 0 0 1.5px rgb(238 233 222 / 0.34); }
+.td-cell[data-state='missed']::before { content: ''; position: absolute; left: 50%; top: 50%; width: 1.5px; height: 41px; margin: -20.5px 0 0 -0.75px;
+  background: var(--dim); transform: rotate(45deg); }
 /* today: the one under the lamp */
 .td-cell[data-today]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--amber); }
 .td-cell[data-today][data-state='planned'] { box-shadow: none; }
@@ -115,10 +132,20 @@
 .td-cell .ir-fx-stamp { animation-delay: calc(var(--i, 0) * var(--stagger) + var(--dur-fast)); }
 .td-letter { color: var(--dim); line-height: 1; }
 .td-letter[data-today] { color: var(--amber); }
+/* the one line under the week: the streak and what is left, in the text face (the hero's name is the one serif) */
+.td-say { margin-top: 16px; text-wrap: pretty; }
+/* a sentence moves to the next line whole, so the line never ends on an orphan */
+.td-say > span { display: inline-block; }
 
 /* a note under the plate: a glyph and two lines, no surface */
 .td-note { display: flex; gap: 16px; padding: 0 20px; }
 .td-note > svg { flex: none; margin-top: 2px; color: var(--concrete); }
+/* one sentence: the glyph sits on its first line, and a wrap never leaves one word alone */
+.td-note.is-one > svg { margin-top: 0; }
+.td-note.is-one > p { text-wrap: pretty; }
+
+/* the weekly report's entry holds its place (one 64 px row) while its code arrives */
+.td-report-hold { height: 64px; }
 
 /* ---------- the day plate ----------
    A plate whose rows open in place, with nothing but translate moving. The surface is drawn in pieces so that it
@@ -131,9 +158,13 @@
 .dp-head::before, .dp-body::before, .dp-foot::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -16px; bottom: 15px;
   background: var(--pit); box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line); pointer-events: none; }
 .dp-head { z-index: 1; margin: 0; }
-.dp > .dp-head:first-child::before { top: 0; bottom: 14px; border-radius: var(--r-m) var(--r-m) 0 0; box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.07), inset 0 0 0 1px var(--line); clip-path: inset(0 0 1px 0); }
+/* The first piece and the foot each draw a whole rounded hairline and clip away the edge that meets the next piece.
+   The clip stands 2 px off that hairline, so it cuts through fill, never through the line: on a fractional y a line
+   clipped at its own edge leaves a sliver, a seam across the plate. Each shows 1 px into its neighbour, as the body
+   pieces do, and neither reaches outside the plate. */
+.dp > .dp-head:first-child::before { top: 0; bottom: 12px; border-radius: var(--r-m) var(--r-m) 0 0; box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.07), inset 0 0 0 1px var(--line); clip-path: inset(0 0 3px 0); }
 .dp-foot { height: 0; }
-.dp-foot::before { top: -16px; bottom: 0; border-radius: 0 0 var(--r-m) var(--r-m); box-shadow: inset 0 0 0 1px var(--line); clip-path: inset(1px 0 0 0); }
+.dp-foot::before { top: -19px; bottom: 0; border-radius: 0 0 var(--r-m) var(--r-m); box-shadow: inset 0 0 0 1px var(--line); clip-path: inset(3px 0 0 0); }
 /* hairlines between rows, on the row's own padding */
 .dp-head:not(:first-child)::after, .dp-body::after { content: ''; position: absolute; left: 20px; right: 20px; top: 0; height: 1px; background: var(--line); pointer-events: none; }
 

@@ -10,9 +10,13 @@
 // A figure arrives once. The first time it is revealed in a session (and only when it is on screen) it rolls or
 // counts in; when its screen is revisited it shows its value at once. After that it moves only when the value
 // changes. The memory is module level, keyed by `id`, or by route and value when no id is given.
+//
+// Nothing rolls under a cut. A figure that arrives with its page waits, wheels set at their start, until the edge
+// has passed (afterCut in route.tsx), then turns on a still page: a figure is never seen half turned and cut through.
+// Each wheel turns in a window 1.4 lines tall (numbers.css), so Bodoni's ascenders and descenders are never clipped.
 import { useLayoutEffect, useRef } from 'react';
 import { STAGGER_MAX, STAGGER_STEP, cssEase, ease, ms, reducedMotion } from './tokens';
-import { useOnStage } from './route';
+import { afterCut, cutRunning, useOnStage } from './route';
 import './numbers.css';
 
 const routeKey = () => (typeof location === 'undefined' ? '' : location.hash.split('?')[0]);
@@ -131,6 +135,9 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
 
     const cols = [...el.querySelectorAll<HTMLElement>('.odo-cell:not(.is-blank) > .odo-col')];
     const duration = arriving || !was || speed === 'arrive' ? ms.slow : speed === 'settle' ? ms.settle : ms.fast;
+    // under a cut the wheels are set at their start and wait for the edge to pass
+    const hold = cutRunning();
+    const made: Animation[] = [];
     let moved = false;
     cols.forEach((col, i) => {
       const k = col.dataset.k!;
@@ -151,13 +158,21 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
       else if (rose && b < a) b += 10;          // up past nine
       else if (!rose && b > a) a += 10;         // down past zero
       const fromRight = cols.length - 1 - i;
-      col.animate(
+      made.push(col.animate(
         [{ transform: rowY(a), ...(entering && !arriving ? { opacity: 0 } : {}) }, { transform: rowY(b), ...(entering && !arriving ? { opacity: 1 } : {}) }],
         { duration, delay: wait * 1000 + Math.min(fromRight, STAGGER_MAX) * STAGGER_STEP * 1000, easing: cssEase('weight'), fill: 'backwards' },
-      );
+      ));
       moved = true;
     });
-    if (moved) onRoll?.();
+    if (!moved) return;
+    if (!hold) { onRoll?.(); return; }
+    // paused at time zero, a wheel shows its first row (backwards fill): the start, held while the edge passes
+    for (const a of made) a.pause();
+    afterCut(() => {
+      if (!made.some((a) => a.playState === 'paused')) return; // replaced by a newer turn
+      for (const a of made) if (a.playState === 'paused') a.play();
+      onRoll?.();
+    });
   }); // every render: it compares the text itself
 
   const label = `${prefix ?? ''}${text}${suffix ?? ''}`;
@@ -254,8 +269,9 @@ export function CountUp({ value, duration = ms.slow, format, decimals = 0, class
     const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => { if (!e.isIntersecting) finish(); });
     io?.observe(node);
     set(start);
-    raf = requestAnimationFrame(frame);
-    return () => { done = true; cancelAnimationFrame(raf); io?.disconnect(); };
+    // nothing counts under a cut: the start holds until the edge has passed
+    const cancel = afterCut(() => { if (!done) raf = requestAnimationFrame(frame); });
+    return () => { done = true; cancel(); cancelAnimationFrame(raf); io?.disconnect(); };
   }, [value, final, onStage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

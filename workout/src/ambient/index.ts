@@ -3,7 +3,7 @@
 // fallback: it shows until the first frame lands. If WebGL is missing, would run in software, or its context is
 // lost, a rendered still of the same wall (tools/render-wall-stills.mjs) takes the canvas's place for good.
 //
-// App.tsx mounts <Ambient /> right after the .backdrop div and calls setAmbientForPath(path) on every route change.
+// App.tsx mounts <Ambient /> right after the .backdrop div and calls setAmbientForPath(path) once each cut is over.
 // Anything else talks to the wall through `ambient`:
 //   ambient.pulse('surge')    a set is logged: the lamp swells and settles
 //   ambient.pulse('dim')      rest starts: the room goes down and stays down

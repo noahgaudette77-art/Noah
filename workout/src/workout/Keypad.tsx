@@ -4,7 +4,10 @@
 //   <Keypad open title="Weight" unit="lb" value={35} step={5} decimal onCommit={(v) => ...} onClose={close} />
 //
 // It holds its own text until confirmed; `onCommit` gets a number clamped to min..max, exactly what the minus and
-// plus keys would hand over. Typing replaces the value (the first key starts a new number).
+// plus keys would hand over. Typing replaces the value (the first key starts a new number). What the hero shows is
+// what the confirm hands over: with nothing typed the hero holds the current value as a dim placeholder and the
+// confirm keeps it ("Keep 35 lb each"); a typed value is the hero and the confirm both ("Use 40 lb each"). A key that
+// would pass the maximum is refused, so the two never disagree.
 import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Button, Sheet } from '../components/ui';
@@ -45,6 +48,11 @@ function Pad({ title, unit, value, step, min = 0, max = 999, decimal = false, on
   const n = Number(text);
   const valid = text !== '' && text !== '.' && Number.isFinite(n);
   const out = valid ? clamp(decimal ? n : Math.round(n)) : clamp(value);
+  // a number of the person's own: typed, or stepped with the quick keys
+  const typed = !fresh && valid;
+  // the hero: the text, or (nothing typed) the current value, dim
+  const hero = valid ? text : show(value);
+  const confirm = typed || out !== value ? `Use ${show(out)} ${unit}` : `Keep ${show(value)} ${unit}`;
 
   const press = (k: (typeof KEYS)[number]) => {
     if (k === 'back') { setFresh(false); setText((t) => (fresh ? '' : t.slice(0, -1))); return; }
@@ -56,8 +64,11 @@ function Pad({ title, unit, value, step, min = 0, max = 999, decimal = false, on
     // two places after the point, four characters before it: nothing a dumbbell or a set needs is longer
     const [int, frac] = base.split('.');
     if (frac !== undefined ? frac.length >= 2 : int.length >= 4) { sound('ui-error'); haptic('warning'); return; }
+    // past the maximum: refused, so the hero never shows a value the confirm would not hand over
+    const next = base === '0' ? k : base + k;
+    if (Number(next) > max) { sound('ui-error'); haptic('warning'); return; }
     setFresh(false);
-    setText(base === '0' ? k : base + k);
+    setText(next);
   };
   const nudge = (d: number) => { setFresh(false); setText(show(clamp(+((valid ? n : value) + d).toFixed(2)))); };
   const commit = () => { onCommit(out); onClose(); };
@@ -78,8 +89,8 @@ function Pad({ title, unit, value, step, min = 0, max = 999, decimal = false, on
 
   return (
     <div className="pad">
-      <p className="pad-value" aria-live="polite" aria-label={`${title}: ${text || '0'} ${unit}`}>
-        <span className="t-numeral-1" aria-hidden="true">{text || '0'}</span>
+      <p className="pad-value" aria-live="polite" aria-label={`${title}: ${hero} ${unit}${valid ? '' : ', unchanged'}`}>
+        <span className="t-numeral-1" data-placeholder={valid ? undefined : ''} aria-hidden="true">{hero}</span>
         <span className="t-label" aria-hidden="true">{unit}</span>
       </p>
       <div className="pad-quick">
@@ -93,7 +104,7 @@ function Pad({ title, unit, value, step, min = 0, max = 999, decimal = false, on
           </button>
         ))}
       </div>
-      <Button variant="primary" size="lg" className="pad-confirm w-full" onClick={commit}>Use {show(out)} {unit}</Button>
+      <Button variant="primary" size="lg" className="pad-confirm w-full" onClick={commit}>{confirm}</Button>
     </div>
   );
 }

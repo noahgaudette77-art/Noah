@@ -1,6 +1,6 @@
 // The hash router. One path, one history entry per move, and every change of page goes through the cut
 // (src/motion/route.tsx): navigate(), the browser's back and forward buttons, a typed URL.
-import { useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { type Cut, type CutKind, runCut } from '../motion/route';
 
@@ -42,7 +42,39 @@ function commit() {
     path = target;
     flushSync(() => subs.forEach((f) => f()));
   }
+  restoring?.();
   window.scrollTo(0, openAt);
+  if (openAt > 0) restore(openAt);
+}
+
+// ---- a page returned to opens where it was left. The page has already got back what it had open (useEntryState),
+// but parts of it are drawn a frame or more after the swap (useAfterCut), so the document may still be too short for
+// the saved offset. Until it has grown to take it (a second at most, and never once the finger has moved the page),
+// every change of the document's height puts the scroll back on the saved offset, after layout and before paint
+// (a ResizeObserver), so the cut's new picture never shows a jump. The browser's own scroll anchoring is off meanwhile:
+// it would move the page as those parts arrive above the fold. ----
+let restoring: (() => void) | null = null;
+function restore(y: number) {
+  restoring?.();
+  if (typeof ResizeObserver === 'undefined') return;
+  const root = document.documentElement;
+  const put = () => { if (Math.abs(window.scrollY - y) > 0.5) window.scrollTo(0, y); };
+  const ro = new ResizeObserver(put);
+  ro.observe(document.body);
+  root.style.overflowAnchor = 'none';
+  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+  const end = () => {
+    if (restoring !== end) return;
+    restoring = null;
+    ro.disconnect();
+    clearTimeout(t);
+    for (const k of inputs) window.removeEventListener(k, end, true);
+    root.style.removeProperty('overflow-anchor');
+    if (!root.getAttribute('style')) root.removeAttribute('style');
+  };
+  for (const k of inputs) window.addEventListener(k, end, { capture: true, passive: true });
+  const t = window.setTimeout(end, 1000);
+  restoring = end;
 }
 
 export function useRoute() {
@@ -62,6 +94,44 @@ const stamp = () => { try { history.replaceState({ ...(history.state as object |
 let idx = stateIdx() ?? 0;
 const scrolls = new Map<number, number>();
 if (web && stateIdx() === null) stamp();
+
+// ---- what a page had open, per history entry (useEntryState). Held here by the entry's index and written into
+// the entry's own history.state too, so a reload (which keeps history.state) keeps it. ----
+type Kept = Record<string, unknown>;
+const kept = new Map<number, Kept>();
+const fromHistory = (): { entry?: Kept; y?: number } => (web && history.state && typeof history.state === 'object' ? history.state as { entry?: Kept; y?: number } : {});
+if (web) { const e = fromHistory().entry; if (e && typeof e === 'object') kept.set(idx, { ...e }); }
+/** write the current entry's kept state and scroll into history.state */
+function keep(extra: { y?: number } = {}) {
+  try { history.replaceState({ ...(history.state as object | null), idx, entry: kept.get(idx) ?? {}, ...extra }, ''); } catch { /* a sandboxed frame */ }
+}
+/** a new entry replaces whatever stood at its index and after it (forward history is gone) */
+function forget(from: number) {
+  for (const k of [...kept.keys()]) if (k >= from) kept.delete(k);
+  for (const k of [...scrolls.keys()]) if (k >= from) scrolls.delete(k);
+}
+
+/**
+ * State that belongs to the history entry a page is on: a row it had open, a section expanded. Back (or forward)
+ * to that entry brings it back as it was, before the page's first paint, so the scroll can be put back on it too;
+ * a fresh visit (a tap) starts from `initial`. Kept per entry, never in the app's stored data.
+ *   const [open, setOpen] = useEntryState('history:open', null as string | null);
+ */
+export function useEntryState<T>(key: string, initial: T): [T, (next: T | ((was: T) => T)) => void] {
+  // the entry this page belongs to, fixed when it mounts (a page is prepared after its move has set the index)
+  const [at] = useState(() => idx);
+  const [value, setValue] = useState<T>(() => { const k = kept.get(at); return k && key in k ? (k[key] as T) : initial; });
+  const now = useRef(value);
+  now.current = value;
+  const set = useCallback((next: T | ((was: T) => T)) => {
+    const v = typeof next === 'function' ? (next as (was: T) => T)(now.current) : next;
+    now.current = v;
+    kept.set(at, { ...kept.get(at), [key]: v });
+    if (at === idx) keep();
+    setValue(v);
+  }, [at, key]);
+  return [value, set];
+}
 // the page restores its own scroll, inside the cut, so the old page is never captured after a jump
 if (web) { try { history.scrollRestoration = 'manual'; } catch { /* not supported */ } }
 
@@ -121,13 +191,15 @@ export function navigate(to: string, opts: NavOptions = {}) {
   if (opts.before) prepares.push(opts.before);
   const from = target;
   scrolls.set(idx, window.scrollY);
+  // the entry being left keeps its scroll in history.state as well, for Back after a reload
+  keep({ y: window.scrollY });
   target = to;
   heading.forEach((f) => f());
   openAt = 0;
   location.hash = to;
   idx += 1;
+  forget(idx);
   stamp();
-  scrolls.delete(idx);
   const auto = cutFor(from, to);
   const kind = opts.kind ?? auto.kind;
   go(from, { kind, dir: kind === auto.kind ? auto.dir : kind === 'pop' ? -1 : 1, blade: opts.blade ?? (kind === 'session' || kind === 'summary') }, opts.shared);
@@ -141,10 +213,13 @@ function onUrl(e: Event) {
   scrolls.set(idx, window.scrollY);
   const at = stateIdx();
   const back = at !== null && at < idx;
-  if (at !== null) idx = at; else { idx += 1; stamp(); }
+  if (at !== null) idx = at; else { idx += 1; forget(idx); stamp(); }
+  // an entry this tab has not kept in memory (after a reload) brings its own from history.state
+  const h = fromHistory();
+  if (at !== null && !kept.has(idx) && h.entry && typeof h.entry === 'object') kept.set(idx, { ...h.entry });
   target = to;
   heading.forEach((f) => f());
-  openAt = at !== null ? scrolls.get(idx) ?? 0 : 0;
+  openAt = at !== null ? scrolls.get(idx) ?? (typeof h.y === 'number' ? h.y : 0) : 0;
   const cut = cutFor(from, to, back);
   // a swipe the browser already animated: do not animate it twice
   const shown = 'hasUAVisualTransition' in e && (e as PopStateEvent).hasUAVisualTransition;

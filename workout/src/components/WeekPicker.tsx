@@ -7,11 +7,11 @@ import '../screens/today.css';
 
 export function WeekPicker({ sessions, done, left, pick, locked, onPick }: { sessions: DayPlan[]; done: Set<string>; left: number; pick: string; locked: boolean; onPick: (k: string) => void }) {
   return (
-    <section aria-label="Choose today's workout">
+    <section aria-label="Choose today’s workout">
       <p className="t-body-2 mb-4 text-concrete">
         {locked ? 'Finish the session you started first.' : left === 0 ? 'Every session this week is done. Repeat one if you want it.' : `${left} left. The order is yours.`}
       </p>
-      <div role="radiogroup" aria-label="Today's workout">
+      <div role="radiogroup" aria-label="Today’s workout">
         {sessions.map((d) => {
           const isDone = done.has(d.key), on = d.key === pick;
           return (

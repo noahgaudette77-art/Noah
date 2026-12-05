@@ -1,21 +1,24 @@
-// THE WEEKLY REPORT (DESIGN.md sections 3 and 8; taste board row 19): a one-page statement for a finished week,
-// printed on bone stock in ink. A small title, one answer in Bodoni (sessions done of planned; pounds lifted when
-// the week held no planned session), the week as seven small bars, one sentence that reads it, a ledger of two or
-// three lines, the focus for next week, and a quiet Share. One blood seal, only if a record fell that week.
+// THE WEEKLY REPORT (DESIGN.md sections 3 and 8; taste board rows 18 and 19): a document on bone stock, set in ink,
+// read in a full-height sheet one finding per screenful:
+//   1  the answer   the week's range, sessions done of planned in Bodoni (pounds lifted when the week held none of
+//                   the planned sessions), one sentence, and the blood seal pressed in when a record fell
+//   2  the week     pounds lifted a day as seven bars, each with its value and unit printed above it; then a ledger
+//                   of what moved (volume, records, weight), leaving out anything that is zero or none
+//   3  next week    the one thing to do next week, and Share
 //
-//   <WeekReport date="2026-12-13" />        the report for the program week holding that date; nothing if the
-//                                           week has no logged work
-//   <WeekReportLink date="2026-12-13" />    one row that leads to it on Week (for Today, on a week's last day)
-//   weekReport(sessions, body, habits, d)   the figures themselves
+//   <WeekReportLink date="2026-12-13" />    a 64 px row (Week; Today on a week's last days) that opens the report
+//                                           in its sheet. Nothing when the week has no logged work.
+//   <WeekReport date="2026-12-13" />        the document itself, as the body of that sheet
+//   weekReport(sessions, body, habits, d)   the figures
 //
-// Every number comes from src/logic/motivation.ts (weeklyReview, sessionPRs); nothing is stored. The first time the
-// page comes into view in a session it is set down, its figure rolls, its bars rise and the seal is pressed last;
-// after that it is simply there. Styles: src/screens/week-history.css.
+// Every number comes from src/logic/motivation.ts (weeklyReview, sessionPRs); nothing is stored. The sheet arrives
+// complete (src/components/Sheet.tsx). Two things happen once a session per report: the seal is pressed when the
+// sheet has settled, and the bars rise when their page is first scrolled to. Styles: src/screens/week-history.css.
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Bars } from '../charts/Bars';
 import { CARDIO, dayForSession } from '../data/program';
 import type { BodyEntry, HabitDay, SessionLog } from '../data/types';
 import { fmtVolume } from '../lib/format';
-import { navigate } from '../lib/router';
 import { fmtShort, fmtWeekday } from '../logic/dates';
 import { estimateDay } from '../logic/estimate';
 import { type WeeklyReview, hasWork, sessionPRs, weeklyReview } from '../logic/motivation';
@@ -23,16 +26,16 @@ import { volume } from '../logic/progression';
 import { programDay, weekDates } from '../logic/schedule';
 import { sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
-import { Odometer } from '../motion/Odometer';
-import { useOnStage } from '../motion/route';
-import { beat, ms, reducedMotion } from '../motion/tokens';
+import { firstReveal } from '../motion/Odometer';
+import { reducedMotion } from '../motion/tokens';
 import { Icon } from './Icon';
 import { Medal } from './Medal';
-import { Button } from './ui';
+import { Button, Sheet } from './ui';
 import '../screens/week-history.css';
 
 const PAPER = `${import.meta.env.BASE_URL}assets/iron/paper-bone.webp`;
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
+const word = (n: number) => (WORDS[n] ?? String(n)).toLowerCase();
 
 /** Minutes a logged session took. A session ticked off without a clock (a walk logged from a rest day) counts its blocks. */
 export function minutesOf(s: SessionLog): number {
@@ -54,18 +57,28 @@ export interface WeekReportData {
   /** one value a day, for the seven bars: pounds lifted, or minutes in a week with no lifting */
   days: number[];
   unit: 'lb' | 'min';
-  /** the one sentence */
+  /** the answer's sentence: the week against the plan (and a record, when one fell) */
   line: string;
+  /** the week against the week before, in pounds; empty when there is nothing to compare */
+  trend: string;
 }
 
-/** The line under the bars: how the week went against the plan, then against the week before. */
-function verdict(r: WeeklyReview): string {
+/** The answer's sentence: how the week went against the plan, and a record when one fell. One sentence. */
+function verdict(r: WeeklyReview, records: number): string {
   const short = r.sessionsPlanned - r.sessionsDone;
-  const dv = r.volumeLast > 0 && r.volume > 0 ? Math.round((100 * (r.volume - r.volumeLast)) / r.volumeLast) : null;
-  const vol = dv == null ? '' : dv === 0 ? 'Volume level with the week before.' : `Volume ${dv > 0 ? 'up' : 'down'} ${Math.abs(dv)}% on the week before.`;
-  const head = r.sessionsPlanned === 0 ? '' : short <= 0 ? 'Every session done.' : r.sessionsDone === 0 ? 'No planned session logged.' : `${WORDS[short] ?? short} session${short === 1 ? '' : 's'} short.`;
-  return [head, vol].filter(Boolean).join(' ');
+  const head = r.sessionsPlanned === 0 ? '' : short <= 0 ? 'Every session done' : r.sessionsDone === 0 ? 'No planned session logged' : `${WORDS[short] ?? short} session${short === 1 ? '' : 's'} short`;
+  const fell = records === 0 ? '' : records === 1 ? 'a record fell' : `${word(records)} records fell`;
+  if (!head) return fell ? `${fell.charAt(0).toUpperCase()}${fell.slice(1)}.` : '';
+  return fell ? `${head}, and ${fell}.` : `${head}.`;
 }
+/** The week against the week before, in pounds lifted. */
+function trendOf(r: WeeklyReview): string {
+  const dv = r.volumeLast > 0 && r.volume > 0 ? Math.round((100 * (r.volume - r.volumeLast)) / r.volumeLast) : null;
+  return dv == null ? '' : dv === 0 ? 'Level with the week before.' : `${dv > 0 ? 'Up' : 'Down'} ${Math.abs(dv)}% on the week before.`;
+}
+
+/** The headline the data supports best: sessions against the plan; pounds when the week held none of the planned ones. */
+const bySessions = (r: WeeklyReview) => r.sessionsPlanned > 0 && (r.sessionsDone > 0 || r.volume === 0);
 
 /** The report for the program week holding `date`, or null when that week has no logged work. */
 export function weekReport(sessions: SessionLog[], body: BodyEntry[], habits: Record<string, HabitDay>, date: string): WeekReportData | null {
@@ -77,11 +90,8 @@ export function weekReport(sessions: SessionLog[], body: BodyEntry[], habits: Re
   const lifted = dates.map((d) => logged.filter((s) => s.date === d).reduce((a, s) => a + volumeOf(s), 0));
   const unit = lifted.some((v) => v > 0) ? 'lb' : 'min';
   const days = unit === 'lb' ? lifted : dates.map((d) => logged.filter((s) => s.date === d).reduce((a, s) => a + minutesOf(s), 0));
-  return {
-    week: programDay(dates[0]).week, dates, review, days, unit,
-    records: logged.reduce((n, s) => n + sessionPRs(sessions, s).length, 0),
-    line: verdict(review),
-  };
+  const records = logged.reduce((n, s) => n + sessionPRs(sessions, s).length, 0);
+  return { week: programDay(dates[0]).week, dates, review, days, unit, records, line: verdict(review, records), trend: trendOf(review) };
 }
 
 function useWeekReport(date: string | null) {
@@ -91,82 +101,82 @@ function useWeekReport(date: string | null) {
   return useMemo(() => (date ? weekReport(sessions, body, habits, date) : null), [sessions, body, habits, date]);
 }
 
-/** pounds as a figure that can roll: 850, 4.7k, 40.6k (the same form as fmtVolume) */
-const volumeFigure = (n: number) => {
-  if (n < 1000) return { value: Math.round(n), decimals: 0, suffix: '' };
-  const v = Math.floor(n / 100) / 10;
-  return { value: v, decimals: Number.isInteger(v) ? 0 : 1, suffix: 'k' };
-};
 const sign = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '');
-
-/** the tab bar and the fade above it: the page counts as in view once it clears this much of the bottom edge */
-const BAR = 96;
-const inView = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight - BAR; };
 /** a figure stays with its unit when the line breaks */
-const bound = (text: string) => text.replace(/(\d) (?=(?:lb|s|g|min|reps?)\b)/g, '$1\u00a0');
+const bound = (text: string) => text.replace(/(\d) (?=(?:lb|s|g|min|reps?)\b)/g, '$1 ');
+/** the focus note as its first sentence (set in Bodoni) and the rest (in the text face) */
+const split = (text: string) => { const m = /^(.+?[.?])\s+(?=[A-Z])/.exec(text); return m ? [m[1], text.slice(m[0].length)] : [text, '']; };
+/** the bars' plot, in px (Bars draws the day labels under it) */
+const PLOT = 196;
 
-/** reports that have arrived this session: a revisit shows them at rest */
-const arrived = new Set<string>();
-/** set by <WeekReportLink>: the next report that mounts brings itself into view */
-let focusNext = false;
-
-export function WeekReport({ date, className = '' }: { date: string; className?: string }) {
+/**
+ * One row that opens the report: a small page of bone stock with the answer on it, the report's name and its one
+ * line. 64 px, the height of the rows it sits among. Renders nothing when the week has no report.
+ */
+export function WeekReportLink({ date, className = '' }: { date: string; className?: string }) {
   const data = useWeekReport(date);
-  const page = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+  if (!data) return null;
+  const r = data.review;
+  const lead = bySessions(r);
+  const answer = `${lead ? `${r.sessionsDone} of ${r.sessionsPlanned} sessions` : `${fmtVolume(r.volume)} lb lifted`}${data.records ? `, ${data.records} ${data.records === 1 ? 'record' : 'records'}` : ''}`;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={`plate press-row wr-link ${className}`} aria-haspopup="dialog" aria-label={`Week ${data.week} report. ${answer}.`}>
+        <span className="wr-link-page" aria-hidden="true">{lead ? r.sessionsDone : ''}</span>
+        <span className="wr-link-text" aria-hidden="true">
+          <span className="wr-link-title">Week {data.week} report</span>
+          <span className="wr-link-line t-label">{answer}</span>
+        </span>
+        <Icon name="chevron-right" size={16} className="wr-link-chev" />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Week ${data.week} report`}>
+        <WeekReport date={date} />
+      </Sheet>
+    </>
+  );
+}
+
+/** The report as a document: three pages of bone stock, one finding each. Drawn as the body of its sheet. */
+export function WeekReport({ date }: { date: string }) {
+  const data = useWeekReport(date);
+  const root = useRef<HTMLDivElement>(null);
+  const plot = useRef<HTMLDivElement>(null);
   const id = data ? `report:${data.dates[0]}` : '';
-  const [phase, setPhase] = useState<'rest' | 'wait' | 'arrive'>('rest');
+  // the seal is pressed once a session per report, as the sheet settles; after that it is simply there
+  const [stamp, setStamp] = useState(false);
+  const stamped = useRef(false);
+  // the bars are drawn when their page is first reached, so they rise where they can be seen (Bars decides once)
+  const [drawn, setDrawn] = useState(false);
   const [said, setSaid] = useState('');
 
-  // Its one arrival, decided on stage (a page prepared off screen for its cut waits). On screen: at once. Below
-  // the fold: it stays as it is until the page first moves (a capture of the whole page still shows it), then
-  // waits out of sight and arrives as it enters.
-  const on = useOnStage();
+  // the sheet is the page: bone stock from edge to edge
   useLayoutEffect(() => {
-    const el = page.current;
-    if (!on || !el || !id || arrived.has(id)) return;
-    if (reducedMotion() || typeof IntersectionObserver === 'undefined') { arrived.add(id); return; }
-    if (inView(el)) { arrived.add(id); setPhase('arrive'); return; }
-    let io: IntersectionObserver | null = null;
-    const arm = () => {
-      if (inView(el)) { arrived.add(id); return; }
-      setPhase('wait');
-      io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        io?.disconnect(); arrived.add(id); setPhase('arrive');
-      }, { rootMargin: `0px 0px -${BAR}px 0px` });
-      io.observe(el);
-    };
-    window.addEventListener('scroll', arm, { passive: true, once: true });
-    return () => { window.removeEventListener('scroll', arm); io?.disconnect(); };
-  }, [id, on]);
-
-  // opened from the line on Today: once the page is on stage and its cut has landed, the page moves to the report
+    const panel = root.current?.closest<HTMLElement>('[data-sheet-panel]');
+    if (panel) panel.style.backgroundImage = `url(${PAPER})`;
+  }, []);
+  useLayoutEffect(() => {
+    if (stamped.current || !id || !data?.records) return;
+    stamped.current = true;
+    if (!reducedMotion() && firstReveal(`${id}:seal`)) setStamp(true);
+  }, [id, data?.records]);
   useEffect(() => {
-    const el = page.current;
-    if (!on || !el || !focusNext) return;
-    focusNext = false;
-    const t = window.setTimeout(() => {
-      const top = el.getBoundingClientRect().top + window.scrollY - 68;
-      window.scrollTo({ top: Math.max(0, top), behavior: reducedMotion() ? 'auto' : 'smooth' });
-    }, ms.settle);
-    return () => clearTimeout(t);
-  }, [id, on]);
-
+    const el = plot.current;
+    if (!el || drawn) return;
+    if (typeof IntersectionObserver === 'undefined') { setDrawn(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); setDrawn(true); } }, { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [drawn]);
   useEffect(() => { if (!said) return; const t = window.setTimeout(() => setSaid(''), 2400); return () => clearTimeout(t); }, [said]);
 
   if (!data) return null;
   const { review: r, records, days, unit, dates, week } = data;
   const range = `${fmtShort(dates[0])} to ${fmtShort(dates[6])}`;
-  // the headline the data supports best: sessions against the plan; pounds when the week held none of the planned ones
-  const bySessions = r.sessionsPlanned > 0 && (r.sessionsDone > 0 || r.volume === 0);
-  const vol = volumeFigure(r.volume);
-  const peak = Math.max(...days);
-  // the figure rolls only once the page has arrived; until then it is plain type (and takes no part in the memory)
-  const live = phase === 'arrive' || arrived.has(id);
-  const lead = bySessions
-    ? { value: r.sessionsDone, decimals: 0, suffix: '', text: String(r.sessionsDone), of: `of ${r.sessionsPlanned}`, unit: 'sessions' }
-    : { ...vol, text: fmtVolume(r.volume), of: '', unit: 'lb lifted' };
-  const words = `${lead.text} ${lead.of ? `${lead.of} ` : ''}${lead.unit}`;
+  const [note, more] = split(bound(r.focus));
+  const minutes = days.reduce((a, v) => a + v, 0);
+  const fmt = unit === 'lb' ? fmtVolume : (v: number) => String(Math.round(v));
+  const bars = dates.map((d, i) => ({ label: fmtWeekday(d), value: days[i], text: fmt(days[i]), name: `${fmtWeekday(d, true)}, ${fmtShort(d)}` }));
 
   const share = async () => {
     const text = [
@@ -186,89 +196,85 @@ export function WeekReport({ date, className = '' }: { date: string; className?:
   };
 
   return (
-    <section className={`wr-wrap gutter ${className}`} aria-label={`Week ${week} report`}>
-      <article ref={page} className="doc wr" style={{ backgroundImage: `url(${PAPER})` }}
-        data-wait={phase === 'wait' ? '' : undefined} data-arrive={phase === 'arrive' ? '' : undefined}>
-        <header className="wr-top">
-          <h2 className="wr-title">Week {week} report</h2>
-          <p className="t-data-s">{range}</p>
-        </header>
-
+    <div ref={root} className="wr-doc">
+      {/* 1. the answer */}
+      <section className="wr-page wr-answer" aria-label="The answer">
+        <p className="wr-range t-data-s">{range}</p>
         <div className="wr-lead">
-          <p className="wr-fig" aria-label={words}>
-            {live
-              ? <Odometer className="t-numeral-1" value={lead.value} decimals={lead.decimals} suffix={lead.suffix || undefined} id={`${id}:lead`} animateOnMount speed="arrive" delay={beat(1)} />
-              : <span className="t-numeral-1" aria-hidden="true">{lead.text}</span>}
-            {lead.of && <span className="t-numeral-3" aria-hidden="true">{lead.of}</span>}
-            <span className="t-label" aria-hidden="true">{lead.unit}</span>
-          </p>
-          {records > 0 && <Medal kind="seal" figure={records} size={92} className="wr-seal" label={`${records} ${records === 1 ? 'record' : 'records'} this week`} />}
-        </div>
-
-        <ol className="wr-bars" aria-label={`${unit === 'lb' ? 'Pounds lifted' : 'Minutes'} a day: ${dates.map((d, i) => `${fmtWeekday(d, true)} ${Math.round(days[i]).toLocaleString('en-US')}`).join(', ')}`}>
-          {dates.map((d, i) => (
-            <li key={d} className="wr-bar" aria-hidden="true">
-              <span className="wr-bar-plot">
-                {days[i] > 0
-                  ? <i style={{ '--h': Math.max(0.06, days[i] / peak).toFixed(4), '--i': i } as CSSProperties} />
-                  : <i data-zero="" />}
+          {bySessions(r) ? (
+            <p className="wr-fig" aria-label={`${r.sessionsDone} of ${r.sessionsPlanned} sessions`}>
+              <span className="wr-big t-numeral-1" aria-hidden="true">{r.sessionsDone}</span>
+              <span className="wr-of" aria-hidden="true">
+                <span className="t-numeral-3">of {r.sessionsPlanned}</span>
+                <span className="t-label">sessions</span>
               </span>
-              <span className="t-data-s">{fmtWeekday(d).slice(0, 1)}</span>
-            </li>
-          ))}
-        </ol>
+            </p>
+          ) : (
+            <p className="wr-fig" aria-label={`${fmtVolume(r.volume)} pounds lifted`}>
+              <span className="wr-vol t-numeral-1" aria-hidden="true">{fmtVolume(r.volume)}</span>
+              <span className="t-label" aria-hidden="true">lb lifted</span>
+            </p>
+          )}
+          {records > 0 && (
+            <span className="wr-seal" data-stamp={stamp ? '' : undefined}>
+              <Medal kind="seal" figure={records} size={104} label={`${records} ${records === 1 ? 'record' : 'records'} this week`} />
+            </span>
+          )}
+        </div>
+        {data.line && <p className="wr-say">{data.line}</p>}
+      </section>
 
-        {data.line && <p className="wr-line">{data.line}</p>}
-
+      {/* 2. the week */}
+      <section className="wr-page wr-week" aria-label="The week">
+        <h3 className="t-label">{unit === 'lb' ? 'Pounds lifted a day' : 'Minutes a day'}</h3>
+        {data.trend && <p className="wr-say wr-say-2">{data.trend}</p>}
+        <div ref={plot} className="wr-plot" data-unit={unit} style={{ '--plot': `${PLOT}px` } as CSSProperties}>
+          {drawn
+            ? <Bars id={`${id}:bars`} label={`${unit === 'lb' ? 'Pounds lifted' : 'Minutes'} a day, week ${week}`} bars={bars} height={PLOT} unit={unit} format={fmt} />
+            : <div className="wr-plot-wait" aria-hidden="true" />}
+        </div>
         <dl className="wr-ledger">
-          <div className="wr-row">
-            <dt className="t-label">Volume</dt>
-            <dd><span className="t-display-3">{fmtVolume(r.volume)}</span><span className="t-label">lb</span></dd>
-          </div>
-          <div className="wr-row">
-            <dt className="t-label">Records</dt>
-            <dd>{records ? <span className="t-display-3">{records}</span> : <span className="wr-none">None</span>}</dd>
-          </div>
-          {r.weightChange != null && (
+          {r.volume > 0 && (
             <div className="wr-row">
-              <dt className="t-label">Weight change, 7-day average</dt>
-              <dd data-wrong={r.weightChange > 0 ? '' : undefined} aria-label={`${r.weightChange > 0 ? 'up' : r.weightChange < 0 ? 'down' : 'level,'} ${Math.abs(r.weightChange).toFixed(1)} lb`}>
+              <dt className="t-label">Volume</dt>
+              <dd><span className="t-display-3">{fmtVolume(r.volume)}</span><span className="t-label">lb</span></dd>
+            </div>
+          )}
+          {unit === 'min' && minutes > 0 && (
+            <div className="wr-row">
+              <dt className="t-label">Time</dt>
+              <dd><span className="t-display-3">{Math.round(minutes)}</span><span className="t-label">min</span></dd>
+            </div>
+          )}
+          {records > 0 && (
+            <div className="wr-row">
+              <dt className="t-label">Records</dt>
+              <dd><span className="t-display-3">{records}</span></dd>
+            </div>
+          )}
+          {r.weightChange != null && r.weightChange !== 0 && (
+            <div className="wr-row">
+              <dt className="t-label">Weight, 7-day average</dt>
+              <dd data-wrong={r.weightChange > 0 ? '' : undefined} aria-label={`${r.weightChange > 0 ? 'up' : 'down'} ${Math.abs(r.weightChange).toFixed(1)} lb`}>
                 {/* Bodoni's minus is a hairline: the sign is set in the text face, tight to its figure */}
-                <span className="t-display-3" aria-hidden="true">{r.weightChange !== 0 && <span className="wr-sign">{sign(r.weightChange)}</span>}{Math.abs(r.weightChange).toFixed(1)}</span><span className="t-label" aria-hidden="true">lb</span></dd>
+                <span className="t-display-3" aria-hidden="true"><span className="wr-sign">{sign(r.weightChange)}</span>{Math.abs(r.weightChange).toFixed(1)}</span>
+                <span className="t-label" aria-hidden="true">lb</span>
+              </dd>
             </div>
           )}
         </dl>
+      </section>
 
-        <div className="wr-next">
-          <h3 className="t-label">Next week</h3>
-          <p className="t-body-2">{bound(r.focus)}</p>
-        </div>
-
+      {/* 3. next week */}
+      <section className="wr-page wr-next" aria-label="Next week">
+        <h3 className="t-label">Next week</h3>
+        <p className="wr-note t-display-3">{note}</p>
+        {more && <p className="wr-more t-body">{more}</p>}
         <footer className="wr-foot">
           <Button variant="quiet" size="sm" icon="share" onClick={share}>Share</Button>
           <p className="wr-said t-label" role="status">{said}</p>
         </footer>
-      </article>
-    </section>
-  );
-}
-
-/**
- * One row that leads to the report on Week: its title and its answer. Use it where the report itself would be a
- * second copy (Today, on the week's last day). Renders nothing when the week has no report.
- */
-export function WeekReportLink({ date, className = '' }: { date: string; className?: string }) {
-  const data = useWeekReport(date);
-  if (!data) return null;
-  const r = data.review;
-  const go = (e: React.MouseEvent) => { e.preventDefault(); focusNext = true; navigate('/week'); };
-  return (
-    <a href="#/week" onClick={go} className={`plate press-row wr-link ${className}`} aria-label={`Week ${data.week} report. ${r.sessionsDone} of ${r.sessionsPlanned} sessions. Open it.`}>
-      <span className="min-w-0 flex-1">
-        <span className="wr-link-title">Week {data.week} report</span>
-        <span className="wr-link-line t-label">{r.sessionsPlanned > 0 ? `${r.sessionsDone} of ${r.sessionsPlanned} sessions` : `${fmtVolume(r.volume)} lb lifted`}</span>
-      </span>
-      <Icon name="chevron-right" size={16} className="shrink-0 text-dim" />
-    </a>
+      </section>
+    </div>
   );
 }

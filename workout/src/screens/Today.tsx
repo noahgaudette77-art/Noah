@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion';
-import { type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import { Wordmark } from '../components/Brand';
 import { DayBar, DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
 import { HabitsRow } from '../components/Habits';
 import { Icon } from '../components/Icon';
-import { FirstWeek, Momentum, ReviewCard } from '../components/Motivation';
+import { FirstWeek, Momentum } from '../components/Motivation';
 import { OfflineBanner } from '../components/states';
 import { Button, Sheet } from '../components/ui';
 import { WeekPicker } from '../components/WeekPicker';
@@ -12,8 +12,8 @@ import { META, dayByKey } from '../data/program';
 import { sound } from '../lib/sound';
 import { today } from '../lib/today';
 import { addDays, diffDays, fmtLong } from '../logic/dates';
-import { WEEK_SESSIONS, dayNumber, suggestedKey, weekDone } from '../logic/motivation';
-import { featuredDay, programWeekday } from '../logic/schedule';
+import { WEEK_SESSIONS, dayNumber, hasWork, planFor, weekDone } from '../logic/motivation';
+import { featuredDay, programWeekday, weekDates } from '../logic/schedule';
 import { setsDone, setsTotal } from '../logic/session';
 import { useStore } from '../logic/store';
 import { haptic } from '../motion/haptics';
@@ -22,6 +22,9 @@ import { ms } from '../motion/tokens';
 import './today.css';
 
 const PICK = (d: string) => `tempo-pick-${d}`;
+// The weekly report's entry is Week's own component (one entry everywhere). It lives in the report's chunk, shared
+// with Week and fetched with it while the app is idle, so Today's first download does not carry the report.
+const WeekReportLink = lazy(() => import('../components/WeekReport').then((m) => ({ default: m.WeekReportLink })));
 // the day being viewed when you step back to log a missed day; remembered for the tab, only for this calendar day
 const VIEW = 'tempo.viewDate';
 function readView(real: string): string {
@@ -52,11 +55,12 @@ export default function Today() {
  * mouth with a bone hairline on the near rim, and the light it throws (src/screens/today.css). After the Start
  * bar it is the brightest point in the room. It drifts a little slower than the page for the first 96 px of
  * scroll (.parallax) and comes up for `slow` when a session starts (`data-lit`). Still under reduced motion.
+ * `data-co-lamp` (and the hero's `data-co-title`) are where the Cold Open's lamp and title land (src/coldopen).
  */
 function Lamp({ at }: { at: RefObject<HTMLDivElement> }) {
   const id = `lamp${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <div ref={at} className="td-lamp parallax" aria-hidden="true">
+    <div ref={at} className="td-lamp parallax" aria-hidden="true" data-co-lamp="">
       <div className="td-lamp-light"><i className="td-lamp-cone" /><i className="td-lamp-halo" /><i className="td-lamp-surge" /></div>
       <span className="td-lamp-cord" />
       <svg className="td-lamp-shade" viewBox="0 0 64 40" fill="none">
@@ -111,7 +115,7 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
   // flexible weeks: you choose which of this week's sessions to do today (a running session always wins)
   const [chosen, setChosen] = useState<string | null>(() => { try { return sessionStorage.getItem(PICK(date)); } catch { return null; } });
   const mine = active && active.date === (fd.started ? date : META.startDate) ? active : null;
-  const pickKey = mine?.dayKey ?? chosen ?? (fd.started ? suggestedKey(sessions, date) : fd.plan.key);
+  const pickKey = mine?.dayKey ?? chosen ?? (fd.started ? planFor(sessions, date).key : fd.plan.key);
   const choose = (k: string) => { setChosen(k); try { sessionStorage.setItem(PICK(date), k); } catch { /* private mode */ } };
   const plan = dayByKey(pickKey);
   const done = weekDone(sessions, fd.started ? date : META.startDate);
@@ -121,7 +125,10 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
   const [switching, setSwitching] = useState(false);
   // a horizontal swipe on the hero steps a day, through the same handlers as the two chevrons
   const swipe = useSwipeStep<HTMLDivElement>({ onPrev: onBack, onNext });
-  const slot = useStartSlot(plan, sessionDate);
+  const slot = useStartSlot(plan, sessionDate, true, !fd.started);
+  // the week's last day: the entry to its report, when the week holds logged work (the link is null otherwise)
+  const week = weekDates(date);
+  const report = fd.started && programWeekday(date) === 0 && sessions.some((s) => week.includes(s.date) && hasWork(s));
 
   // the lamp answers the finger on the Start bar: up at once, and back down `slow` after the finger has gone
   const lamp = useRef<HTMLDivElement>(null);
@@ -142,11 +149,17 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
             <Lamp at={lamp} />
             <div className="gutter relative flex h-14 items-center justify-between">
               <span className="lg:invisible"><Wordmark /></span>
-              {/* step back a day to log what you missed; forward again up to today */}
+              {/* Step back a day to log what you missed; forward again up to today. A control is drawn only when it can
+                  act, never as a disabled ghost, and each keeps its own slot: '<' holds still, so a second tap on it
+                  steps back again instead of landing on '>'. */}
               {(onBack || onNext) && (
-                <div className="flex items-center gap-2">
-                  <button type="button" className="press control grid h-11 w-11 place-items-center rounded-full text-concrete disabled:opacity-30" onClick={onBack ?? undefined} disabled={!onBack} aria-label="Previous day"><Icon name="chevron-left" size={17} /></button>
-                  <button type="button" className="press control grid h-11 w-11 place-items-center rounded-full text-concrete disabled:opacity-30" onClick={onNext ?? undefined} disabled={!onNext} aria-label="Next day"><Icon name="chevron-right" size={17} /></button>
+                <div className="td-pager">
+                  {onBack
+                    ? <button type="button" className="press control td-pager-btn" onClick={onBack} aria-label="Previous day"><Icon name="chevron-left" size={20} /></button>
+                    : <span className="td-pager-btn" aria-hidden="true" />}
+                  {onNext
+                    ? <button type="button" className="press control td-pager-btn" onClick={onNext} aria-label="Next day"><Icon name="chevron-right" size={20} /></button>
+                    : <span className="td-pager-btn" aria-hidden="true" />}
                 </div>
               )}
             </div>
@@ -165,27 +178,27 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
                 <DayHero
                   date={fd.started ? longDate : `Starts ${fmtLong(META.startDate)}`}
                   aside={fd.started ? `Day ${dayNumber(date)} of 365` : undefined}
-                  title={plan.title}>
+                  title={<span data-co-title="">{plan.title}</span>} label={plan.title}>
                   {mine ? <Live startedAt={mine.startedAt} done={setsDone(mine)} total={setsTotal(mine)} /> : <DayLine plan={plan} />}
                 </DayHero>
                 {!mine && (
                   <Button variant="quiet" size="sm" className="td-swap mt-3" onClick={() => setSwitching(true)} aria-haspopup="dialog">
                     Do a different one
-                    {fd.started && left.length > 0 && <span className="td-count">{left.length} left this week</span>}
                   </Button>
                 )}
               </motion.div>
             </div>
             <StartBar plan={plan} date={sessionDate} early={!fd.started} onPress={press} />
           </header>
-          <div className="td-low gutter">
+          {/* 48 under the hero block (optically: from the swap's words when it is there), then the wall, then the bar */}
+          <div className="td-low gutter" data-after={mine ? 'line' : 'swap'}>
             {fd.started ? <Momentum date={date} /> : <FirstWeek date={date} days={fd.daysUntilStart} />}
           </div>
         </div>
 
         <div className="td-body gutter mt-12 space-y-8" data-fold-root="">
-          {fd.started && programWeekday(date) === 0 && <ReviewCard date={date} />}
-          <Plate label="The session and the day's habits">
+          {report && <Suspense fallback={<div className="td-report-hold" aria-hidden="true" />}><WeekReportLink date={date} /></Suspense>}
+          <Plate label="The session and the day’s habits">
             <ExercisesRow plan={plan} />
             <HabitsRow date={date} today={real} />
           </Plate>
