@@ -320,8 +320,10 @@ const offsetOf = (el: HTMLElement) => { const t = getComputedStyle(el).translate
  * A region that opens in place with translate alone (no height is animated). Opening mounts the body at its full
  * height at once; the body then slides out from behind its header while everything after it slides down by the
  * same amount, on one clock (`settle` and the weight curve; closing runs at `base`). If the body would end under
- * the pinned bar, the page scrolls up on the same clock, as far as the header allows. Caught mid-flight, it turns
- * round from where it is. Reduced motion: it is simply there, or gone.
+ * the pinned bar, the page scrolls up on the same clock, as far as the header allows. Closing near the page's end,
+ * the page comes back down on the same clock by what taking the body away would cut from under the scroll, so it
+ * never drops in one jump when the body goes. Caught mid-flight, it turns round from where it is. Reduced motion: it
+ * is simply there, or gone.
  */
 function useFold(open: boolean) {
   const fold = useRef<HTMLDivElement>(null);
@@ -358,7 +360,7 @@ function useFold(open: boolean) {
     const frames = [{ translate: `0 ${from.toFixed(1)}px` }, { translate: `0 ${to.toFixed(1)}px` }];
     el.setAttribute('data-moving', '');
     const anims = [body, ...followers(el)].map((t) => t.animate(frames, { duration, easing: cssEase('weight'), fill: 'both' }));
-    const r: FoldRun = { anims, scroll: open ? reveal(el, box.bottom, duration) : null, finish: () => { for (const a of anims) { try { a.finish(); } catch { /* cancelled */ } } end(); } };
+    const r: FoldRun = { anims, scroll: open ? reveal(el, box.bottom, duration) : settle(h, duration), finish: () => { for (const a of anims) { try { a.finish(); } catch { /* cancelled */ } } end(); } };
     // open: the offsets come off. Closed: they hold everything in place until the body has gone (the effect below).
     const end = () => {
       if (run.current !== r) return;
@@ -388,11 +390,28 @@ function reveal(fold: HTMLElement, bottom: number, duration: number): { stop: ()
   if (!head) return null;
   const need = bottom - floor;
   const room = head.top - 68;
-  const dy = Math.round(Math.min(need, room));
+  // and never past the page's own end, where the browser would stop it short of its curve
+  const end = (document.scrollingElement ?? document.documentElement).scrollHeight - window.innerHeight - window.scrollY;
+  const dy = Math.round(Math.min(need, room, end));
   if (dy < 8) return null;
+  return scrollBy(dy, duration);
+}
+
+/**
+ * Closing a body takes its height off the page when it goes. Where the page is scrolled further than it will then
+ * reach, the browser would pull it down in one jump at that moment; instead it comes down by that much on the fold's
+ * own clock, so the header settles where the page will stand.
+ */
+function settle(h: number, duration: number): { stop: () => void } | null {
+  const doc = document.scrollingElement ?? document.documentElement;
+  const over = Math.round(window.scrollY - Math.max(0, doc.scrollHeight - h - window.innerHeight));
+  return over >= 1 ? scrollBy(-over, duration) : null;
+}
+
+/** The window scrolled by `dy` on the fold's clock (weight); the finger always wins. */
+function scrollBy(dy: number, duration: number): { stop: () => void } {
   const y0 = window.scrollY;
   const a = animate(0, 1, { duration: duration / 1000, ease: [...ease.weight] as [number, number, number, number], onUpdate: (p) => window.scrollTo(0, y0 + dy * p), onComplete: () => off() });
-  // the finger always wins
   const stop = () => { a.stop(); off(); };
   const off = () => { for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) window.removeEventListener(t, stop, true); };
   for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) window.addEventListener(t, stop, { capture: true, passive: true });

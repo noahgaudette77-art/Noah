@@ -7,7 +7,8 @@
    .td-top       Today's top edge: the page passes under a soot fade (Today has no title, so no collapsing bar)
    .td-first     Today's first screen: the hero, the week 48 px under it, then the wall down to the plate, which stands
                  whole 12 px clear of the bar, or shows its first row there, or (when the hero and the week need that
-                 room) falls behind the bar: never half under it (useFit in Today.tsx)
+                 room) falls behind the bar: never half under it (useFit in Today.tsx). On the week's last day the
+                 report's entry leads the plate only where the two stand whole; elsewhere it follows the plate.
    .td-lamp      the pendant, drawn once, hanging from the top edge (Today's signature)
    .td-pager     '<' and '>' at the top right: always the pair, each in its own slot, 12 px apart; the one that cannot
                  act is dimmed
@@ -31,9 +32,10 @@
 .td-page[data-dock='past'] { --dock-bar: 120px; }
 /* The first screen reads as one block: the week stands 48 px under the hero and the spare wall falls between the
    week and the plate, under the lamp's pool. It is as tall as the room above the slot less --peek: the plate's rows
-   (closed) and 12 px clear, so the whole plate stands above the bar with at least 32 px of wall under the week. Where
-   that does not fit (a narrow phone), --peek is its first row and 12 px: the plate's top edge and first row stand
-   above the bar and show that the page goes on, and the rest follows on scroll. Today sets --peek from the rows
+   (closed; with the week's report entry and its 32 px when it leads) and 12 px clear, so the whole plate stands above
+   the bar with at least 32 px of wall under the week. Where that does not fit (a narrow phone), --peek is its first
+   row and 12 px: the plate's top edge and first row stand above the bar and show that the page goes on, and the rest
+   follows on scroll. Today sets --peek from the rows
    themselves (useFit in src/screens/Today.tsx); 84 px (one 72 px row) is the first row's, before it has. With no bar
    in the slot, the plate clears the tab bar's own fade. */
 .td-page { --peek: 84px; }
@@ -60,6 +62,12 @@
 .td-first > .td-low[data-after='swap'] { --under: 12px; }
 /* content never hides under the bar: the shell already pads for the tab bar plus 24 */
 .td-end { height: calc(var(--dock-h) + 8px); }
+/* A whole plate with nothing after it (useFit sets data-flush): the page ends where the first screen does, 12 px over the
+   bar, so there is no scroll that shows nothing new. An opened row ends there too: its body keeps 16 px under its last
+   line, so the words stand clear of the bar's fade. A note or the week's report after the plate keeps the usual end. */
+@media (max-width: 1023.98px) {
+  .td-page[data-flush] .td-end { height: max(0px, calc(var(--dock-h) - 12px)); }
+}
 @media (min-width: 1024px) {
   /* desktop: the hero and the week on the left, the plate on the right */
   .td-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }

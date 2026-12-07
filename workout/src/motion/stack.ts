@@ -23,3 +23,19 @@ export function shiftStack(s: Stack, to: string): Stack {
     ? { on: to, kept: [...out(s.kept), s.on], gone: out(s.gone) }
     : { on: to, kept: out(s.kept), gone: [...out(s.gone), s.on] };
 }
+
+/**
+ * The order the pages stand in the document (RouteStack in route.tsx), given the order they stood in last (`was`,
+ * oldest first, as ids), the ids wanted now (`ids`), and which of the new ones were built while the app was idle
+ * (`idle`). Returned oldest first; the document shows it newest first. No page already there ever moves. A page
+ * mounted for a move (on screen, or prepared for its cut) is the newest: it comes first in the document, so a page
+ * that looks itself up by a selector finds its own elements before those of a page mounted before it. A tab built
+ * while idle is the oldest: it goes last in the document, behind everything already there, in the order it was
+ * built, so the page on screen still comes first (the skip link, a reader's first heading, `main h1`).
+ */
+export function placePages(was: string[], ids: string[], idle: (id: string) => boolean): string[] {
+  const want = new Set(ids);
+  const fresh = ids.filter((id) => !was.includes(id));
+  const behind = fresh.filter(idle);
+  return [...behind.reverse(), ...was.filter((id) => want.has(id)), ...fresh.filter((id) => !idle(id))];
+}

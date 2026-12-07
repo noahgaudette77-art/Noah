@@ -43,9 +43,9 @@ import './settings.css';
 
 const patch = (p: Partial<Prefs>) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } }));
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** "a, b and c", leaving out the empty ones, as a sentence */
+/** "a, b and c", leaving out the empty ones, as a sentence. A count stays on the line of the word it counts. */
 const sentence = (xs: (string | false | 0 | null | undefined)[]) => {
-  const w = xs.filter(Boolean) as string[];
+  const w = (xs.filter(Boolean) as string[]).map((x) => x.replace(/^(\d+) /, '$1 '));
   const s = w.length <= 1 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 };
@@ -554,7 +554,8 @@ function RestoreForm({ onFound }: { onFound: (s: AppState, code: string, savedAt
  * How both wipes end, the same way: what happens to the copies (this phone keeps one for 30 days; automatic backups
  * pause for a day from the wipe, so the cloud's copy of the log is not replaced: keepBeforeWipe in src/lib/backup.ts),
  * Export a copy first, the words typed, then the button, dead until they are. Under the button's own line: when this
- * phone has no room for its copy, the wipe waits for an exported one.
+ * phone has no room for its copy, the wipe waits for an exported one. On a short screen the steps between them tighten
+ * (settings.css), so the button is whole at rest at 360 by 740.
  */
 function WipeEnd({ word, label, empty, typed, onType, sure, exported, onExport, noRoom, onConfirm }: {
   word: string; label: string; empty: boolean; typed: string; onType: (v: string) => void; sure: boolean;
@@ -570,7 +571,7 @@ function WipeEnd({ word, label, empty, typed, onType, sure, exported, onExport, 
           <span>Backups pause for a day, so the cloud keeps your log as it is now.</span>
         </p>
       )}
-      <Button icon={exported ? 'check' : 'export'} className="mt-5 w-full" onClick={onExport} aria-live="polite">{exported ? 'Downloaded' : 'Export a copy first'}</Button>
+      <Button icon={exported ? 'check' : 'export'} className="st-export w-full" onClick={onExport} aria-live="polite">{exported ? 'Downloaded' : 'Export a copy first'}</Button>
       <label className="st-confirm">
         <span className="t-label">Type <span className="st-word">{word}</span> to confirm</span>
         <input className="field" value={typed} onChange={(e) => onType(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off"
@@ -948,14 +949,14 @@ export default function Settings() {
           <div><dt>Removed</dt><dd>{sentence([sessions > 0 && plural(sessions, 'logged session'), live && 'the session in progress', 'your habit check-offs', clearBody && weighIns > 0 && plural(weighIns, 'weigh-in')])}</dd></div>
           <div><dt>Kept</dt><dd>{sentence([!clearBody && weighIns > 0 && plural(weighIns, 'weigh-in'), 'your settings'])}</dd></div>
         </dl>
+        {/* the two choices, a row each as on the page: the count of weigh-ins is said once, in the terms above (the
+            switch moves it from Kept to Removed), so the switch only says why when there is nothing to clear */}
         <div className="st-sheet-rows">
-          <Row icon="scale" label="Also clear weigh-ins" help={weighIns ? plural(weighIns, 'entry', 'entries') : 'None logged'} on={clearBody} onToggle={setClearBody} disabled={!weighIns} data-haptic="medium" />
+          <Row icon="scale" label="Also clear weigh-ins" help={weighIns ? undefined : 'None logged'} on={clearBody} onToggle={setClearBody} disabled={!weighIns} data-haptic="medium" />
           {day1 !== now && (
-            <div className="st-sheet-choice">
-              <p className="t-label" id="st-day1-choice">Day 1</p>
-              <Choice value={keepDay} onChange={setKeepDay} labelledBy="st-day1-choice"
-                options={[['keep', `Keep ${fmtShort(day1)}`], ['today', 'Today']] as const} />
-            </div>
+            <Row icon="calendar" label={<span id="st-day1-choice">Day 1</span>} className="st-day1"
+              end={<Choice value={keepDay} onChange={setKeepDay} labelledBy="st-day1-choice"
+                options={[['keep', `Keep ${fmtShort(day1)}`], ['today', 'Today']] as const} />} />
           )}
         </div>
         <WipeEnd word="start over" label="Start over" empty={empty} typed={typed} onType={setTyped} sure={sure} exported={exported}

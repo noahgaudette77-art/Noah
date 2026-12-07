@@ -21,13 +21,16 @@
 // do the weeks "Show earlier" brings in; arriving by a cut, the cut is the arrival. Rows below the fold are armed by
 // the first scroll and arrive as they enter the viewport, once. A ledger opens with translate alone (the rows after it
 // give way on the same clock). Revisits replay nothing. The first screen of rows is drawn with the page; the rest
-// follow once the cut is under way, behind a block of their height.
+// follow once the cut is under way, behind a block of their height (a page built off screen while the app is idle
+// holds its first screen only, until it has first been on stage).
 //
-// Cost (DESIGN.md section 6: a cut only swaps two pages): the page going on or off the stage renders again, so the
-// rows are memoised and that render is the list's frame alone. What the reveal has to read when the page arrives by a
-// cut (where each row stands) is read once the edge has passed and the page is idle, never inside the cut's update; and
-// a page that has left the stage ignores what its observers report while it is being taken away. Styles:
-// week-history.css.
+// Cost (DESIGN.md section 6: a cut only swaps two pages): the page going on or off the stage renders again (the one
+// coming on, inside the cut's update), so the rail and its rows are memoised and that render is the page's frame and
+// its four figures alone. What the reveal has to know when the page arrives by a cut (which rows stand on screen) is
+// never read from the layout: once the edge has passed and the page is idle, an observer is asked, and it answers
+// after the next frame has laid the page out (a read there would style and lay out the whole page in that task, ahead
+// of the frame that does it anyway). A page that has left the stage ignores what its observers report while it is
+// being taken away. Styles: week-history.css.
 import { animate } from 'framer-motion';
 import { type CSSProperties, type RefObject, memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
@@ -51,12 +54,14 @@ import './week-history.css';
 
 /** weeks shown before "Show earlier", and how many each tap adds */
 const WEEKS = 8;
-/** rows drawn with the page (the first screen at 430 x 932 holds seven); the rest follow once the cut is under way,
- *  BATCH a frame, so no single frame builds the whole list */
-const FIRST = 8;
-const BATCH = 12;
 /** the heights the deferred rows will take, for the block that holds their place (week-history.css) */
 const ROW_H = 72, HEAD_H = 76, END_H = 56;
+/** rows drawn with the page: as many as the window can show and one more, worked out from its height, never from the
+ *  layout (the first row stands at least 288 px down, under the ledger), and never fewer than eight. The rest follow
+ *  once the cut is under way, BATCH a frame, so no single frame builds the whole list. */
+const FIRST = 8;
+const BATCH = 12;
+const firstScreen = () => Math.max(FIRST, Math.ceil(((typeof window === 'undefined' ? 0 : window.innerHeight) - 288) / ROW_H) + 1);
 /** the tab bar and its fade: a row has entered once it clears this much of the bottom edge */
 const BAR = 72;
 
@@ -107,11 +112,13 @@ const staged = (el: Element) => !el.closest('[data-route-kept], [data-route-ahea
  * Opened directly, the rows on screen arrive in a 40 ms stagger the first time History is shown in a session, as do
  * the weeks "Show earlier" brings in (the function this returns, called before the tap's update); that is decided
  * before the first paint.
- * Anything else only notes which rows are on screen, which changes nothing on it: that is read once any cut has passed
- * and the page is idle, never inside the cut's update (arriving by a cut, the cut is the arrival). What is below the
- * fold stays as it is until the page first moves, so a capture of the whole page still shows every row; the first
- * scroll arms those rows (out of sight) and each arrives as it clears the tab bar, once. Every row's place is read
- * before any row is marked, so a pass costs one layout, not one a row. Still under reduced motion.
+ * Anything else only notes which rows are on screen, which changes nothing on it (arriving by a cut, the cut is the
+ * arrival): once any cut has passed and the page is idle, an observer is asked which rows clear the tab bar, and it
+ * answers after the next frame, so nothing is styled or laid out for the question. What is below the fold stays as it
+ * is until the page first moves, so a capture of the whole page still shows every row; the first scroll arms those
+ * rows (out of sight) and each arrives as it clears the tab bar, once. The scroll reads where each row stands itself,
+ * so it takes over from a note still waiting for its answer. The two passes that read (the stagger, the scroll) read
+ * every row's place before they mark any, so each costs one layout, not one a row. Still under reduced motion.
  */
 function useTimelineReveal(root: RefObject<HTMLElement>, key: unknown) {
   const on = useOnStage();
@@ -129,23 +136,46 @@ function useTimelineReveal(root: RefObject<HTMLElement>, key: unknown) {
     first.current = false;
     earlier.current = false;
     let io: IntersectionObserver | null = null;
+    let note: IntersectionObserver | null = null;
     let idle: (() => void) | null = null;
     let off = () => {};
-    // the rows on screen that have not been shown yet: every place read first, then the rows marked (a row already
-    // scrolled past is simply there; only what is on screen arrives)
-    const settle = (arrive: boolean) => {
+    // the rows on screen that have not been shown yet, landing in a stagger: every place read first, then the rows
+    // marked (a row already scrolled past is simply there; only what is on screen arrives). Decided before the first
+    // paint, so it reads.
+    const settle = () => {
       const fold = window.innerHeight - BAR;
       const rows = all().filter((x) => !seen.has(x.dataset.reveal!));
       const boxes = rows.map((x) => x.getBoundingClientRect());
       let n = 0;
       rows.forEach((x, i) => {
         if (boxes[i].top >= fold) return;
-        if (arrive && boxes[i].bottom > 0) land(x, n++); else show(x);
+        if (boxes[i].bottom > 0) land(x, n++); else show(x);
       });
+    };
+    // the rows standing on screen, noted as shown without reading the layout: the observer's first report lists every
+    // row it watches, once the next frame has laid the page out
+    const notice = () => {
+      const rows = all().filter((x) => !seen.has(x.dataset.reveal!));
+      if (!rows.length) return;
+      const o = new IntersectionObserver((entries) => {
+        o.disconnect();
+        if (note === o) note = null;
+        // a page being taken away reports nothing that counts
+        if (!staged(el)) return;
+        for (const e of entries) {
+          const x = e.target as HTMLElement;
+          if (e.isIntersecting && !x.hasAttribute('data-wait')) show(x);
+        }
+      }, { rootMargin: `0px 0px -${BAR}px 0px` });
+      for (const x of rows) o.observe(x);
+      note = o;
     };
     const arm = () => {
       // a scroll on another page while this one is being taken away arms nothing here
       if (!staged(el)) return;
+      // the scroll reads where every row stands itself: a note not yet answered is not needed
+      off(); idle?.(); note?.disconnect();
+      idle = null; note = null;
       io = new IntersectionObserver((entries) => {
         // a page leaving the stage reports every row it watches as gone: that is not a reveal
         if (!staged(el)) return;
@@ -168,9 +198,9 @@ function useTimelineReveal(root: RefObject<HTMLElement>, key: unknown) {
       });
     };
     window.addEventListener('scroll', arm, { passive: true, once: true });
-    if (stagger) settle(true);
-    else off = afterCut(() => { idle = whenIdle(() => settle(false)); });
-    return () => { off(); idle?.(); window.removeEventListener('scroll', arm); io?.disconnect(); };
+    if (stagger) settle();
+    else off = afterCut(() => { idle = whenIdle(() => { idle = null; notice(); }); });
+    return () => { off(); idle?.(); window.removeEventListener('scroll', arm); io?.disconnect(); note?.disconnect(); };
   }, [key, on]); // eslint-disable-line react-hooks/exhaustive-deps
   /** the next pass lands what it finds on screen (the weeks "Show earlier" brings in) */
   return useCallback(() => { earlier.current = true; }, []);
@@ -264,9 +294,18 @@ export default function History() {
   const time = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(WEEKS);
   const { open, closing, toggle } = useLedgerFold(time);
-  // the first screen of rows comes with the page; the rest once the cut is under way, a batch a frame
-  const past = useAfterCut();
-  const [limit, setLimit] = useState(FIRST);
+  // The first screen of rows comes with the page; the rest once the cut is under way, a batch a frame. A page built off
+  // screen while the app is idle holds its first screen only until it has been on stage: the rest would otherwise be
+  // styled and laid out, unseen, the first time a move asks for the page (with a year of sessions, eight weeks of rows).
+  const on = useOnStage();
+  const [been, setBeen] = useState(on);
+  useEffect(() => {
+    if (!on || been) return;
+    return afterCut(() => startTransition(() => setBeen(true)));
+  }, [on, been]);
+  const past = useAfterCut() && been;
+  const [first] = useState(firstScreen);
+  const [limit, setLimit] = useState(first);
 
   // all time, as a ledger: lifting sessions, cardio when there is any, sets and pounds (the whole figure)
   const totals = useMemo(() => {
@@ -294,13 +333,17 @@ export default function History() {
     }
     return out;
   }, [sessions, start]);
-  const visible = groups.slice(0, shown);
+  // what is drawn now: the weeks shown and how many rows of each, worked out again only when one of those changes, so
+  // the page going on or off the stage (inside the cut's update) renders its frame and nothing of the rail (Weeks)
+  const { visible, drawn, total } = useMemo(() => {
+    const visible = groups.slice(0, shown);
+    let room = past ? limit : first;
+    const drawn = visible.map((g) => { const n = Math.max(0, Math.min(g.sessions.length, room)); room -= n; return n; });
+    return { visible, drawn, total: visible.reduce((a, g) => a + g.sessions.length, 0) };
+  }, [groups, shown, past, limit, first]);
   const hidden = groups.length - visible.length;
 
-  // what is drawn now, and the height the rest will take
-  const total = visible.reduce((a, g) => a + g.sessions.length, 0);
-  let room = past ? limit : FIRST;
-  const drawn = visible.map((g) => { const n = Math.max(0, Math.min(g.sessions.length, room)); room -= n; return n; });
+  // the height the rows still to come will take
   const laterRows = visible.reduce((a, g, i) => a + g.sessions.length - drawn[i], 0);
   const laterHeads = drawn.filter((n, i) => n === 0 && visible[i].sessions.length > 0).length;
   const later = laterRows * ROW_H + laterHeads * HEAD_H + END_H;
@@ -362,21 +405,7 @@ export default function History() {
           </div>
         ) : (
           <div className="hx-time" ref={time}>
-            <ol>
-              {visible.map((g, gi) => drawn[gi] > 0 && (
-                <li key={g.idx} className="hx-week">
-                  <h2 className="hx-week-head t-label" data-flip="" data-reveal={`w${g.idx}`} data-week={g.idx} tabIndex={-1}>
-                    <span><b>{g.idx >= 0 ? `Week ${g.idx + 1}` : 'Before day one'}</b><span>{fmtShort(g.from)} to {fmtShort(g.to)}</span></span>
-                    <span className="hx-week-count">{countOf(g.sessions)}</span>
-                  </h2>
-                  <ol>
-                    {g.sessions.slice(0, drawn[gi]).map((s) => (
-                      <Row key={s.id} s={s} sessions={sessions} open={open === s.id} closing={closing === s.id} onToggle={toggle} />
-                    ))}
-                  </ol>
-                </li>
-              ))}
-            </ol>
+            <Weeks visible={visible} drawn={drawn} sessions={sessions} open={open} closing={closing} onToggle={toggle} />
             {!complete ? (
               // the rest of the rows hold their place until they are drawn
               <div className="hx-later" style={{ height: later }} aria-hidden="true" />
@@ -404,6 +433,33 @@ export default function History() {
     </div>
   );
 }
+
+/**
+ * The weeks on the rail, each under its head, with as many of its rows as are drawn. Memoised: the page renders again
+ * as it goes on and off the stage (inside the cut that brings it on), and the rail only when the weeks, the rows drawn,
+ * the sessions or the open fold change.
+ */
+const Weeks = memo(function Weeks({ visible, drawn, sessions, open, closing, onToggle }: {
+  visible: Group[]; drawn: number[]; sessions: SessionLog[]; open: string | null; closing: string | null; onToggle: (id: string) => void;
+}) {
+  return (
+    <ol>
+      {visible.map((g, gi) => drawn[gi] > 0 && (
+        <li key={g.idx} className="hx-week">
+          <h2 className="hx-week-head t-label" data-flip="" data-reveal={`w${g.idx}`} data-week={g.idx} tabIndex={-1}>
+            <span><b>{g.idx >= 0 ? `Week ${g.idx + 1}` : 'Before day one'}</b><span>{fmtShort(g.from)} to {fmtShort(g.to)}</span></span>
+            <span className="hx-week-count">{countOf(g.sessions)}</span>
+          </h2>
+          <ol>
+            {g.sessions.slice(0, drawn[gi]).map((s) => (
+              <Row key={s.id} s={s} sessions={sessions} open={open === s.id} closing={closing === s.id} onToggle={onToggle} />
+            ))}
+          </ol>
+        </li>
+      ))}
+    </ol>
+  );
+});
 
 /**
  * One session on the rail, and its ledger when open. Its figures are worked out here, once per session. Memoised: the

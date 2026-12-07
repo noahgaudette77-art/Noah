@@ -1,7 +1,7 @@
 // The record's motion (src/components/Medal.tsx, src/workout/PRMoment.tsx): springs sampled from their tokens.
 import { existsSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { STRIKE_LANDS, medalArt, medalSrc, springFrames, springOver } from '../src/components/Medal';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STRIKE_LANDS, medalArt, medalSrc, sliced, springFrames, springOver, stillBitmap } from '../src/components/Medal';
 import { RECORD_TIMING, recordClock } from '../src/workout/PRMoment';
 import { weekAsOf } from '../src/screens/Summary';
 import type { DayKey, SessionLog } from '../src/data/types';
@@ -108,5 +108,55 @@ describe('the report\'s week (src/screens/Summary.tsx, L3-35)', () => {
     const w = weekAsOf(log, '2026-11-30', '2026-12-02');
     expect(w.done).toBe(2);
     expect(w.days.map((d) => d.state).slice(0, 4)).toEqual(['done', 'done', 'moved', 'planned']);
+  });
+});
+
+describe('the medal face, a slice at a time (R1, R2: never one long task)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  // a clock that moves only as the work does: each step costs what it is given
+  const run = async (costs: number[], budget: number, alive?: () => boolean) => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    function* work() { for (const c of costs) { now += c; yield; } return 'struck'; }
+    const slices: number[][] = [];
+    let open: number[] = [];
+    let steps = 0;
+    const counted = (function* () { const w = work(); for (;;) { const r = w.next(); if (r.done) return r.value; open.push(costs[steps++]); yield; } })();
+    const turn = async () => { if (open.length) slices.push(open); open = []; return budget; };
+    const out = await sliced(counted, turn, alive);
+    if (open.length) slices.push(open);
+    return { out, slices };
+  };
+
+  it('runs every step, at least one a turn, and stops a slice before a step as long as the last would overrun it', async () => {
+    const { out, slices } = await run([3, 3, 3, 3, 3, 3, 3], 8);
+    expect(out).toBe('struck');
+    expect(slices.flat()).toEqual([3, 3, 3, 3, 3, 3, 3]);
+    for (const s of slices) expect(s.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(8);
+    expect(slices.length).toBe(4);
+  });
+
+  it('takes one step a turn when the turn leaves no time (an idle moment already spent), and still finishes', async () => {
+    const { out, slices } = await run([2, 5, 1, 4], 0);
+    expect(out).toBe('struck');
+    expect(slices).toEqual([[2], [5], [1], [4]]);
+  });
+
+  it('ends a slice after a heavy step that leaves no room for another like it, and packs the light ones after it', async () => {
+    const { slices } = await run([1, 6, 1, 1, 1, 1], 8);
+    // 1 then 6 (7 ms, and another 6 would make 13); then the four of 1 in one slice
+    expect(slices).toEqual([[1, 6], [1, 1, 1, 1]]);
+  });
+
+  it('stops, with nothing more drawn, once the medal has gone', async () => {
+    let turns = 0;
+    const { out, slices } = await run([4, 4, 4, 4], 4, () => ++turns < 3);
+    expect(out).toBeUndefined();
+    expect(slices.flat()).toEqual([4, 4]);
+  });
+
+  it('has no bitmap to give where the browser cannot decode one off the main thread, and does not remember the failure', async () => {
+    expect(await stillBitmap('/assets/objects/renders/medal-brass.webp')).toBeNull();
+    expect(await stillBitmap('/assets/objects/renders/medal-brass.webp')).toBeNull();
   });
 });

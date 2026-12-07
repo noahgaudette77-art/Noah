@@ -41,6 +41,7 @@ import { animate } from 'framer-motion';
 import { type ReactNode, createContext, startTransition, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CUT_ANGLE, duration, ease, lastTap, ms, reducedMotion } from './tokens';
 import { PRESSABLE } from './press';
+import { applyFold, hasFold, isFolded, planFold, unfoldBand, unlockFold } from './fold';
 import './route.css';
 
 export type CutKind = 'tab' | 'push' | 'pop' | 'session' | 'summary' | 'none';
@@ -78,11 +79,22 @@ export const canCut = () => hasVT;
 let seq = 0;
 let live: ViewTransition | null = null;
 let committing = false;
+/** takes down, now, the pages a move to `to` will not keep (App.tsx): the tabs kept off screen, when `to` is the
+ *  session or the summary. Called inside the cut, once the page left has been captured, in a task of its own. */
+let shedder: ((to: string) => boolean) | null = null;
+/** `f` takes the pages down and says whether it took any */
+export function setShedder(f: ((to: string) => boolean) | null) { shedder = f; }
 // the next page is being prepared off screen for its cut (RouteStack): to that page, the cut has already begun
 let staging = false;
 export function setStaging(v: boolean) { staging = v; }
+// A page that cannot be prepared before its cut (the session, the summary: their state is made in the cut) is mounted
+// in the cut's update. It is not rendered there in one go: the swap mounts its frame, and its content is rendered in
+// slices (a React transition) while the browser draws nothing (the page left stays on the glass); the update reads it
+// once it stands (Page, Built). `deferBuild` is set while the swap commits; `build` is the page being built.
+let deferBuild = false;
+let build: { done: Promise<void>; finish: () => void } | null = null;
 /** True while a cut is mounting its page: `initial={cutting() ? false : {...}}` skips an entrance under the edge. */
-export const cutting = () => committing || staging;
+export const cutting = () => committing || staging || build !== null;
 
 // ---- when the running cut is over. Nothing plays an arrival under the edge (a figure rolling, a line drawing, the
 // wall changing its light): it waits for the edge to pass, then plays on a still page. ----
@@ -90,6 +102,14 @@ export const cutting = () => committing || staging;
 let edgeAt = 0;
 const afterwards = new Set<() => void>();
 const nowMs = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
+/** `f` in a task of its own, as soon as the browser can: posted on a message channel, never a timer (a browser holds
+ *  timers back during a touch) and never a frame (no frame is drawn while a cut's update is pending) */
+export function nextTask(f: () => void) {
+  if (typeof MessageChannel === 'undefined') { setTimeout(f, 0); return; }
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => { ch.port1.close(); f(); };
+  ch.port2.postMessage(null);
+}
 /** True from the moment a cut starts until its edge has passed. */
 export const cutRunning = () => edgeAt > 0;
 /** How long until the running cut's edge has passed, in ms (0 when none is running). An estimate until it starts. */
@@ -108,6 +128,36 @@ function edgePassed() {
   const run = [...afterwards];
   afterwards.clear();
   for (const f of run) { try { f(); } catch (e) { console.error(e); } }
+  unfoldSoon();
+}
+
+// ---- the page on screen gets back what was set aside below its fold for the cut (fold.ts), once the cut is over and
+// the app is idle, or as soon as the page starts to scroll, whichever comes first (a tap alone does not: a tab tapped
+// right after a cut would pay for it in its own task) ----
+let unfoldCancel: (() => void) | null = null;
+function unfoldSoon() {
+  unfoldCancel?.();
+  unfoldCancel = null;
+  if (typeof window === 'undefined' || !hasFold(stage())) return;
+  let over = false;
+  const INPUTS = ['wheel', 'keydown', 'scroll', 'touchmove', 'pointermove'] as const;
+  const ric = typeof window.requestIdleCallback === 'function' && typeof window.cancelIdleCallback === 'function';
+  const go = (e?: Event) => {
+    // a finger or a pointer that only rests (or a hover) is not a scroll yet
+    if (e && (e.type === 'pointermove' || e.type === 'touchmove') && !downs.size) return;
+    if (over) return;
+    stop();
+    unlockFold(stage());
+  };
+  const idle = ric ? window.requestIdleCallback(() => go(), { timeout: 400 }) : window.setTimeout(() => go(), 250);
+  for (const k of INPUTS) window.addEventListener(k, go, { capture: true, passive: true });
+  const stop = () => {
+    over = true;
+    if (ric) window.cancelIdleCallback(idle); else clearTimeout(idle);
+    for (const k of INPUTS) window.removeEventListener(k, go, { capture: true });
+    if (unfoldCancel === stop) unfoldCancel = null;
+  };
+  unfoldCancel = stop;
 }
 
 const pending = new Map<SharedSlot, HTMLElement>();
@@ -134,6 +184,8 @@ const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** on screen once the page has been scrolled by `dy` more (a page prepared for its cut is read at the scroll of the page
  *  on screen, and opens at its own) */
 const onScreen = (el: Element, dy = 0) => {
+  // a part set aside below the fold (fold.ts) is out of sight, and measuring it would style and lay it out
+  if (isFolded(el)) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.bottom + dy > 0 && r.top + dy < innerHeight && r.right > 0 && r.left < innerWidth;
 };
@@ -261,9 +313,22 @@ function aim(cut: Cut, nav: CutNav, c: Carry | null, dy: number): (Landing & { p
  *  before the cut (aim), or null to find it on the page now on stage and read it here. Every rectangle the carry and
  *  both holes are made of is one of two: where it leaves (lift) and where it lands. */
 function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, next: DOMRect | null, at: Landing | null) {
+  if (c) bare(c.el);
+  plan(cut, nav, c, f, page, next, at).touch();
+}
+/**
+ * Landing in two parts: the geometry, worked out and written (setVar) now, and what it does to the document (the name
+ * handed on, the marks on <html>, the Start bar raised), returned as `touch`, which must run once the page left has been
+ * captured (in the swap), after the name has come off the thing that left (bare). Where the landing was read before the
+ * cut (aim, on a page prepared for it), the geometry is worked out before the cut too, with everything else the cut
+ * writes, and the swap only touches the document. `names`: the values written here.
+ */
+function plan(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, next: DOMRect | null, at: Landing | null): { touch: () => void; names: string[] } {
   let matched: SharedSlot | null = null;
+  const marks: (() => void)[] = [];
+  const names: string[] = [];
+  const put = (name: string, value: string) => { setVar(name, value); names.push(name); };
   if (c) {
-    bare(c.el);
     let here = at;
     if (!here) {
       const el = cut.dir > 0 ? landing(c.slot) : sources(c.slot, nav.from)[0];
@@ -272,13 +337,15 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, n
     }
     if (!here) {
       // nowhere to land: it stays where it was and is cut away with the page it belongs to
-      document.documentElement.dataset.cutLone = c.slot;
-      setClip('lone', c.box, cut.dir < 0, f);
+      marks.push(() => { document.documentElement.dataset.cutLone = c.slot; });
+      setClip('lone', c.box, cut.dir < 0, f, put);
     } else {
       const { el, box: b, face: to } = here;
-      // the Start button lands where it stands: the bar it becomes waits in the Start bar's slot, and settles after
-      if (c.slot === 'start') raise(el, b.top - c.box.top);
-      wear(el, sharedName(c.slot));
+      marks.push(() => {
+        // the Start button lands where it stands: the bar it becomes waits in the Start bar's slot, and settles after
+        if (c.slot === 'start') raise(el, b.top - c.box.top);
+        wear(el, sharedName(c.slot));
+      });
       matched = c.slot;
       // where it starts, measured from where it lands (transform only). The browser stands the group on whole device
       // pixels, so the start is measured from there: the face it leaves then starts on its own pixels, not a fraction off
@@ -290,27 +357,33 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, n
         // one baseline, one cap height: the group is scaled so the two faces' capitals match, and the face it leaves
         // is drawn at its own size inside it (its box divided by that scale), its baseline on the other's
         const k = c.face.cap / to.cap;
-        setVar('--cut-old-w', px(c.box.width / k));
-        setVar('--cut-old-h', px(c.box.height / k));
-        setVar('--cut-old-top', px(to.base - c.face.base / k));
+        put('--cut-old-w', px(c.box.width / k));
+        put('--cut-old-h', px(c.box.height / k));
+        put('--cut-old-top', px(to.base - c.face.base / k));
         // the face it leaves starts as it was seen in its row (pressed, it is one level darker), so the first frame is
         // the row exactly
-        if (c.alpha < 0.999) setVar('--cut-old-a', c.alpha.toFixed(3));
+        if (c.alpha < 0.999) put('--cut-old-a', c.alpha.toFixed(3));
         ty = oy - gy - k * to.base + c.face.base; sx = sy = k;
-        document.documentElement.dataset.cutText = '';
+        marks.push(() => { document.documentElement.dataset.cutText = ''; });
       }
-      setVar('--cut-carry', `translate(${px(tx)}, ${px(ty)}) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`);
+      put('--cut-carry', `translate(${px(tx)}, ${px(ty)}) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`);
       if (c.slot === 'title') {
         // a title runs on the clock its holes run on (route.css, --cut-e): where it starts, from where it lands
-        setVar('--cut-tx', px(tx)); setVar('--cut-ty', px(ty)); setVar('--cut-sx', sx.toFixed(4)); setVar('--cut-sy', sy.toFixed(4));
-        document.documentElement.dataset.cutCarry = '';
+        put('--cut-tx', px(tx)); put('--cut-ty', px(ty)); put('--cut-sx', sx.toFixed(4)); put('--cut-sy', sy.toFixed(4));
+        marks.push(() => { document.documentElement.dataset.cutCarry = ''; });
       }
       // both pages open a soft hole under it as it goes, so it never flies over figures or rows: from the slot it leaves
       // to the slot it lands in, on the title's own clock, each in its own picture's frame
-      if (c.slot === 'title' && next) holes(c.box, b, page, next);
+      if (c.slot === 'title' && next && holes(c.box, b, page, next, put)) marks.push(() => { document.documentElement.dataset.cutHole = ''; });
     }
   }
-  if (cut.dir > 0) memory = matched ? { list: nav.from, detail: nav.to, slot: matched } : null;
+  return {
+    names,
+    touch: () => {
+      for (const m of marks) m();
+      if (cut.dir > 0) memory = matched ? { list: nav.from, detail: nav.to, slot: matched } : null;
+    },
+  };
 }
 
 /**
@@ -321,17 +394,17 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, n
  * same frame as the title's own place: it is under the title at every frame, and only what the title covers is
  * hidden, never a band along its path. Each picture's mask is set in its own frame (the box of the page it shows).
  */
-function holes(from: DOMRect, to: DOMRect, left: DOMRect, reached: DOMRect) {
-  if (!(from.width > 0 && from.height > 0 && to.width > 0 && to.height > 0)) return;
+function holes(from: DOMRect, to: DOMRect, left: DOMRect, reached: DOMRect, write: (name: string, value: string) => void = setVar): boolean {
+  if (!(from.width > 0 && from.height > 0 && to.width > 0 && to.height > 0)) return false;
   const put = (k: 'o' | 'i', page: DOMRect) => {
-    setVar(`--h${k}-x0`, px(from.left - page.left)); setVar(`--h${k}-y0`, px(from.top - page.top));
-    setVar(`--h${k}-w0`, px(from.width)); setVar(`--h${k}-h0`, px(from.height));
-    setVar(`--h${k}-x1`, px(to.left - page.left)); setVar(`--h${k}-y1`, px(to.top - page.top));
-    setVar(`--h${k}-w1`, px(to.width)); setVar(`--h${k}-h1`, px(to.height));
+    write(`--h${k}-x0`, px(from.left - page.left)); write(`--h${k}-y0`, px(from.top - page.top));
+    write(`--h${k}-w0`, px(from.width)); write(`--h${k}-h0`, px(from.height));
+    write(`--h${k}-x1`, px(to.left - page.left)); write(`--h${k}-y1`, px(to.top - page.top));
+    write(`--h${k}-w1`, px(to.width)); write(`--h${k}-h1`, px(to.height));
   };
   put('o', left);
   put('i', reached);
-  document.documentElement.dataset.cutHole = '';
+  return true;
 }
 
 /**
@@ -411,8 +484,18 @@ const standing = new WeakSet<Element>();
 // ---- what a running cut leaves on <html>, and takes away again ----
 // The geometry is read by the snapshots, which are pseudo-elements of <html>. It is not written to <html>'s own
 // style: any change there restyles every element in the document (about 45 ms on a slow phone, three times a cut).
-// It goes into one rule that matches the snapshots alone, which costs about a millisecond.
-const SNAPSHOTS = 'html::view-transition,html::view-transition-group(*),html::view-transition-image-pair(*),html::view-transition-old(*),html::view-transition-new(*)';
+// It goes into one rule that matches the root of the snapshots alone, and every snapshot inherits it from there: set
+// on each of them instead, every one of the thirty-odd pseudo-elements a cut makes would carry its own copy of some
+// forty values, and styling them was a long task's worth of work on a slow phone.
+//
+// That rule is a style sheet, and a change to a style sheet costs more than itself: the browser rebuilds its rules, and
+// the next whole-document restyle (a cut restyles the whole document as it starts and again as it ends) styles every
+// element from scratch instead of from what it had learned. So a cut writes its values in one batch, at the start of its
+// update (the snapshots that read them are made after that, never before), and leaves them written once it is over (they
+// style the snapshots alone, which are gone by then): the values of the last cut that this one does not set go with that
+// batch. Where the page reached was prepared for the cut and opens at the top, everything is worked out before the cut
+// (plan), so that batch is the cut's only write: both whole-document restyles meet rules the browser already knows.
+const SNAPSHOTS = 'html::view-transition';
 let geometry: CSSStyleDeclaration | null | undefined;
 function vars(): CSSStyleDeclaration {
   if (geometry === undefined) {
@@ -425,13 +508,51 @@ function vars(): CSSStyleDeclaration {
   return geometry ?? document.documentElement.style;
 }
 const MARKS = ['cut', 'cutDir', 'cutEdge', 'cutBar', 'cutPage', 'cutPhase', 'cutOver', 'cutLone', 'cutText', 'cutCarry', 'cutHole'] as const;
-const set: string[] = [];
+/** worked out, not written yet */
+const unwritten = new Map<string, string>();
+/** in the rule now, written by this cut */
+const written = new Set<string>();
+/** in the rule now, written by an earlier cut: taken away with this cut's first write, unless it writes them again */
+const stale = new Set<string>();
 const px = (n: number) => `${n.toFixed(2)}px`;
-function setVar(name: string, value: string) { vars().setProperty(name, value); set.push(name); }
-function clear() {
+function setVar(name: string, value: string) { unwritten.set(name, value); }
+/** write what has been worked out, in one batch (see above) */
+function flushVars() {
+  if (!unwritten.size && !stale.size) return;
+  const v = vars();
+  for (const name of stale) if (!unwritten.has(name)) v.removeProperty(name);
+  stale.clear();
+  for (const [name, value] of unwritten) { v.setProperty(name, value); written.add(name); }
+  unwritten.clear();
+}
+/** a new cut: what the last one wrote becomes stale, and anything it had not written yet is dropped */
+function newCut() {
+  unwritten.clear();
+  for (const name of written) stale.add(name);
+  written.clear();
+}
+/** values written by a plan that turned out not to apply: taken away now */
+function unwrite(names: string[]) {
+  if (!names.length) return;
+  const v = vars();
+  for (const name of names) { unwritten.delete(name); if (written.delete(name)) v.removeProperty(name); }
+}
+// The page reached is held out of style while the browser captures the page left (runCut): let back in at the swap,
+// or here when a newer move takes over first.
+let held: HTMLElement | null = null;
+function letIn() {
+  const el = held;
+  held = null;
+  if (!el) return;
+  el.style.removeProperty('content-visibility');
+  if (!el.getAttribute('style')) el.removeAttribute('style');
+}
+/** `over`: the cut is over (its values stay written, see above); otherwise a new cut or a move without one begins */
+function clear(over = false) {
+  letIn();
   const root = document.documentElement;
   for (const k of MARKS) delete root.dataset[k];
-  if (set.length) { const v = vars(); for (const name of set.splice(0)) v.removeProperty(name); }
+  if (!over) newCut();
   for (const el of named.splice(0)) bare(el);
 }
 
@@ -475,14 +596,14 @@ const frame = (): Frame => ({ M: innerWidth + innerHeight, BIG: 2 * (innerWidth 
  * the edge (otherwise what lies right of it). Everything is measured from the element's own corner, which is where
  * the browser puts its group, so nothing depends on how the viewport maps to the snapshot.
  */
-function setClip(key: 'out' | 'in' | 'over' | 'lone', box: DOMRect, left: boolean, f: Frame) {
-  setVar(`--cut-${key}-l`, px(left ? -f.BIG - box.left : -box.left));
-  setVar(`--cut-${key}-t`, px(-f.M - box.top));
-  setVar(`--cut-${key}-o`, left ? '100% 0' : '0 0');
-  setVar(`--cut-${key}-il`, px(left ? f.BIG + box.left : box.left));
-  setVar(`--cut-${key}-it`, px(f.M + box.top));
-  setVar(`--cut-${key}-iw`, px(box.width));
-  setVar(`--cut-${key}-io`, `${px(-box.left)} ${px(-f.M - box.top)}`);
+function setClip(key: 'out' | 'in' | 'over' | 'lone', box: DOMRect, left: boolean, f: Frame, write: (name: string, value: string) => void = setVar) {
+  write(`--cut-${key}-l`, px(left ? -f.BIG - box.left : -box.left));
+  write(`--cut-${key}-t`, px(-f.M - box.top));
+  write(`--cut-${key}-o`, left ? '100% 0' : '0 0');
+  write(`--cut-${key}-il`, px(left ? f.BIG + box.left : box.left));
+  write(`--cut-${key}-it`, px(f.M + box.top));
+  write(`--cut-${key}-iw`, px(box.width));
+  write(`--cut-${key}-io`, `${px(-box.left)} ${px(-f.M - box.top)}`);
 }
 
 // ---- the fallback, where the API is missing. The page you leave is copied as it stands (a still, like a
@@ -583,6 +704,7 @@ function controlAt(x: number, y: number): HTMLElement | null {
     if (!root) continue;
     let best: HTMLElement | null = null, area = Infinity;
     for (const el of root.querySelectorAll<HTMLElement>(PRESSABLE)) {
+      if (isFolded(el)) continue;
       const r = el.getBoundingClientRect();
       if (!within(r, x, y) || el.closest(`[inert], ${LANDING_NOW}`)) continue;
       // the innermost wins (a button inside a row)
@@ -725,40 +847,118 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
   const y0 = window.scrollY;
   const carried = lift(cut, nav);
   const aimed = prepared ? aim(cut, nav, carried, y0 - (nav.y ?? 0)) : null;
+  // A prepared page that opens at the top stands, once swapped in, exactly the page left's scroll from where it was read:
+  // where it is cut in, and where the one thing that travels lands, are known now, and written with the rest (plan)
+  const early = prepared && !nav.y ? moved(box, y0) : null;
+  if (early) setClip('in', early, cut.dir > 0, f);
+  const planned = early && (!carried || aimed) ? plan(cut, nav, carried, f, box, early, carried && aimed ? { el: aimed.el, face: aimed.face, box: moved(aimed.box, y0) } : null) : null;
+  // What neither page will show is set aside for the cut, once everything the cut needs from them has been read
+  // (fold.ts): the browser restyles the whole of both as the transition starts, and the page reached as it ends.
+  // Both pages are read first and written after, so nothing is laid out twice.
+  unfoldCancel?.();
+  if (prepared) unfoldBand(prepared, nav.y ?? 0);
+  applyFold(planFold(stage(), y0), prepared ? planFold(prepared, nav.y ?? 0) : []);
+  // The capture of the page left restyles the whole document, and the page reached is no part of that picture: it is
+  // held out of style until the swap lets it in (it was styled and laid out while it was prepared, so letting it in
+  // costs its restyle and nothing more). The biggest task of a cut is then about one page, not two.
+  if (prepared) { held = prepared; prepared.style.setProperty('content-visibility', 'hidden'); }
 
-  const update = () => {
+  // The update runs in steps when the page reached is built inside the cut (the session, the summary): the pages the
+  // move will not keep (the tabs kept off screen, unseen) are taken down first, the page is swapped in the next task,
+  // and it is read (its layout, where the traveller lands) in the one after. The browser draws nothing until the update
+  // has settled (the page left stays on the glass, still), so the steps show nowhere; they keep each task short.
+  // `inline` runs every step at once (a browser that would not start the transition).
+  const update = (inline = false): void | Promise<void> => {
     // a newer move has taken over: it commits (to the latest target), this one has nothing left to do
     if (id !== seq) return;
+    // the page left has been captured: what the cut has worked out so far is written, in one batch
+    flushVars();
+    if (prepared && !inline) {
+      // The page reached was held out of style while the page left was captured, and that capture restyled the whole
+      // document: the page owes its restyle. It is let in and styled here, in a task of its own, and swapped in the next,
+      // so the swap's own work (the commit, and whatever an arrival measures as it decides) meets a page already styled.
+      // The browser draws nothing until the update has settled, so the step shows nowhere.
+      letIn();
+      void getComputedStyle(prepared).visibility;
+      return new Promise<void>((resolve) => nextTask(() => {
+        let next: void | Promise<void> = undefined;
+        try { if (id === seq) next = swap(false); } finally { if (next) next.then(resolve, resolve); else resolve(); }
+      }));
+    }
+    if (prepared || !shedder?.(nav.to)) return swap(inline);
+    if (inline) return swap(true);
+    return new Promise<void>((resolve) => nextTask(() => {
+      let next: void | Promise<void> = undefined;
+      try { if (id === seq) next = swap(false); } finally { if (next) next.then(resolve, resolve); else resolve(); }
+    }));
+  };
+  const swap = (inline: boolean): void | Promise<void> => {
+    let after: (() => void) | null = null;
     committing = true;
+    deferBuild = !prepared && !inline;
     try {
+      letIn();
       commit();
       // the name passes from the page you left to the page you reached
       root.dataset.cutPhase = 'in';
       if (over?.isConnected) root.dataset.cutOver = 'held';
-      if (prepared && prepared === stage()) {
+      if (prepared && prepared === stage() && planned && (!carried || aimed?.el.isConnected)) {
+        // worked out and written before the cut (plan): the name passes on, and nothing is read or written here
+        if (carried) bare(carried.el);
+        planned.touch();
+      } else if (prepared && prepared === stage()) {
         // the page it was prepared for is the one now on stage. Its box is the page left's (one grid cell), moved by
         // the scroll it opens at (a scroll to anywhere but the top has laid the page out to clamp it, so reading it
         // costs nothing; the top needs no read)
+        if (planned) unwrite(planned.names);
         const dy = y0 - (nav.y ? window.scrollY : 0);
         const nb = moved(box, dy);
         setClip('in', nb, cut.dir > 0, f);
         land(cut, nav, carried, f, box, nb, aimed && aimed.el.isConnected ? { el: aimed.el, face: aimed.face, box: moved(aimed.box, dy) } : null);
       } else {
-        // a page mounted in this update (the session, the summary, a page whose code was late): read it here, and
-        // finish its arrivals so it is whole behind the edge
-        const next = root.dataset.cutPage === 'shell' ? shell() : stage();
-        const nb = next?.getBoundingClientRect() ?? null;
-        if (nb) setClip('in', nb, cut.dir > 0, f);
-        land(cut, nav, carried, f, box, nb, null);
-        settle(next);
+        // a page mounted in this update (the session, the summary, a page whose code was late): it is read, and its
+        // arrivals finished so it is whole behind the edge, in a task of its own (see update)
+        after = () => {
+          const next = root.dataset.cutPage === 'shell' ? shell() : stage();
+          const nb = next?.getBoundingClientRect() ?? null;
+          if (nb) setClip('in', nb, cut.dir > 0, f);
+          land(cut, nav, carried, f, box, nb, null);
+          flushVars();
+          settle(next);
+        };
       }
-    } finally { committing = false; }
+    } finally { committing = false; deferBuild = false; }
+    flushVars();
+    const rest = after;
+    if (!rest) return;
+    if (inline) { rest(); return; }
+    // the page's content is being built in slices (Page): it is read once it stands, and never later than a second
+    // and a half from now (a page that never finishes is cut as it stands)
+    const building = build;
+    return new Promise<void>((resolve) => {
+      let over = false;
+      // styled in one task (a computed value that needs no layout styles the whole document), laid out and read in
+      // the next: the page's first style and its layout are each a task of their own
+      const read = () => nextTask(() => {
+        if (over) return;
+        over = true;
+        const next = root.dataset.cutPage === 'shell' ? shell() : stage();
+        if (id === seq && next) void getComputedStyle(next).visibility;
+        nextTask(() => {
+          // a newer move took over meanwhile: this cut was skipped and that one has set its own marks
+          try { if (id === seq) rest(); } finally { resolve(); }
+        });
+      });
+      if (!building) { read(); return; }
+      void building.done.then(read);
+      window.setTimeout(() => { building.finish(); read(); }, 1500);
+    });
   };
   let vt: ViewTransition;
-  try { vt = document.startViewTransition(update); } catch { update(); clear(); edgePassed(); return; }
+  try { vt = document.startViewTransition(() => update()); } catch { void update(true); clear(); edgePassed(); return; }
   live = vt;
   const span = cutSeconds(cut.kind) * 1000;
-  const done = () => { if (seq === id) { clear(); live = null; edgePassed(); } };
+  const done = () => { if (seq === id) { clear(true); live = null; edgePassed(); } };
   vt.finished.then(done, done);
   // the edge starts moving once the new page has been captured: from then on its end is known exactly
   vt.ready.then(() => { if (seq === id && edgeAt) edgeAt = nowMs() + span; }, () => { /* skipped: the page is already swapped */ });
@@ -774,10 +974,40 @@ export function useAfterCut(): boolean {
   const [past, setPast] = useState(() => !cutting());
   useEffect(() => {
     if (past) return;
-    const id = requestAnimationFrame(() => startTransition(() => setPast(true)));
-    return () => cancelAnimationFrame(id);
+    const t = { go: () => startTransition(() => setPast(true)) };
+    queueAfter(t);
+    // drawn (or gone): the next part waiting takes the frame after
+    return () => unqueueAfter(t);
   }, [past]);
   return past;
+}
+// The parts a page holds back from its cut come in one at a time, each in a frame of its own: all at once, their layout
+// is one long task in the frame after the cut starts (the session's numerals, its demo and its rows of sets together).
+// Each part waits for the one before it to be drawn, in the order they asked, and for the frame after that.
+type Turn = { go: () => void };
+const turns: Turn[] = [];
+let turning: Turn | null = null;
+let turnFrame = 0;
+function queueAfter(t: Turn) { turns.push(t); pump(); }
+function unqueueAfter(t: Turn) {
+  const i = turns.indexOf(t);
+  if (i >= 0) turns.splice(i, 1);
+  if (turning === t) { turning = null; pump(); }
+}
+function pump() {
+  if (turning || turnFrame || !turns.length || typeof requestAnimationFrame === 'undefined') {
+    if (typeof requestAnimationFrame === 'undefined') while (turns.length) turns.shift()!.go();
+    return;
+  }
+  turnFrame = requestAnimationFrame(() => {
+    turnFrame = 0;
+    const t = turns.shift();
+    if (!t) return;
+    turning = t;
+    t.go();
+    // a part that draws nothing new (its render was dropped) must not hold the others: the next frame frees the line
+    window.setTimeout(() => { if (turning === t) { turning = null; pump(); } }, 120);
+  });
 }
 
 // Is this page the one on screen? A page is mounted ahead of its cut, unseen (RouteStack below), where anything
@@ -813,26 +1043,42 @@ const ROLE = {
 
 /**
  * Tells whoever is waiting that the page above it is standing: in the document, styled and laid out where it will
- * stand. That is done in a task of its own right after the commit (a read of the layout does it), so the cut that
- * follows starts on a page whose own work is done and its first frames carry nothing but the swap. (A page prepared for
- * a cut plays no arrivals at all, route.css, [data-cut-arrived]: its title already stands in its own place when the cut
- * reads where a traveller lands.) The task is posted on a message channel, not a timer or a frame: a browser holds
- * timers back for the first 100 ms of a touch (in case it becomes a scroll), and may draw no frame then either, and
- * that is exactly when a finger on a tab is preparing the page. A page prepared ahead of its click has said so long
- * before the finger lifts.
+ * stand. That is done in tasks of their own right after the commit, so the cut that follows starts on a page whose own
+ * work is done and its first frames carry nothing but the swap. (A page prepared for a cut plays no arrivals at all,
+ * route.css, [data-cut-arrived]: its title already stands in its own place when the cut reads where a traveller lands.)
+ *
+ * The page is styled in one task and laid out in the next, never both at once: a tab kept from before has to be styled
+ * whole again (every cut restyles the document, and a page skipped meanwhile owes all of it), and on a slow phone that
+ * and its layout together are a long task. Until the first of them the page is held out of style and layout, so a
+ * frame drawn in between does none of it either. The tasks are posted on a message channel, not a timer or a frame: a
+ * browser holds timers back for the first 100 ms of a touch (in case it becomes a scroll), and may draw no frame then
+ * either, and that is exactly when a finger on a tab is preparing the page. A page prepared ahead of its click has said
+ * so long before the finger lifts.
  */
 function Ready({ page, then }: { page: { current: HTMLElement | null }; then: () => void }) {
   const cb = useRef(then);
   cb.current = then;
   useLayoutEffect(() => {
-    let live = true, laid = false;
+    let live = true, step = 0;
+    const held = page.current;
+    held?.style.setProperty('content-visibility', 'hidden');
+    const let_go = () => { if (!held) return; held.style.removeProperty('content-visibility'); if (!held.getAttribute('style')) held.removeAttribute('style'); };
     const ch = new MessageChannel();
-    // two tasks: the first lays the page out, the second says so (and the cut that may follow starts in a task of its own)
+    // three tasks: the page is styled, then laid out, then said to stand (the cut that may follow starts in a task of
+    // its own)
     ch.port1.onmessage = () => {
       if (!live) return;
       const el = page.current;
-      if (!laid) {
-        laid = true;
+      if (step === 0) {
+        step = 1;
+        let_go();
+        // a computed value that needs no layout brings the whole document's style up to date, and nothing more
+        if (el) void getComputedStyle(el).visibility;
+        ch.port2.postMessage(null);
+        return;
+      }
+      if (step === 1) {
+        step = 2;
         void document.body.offsetWidth;
         if (el) standing.add(el);
         ch.port2.postMessage(null);
@@ -842,7 +1088,7 @@ function Ready({ page, then }: { page: { current: HTMLElement | null }; then: ()
       cb.current();
     };
     ch.port2.postMessage(null);
-    return () => { live = false; ch.port1.close(); };
+    return () => { live = false; ch.port1.close(); let_go(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
@@ -878,15 +1124,34 @@ function Page({ page: p }: { page: StackPage }) {
   }, [stage, told]);
   // a page stands for one cut: made ahead again later, it says so again (Ready)
   useLayoutEffect(() => { if (p.role !== 'ahead' && el.current) standing.delete(el.current); }, [p.role]);
+  // mounted in a cut's update (deferBuild): its frame now, its content in slices (see build)
+  const [built, setBuilt] = useState(() => !(stage && deferBuild));
+  const mine = useRef<typeof build>(null);
+  if (!built && !mine.current) {
+    let finish = () => {};
+    const done = new Promise<void>((res) => { finish = () => { if (build === mine.current) build = null; res(); }; });
+    mine.current = build = { done, finish };
+  }
+  useLayoutEffect(() => {
+    if (built) return;
+    startTransition(() => setBuilt(true));
+    return () => mine.current?.finish();
+  }, [built]);
   return (
     <div ref={el} {...ROLE[p.role]} data-route-path={p.path} data-cut-arrived={prepared ? '' : undefined}>
       {/* every page has its slot from the start, so making a page the stage adds nothing to the document (an element
           added there would restyle the page inside the cut); only the stage's slot is ever named (route.css) */}
       <i data-cut-slot aria-hidden="true" />
       <OnStageNow.Provider value={stage}>
-        <OnStage.Provider value={stage || told}>{p.node}</OnStage.Provider>
+        <OnStage.Provider value={stage || told}>{built ? p.node : null}</OnStage.Provider>
       </OnStageNow.Provider>
+      {built && mine.current ? <Built then={mine.current.finish} /> : null}
       {p.role === 'ahead' && p.onReady ? <Ready page={el} then={p.onReady} /> : null}
     </div>
   );
+}
+/** says that the content above it has been committed (a page built in slices inside a cut: Page) */
+function Built({ then }: { then: () => void }) {
+  useLayoutEffect(() => { then(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

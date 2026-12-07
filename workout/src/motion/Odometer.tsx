@@ -33,6 +33,7 @@
 import { Component, type MutableRefObject, type RefObject, useLayoutEffect, useRef } from 'react';
 import { STAGGER_MAX, STAGGER_STEP, cssEase, ease, ms, reducedMotion } from './tokens';
 import { afterCut, cutRunning, useOnStage } from './route';
+import { isFolded } from './fold';
 import './numbers.css';
 
 const routeKey = () => (typeof location === 'undefined' ? '' : location.hash.split('?')[0]);
@@ -84,8 +85,9 @@ const digitsOf = (ps: Part[]) => new Map(ps.filter((p) => p.digit != null && !p.
 const numberOf = (text: string) => Number(text.replace(/,/g, ''));
 
 export const onScreen = (el: Element) => {
-  // a page being prepared for its cut is laid out where it will stand, but nobody can see it yet
-  if (el.closest('[data-route-ahead]')) return false;
+  // a page being prepared for its cut is laid out where it will stand, but nobody can see it yet; and a part of a page
+  // set aside below the fold for a cut (fold.ts) is out of sight by definition (measuring it would style and lay it out)
+  if (el.closest('[data-route-ahead]') || isFolded(el)) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.bottom > 0 && r.top < (window.innerHeight || 0);
 };

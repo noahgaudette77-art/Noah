@@ -1,8 +1,9 @@
 // PROGRESS (DESIGN.md section 8: report-style charts that draw in and scrub; taste board rows 20 to 23).
 //
 // Top to bottom: the weight report set straight on the wall (the figure, two labelled changes, one sentence that
-// reads the pace, the chart, its range), the page's one lit action in the slot above the tab bar, then the
-// measurements ledger, the lifts and the records wall.
+// reads the pace, the chart, its range), the page's one lit action in the slot above the tab bar (on a phone too short
+// to hold the report above it, in the page just under the first screen: Plot), then the measurements ledger, the lifts
+// and the records wall.
 //
 // Each fact once, where it is read: the header line is the goal alone; the start is said where it is read against
 // (the change's label and the chart's guide). The chart's tag shows only under a finger (progress.css), and the figure
@@ -131,29 +132,83 @@ const KEEP = (s: string) => s.replace(/ /g, '\u00a0');
 
 /** the plot's height as last read: a page built again (after a session takes the pages down) draws at once at it */
 let plotRead = 0;
+/** whether the first screen last read too short to hold the action: a page built again opens with it there */
+let belowRead = false;
+
+/** The chart's bounds on a phone. Under 140 it stops reading as a line (its 26 px lane and 24 px of dates leave 90 for
+ *  it); over 360 it is a wall of air. Only a phone too short for anything else takes it to 112 (`below`, under). */
+const PLOT_MIN = 140, PLOT_MAX = 360, PLOT_FLOOR = 112;
+/**
+ * Where the page's action stands (progress.css, .pg[data-dock]):
+ *   bar     pinned in the slot above the tab bar, the same slot as Today's Start bar
+ *   inline  in the page, 24 px under the range control: while a session runs (the shell's bar owns the slot), or before
+ *           the first reading (the action stands where the first one will be drawn)
+ *   below   in the page a section (48 px) under the range control, under the first screen: a short phone
+ */
+export type Dock = 'bar' | 'inline' | 'below';
+/**
+ * What the first screen stands under the plot, from its foot down to the floor of the room, by where the action
+ * stands. First the range control (12 and its 50), then:
+ *   bar     the 64 px bar, the 36 px over the tab bar and the slot's 40 px fade, whose clear top 2 px the range
+ *           control may touch (138)
+ *   inline  24 px, the 64 px action, and 4 px clear of the tab bar's 36 px fade (128)
+ *   below   only 8 px clear of the tab bar's fade (44): the first screen ends on the range control
+ */
+const UNDER: Record<Dock, number> = { bar: 200, inline: 190, below: 106 };
+
+/**
+ * The first screen as a phone lays it out: from the room under the plot's top (`free`: the probe's height less the
+ * plot's top, scrolled to the top), whether the action goes below it and how tall the chart is drawn. Where the action
+ * stays, the range control and the action stand whole under the chart (a chart of PLOT_MIN at least); where it goes,
+ * the range control ends clear of the tab bar's fade. Pure (tests/progress-dock.test.ts).
+ */
+export function firstScreen(free: number, dock: Exclude<Dock, 'below'>, mayGoBelow: boolean): { below: boolean; plot: number } {
+  const below = mayGoBelow && free - UNDER[dock] < PLOT_MIN;
+  const room = free - UNDER[below ? 'below' : dock];
+  return { below, plot: Math.round(Math.max(below ? PLOT_FLOOR : PLOT_MIN, Math.min(PLOT_MAX, room))) };
+}
 
 /**
  * The chart at the height the first screen leaves it: the room from the plot's top down to the tab bar (and the
- * session bar while one runs), less what stands under the plot (`under`: the range control, then the action), so the
- * action never covers the chart's own controls. The room is a probe (.pg-probe, progress.css): a fixed box as tall as
- * the screen above those bars.
+ * session bar while one runs), less what stands under the plot (UNDER: the range control, then the action where it
+ * stands), so the action never covers the chart's own controls. The room is a probe (.pg-probe, progress.css): a fixed
+ * box as tall as the screen above those bars.
+ *
+ * A short phone (an SE, a 640 px Android) cannot hold the report, its chart at 140 and the range control above the
+ * action. There the action goes `below` (reported up through `onBelow`): it stands in the page a section under the
+ * range control, and the first screen ends on the range control, whole and clear of the tab bar's fade, the chart
+ * taking the room down to it. The action is one short scroll away, never half under a bar, and the range control
+ * never stands under it. A running session's page goes below the same way when its bar leaves no room. Before the
+ * first reading the action is what the page asks for, so it stays (`mayGoBelow` false): the chart gives way first.
  *
  * It is read in a ResizeObserver's reports, which come after the browser's own layout and before the frame is painted,
  * so the page is never laid out for it, and only when something that decides the height has changed size: the screen
  * (the probe), the header (the offline line) and everything above the plot (`above`: the sentence wraps, a change
- * appears). A page kept off screen is never laid out, so it is never reported and nothing is read there; a page
- * prepared for its cut is laid out exactly where it will stand, and is read there, so the cut opens on the chart at
- * its height. Until the first reading the plot keeps the height it was last read at (264 the first time). A reading
- * that changes it is drawn in a task of its own while the page is still being prepared (unseen, before its cut), and
- * in the same frame once it is on screen (flushSync), so the chart is never seen at the old height. Only the chart
- * renders again: a scrub, a rolling figure or a range change never reads anything.
+ * appears). Where the action stands changes none of those, so a reading is never undone by its own result. A page
+ * kept off screen is never laid out, so it is never reported and nothing is read there; a page prepared for its cut is
+ * laid out exactly where it will stand, and is read there, so the cut opens on the chart at its height and the action
+ * in its place. Until the first reading the plot keeps the height it was last read at (264 the first time) and the
+ * action the place it last had. A reading that changes either is drawn in a task of its own while the page is still
+ * being prepared (unseen, before its cut), and in the same frame once it is on screen (flushSync), so neither is ever
+ * seen at the old reading. Only the chart renders again: a scrub, a rolling figure or a range change reads nothing.
  */
-function Plot({ above, under, body, today: t, days: span }: { above: RefObject<HTMLElement>; under: number; body: BodyEntry[]; today: string; days: number }) {
+function Plot({ above, dock, mayGoBelow, below, onBelow, body, today: t, days: span }: {
+  above: RefObject<HTMLElement>;
+  /** where the action stands while the first screen has room for it */
+  dock: Exclude<Dock, 'below'>;
+  /** whether the action may leave the first screen when it has no room there */
+  mayGoBelow: boolean;
+  below: boolean;
+  onBelow: (below: boolean) => void;
+  body: BodyEntry[]; today: string; days: number;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLElement>(null);
   const [h, setH] = useState(() => plotRead || 264);
   const drawn = useRef(h);
   drawn.current = h;
+  const placed = useRef(below);
+  placed.current = below;
   const on = useOnStage();
   const seen = useRef(on);
   seen.current = on;
@@ -165,16 +220,26 @@ function Plot({ above, under, body, today: t, days: span }: { above: RefObject<H
       const floor = room.getBoundingClientRect().height;
       // nothing to read against: the page has no box
       if (!(floor > 0)) return;
-      // the plot's top as the first screen has it: scrolled to the top, whatever the page on screen is scrolled to
-      const v = window.innerWidth >= 1024 ? 320 : Math.round(Math.max(160, Math.min(360, floor - (el.getBoundingClientRect().top + window.scrollY) - under)));
+      let v = 320, low = false;
+      // a wide screen: the action stands under the chart in its column, always
+      if (window.innerWidth < 1024) {
+        // the room under the plot's top as the first screen has it: scrolled to the top, whatever the page on screen
+        // is scrolled to
+        const fit = firstScreen(floor - (el.getBoundingClientRect().top + window.scrollY), dock, mayGoBelow);
+        v = fit.plot;
+        low = fit.below;
+      }
       plotRead = v;
-      if (v === drawn.current) return;
+      belowRead = low;
+      if (v === drawn.current && low === placed.current) return;
       drawn.current = v;
-      if (seen.current) flushSync(() => setH(v)); else setH(v);
+      placed.current = low;
+      const draw = () => { setH(v); onBelow(low); };
+      if (seen.current) flushSync(draw); else draw();
     });
     for (const n of [room, top, head]) if (n) ro.observe(n);
     return () => ro.disconnect();
-  }, [under]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dock, mayGoBelow]); // eslint-disable-line react-hooks/exhaustive-deps
   // the chart is the one heavy thing here: it is built again only when its data, its range or its height change
   const chart = useMemo(() => <WeightChart body={body} today={t} days={span} height={h} />, [body, t, span, h]);
   return (
@@ -219,10 +284,13 @@ interface ReportProps {
   live: boolean;
   /** the action stands in the page, under the chart, not pinned in the slot (a running session, or no reading yet) */
   inline: boolean;
+  /** the first screen is too short to hold the action: it stands under it, in the page (Plot) */
+  below: boolean;
+  onBelow: (below: boolean) => void;
   onOpen: (date: string) => void;
 }
 
-const Report = memo(function Report({ body, today: t, live, inline, onOpen }: ReportProps) {
+const Report = memo(function Report({ body, today: t, live, inline, below, onBelow, onOpen }: ReportProps) {
   // the window opens on four weeks, with or without a reading, so the control never jumps when the first one lands;
   // a log older than that opens on twelve, so it reads as a line and not a smudge
   const [range, setRange] = useState<Range>(() => { const f = weighIns(body)[0]; return !f || diffDays(t, f.date) < 28 ? '4W' : '12W'; });
@@ -280,8 +348,8 @@ const Report = memo(function Report({ body, today: t, live, inline, onOpen }: Re
         {/* one sentence, then the picture */}
         {read && <p className="t-body pg-read">{paceLine(read)}</p>}
       </div>
-      {/* under the plot: the range control (62), then the pinned bar with its fade (140), or the action in the page (128) */}
-      <Plot above={above} under={inline ? 190 : 200} body={body} today={t} days={span} />
+      {/* under the plot: the range control, then the action, pinned, in the page, or under the first screen (UNDER) */}
+      <Plot above={above} dock={inline ? 'inline' : 'bar'} mayGoBelow={!!read} below={below} onBelow={onBelow} body={body} today={t} days={span} />
       <Seg className="pg-range" label="Chart range" options={RANGES.map((r) => r.k)} value={range} onChange={setRange} />
       {/* the page's one action, in the slot */}
       <div className="pg-dock">
@@ -704,17 +772,20 @@ export default function Body() {
   const lead = weighed[weighed.length - 1]?.date ?? null;
   // no reading yet: the one action stands directly under the plot, where the first one will be drawn
   const inline = live || lead == null;
+  // a short phone: the action stands under the first screen, in the page (Plot reads it)
+  const [below, setBelow] = useState(() => belowRead);
+  const dock: Dock = below ? 'below' : inline ? 'inline' : 'bar';
   // the sheet keeps its name while it leaves
   const title = useRef('Weigh-in');
   if (sheet) title.current = sheet.measure === 'waist' ? 'Waist' : 'Weigh-in';
 
   return (
-    <div className="pg" data-dock={inline ? 'inline' : undefined} data-live={live ? '' : undefined}>
+    <div className="pg" data-dock={dock === 'bar' ? undefined : dock} data-live={live ? '' : undefined}>
       {/* the goal alone, in one wording with or without a reading: the start is said where it is read against, in the
           change's label and the chart's guide */}
       <PageHeader title="Progress" line={`Goal ${META.goal.weightLb} lb.`} />
       <div className="gutter mx-auto max-w-5xl pg-cols">
-        <Report body={body} today={t} live={live} inline={inline} onOpen={open} />
+        <Report body={body} today={t} live={live} inline={inline} below={below} onBelow={setBelow} onOpen={open} />
         <Below body={body} sessions={sessions} today={t} lead={lead} onEdit={edit} />
       </div>
       <div className="pg-end" aria-hidden="true" />

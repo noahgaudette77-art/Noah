@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Stack, shiftStack } from '../src/motion/stack';
+import { type Stack, placePages, shiftStack } from '../src/motion/stack';
 
 const tour = (path: string[], from: Stack = { on: '/', kept: [], gone: [] }) => path.reduce(shiftStack, from);
 
@@ -35,5 +35,23 @@ describe('the page stack (tabs kept off screen between visits)', () => {
   it('a move to the page already on screen changes nothing', () => {
     const s: Stack = { on: '/week', kept: ['/'], gone: [] };
     expect(shiftStack(s, '/week')).toBe(s);
+  });
+});
+
+describe('the pages in the document (newest first, tabs built while idle last)', () => {
+  const doc = (order: string[]) => [...order].reverse();
+  it('a tab built while idle goes after the page on screen, in the order it was built', () => {
+    let order = placePages([], ['/'], () => false);
+    order = placePages(order, ['/', '/week'], (id) => id === '/week');
+    order = placePages(order, ['/', '/week', '/body', '/history'], (id) => id !== '/');
+    expect(doc(order)).toEqual(['/', '/week', '/body', '/history']);
+  });
+  it('a page mounted for a move comes first, and no page already there moves', () => {
+    const order = placePages(['/history', '/body', '/week', '/'], ['/history', '/body', '/week', '/', '/day/2026-12-15'], () => false);
+    expect(doc(order)).toEqual(['/day/2026-12-15', '/', '/week', '/body', '/history']);
+  });
+  it('a page that has gone leaves the others where they stood', () => {
+    const order = placePages(['/week', '/day/x', '/'], ['/week', '/'], () => false);
+    expect(order).toEqual(['/week', '/']);
   });
 });

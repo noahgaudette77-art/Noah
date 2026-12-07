@@ -15,6 +15,9 @@
 //              96 px it reads as engraving). Earned brass and iron only.
 //              The figure and the name are drawn on one canvas over the still, at the screen's pixel density; the medal
 //              shows once the still is decoded and that canvas drawn, in one frame: nothing stands without its coin.
+//              The face is drawn a few ms at a time (faceWork: steps on tiles of their own, and only the last draws on
+//              the medal's canvas), so it never holds a frame or a tap up; the still a big face takes its grain from is
+//              decoded off the main thread (stillBitmap), never by a draw.
 //   seal       wax: the N/G12 slash pressed into it (the wordmark's cut), or the figure when one is given
 //   strike     a promise of the page time (performance.now()) its set-down may start at. The medal sets down from 1.06
 //              and 8 px up to rest on spring.heavy over `slow`, coming out of the dark over `fast`. It starts once its
@@ -75,6 +78,29 @@ export function preloadMedal(kind: MedalStill, size = 320): Promise<boolean> {
   }
   return p ?? Promise.resolve(false);
 }
+
+// The still a face takes its grain from, for a canvas. An image element is decoded for the screen, not for a canvas:
+// the first canvas to read it decodes it again, on the main thread, in one piece (about 90 ms at a quarter of a phone's
+// speed). So a canvas is given the file's own bytes decoded into a bitmap (createImageBitmap), which the browser does off
+// the main thread, once; the decoded bitmaps are held while a session runs (forgetStills lets them go).
+const bitmaps = new Map<string, Promise<ImageBitmap | null>>();
+/** The still at `url`, decoded off the main thread for drawing on a canvas; null where that cannot be done. */
+export function stillBitmap(url: string): Promise<ImageBitmap | null> {
+  let p = bitmaps.get(url);
+  if (!p) {
+    p = typeof createImageBitmap === 'function' && typeof fetch === 'function'
+      ? fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then((b) => createImageBitmap(b)).catch(() => null)
+      : Promise.resolve(null);
+    // a failure is not remembered: the next face asks again (offline now, back later)
+    void p.then((bmp) => { if (!bmp && bitmaps.get(url) === p) bitmaps.delete(url); });
+    bitmaps.set(url, p);
+  }
+  return p;
+}
+/** The still a medal of `size` px takes its grain from, decoded off the main thread, ahead of its moment. */
+export const medalBitmap = (kind: MedalKind, size: number) => stillBitmap(medalSrc(kind, size));
+/** Let the decoded bitmaps go (the session is over; the next face decodes its still again). */
+export function forgetStills() { bitmaps.clear(); }
 
 /** Start an animation at `at` (page time, performance.now()): placed on the page's clock, it plays on time on the
  *  compositor whatever the page is doing then. Where a start time cannot be set, it starts now. */
@@ -195,36 +221,61 @@ function edgeOf(a: HTMLCanvasElement, dy: number): HTMLCanvasElement {
   return c;
 }
 
+// The face is drawn as work in steps of a few ms each (a generator: every `yield` is a place it may stop for the
+// page's own work). A card draws it all at once (drawMedalFace); a medal on screen and the warm-up run it a slice at a
+// time (sliced), so no part of it is ever one long task. The pixel work runs in plain functions over a band of rows at
+// a time (about 16k pixels, a few ms on a slow phone): the steps stay short however large the face, and the functions,
+// called band after band, are the ones the engine makes fast.
+type Work<T = void> = Generator<void, T, void>;
+/** the rows of a `w` pixel wide tile in one band of pixel work */
+const bandOf = (w: number) => Math.max(1, Math.floor(16384 / w));
+/** `each(y0, y1)` over the rows of a tile `h` high, a band at a time, a step each */
+function* bands(w: number, h: number, each: (y0: number, y1: number) => void): Work {
+  const b = bandOf(w);
+  for (let y = 0; y < h; y += b) { each(y, Math.min(h, y + b)); yield; }
+}
+
+// the counters: a flood from the tile's edge through everything that is not stroke; what it never reaches is enclosed
+/** the stroke, from a glyph mask's alpha: the faint edge of a hairline still closes its counter */
+function strokeOf(mask: Uint8ClampedArray, solid: Uint8Array, i0: number, i1: number) {
+  for (let i = i0; i < i1; i++) solid[i] = mask[i * 4 + 3] >= 40 ? 1 : 0;
+}
+/** at most `most` cells of the flood; the stack's new top */
+function flood(solid: Uint8Array, seen: Uint8Array, stack: Int32Array, top: number, w: number, n: number, most: number) {
+  for (let k = 0; k < most && top; k++) {
+    const i = stack[--top], x = i % w;
+    if (x > 0 && !solid[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack[top++] = i - 1; }
+    if (x < w - 1 && !solid[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack[top++] = i + 1; }
+    if (i >= w && !solid[i - w] && !seen[i - w]) { seen[i - w] = 1; stack[top++] = i - w; }
+    if (i < n - w && !solid[i + w] && !seen[i + w]) { seen[i + w] = 1; stack[top++] = i + w; }
+  }
+  return top;
+}
+function enclosed(solid: Uint8Array, seen: Uint8Array, out: Uint8ClampedArray, i0: number, i1: number) {
+  for (let i = i0; i < i1; i++) if (!solid[i] && !seen[i]) out[i * 4 + 3] = 255;
+}
 /** The counters of a glyph mask: the background its strokes enclose, which no path from the tile's edge reaches. */
-function countersOf(mask: Uint8ClampedArray, w: number, h: number): ImageData {
+function* countersOf(mask: Uint8ClampedArray, w: number, h: number): Work<ImageData> {
   const n = w * h, solid = new Uint8Array(n), seen = new Uint8Array(n), stack = new Int32Array(n);
-  // the faint edge of a hairline still closes its counter
-  for (let i = 0; i < n; i++) solid[i] = mask[i * 4 + 3] >= 40 ? 1 : 0;
+  yield* bands(w, h, (y0, y1) => strokeOf(mask, solid, y0 * w, y1 * w));
   let top = 0;
   const push = (i: number) => { if (!solid[i] && !seen[i]) { seen[i] = 1; stack[top++] = i; } };
   for (let x = 0; x < w; x++) { push(x); push(n - w + x); }
   for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
-  while (top) {
-    const i = stack[--top], x = i % w;
-    if (x > 0) push(i - 1);
-    if (x < w - 1) push(i + 1);
-    if (i >= w) push(i - w);
-    if (i < n - w) push(i + w);
-  }
+  // a cell of the flood costs about what two pixels of the other passes do
+  while (top) { top = flood(solid, seen, stack, top, w, n, (bandOf(w) * w) >> 1); yield; }
   const out = new ImageData(w, h);
-  for (let i = 0; i < n; i++) if (!solid[i] && !seen[i]) out.data[i * 4 + 3] = 255;
+  yield* bands(w, h, (y0, y1) => enclosed(solid, seen, out.data, y0 * w, y1 * w));
   return out;
 }
 
-/** The still's grain under the figure: each pixel's light less the light around it (a box blur), so the raised face
- *  carries the same matte texture as the field it is struck from. */
-function grainOf(still: { img: CanvasImageSource; x: number; y: number; size: number }, ox: number, oy: number, w: number, h: number, r: number) {
-  const [, sg] = tile(w, h, '10px serif', 0);
-  sg.drawImage(still.img, still.x - ox, still.y - oy, still.size, still.size);
-  const d = sg.getImageData(0, 0, w, h).data;
-  const n = w * h, L = new Float32Array(n), T = new Float32Array(n), B = new Float32Array(n);
-  for (let i = 0; i < n; i++) L[i] = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255;
-  for (let y = 0; y < h; y++) {
+// the grain
+function lumaOf(d: Uint8ClampedArray, L: Float32Array, i0: number, i1: number) {
+  for (let i = i0; i < i1; i++) L[i] = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255;
+}
+/** across: a running sum along each row */
+function blurAcross(L: Float32Array, T: Float32Array, w: number, r: number, y0: number, y1: number) {
+  for (let y = y0; y < y1; y++) {
     let acc = 0, cnt = 0;
     for (let x = -r; x < w; x++) {
       if (x + r < w) { acc += L[y * w + x + r]; cnt++; }
@@ -232,21 +283,51 @@ function grainOf(still: { img: CanvasImageSource; x: number; y: number; size: nu
       if (x >= 0) T[y * w + x] = acc / cnt;
     }
   }
-  for (let x = 0; x < w; x++) {
-    let acc = 0, cnt = 0;
-    for (let y = -r; y < h; y++) {
-      if (y + r < h) { acc += T[(y + r) * w + x]; cnt++; }
-      if (y - r - 1 >= 0) { acc -= T[(y - r - 1) * w + x]; cnt--; }
-      if (y >= 0) B[y * w + x] = acc / cnt;
+}
+/** down: a running sum down each column, kept for every column at once (`acc`, primed with the rows above the band's
+ *  first window) and moved a row at a time, taken from the light (`L`) as it goes */
+function blurDown(T: Float32Array, L: Float32Array, acc: Float64Array, w: number, h: number, r: number, y0: number, y1: number) {
+  for (let y = y0; y < y1; y++) {
+    const add = y + r, sub = y - r - 1;
+    const cnt = Math.min(h - 1, add) - Math.max(0, y - r) + 1;
+    for (let x = 0; x < w; x++) {
+      let a = acc[x];
+      if (add < h) a += T[add * w + x];
+      if (sub >= 0) a -= T[sub * w + x];
+      acc[x] = a;
+      L[y * w + x] -= Math.fround(a / cnt);
     }
   }
-  for (let i = 0; i < n; i++) L[i] -= B[i];
+}
+/** The still's grain under the figure: each pixel's light less the light around it (a box blur), so the raised face
+ *  carries the same matte texture as the field it is struck from. */
+function* grainOf(still: FaceStill, ox: number, oy: number, w: number, h: number, r: number): Work<Float32Array> {
+  const [, sg] = tile(w, h, '10px serif', 0);
+  sg.drawImage(still.img, still.x - ox, still.y - oy, still.size, still.size);
+  const d = sg.getImageData(0, 0, w, h).data;
+  yield;
+  const n = w * h, L = new Float32Array(n), T = new Float32Array(n), acc = new Float64Array(w);
+  yield* bands(w, h, (y0, y1) => lumaOf(d, L, y0 * w, y1 * w));
+  yield* bands(w, h, (y0, y1) => blurAcross(L, T, w, r, y0, y1));
+  for (let y = 0; y < Math.min(r, h); y++) for (let x = 0; x < w; x++) acc[x] += T[y * w + x];
+  yield* bands(w, h, (y0, y1) => blurDown(T, L, acc, w, h, r, y0, y1));
   return L;
 }
+/** the face's light scaled by its grain, where the face is */
+function grainIn(f: Uint8ClampedArray, grain: Float32Array, i0: number, i1: number) {
+  for (let i = i0; i < i1; i++) {
+    if (!f[i * 4 + 3]) continue;
+    const k = 1 + 1.4 * grain[i];
+    f[i * 4] *= k; f[i * 4 + 1] *= k; f[i * 4 + 2] *= k;
+  }
+}
 
-/** A figure raised from the field, lit from above (see the head of this file). `unit` is one css px in the canvas's
- *  pixels; `still`, where the still is drawn on that canvas, lends the face its grain. */
-function relief(g: G, text: string, cx: number, cy: number, px: number, unit: number, css: number, kind: 'brass' | 'iron', still?: FaceStill) {
+/** A tile a step has made, and where it goes on the medal's canvas. */
+interface Placed { c: HTMLCanvasElement; x: number; y: number }
+
+/** A figure raised from the field, lit from above (see the head of this file), made on a tile of its own. `unit` is
+ *  one css px in the canvas's pixels; `still`, where the still is drawn on that canvas, lends the face its grain. */
+function* relief(text: string, cx: number, cy: number, px: number, unit: number, css: number, kind: 'brass' | 'iron', still?: FaceStill): Work<Placed> {
   const tone = RELIEF[kind];
   const font = `600 ${px}px ${FIG}`, ls = -0.025 * px;
   const [, mg] = tile(1, 1, font, ls);
@@ -257,17 +338,23 @@ function relief(g: G, text: string, cx: number, cy: number, px: number, unit: nu
   // the ink's middle on (cx, cy), 3% of the size low, on whole pixels
   const ox = Math.round(cx - (pad + (left + right) / 2)), oy = Math.round(cy - (pad + (asc + desc) / 2) + px * 0.03);
   const hl = Math.max(1, Math.round(unit)), sh = Math.max(1, Math.round(unit * (css >= 200 ? 1.5 : 1)));
+  yield;
 
   // the glyphs, white on clear
   const [mask, gx] = tile(w, h, font, ls);
   gx.fillStyle = '#fff'; gx.fillText(text, pad + left, pad + asc);
+  const glyphs = gx.getImageData(0, 0, w, h).data;
+  yield;
   const [out, o] = tile(w, h, font, ls);
   // 1. the shadow the raised figure casts down onto the field
   o.drawImage(tint(mask, tone.shadow, 0, sh), 0, 0);
+  yield;
   // 2. ink in the counters only
+  const counters = yield* countersOf(glyphs, w, h);
   const [cc, cg] = tile(w, h, font, ls);
-  cg.putImageData(countersOf(gx.getImageData(0, 0, w, h).data, w, h), 0, 0);
+  cg.putImageData(counters, 0, 0);
   o.drawImage(tint(cc, tone.counter), 0, 0);
+  yield;
   // 3. the raised face: the lamp falls off down it; its lower bevel turns away from the lamp
   const face = tint(mask, (fx) => {
     const fill = fx.createLinearGradient(0, pad, 0, pad + asc + desc);
@@ -279,20 +366,21 @@ function relief(g: G, text: string, cx: number, cy: number, px: number, unit: nu
   fg.globalAlpha = tone.lowA;
   fg.drawImage(tint(edgeOf(mask, -hl), tone.low), 0, 0);
   fg.globalAlpha = 1;
+  yield;
   if (still) {
-    const grain = grainOf(still, ox, oy, w, h, Math.max(2, Math.round(px * 0.04)));
-    const fd = fg.getImageData(0, 0, w, h), f = fd.data;
-    for (let i = 0; i < w * h; i++) {
-      if (!f[i * 4 + 3]) continue;
-      const k = 1 + 1.4 * grain[i];
-      f[i * 4] *= k; f[i * 4 + 1] *= k; f[i * 4 + 2] *= k;
-    }
+    const grain = yield* grainOf(still, ox, oy, w, h, Math.max(2, Math.round(px * 0.04)));
+    const fd = fg.getImageData(0, 0, w, h);
+    yield;
+    yield* bands(w, h, (y0, y1) => grainIn(fd.data, grain, y0 * w, y1 * w));
     fg.putImageData(fd, 0, 0);
+    yield;
   }
   o.drawImage(face, 0, 0);
   // 4. the light along the top edges
   o.drawImage(tint(edgeOf(mask, hl), tone.hi), 0, 0);
-  g.drawImage(out, ox, oy);
+  // made now, so the step that places it only places it
+  o.getImageData(0, 0, 1, 1);
+  return { c: out, x: ox, y: oy };
 }
 
 /** A figure pressed into wax: the recess in blood-dark, raised over its lower lip, which faces the lamp and is lit. */
@@ -308,32 +396,52 @@ function pressed(g: G, text: string, cx: number, cy: number, px: number, unit: n
 }
 
 /** The lift's name stamped into the top of the rim: Martian Mono along the arc of the border, centred on the top, a
- *  recess whose lower lip is lit. The same proportion at every size (tools/gen-objects.mjs: the border's band). */
-function rimName(g: G, name: string, cx: number, cy: number, box: number, kind: 'brass' | 'iron') {
+ *  recess whose lower lip is lit. The same proportion at every size (tools/gen-objects.mjs: the border's band). Made on
+ *  a tile of its own, as large as the arc it is set on, placed on whole pixels so every glyph lands where it would on
+ *  the medal's canvas. */
+function* rimName(name: string, cx: number, cy: number, box: number, kind: 'brass' | 'iron'): Work<Placed> {
   // Martian Mono, condensed, advances about 0.55 em: a long name is set smaller, never cut
   const size = Math.min(0.037, 0.88 / Math.max(1, name.length * 0.55)) * box;
   const r = 0.361 * box - size * 0.36;
-  g.save();
-  stretch(g, 'condensed'); spacing(g, 0);
-  g.font = `560 ${size}px ${RIM}`;
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  const chars = [...name], widths = chars.map((ch) => g.measureText(ch).width);
+  const set = (g: G) => {
+    stretch(g, 'condensed'); spacing(g, 0);
+    g.font = `560 ${size}px ${RIM}`;
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  };
+  const [, mg] = tile(1, 1, '10px serif', 0);
+  set(mg);
+  const chars = [...name], widths = chars.map((ch) => mg.measureText(ch).width);
   const total = widths.reduce((a, b) => a + b, 0);
   const tone = kind === 'brass' ? { lit: mixHex(AMBER_CORE, RUST, 0.7), cut: rgba(INK, 0.86) } : { lit: rgba(BONE_HI, 0.7), cut: rgba(INK, 0.8) };
-  for (const [fill, dy] of [[tone.lit, 0], [tone.cut, -Math.max(0.0018 * box, size * 0.06)]] as const) {
-    g.fillStyle = fill;
-    let at = -Math.PI / 2 - total / 2 / r;
-    chars.forEach((ch, i) => {
-      const mid = at + widths[i] / 2 / r;
-      g.save();
-      g.translate(cx + r * Math.cos(mid), cy + r * Math.sin(mid) + dy);
-      g.rotate(mid + Math.PI / 2);
-      g.fillText(ch, -widths[i] / 2, 0);
-      g.restore();
-      at += widths[i] / r;
-    });
+  const passes = [[tone.lit, 0], [tone.cut, -Math.max(0.0018 * box, size * 0.06)]] as const;
+  // where each glyph stands: its middle on the arc, turned to it
+  const at0 = -Math.PI / 2 - total / 2 / r;
+  const mids: number[] = [];
+  for (let i = 0, at = at0; i < chars.length; at += widths[i] / r, i++) mids.push(at + widths[i] / 2 / r);
+  // the tile: every glyph's square (a glyph reaches less than 1.5 em from where it stands), on whole pixels
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const reach = size * 1.5;
+  for (const [, dy] of passes) for (const mid of mids) {
+    const x = cx + r * Math.cos(mid), y = cy + r * Math.sin(mid) + dy;
+    x0 = Math.min(x0, x - reach); x1 = Math.max(x1, x + reach); y0 = Math.min(y0, y - reach); y1 = Math.max(y1, y + reach);
   }
-  g.restore();
+  x0 = Math.floor(x0); y0 = Math.floor(y0);
+  const [c, g] = tile(Math.max(1, Math.ceil(x1) - x0), Math.max(1, Math.ceil(y1) - y0), '10px serif', 0);
+  set(g);
+  yield;
+  // a few glyphs a step, each set at once (a turned glyph is drawn from its outline every time)
+  for (const [fill, dy] of passes) {
+    g.fillStyle = fill;
+    for (let i = 0; i < chars.length; i++) {
+      g.save();
+      g.translate(cx - x0 + r * Math.cos(mids[i]), cy - y0 + r * Math.sin(mids[i]) + dy);
+      g.rotate(mids[i] + Math.PI / 2);
+      g.fillText(chars[i], -widths[i] / 2, 0);
+      g.restore();
+      if (i % 4 === 3 || i === chars.length - 1) { g.getImageData(0, 0, 1, 1); yield; }
+    }
+  }
+  return { c, x: x0, y: y0 };
 }
 
 /** Where the still is drawn on the canvas a face is drawn on, so the struck figure takes its grain. */
@@ -352,43 +460,113 @@ export interface FaceOptions {
   unit: number;
   still?: FaceStill;
 }
-/** What is struck into a medal, drawn over its still: the figure and the lift's name. The one way it is drawn. */
-export function drawMedalFace(g: G, o: FaceOptions) {
+/** The grain is only worth reading where it can be seen: on a face this many css px across or more. */
+const GRAIN_FROM = 150;
+
+/** What is struck into a medal (the figure and the lift's name), as work in steps. The figure is made on a tile of its
+ *  own, and only the last step draws on the medal's canvas (`onto`, asked for then; null stops it), so a face is never
+ *  seen half drawn. */
+function* faceWork(o: FaceOptions, onto: () => G | null): Work<boolean> {
   const css = o.box / o.unit;
-  if (o.figure) {
-    const px = o.box * FIELD[o.kind] * K[Math.min(5, Math.max(1, o.figure.length))];
-    if (o.kind === 'seal') pressed(g, o.figure, o.cx, o.cy, px, o.unit);
-    // the grain is only worth reading where it can be seen
-    else relief(g, o.figure, o.cx, o.cy, px, o.unit, css, o.kind, css >= 150 ? o.still : undefined);
-  }
-  if (o.name && o.kind !== 'seal') rimName(g, o.name, o.cx, o.cy, o.box, o.kind);
+  const px = o.figure ? o.box * FIELD[o.kind] * K[Math.min(5, Math.max(1, o.figure.length))] : 0;
+  const fig = o.figure && o.kind !== 'seal' ? yield* relief(o.figure, o.cx, o.cy, px, o.unit, css, o.kind, css >= GRAIN_FROM ? o.still : undefined) : null;
+  if (fig) yield;
+  const rim = o.name && o.kind !== 'seal' ? yield* rimName(o.name, o.cx, o.cy, o.box, o.kind) : null;
+  const g = onto();
+  if (!g) return false;
+  if (fig) g.drawImage(fig.c, fig.x, fig.y);
+  else if (o.figure) pressed(g, o.figure, o.cx, o.cy, px, o.unit);
+  if (rim) g.drawImage(rim.c, rim.x, rim.y);
+  return true;
 }
+/** What is struck into a medal, drawn over its still: the figure and the lift's name, all at once (the cards). The
+ *  one way it is drawn. */
+export function drawMedalFace(g: G, o: FaceOptions) {
+  const work = faceWork(o, () => g);
+  while (!work.next().done) { /* every step, now */ }
+}
+
+// ---------------------------------------------------------------- slices
+
+/** the most a slice of face work takes before the page has its turn (ms) */
+const SLICE = 8;
+/** The page's next turn: after the tasks already waiting (a frame, a tap), never behind a timer's clamp. Resolves with
+ *  the ms a slice may take then. */
+export const soon = (): Promise<number> => new Promise((res) => {
+  if (typeof MessageChannel === 'undefined') { setTimeout(() => res(SLICE), 0); return; }
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => { ch.port1.close(); res(SLICE); };
+  ch.port2.postMessage(0);
+});
+/** The page's next idle moment (where the browser can say when it is idle; otherwise a turn a frame from now).
+ *  Resolves with the ms a slice may take then: what is left of the moment, at most a slice (none left: one step). */
+export const idle = (): Promise<number> => new Promise((res) => {
+  if (typeof requestIdleCallback !== 'function') { setTimeout(() => res(SLICE / 2), 16); return; }
+  requestIdleCallback((d) => res(Math.min(SLICE, Math.max(0, d.timeRemaining()))));
+});
+/**
+ * Run work a slice at a time: `turn` waits for the page's next turn and says how many ms the slice may take; the slice
+ * runs steps while the next (taken to be as long as the one before it) would still fit, one at least, then waits for
+ * its next turn. Resolves with what the work returns, or undefined once `alive` fails.
+ */
+export async function sliced<T>(work: Generator<void, T, void>, turn: () => Promise<number>, alive: () => boolean = () => true): Promise<T | undefined> {
+  for (;;) {
+    const budget = await turn();
+    if (!alive()) return undefined;
+    const t0 = performance.now();
+    for (;;) {
+      const s = performance.now();
+      const r = work.next();
+      if (r.done) return r.value;
+      const t = performance.now();
+      if (t - t0 + (t - s) > budget) break;
+    }
+  }
+}
+
+/** set once a face with its grain has been drawn: the code, the struck face and its glyphs are ready from then on */
+let faceDrawn = false;
 
 /**
- * Draw a medal's face once where nobody sees it: the first face that is seen then does not pay for the code, the faces
- * and its still being made ready for drawing (about 40 ms on a phone, four times that on a slow one). The session asks
- * for it while it is quiet, so a record's medal is drawn quickly while the room dims.
+ * Draw a medal's face once where nobody sees it, a slice at a time on the turns `turn` gives (the session gives the idle
+ * moments of a rest), while `alive` holds: the first face that is seen then does not pay for the code and the struck
+ * face being made ready for drawing. Its still is decoded off the main thread first. Nothing is drawn once a face has
+ * been drawn, here or on screen. Resolves true once a face has been.
  */
-export async function warmMedal(kind: 'brass' | 'iron', size: number) {
-  if (typeof document === 'undefined') return;
-  const url = medalSrc(kind, size);
-  if (!(await preloadMedal(kind, size)) || !(await medalFonts())) return;
-  const img = held.get(url);
+export async function warmMedal(kind: 'brass' | 'iron', size: number, turn: () => Promise<number> = idle, alive: () => boolean = () => true): Promise<boolean> {
+  if (typeof document === 'undefined' || faceDrawn) return faceDrawn;
   const unit = Math.min(3, window.devicePixelRatio || 1), n = Math.round(size * unit);
-  const g = document.createElement('canvas').getContext('2d');
-  if (!img || !g) return;
-  g.canvas.width = n; g.canvas.height = n;
-  drawMedalFace(g, { kind, figure: '40', name: 'Incline', cx: n / 2, cy: n / 2, box: n, unit, still: { img, x: 0, y: 0, size: n } });
+  const [img, fonts] = await Promise.all([medalBitmap(kind, size), medalFonts()]);
+  if (!img || !fonts) return false;
+  // everything is made on tiles of its own: the last step only places them, on a canvas nobody sees
+  const work = faceWork({ kind, figure: '40', name: 'Incline', cx: n / 2, cy: n / 2, box: n, unit, still: { img, x: 0, y: 0, size: n } }, () => {
+    const c = document.createElement('canvas');
+    c.width = 1; c.height = 1;
+    return c.getContext('2d');
+  });
+  const done = await sliced(work, turn, () => !faceDrawn && alive());
+  if (done) faceDrawn = true;
+  return faceDrawn;
 }
 
-/** The face of one medal on screen, on its own canvas over its still, at the screen's density (three at most). */
-function paint(cv: HTMLCanvasElement, im: HTMLImageElement, kind: MedalKind, figure: string, name: string, size: number) {
+/** The face of one medal on screen, on its own canvas over its still, at the screen's density (three at most), drawn
+ *  a slice at a time: its canvas is sized and drawn on in the last slice only. False if it was stopped (the medal has
+ *  gone, or is drawn again). */
+async function paint(cv: HTMLCanvasElement, im: HTMLImageElement, src: string, kind: MedalKind, figure: string, name: string, size: number, alive: () => boolean) {
   const unit = Math.min(3, typeof window === 'undefined' ? 2 : window.devicePixelRatio || 1);
   const n = Math.round(size * unit);
-  cv.width = n; cv.height = n;
-  const g = cv.getContext('2d');
-  if (!g) return;
-  drawMedalFace(g, { kind, figure, name, cx: n / 2, cy: n / 2, box: n, unit: n / size, still: { img: im, x: 0, y: 0, size: n } });
+  // a face big enough to show its grain takes it from its still decoded for a canvas (the element where that cannot be)
+  const grain = figure && kind !== 'seal' && size >= GRAIN_FROM;
+  const img: CanvasImageSource = (grain ? await stillBitmap(src) : null) ?? im;
+  if (!alive()) return false;
+  const done = await sliced(faceWork({ kind, figure, name, cx: n / 2, cy: n / 2, box: n, unit: n / size, still: { img, x: 0, y: 0, size: n } }, () => {
+    if (!alive()) return null;
+    cv.width = n; cv.height = n;
+    return cv.getContext('2d');
+  }), soon, alive);
+  if (done && grain) faceDrawn = true;
+  // drawn, or no canvas to draw on (the coin then stands bare); not if it was stopped
+  return done !== undefined && alive();
 }
 /** after the frame now being made: work that must never hold that frame up */
 const afterFrame = () => new Promise<void>((res) => {
@@ -440,12 +618,14 @@ export function Medal({ kind = 'iron', figure, name, size = 96, strike, onSet, o
 
   // The medal shows once its still is decoded and its face is drawn, and not a frame before: the figure must never
   // stand without its coin. A medal with nothing struck into it (the blank, the seal's mark) whose still was decoded
-  // before shows with the first frame. A face is drawn in a task of its own after the frame being made, so a page with
-  // several medals never holds a frame up, and a struck medal is drawn while the room dims, before its set-down.
+  // before shows with the first frame. A face is drawn after the frame being made, a slice of a few ms at a time, so a
+  // page with several medals never holds a frame or a tap up, and a struck medal is drawn while the room dims, before
+  // its set-down.
   useLayoutEffect(() => {
     const el = root.current, im = img.current, cv = face.current;
     if (!el || !im) return;
     let dead = false;
+    const alive = () => !dead;
     const show = () => { if (!dead) el.dataset.ready = ''; return !dead; };
     const decodedNow = ready.has(src) && im.complete && im.naturalWidth > 0;
     if (decodedNow && !(text || rim)) {
@@ -458,8 +638,7 @@ export function Medal({ kind = 'iron', figure, name, size = 96, strike, onSet, o
       if (cv && (text || rim)) {
         await medalFonts();
         await afterFrame();
-        if (dead) return false;
-        paint(cv, im, kind, text, rim, size);
+        if (dead || !(await paint(cv, im, src, kind, text, rim, size, alive))) return false;
       }
       return show();
     })();

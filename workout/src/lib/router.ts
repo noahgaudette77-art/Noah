@@ -2,7 +2,7 @@
 // (src/motion/route.tsx): navigate(), the browser's back and forward buttons, a typed URL.
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { type Cut, type CutKind, runCut, useOnStage } from '../motion/route';
+import { type Cut, type CutKind, nextTask, runCut, useOnStage } from '../motion/route';
 import { AXIS_SLOP } from '../motion/physics';
 
 const web = typeof window !== 'undefined';
@@ -288,8 +288,9 @@ function go(from: string, cut: Cut, shared?: string) {
   holdFor = null; clearTimeout(holdTimer);
   const prepare = once(() => {
     if (!mine()) return;
-    // a move that changes state first (starting a session) cannot be drawn before that state exists
-    if (!stager || prepares.length || document.hidden) { run(); return; }
+    // a move that changes state first (starting a session) cannot be drawn before that state exists: its page is built
+    // inside the cut. The cut starts in a task of its own, so the tap's task holds the press and the move and nothing more
+    if (!stager || prepares.length || document.hidden) { nextTask(run); return; }
     stager(to).then(run, run);
     setTimeout(run, STAGE_MS);
   });

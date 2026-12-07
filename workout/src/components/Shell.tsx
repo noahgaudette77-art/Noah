@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, memo, useLayoutEffect, useRef, useState } from 'react';
 import { navigate, prepareMove } from '../lib/router';
 import { useStore } from '../logic/store';
 import { Wordmark } from './Brand';
@@ -22,15 +22,17 @@ export function tabFor(path: string) {
 }
 
 /**
- * A tab's glyph: its outline and its lit (filled, amber) face are both always drawn, one over the other, and the tab
- * shows one of them. Lighting a tab swaps the two in the same frame: no glyph is rebuilt or drawn in, so the tab is
- * never blank, and nothing in the document is added or removed by a tap on the bar.
+ * A tab's glyph: its outline and its lit (filled, amber) face are both always in the document, one over the other,
+ * and the tab shows one of them. Lighting a tab swaps the two in the same frame: no glyph is rebuilt or drawn in, so
+ * the tab is never blank, and nothing in the document is added or removed by a tap on the bar. The face not shown is
+ * not drawn at all (display: none, not visibility: hidden): ten glyphs of some seven elements each would otherwise be
+ * restyled with the rest of the document on every cut.
  */
 function TabGlyph({ name, size, on }: { name: IconName; size: number; on: boolean }) {
   return (
     <span className="tab-glyph" aria-hidden="true">
-      <Icon name={name} size={size} className={on ? 'invisible' : undefined} />
-      <Icon name={name} size={size} weight="fill" className={on ? 'text-amber' : 'invisible text-amber'} />
+      <Icon name={name} size={size} className={on ? 'hidden' : undefined} />
+      <Icon name={name} size={size} weight="fill" className={on ? 'text-amber' : 'hidden text-amber'} />
     </span>
   );
 }
@@ -45,67 +47,85 @@ function SessionBar({ onClick, className = '' }: { onClick: (e: React.MouseEvent
   );
 }
 
+const go = (p: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(p); };
+// a finger down on a tab starts building the page it leads to, so the cut can start the moment the finger lifts
+const ready = (p: string) => () => prepareMove(p);
+/** the lit tab's place: one 2 px bar per bar, moved by transform alone (index.css, .tab-lamp), never measured. Set on
+ *  the lamp itself, which is the one element that reads it: set on the list, a tap restyled every tab under it (a
+ *  custom property is inherited), some seventy elements inside the tap's own task. */
+const placeOf = (active: string) => ({ '--at': Math.max(0, TABS.findIndex((t) => t.path === active)) }) as CSSProperties;
+
+// The two bars are drawn once and stay in the document. Into a focus screen (the session, the summary) they are only
+// hidden, never taken out: taking out and building again some two hundred elements (most of them glyphs) would land
+// in the cut that opens the session and in the one that leaves the summary. Hidden, they are skipped by style and
+// layout, and they draw again only when what they show changes (memo), never on a set being logged.
+/** desktop: the same bar, stood on its side */
+const Rail = memo(function Rail({ active, live, hidden }: { active: string; live: boolean; hidden: boolean }) {
+  return (
+    <nav aria-label="Main" data-cut-hold="rail" className="rail sticky top-0 z-30 hidden h-screen w-[248px] shrink-0 flex-col px-4 py-8 lg:flex" style={hidden ? HIDDEN : undefined}>
+      <a href="#/" onClick={go('/')} className="mb-10 px-3"><Wordmark /></a>
+      <ul className="relative flex flex-col gap-1">
+        <li className="rail-lamp" aria-hidden="true" style={placeOf(active)} />
+        {TABS.map((t) => {
+          const on = active === t.path;
+          return (
+            <li key={t.path}>
+              <a href={`#${t.path}`} onClick={go(t.path)} onPointerDown={ready(t.path)} aria-current={on ? 'page' : undefined}
+                className={`press relative flex h-12 items-center gap-3 rounded-s px-3 text-[15px] font-medium ${on ? 'text-bone' : 'text-dim hover:text-concrete'}`}>
+                <TabGlyph name={t.icon} size={22} on={on} />
+                <span>{t.label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      {live && <SessionBar onClick={go('/workout')} className="mt-auto" />}
+    </nav>
+  );
+});
+/** the phone's bar: docked and opaque, five labelled tabs; the lit one wears a 2 px amber bar that slides to wherever
+ *  you tap */
+const TabBar = memo(function TabBar({ active, showBar, hidden }: { active: string; showBar: boolean; hidden: boolean }) {
+  return (
+    <nav aria-label="Main" data-cut-hold="tabbar" className="fixed inset-x-0 bottom-0 z-40 lg:hidden" style={hidden ? HIDDEN : undefined}>
+      <div className="tabbar-fade" aria-hidden="true" />
+      {showBar && <div className="bg-soot px-4 pb-2"><SessionBar onClick={go('/workout')} /></div>}
+      <ul className="tabbar flex h-[calc(var(--tabbar-h)+var(--safe-b))] items-stretch px-1 pb-[var(--safe-b)]">
+        <li className="tab-lamp" aria-hidden="true" style={placeOf(active)} />
+        {TABS.map((t) => {
+          const on = active === t.path;
+          return (
+            <li key={t.path} className="min-w-0 flex-1">
+              <a href={`#${t.path}`} onClick={go(t.path)} onPointerDown={ready(t.path)} aria-current={on ? 'page' : undefined}
+                className={`press relative flex h-full flex-col items-center justify-center gap-[3px] ${on ? 'text-bone' : 'text-dim'}`}>
+                <TabGlyph name={t.icon} size={24} on={on} />
+                <span className="text-[11px] font-medium leading-[14px] tracking-[0.01em]">{t.label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+});
+const HIDDEN: CSSProperties = { display: 'none' };
+
 // `bare` (workout, summary): same tree, no navigation. Keeping one tree means the route transition container never
 // remounts, so entering and leaving the session animate like every other route.
 export function Shell({ path, children, bare = false }: { path: string; children: ReactNode; bare?: boolean }) {
   const active = tabFor(path);
-  // the lit tab's place: one 2 px bar per bar, moved by transform alone (index.css, .tab-lamp), never measured
-  const at = { '--at': Math.max(0, TABS.findIndex((t) => t.path === active)) } as CSSProperties;
-  const live = useStore((s) => s.active);
+  const live = useStore((s) => !!s.active);
   // Today already shows the running session as its main card, so the bar would duplicate it there.
-  const showBar = !!live && active !== '/' && !path.startsWith('/workout');
-  const go = (p: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(p); };
-  // a finger down on a tab starts building the page it leads to, so the cut can start the moment the finger lifts
-  const ready = (p: string) => () => prepareMove(p);
+  const showBar = live && active !== '/' && !path.startsWith('/workout');
   return (
     <div data-shell className={bare ? 'relative z-10 min-h-screen min-h-[100dvh]' : 'relative min-h-screen min-h-[100dvh] lg:flex'}>
-      {!bare && <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-m focus:bg-bone focus:px-4 focus:py-2 focus:text-ink">Skip to content</a>
-      {/* desktop: the same bar, stood on its side */}
-      <nav aria-label="Main" data-cut-hold="rail" className="rail sticky top-0 z-30 hidden h-screen w-[248px] shrink-0 flex-col px-4 py-8 lg:flex">
-        <a href="#/" onClick={go('/')} className="mb-10 px-3"><Wordmark /></a>
-        <ul className="relative flex flex-col gap-1" style={at}>
-          <li className="rail-lamp" aria-hidden="true" />
-          {TABS.map((t) => {
-            const on = active === t.path;
-            return (
-              <li key={t.path}>
-                <a href={`#${t.path}`} onClick={go(t.path)} onPointerDown={ready(t.path)} aria-current={on ? 'page' : undefined}
-                  className={`press relative flex h-12 items-center gap-3 rounded-s px-3 text-[15px] font-medium ${on ? 'text-bone' : 'text-dim hover:text-concrete'}`}>
-                  <TabGlyph name={t.icon} size={22} on={on} />
-                  <span>{t.label}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-        {live && !path.startsWith('/workout') && <SessionBar onClick={go('/workout')} className="mt-auto" />}
-      </nav>
-      </>}
+      {!bare && <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-m focus:bg-bone focus:px-4 focus:py-2 focus:text-ink">Skip to content</a>}
+      <Rail active={active} live={live && !path.startsWith('/workout')} hidden={bare} />
       <div className={bare ? 'relative' : 'relative z-10 min-w-0 flex-1'}>
         {/* page bottom padding = bar height + 24 + safe area (plus the session bar when it shows) */}
         <main id="main" className={bare ? undefined : `${showBar ? 'pb-[calc(var(--tabbar-h)+84px+var(--safe-b))]' : 'pb-[calc(var(--tabbar-h)+24px+var(--safe-b))]'} lg:pb-16`}>{children}</main>
       </div>
-      {!bare && <nav aria-label="Main" data-cut-hold="tabbar" className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="tabbar-fade" aria-hidden="true" />
-        {showBar && <div className="bg-soot px-4 pb-2"><SessionBar onClick={go('/workout')} /></div>}
-        {/* docked and opaque: five labelled tabs; the lit one wears a 2 px amber bar that slides to wherever you tap */}
-        <ul className="tabbar flex h-[calc(var(--tabbar-h)+var(--safe-b))] items-stretch px-1 pb-[var(--safe-b)]" style={at}>
-          <li className="tab-lamp" aria-hidden="true" />
-          {TABS.map((t) => {
-            const on = active === t.path;
-            return (
-              <li key={t.path} className="min-w-0 flex-1">
-                <a href={`#${t.path}`} onClick={go(t.path)} onPointerDown={ready(t.path)} aria-current={on ? 'page' : undefined}
-                  className={`press relative flex h-full flex-col items-center justify-center gap-[3px] ${on ? 'text-bone' : 'text-dim'}`}>
-                  <TabGlyph name={t.icon} size={24} on={on} />
-                  <span className="text-[11px] font-medium leading-[14px] tracking-[0.01em]">{t.label}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>}
+      <TabBar active={active} showBar={showBar && !bare} hidden={bare} />
     </div>
   );
 }

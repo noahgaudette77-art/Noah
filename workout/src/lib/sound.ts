@@ -168,11 +168,20 @@ function wire() {
   document.addEventListener('visibilitychange', syncTone);
 }
 
-/** Call once at start (src/main.tsx): follows the settings, and fetches the interface sounds on the first pointerdown. */
+/** Call once at start (src/main.tsx): follows the settings, and fetches the interface sounds on the first pointerdown,
+ *  in a task of its own right after it (six requests are a few milliseconds the tap's own task does not need: a sound
+ *  the tap asks for fetches itself, and a finger is on the glass for a hundred before its click asks for the next). */
 export function installSound() {
   wire();
   if (typeof window === 'undefined') return;
-  window.addEventListener('pointerdown', () => { if (model().on) prefetch(FIRST); }, { capture: true, passive: true, once: true });
+  window.addEventListener('pointerdown', () => { if (model().on) soon(() => prefetch(FIRST)); }, { capture: true, passive: true, once: true });
+}
+/** `f` in a task of its own, posted on a message channel (a timer is held back during a touch) */
+function soon(f: () => void) {
+  if (typeof MessageChannel === 'undefined') { setTimeout(f, 0); return; }
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => { ch.port1.close(); f(); };
+  ch.port2.postMessage(null);
 }
 
 // ---- playing ----

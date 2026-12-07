@@ -1,4 +1,5 @@
 import { MotionConfig } from 'framer-motion';
+import { flushSync } from 'react-dom';
 import { type ComponentType, type ReactNode, Suspense, lazy, startTransition, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Shell } from './components/Shell';
 import { ErrorBoundary, PageSkeleton } from './components/states';
@@ -6,11 +7,12 @@ import { Ambient, setAmbientForPath } from './ambient';
 import { ColdOpen } from './components/ColdOpen';
 import { EXERCISES } from './data/program';
 import { match, setReady, setStager, useRoute, useTarget } from './lib/router';
-import { RouteStack, type StackPage, afterCut, cutRunning, setStaging } from './motion/route';
-import { type Stack, shiftStack } from './motion/stack';
+import { RouteStack, type StackPage, afterCut, cutRunning, setShedder, setStaging } from './motion/route';
+import { type Stack, placePages, shiftStack } from './motion/stack';
 import { getState, useStore } from './logic/store';
 import { execLevel, vibeOf } from './logic/storage';
 import { programDay } from './logic/schedule';
+import { primeFonts } from './lib/prime';
 import Today from './screens/Today';
 
 // Today is in the first download. Every other page is its own chunk, fetched while the app is idle, so a cut lands
@@ -166,8 +168,23 @@ export default function App() {
   useEffect(() => {
     setStaging(false);
     asked.current = null;
+    shedFor.current = null;
     return afterCut(() => startTransition(() => setAhead((a) => (a === path ? null : a))));
   }, [path]);
+  // Into a focus screen every other page goes (stack.ts). They go inside the cut, once the page left has been
+  // captured, in a task of their own before the swap (route.tsx, update): the swap then only builds the session.
+  const shedFor = useRef<string | null>(null);
+  const [shedTick, shed] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    setShedder((to) => {
+      const s = stack.current;
+      if (!FULLSCREEN(to) || FULLSCREEN(s.on) || (!s.kept.length && !s.gone.length && !warmNow.current.length)) return false;
+      shedFor.current = to;
+      flushSync(shed);
+      return true;
+    });
+    return () => setShedder(null);
+  }, []);
   // pages that have left go once their cut has passed, one at a time, each when nothing else is happening
   useEffect(() => {
     if (!now.gone.length) return;
@@ -211,23 +228,41 @@ export default function App() {
     cancel = whenIdle(next, true);
     return () => cancel();
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the font strikes the session, its rest and the summary draw in and no tab does are made once the app is idle, so
+  // their first layout (inside the cut that opens them) does not wait on the browser for them (src/lib/prime.ts)
+  useEffect(() => {
+    let cancel = () => {};
+    const go = () => {
+      if (cutRunning() || asked.current) { cancel = afterCut(() => { cancel = whenIdle(go, true); }); return; }
+      primeFonts();
+    };
+    cancel = whenIdle(go, true);
+    return () => cancel();
+  }, []);
   const staged = ahead !== null && ahead !== path ? ahead : null;
   // One element per page, kept for as long as the page is in the stack: a page that goes from prepared to on screen,
-  // or from on screen to kept, is not rendered again. The newest page comes first in the document and none is ever
-  // moved: a page that looks itself up by a selector finds its own elements before those of a page mounted before it.
+  // or from on screen to kept, is not rendered again, and none is ever moved. A page mounted for a move (on screen, or
+  // prepared for its cut) comes first in the document: a page that looks itself up by a selector finds its own
+  // elements before those of a page mounted before it. A tab built while the app is idle goes last, behind everything
+  // already there, so the page on screen still comes first (the skip link, `main h1`, a reader's first heading).
   const nodes = useRef(new Map<string, ReactNode>());
   const order = useRef<string[]>([]);
+  // the pages a move into a focus screen will not keep have been taken down ahead of its swap (setShedder above)
+  const shedding = shedFor.current !== null && shedFor.current === heading && heading !== path;
   const pages = useMemo(() => {
     const keep = new Map<string, ReactNode>();
     const want = new Map<string, Omit<StackPage, 'id' | 'node' | 'path'>>();
-    if (!FULLSCREEN(path)) for (const p of warm) want.set(p, { role: 'kept' });
-    for (const p of now.gone) want.set(p, { role: 'kept' });
-    for (const p of now.kept) want.set(p, { role: 'kept' });
+    const idle = new Set<string>();
+    if (!FULLSCREEN(path) && !shedding) for (const p of warm) { want.set(p, { role: 'kept' }); idle.add(p); }
+    if (!shedding) for (const p of now.gone) { want.set(p, { role: 'kept' }); idle.delete(p); }
+    if (!shedding) for (const p of now.kept) { want.set(p, { role: 'kept' }); idle.delete(p); }
     want.set(path, { role: 'stage' });
-    if (staged) want.set(staged, { role: 'ahead', onReady: () => { const a = asked.current; if (a?.to === staged && !a.ready) { a.ready = true; for (const f of a.waiting.splice(0)) f(); } } });
+    idle.delete(path);
+    if (staged) { want.set(staged, { role: 'ahead', onReady: () => { const a = asked.current; if (a?.to === staged && !a.ready) { a.ready = true; for (const f of a.waiting.splice(0)) f(); } } }); idle.delete(staged); }
     const idOf = (p: string) => (p === '/settings' ? p : `${p}|${day1}`);
     const ids = new Map([...want.keys()].map((p) => [idOf(p), p]));
-    order.current = [...order.current.filter((id) => ids.has(id)), ...[...ids.keys()].filter((id) => !order.current.includes(id))];
+    // `order` runs oldest to newest and the document shows it newest first (stack.ts, placePages)
+    order.current = placePages(order.current, [...ids.keys()], (id) => idle.has(ids.get(id)!));
     const out = [...order.current].reverse().map((id): StackPage => {
       const p = ids.get(id)!;
       // a page that fails keeps its own header; the panel stands under it
@@ -237,7 +272,7 @@ export default function App() {
     });
     nodes.current = keep;
     return out;
-  }, [path, staged, day1, now, warm]);
+  }, [path, staged, day1, now, warm, shedding, shedTick]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <MotionConfig reducedMotion="user">
       <div className="backdrop" aria-hidden="true" />

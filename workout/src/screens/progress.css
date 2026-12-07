@@ -8,7 +8,9 @@
    .pg-stats     two labelled figures in one ruled row
    .pg-plot      the chart, on the wall (no card); .pg-probe, the room its height is read against
    .pg-seg       the segmented control with a thumb that slides
-   .pg-dock      the slot: a 64 px bar pinned above the tab bar (the same slot Today's Start bar uses)
+   .pg-dock      the slot: a 64 px bar pinned above the tab bar (the same slot Today's Start bar uses); in the page
+                 under the chart while a session runs or before the first reading, and below the first screen on a
+                 short phone (data-dock: none, 'inline', 'below')
    .pg-ledger    measurements: date left, figures right, 44 px pitch
    .pg-lift      one lift: the name, then its best set, trend and estimated max
    .rw           the records wall: one medal silhouette, three columns, earned records; before the first, three
@@ -23,7 +25,7 @@
    and the contrast audit (qa/audit.mjs) cannot parse that. */
 .pg { --wall-dim: rgb(158 151 140); }
 .pg { overflow-x: clip; --dock-bar: 64px; --dock-gap: 36px; --dock-h: calc(var(--dock-bar) + var(--dock-gap)); }
-.pg[data-dock='inline'] { --dock-h: 0px; }
+.pg[data-dock='inline'], .pg[data-dock='below'] { --dock-h: 0px; }
 /* content never hides under the bar: the shell already pads for the tab bar plus 24 */
 .pg-end { height: calc(var(--dock-h) + 8px); }
 
@@ -91,8 +93,13 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 .pg-dock .btn { width: 100%; }
 /* in the page, not pinned (a session is running and the shell's own bar owns the slot, or there is no reading yet):
    the action stands directly under the chart, on the column's own gutter */
-.pg[data-dock='inline'] .pg-dock { position: static; padding: 24px 0 0; background: none; }
-.pg[data-dock='inline'] .pg-dock > div { max-width: none; margin: 0; padding: 0; }
+.pg[data-dock='inline'] .pg-dock, .pg[data-dock='below'] .pg-dock { position: static; padding: 24px 0 0; background: none; }
+.pg[data-dock='inline'] .pg-dock > div, .pg[data-dock='below'] .pg-dock > div { max-width: none; margin: 0; padding: 0; }
+/* below the first screen (a short phone, where the report, its chart and the range control would not stand whole
+   above the bar: Plot in Body.tsx): the first screen ends on the range control, clear of the tab bar's fade, and the
+   action stands a section under it, in the page, until a scroll brings it up whole. The 48 puts its top, and the lit
+   bar's halo, behind the tab bar at rest, so it is never seen half under it. */
+.pg[data-dock='below'] .pg-dock { padding-top: 48px; }
 /* a wide screen: the action is as wide as Today's (28 rem), in every state */
 @media (min-width: 1024px) { .pg[data-dock='inline'] .pg-dock > div { max-width: 28rem; } }
 @media (min-width: 1024px) {

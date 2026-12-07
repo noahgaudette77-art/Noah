@@ -25,11 +25,12 @@
 // for Continue never lands on I'm ready in the same slot. Reduced motion: everything at rest from the first frame.
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ambient } from '../ambient';
-import { Medal, STRIKE_LANDS, preloadMedal, springFrames, startAt, warmMedal } from '../components/Medal';
+import { dimLevel, subscribe as watchRoom } from '../ambient/engine';
+import { Medal, STRIKE_LANDS, forgetStills, idle, medalBitmap, preloadMedal, springFrames, startAt, warmMedal } from '../components/Medal';
 import { Button, SetText } from '../components/ui';
 import type { PR } from '../logic/motivation';
 import { vibeOf } from '../logic/storage';
-import { getState } from '../logic/store';
+import { getState, subscribe } from '../logic/store';
 import { type Playing, prefetch, sound } from '../lib/sound';
 import { type Run, recordWords } from '../lib/summaryCard';
 import { narrate } from '../lib/vibe';
@@ -79,24 +80,50 @@ export function recordClock(since: number | null) {
   return { resolve: Math.max(SETS + STRIKE_LANDS + PRESSED + ms.slow, RESOLVES - d), latest: LATEST };
 }
 
-// The stills and the faces are fetched while a session is quiet, so a record never waits for its medal. The session
-// asks for them when it opens; an app launch has no use for them.
+// A record never waits for its medal. The session asks for it when it opens (an app launch has no use for it):
+//   once the session has settled   the stills' files, decoded off the main thread (for the screen and for a canvas),
+//                                  and the sting. The page does next to nothing for this.
+//   once a rest is on screen       a face drawn once, unseen, so the code and the struck face are ready for the record's
+//                                  own. It runs in the rest's idle moments, a few ms at a time, and waits whenever the
+//                                  rest ends: never while a set is being set up and logged. A record that comes first
+//                                  draws its own, a slice at a time, while the room dims.
+// When the session ends, the decoded stills are let go.
 let warmed = false;
+/** a rest is on screen: the room has dimmed for it (RestScreen), and it comes back up when the rest ends (or the page
+ *  changes) */
+const resting = () => dimLevel() < 1;
+/** The next idle moment while a rest is on screen; at once (with no time) once `live` fails, so the work can stop. */
+function restTurn(live: () => boolean): Promise<number> {
+  return new Promise((res) => {
+    const wait = () => {
+      if (!live()) { res(0); return; }
+      if (resting()) { void idle().then((t) => (resting() || !live() ? res(t) : wait())); return; }
+      const off = watchRoom(() => { if (resting() || !live()) { off(); wait(); } });
+    };
+    wait();
+  });
+}
 export function warmMedals() {
   if (warmed || typeof window === 'undefined') return;
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
   warmed = true;
-  const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-  const warm = () => {
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  let live = true;
+  const on = () => live;
+  const settle = window.setTimeout(() => {
     const size = medalSize();
     void preloadMedal('brass', size); void preloadMedal('iron', size); void preloadMedal('seal', 56);
-    // a face drawn once, unseen, for each metal (each in a quiet moment of its own), so the record's own is quick
-    const later = (f: () => void) => (idle ? idle(f, { timeout: 4000 }) : window.setTimeout(f, 0));
-    later(() => { void warmMedal('brass', size).then(() => later(() => void warmMedal('iron', size))); });
+    void medalBitmap('brass', size); void medalBitmap('iron', size);
     // the sting too: a sound heard for the first time waits for its file, and it is set to meet the landing
     prefetch(['pr-sting']);
-  };
-  window.setTimeout(() => (idle ? idle(warm, { timeout: 4000 }) : warm()), 1500);
+    void warmMedal('brass', size, () => restTurn(on), on);
+  }, 1500);
+  // the session is over: nothing more is warmed, and the decoded stills are let go
+  const off = subscribe(() => {
+    if (getState().active) return;
+    live = false;
+    off(); clearTimeout(settle); forgetStills();
+    warmed = false;
+  });
 }
 
 /** The medal's box: three quarters of the width, and never more than the upper part of the screen can hold. */

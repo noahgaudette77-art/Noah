@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { type RefObject, Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type MutableRefObject, type ReactNode, type RefObject, Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Wordmark } from '../components/Brand';
 import { DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
 import { HabitsRow } from '../components/Habits';
@@ -91,25 +92,32 @@ function Lamp({ at }: { at: RefObject<HTMLDivElement> }) {
 /**
  * Where the plate stands on the first screen (.td-first, today.css). The probe is an empty box as tall as the room
  * above the slot; the hero, the week and the plate's rows (closed) are measured against it whenever any of them
- * changes size (a banner, the fonts arriving, a turned phone), and the first screen takes the first of these that fits:
- *   whole  the whole plate (and the week's report when it leads) stands 12 px clear of the bar, with at least 32 px of
- *          wall under the week: every row is seen, and nothing waits under the bar
+ * changes size (a banner, the fonts arriving, a turned phone), and the first screen takes the first of these that fits.
+ * The tier is the plate's alone:
+ *   whole  the whole plate stands 12 px clear of the bar, with at least 32 px of wall under the week: every row is
+ *          seen, and nothing waits under the bar
  *   row    its first row does, and the rest goes on behind the bar (a narrow phone)
  *   sink   neither: keeping the plate 32 px under the week would put its first row half under the bar, so it falls
  *          behind the bar instead (`data-sink`) and the first screen ends in wall. When the week's last line then
  *          stands within 12 px of the bar's fade (both banners on a small phone), nothing scrolls under the bar at
  *          rest, so the fade waits for the scroll (`data-fade-in`, `--fade-in`: the px it takes to bring that line 12 px
  *          clear) and the line is never dimmed by it.
+ * The week's report (its last day) never takes the plate's place: its entry leads the plate only where the two stand
+ * whole together, 32 px apart; anywhere else it follows the plate and its notes (`order`, see Below). A whole plate
+ * with nothing after it is where the page ends (`data-flush`): it does not scroll to show nothing new.
  * A ResizeObserver reports after layout and before paint, so the plate is never seen cut, not even for a frame, and it
- * reads a layout the browser has just made: the move into Today forces none.
+ * reads a layout the browser has just made: the move into Today forces none. A change of order is committed at once
+ * (flushSync) inside that report, so the order and the fit are painted together.
  */
 const FADE = 40;
-function useFit(page: RefObject<HTMLDivElement>, first: RefObject<HTMLDivElement>, probe: RefObject<HTMLElement>, body: RefObject<HTMLDivElement>) {
+type Order = MutableRefObject<((lead: boolean) => void) | null>;
+function useFit(page: RefObject<HTMLDivElement>, first: RefObject<HTMLDivElement>, probe: RefObject<HTMLElement>, body: RefObject<HTMLDivElement>, order: Order) {
   useLayoutEffect(() => {
     const root = page.current, el = first.current, room = probe.current, rest = body.current;
     const low = el?.querySelector<HTMLElement>(':scope > .td-low');
     if (!root || !el || !room || !rest || !low || typeof ResizeObserver !== 'function') return;
     let was = '';
+    let led = false;
     const fit = () => {
       const peek = room.getBoundingClientRect().height;
       // a desktop (the plate stands beside the hero), or a page kept off screen: nothing to fit
@@ -118,11 +126,20 @@ function useFit(page: RefObject<HTMLDivElement>, first: RefObject<HTMLDivElement
       const need = week - el.getBoundingClientRect().top + 32;
       const plate = rest.querySelector<HTMLElement>(':scope > .dp');
       const heads = plate ? [...plate.querySelectorAll<HTMLElement>(':scope > .dp-head')] : [];
-      // what leads the plate (the week's report on its last day) and its gap; the first row is the report's then
-      const lead = plate ? plate.getBoundingClientRect().top - rest.getBoundingClientRect().top : 0;
-      const one = lead > 0 ? (rest.firstElementChild?.getBoundingClientRect().height ?? lead) : (heads[0]?.getBoundingClientRect().height ?? 0);
-      const whole = lead + heads.reduce((a, h) => a + h.getBoundingClientRect().height, 0);
-      const tier = need + whole + 12 <= peek + 0.5 ? 'whole' : need + one + 12 <= peek + 0.5 ? 'row' : 'sink';
+      const rows = heads.reduce((a, h) => a + h.getBoundingClientRect().height, 0);
+      const one = heads[0]?.getBoundingClientRect().height ?? 0;
+      // the week's report: its entry and the 32 px between it and the plate (none, most days)
+      const entry = rest.querySelector<HTMLElement>(':scope > .td-report');
+      const rep = entry ? entry.getBoundingClientRect().height + 32 : 0;
+      const fits = (h: number) => need + h + 12 <= peek + 0.5;
+      const lead = rep > 0 && fits(rep + rows);
+      const tier = fits(rows) ? 'whole' : fits(one) ? 'row' : 'sink';
+      const shown = tier !== 'whole' ? one : lead ? rep + rows : rows;
+      // nothing after a whole plate: the page ends 12 px over the bar, as the first screen does (an opened row ends there
+      // too, its body's own 16 px under its last line). Anything after the plate (a note, the report) keeps the usual end.
+      // It never turns on a row opening or closing, so the page's end holds still while a fold moves.
+      const after = [...rest.children].some((c) => c !== plate && c !== entry) || (!!entry && !lead);
+      const flush = !!plate && tier === 'whole' && !after;
       // sunk: how far the week's last line, as the first screen has it (scrolled to the top), reaches into the 12 px
       // clear of the bar's fade. The fade waits that much scroll before it is whole.
       let wait = 0;
@@ -130,22 +147,36 @@ function useFit(page: RefObject<HTMLDivElement>, first: RefObject<HTMLDivElement
         const bar = root.querySelector<HTMLElement>('[data-start-dock] :is(.btn, .td-done)')?.getBoundingClientRect().top;
         if (bar !== undefined) wait = Math.round(Math.max(0, Math.min(FADE + 12, week + window.scrollY + 12 - (bar - FADE))));
       }
-      const next = `${tier}|${tier === 'whole' ? whole : one}|${wait}`;
+      const next = `${tier}|${shown}|${wait}|${lead}|${flush}`;
       if (next === was) return;
       was = next;
       el.toggleAttribute('data-sink', tier === 'sink');
       el.dataset.fit = tier;
       if (tier === 'sink') el.style.removeProperty('--peek');
-      else el.style.setProperty('--peek', `${(tier === 'whole' ? whole : one) + 12}px`);
+      else el.style.setProperty('--peek', `${shown + 12}px`);
       root.toggleAttribute('data-fade-in', wait > 0);
       if (wait > 0) root.style.setProperty('--fade-in', String(wait)); else root.style.removeProperty('--fade-in');
+      root.toggleAttribute('data-flush', flush);
+      if (lead !== led && order.current) { led = lead; const set = order.current; flushSync(() => set(lead)); }
     };
     const ro = new ResizeObserver(fit);
     for (const n of el.children) ro.observe(n, { box: 'border-box' });
-    // the plate's rows and what leads it (the report's entry arrives a moment later): their own sizes, not a fold's
+    // the plate's rows and what goes with them (the report's entry arrives a moment later): their own sizes, not a fold's
     ro.observe(rest, { box: 'border-box' });
     return () => ro.disconnect();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
+ * The plate and what goes with it, in their order: the week's report entry (`entry`, its last day only) leads the plate
+ * when useFit finds the two stand whole together on the first screen, and otherwise follows the plate and its notes.
+ * The order is this component's own state, so a change of it re-renders only this list (the plate and the entry are
+ * the same elements, so React moves them without rendering them again).
+ */
+function Below({ entry, order, children }: { entry: ReactNode; order: Order; children: ReactNode }) {
+  const [lead, setLead] = useState(false);
+  useLayoutEffect(() => { order.current = setLead; return () => { order.current = null; }; }, [order]);
+  return <>{lead && entry}{children}{!lead && entry}</>;
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -206,7 +237,8 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
   const first = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  useFit(page, first, probe, body);
+  const order: Order = useRef<((lead: boolean) => void) | null>(null);
+  useFit(page, first, probe, body, order);
 
   return (
     <div className="td-page" ref={page} data-dock={slot === 'none' ? 'none' : undefined}>
@@ -264,14 +296,20 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
           </div>
         </div>
 
-        {/* the first screen ends where the whole plate, or its first row, stands clear of the bar (useFit, today.css) */}
+        {/* the first screen ends where the whole plate, or its first row, stands clear of the bar (useFit, today.css).
+            The week's report entry leads the plate only where both stand whole; anywhere else it comes after. */}
         <div className="td-body gutter space-y-8" ref={body} data-fold-root="">
-          {report && <Suspense fallback={<div className="td-report-hold" aria-hidden="true" />}><WeekReportLink date={date} /></Suspense>}
-          <Plate label="The session and the day’s habits">
-            <ExercisesRow plan={plan} />
-            <HabitsRow date={date} today={real} />
-          </Plate>
-          <DayNotes plan={plan} date={sessionDate} now={real} />
+          <Below order={order} entry={report ? (
+            <Suspense key="report" fallback={<div className="td-report td-report-hold" aria-hidden="true" />}>
+              <WeekReportLink date={date} className="td-report" />
+            </Suspense>
+          ) : null}>
+            <Plate label="The session and the day’s habits">
+              <ExercisesRow plan={plan} />
+              <HabitsRow date={date} today={real} />
+            </Plate>
+            <DayNotes plan={plan} date={sessionDate} now={real} />
+          </Below>
         </div>
       </div>
       <div className="td-end" aria-hidden="true" />

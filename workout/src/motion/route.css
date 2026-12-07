@@ -16,13 +16,11 @@
    Durations and curves come from motion.css. Everything here moves by transform alone, on the compositor. */
 
 /* how long this cut takes, and on which curve: a tab at `base` on ease.tab (it leaves at once, so the edge answers the
-   tap in its first frames); push, pop and the blade at `settle` on ease.cut. Set on the snapshots themselves, not on
-   <html>: a custom property that changes on the root restyles the whole document. */
-html::view-transition, html::view-transition-group(*), html::view-transition-image-pair(*), html::view-transition-old(*), html::view-transition-new(*) { --cut-dur: var(--dur-base); --cut-ease: var(--ease-tab); }
-html[data-cut='push']::view-transition, html[data-cut='push']::view-transition-group(*), html[data-cut='push']::view-transition-image-pair(*), html[data-cut='push']::view-transition-old(*), html[data-cut='push']::view-transition-new(*),
-html[data-cut='session']::view-transition, html[data-cut='session']::view-transition-group(*), html[data-cut='session']::view-transition-image-pair(*), html[data-cut='session']::view-transition-old(*), html[data-cut='session']::view-transition-new(*),
-html[data-cut='summary']::view-transition, html[data-cut='summary']::view-transition-group(*), html[data-cut='summary']::view-transition-image-pair(*), html[data-cut='summary']::view-transition-old(*), html[data-cut='summary']::view-transition-new(*),
-html[data-cut='pop']::view-transition, html[data-cut='pop']::view-transition-group(*), html[data-cut='pop']::view-transition-image-pair(*), html[data-cut='pop']::view-transition-old(*), html[data-cut='pop']::view-transition-new(*) { --cut-dur: var(--dur-settle); --cut-ease: var(--ease-cut); }
+   tap in its first frames); push, pop and the blade at `settle` on ease.cut. Set on the root of the snapshots, which
+   every snapshot inherits from (the geometry is set there too, route.tsx), not on <html>: a custom property that
+   changes on the root restyles the whole document. */
+html::view-transition { --cut-dur: var(--dur-base); --cut-ease: var(--ease-tab); }
+html:is([data-cut='push'], [data-cut='session'], [data-cut='summary'], [data-cut='pop'])::view-transition { --cut-dur: var(--dur-settle); --cut-ease: var(--ease-cut); }
 
 /* ---------- who is captured. The page you leave is cut-out; the page you reach is cut-in. An empty first child of
    the stage wears cut-in in the old page, which fixes the new page's place in the paint order: above the old page,
