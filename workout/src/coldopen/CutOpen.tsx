@@ -5,11 +5,16 @@
 //            hanging dark, the name on the 40% line), which is the picture index.html paints before any script
 //            (tools/gen-boot.mjs, src/coldopen/boot.ts), and one iron thumb bar in Today's Start slot, Turn on the
 //            light (a tap anywhere does the same, and unlocks sound). The filament catches as the finger lands.
-//            Then: the lamp at 0, the day and the session at 1.0 s with the narrator, the cut at 2.3 s. Skip is on
-//            screen until the cut. Opened again from Settings (`replay`), it starts at the lamp: no gate.
+//            Every beat is placed from that moment, read off the pointerdown's own timestamp (src/coldopen/clock.ts):
+//            the lamp comes on with the release, the day and the session at 1.0 s with the narrator, the cut at
+//            2.3 s, so a busy first frame shortens a wait instead of pushing the rest back. Skip is on screen until
+//            the cut. Opened again from Settings (`replay`), it starts at the lamp: no gate.
 //   short    later opens: the same unlit room and name (the launch picture), then the same cut one `slow` beat after
-//            the first painted frame. No gate, no narrator. Under 1.2 s.
-//   reduced  the same gate; then a still, then a 160 ms dissolve: no flicker, no wipe.
+//            the first painted frame. No gate, no narrator. Under 1.2 s. A finger on it cuts at once: its
+//            pointerdown starts the edge (at `base`), and the page takes taps as soon as the edge has passed.
+//   reduced  the same gate; the light comes up over `fast` (opacity only), a still of 600 ms from the tap, then a
+//            160 ms dissolve with the session's title gone from its first frame (Today's own stands under it): no
+//            flicker, no wipe.
 //
 // THE CUT is the app's own (src/motion/route.tsx, the session's blade): the Cold Open is one picture, and one edge,
 // 12 degrees off vertical, sweeps it away left to right with the 2 px --cut line riding it. The page under it is
@@ -21,17 +26,20 @@
 // tags its own: data-co-lamp, data-co-title). The lamp is Today's own drawing in Today's place: it holds still (a dark
 // one lights as the edge passes it). The session's title waits for the edge to clear it, then travels to Today's
 // title on one baseline at one cap height (ease.weight); Today's title shows only as it lands, and Today's hero lines
-// that it crosses are held back until then and come in on the 40 ms stagger. The line passes behind both. Whatever
-// cannot be carried is cut with the picture.
+// that it crosses are held back until then and come in on the 40 ms stagger as it lands, on its own clock. The line
+// passes behind both. Whatever cannot be carried is cut with the picture.
 //
-// A tap at any point skips: the cut still plays, at `base`. The app is live under the overlay the whole time (nothing
-// waits for the intro) and takes taps once the edge has passed. onDone(true) only when the full version was begun.
+// A finger at any point skips, from its pointerdown: the cut still plays, at `base`. The app is live under the overlay
+// the whole time (nothing waits for the intro) and takes taps once the edge has passed. While the gate waits, the app
+// is marked on its own element (data-veil on [data-shell]) and is neither laid out nor painted. Whatever the cut looks
+// up in the app, it looks up in the page on stage ([data-route-stage]), never in a kept page behind it.
+// onDone(true) only when the full version was begun.
 import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ambient } from '../ambient';
 import { Button } from '../components/ui';
 import { META, dayByKey } from '../data/program';
-import { unlockAudio } from '../lib/audio';
-import { sound } from '../lib/sound';
+import { audioGraphNow, unlockAudio } from '../lib/audio';
+import { audible, sound } from '../lib/sound';
 import { today } from '../lib/today';
 import { narrate, prefetch } from '../lib/vibe';
 import { diffDays, fmtLong } from '../logic/dates';
@@ -39,21 +47,22 @@ import { dayNumber, planFor, storedPick } from '../logic/motivation';
 import { featuredDay } from '../logic/schedule';
 import { getState } from '../logic/store';
 import { haptic } from '../motion/haptics';
-import { BEAT_STEP, cssEase, ease, ms, stagger } from '../motion/tokens';
+import { cssEase, ease, ms, stagger } from '../motion/tokens';
 import { bootWall, findBoot, holdBoot, sinceFirstPaint } from './boot';
+import { AT, tapClock, until } from './clock';
 import { type Sweep, passedAt, sweepOf, timeAt } from './sweep';
 import './coldopen.css';
 
 type Phase = 'gate' | 'play' | 'cut';
 type Speed = 'slow' | 'fast';
 
-/** When each thing begins, in ms from the tap (durations and curves are the tokens; these are only the onsets). The
- *  name is standing from the gate on: the day and the session follow the lamp by a beat. */
-const AT = { bill: ms.cinematic + BEAT_STEP * 1000, cut: 2300 } as const;
 /** the short version holds the launch picture this long, from its first painted frame, before the cut */
 const BEAT = ms.slow;
-/** the still of the reduced version: long enough to read, in ms (full, short) */
-const STILL = { full: 1200, short: 300 } as const;
+/** the still of the reduced version, long enough to read the day and the session and no longer: in ms from the tap
+ *  (full) or from the first painted frame (short) */
+const STILL = { full: 600, short: 300 } as const;
+/** the reduced version's narrator, in ms from the tap: while the still holds */
+const SAID = 400;
 /** The edge's sweep: the opens cross in `slow`, a skip in `base`. Its curve is the blade's (ease.cut). */
 const SWEEP: Record<Speed, number> = { slow: ms.slow, fast: ms.base };
 /** The title's move to Today's title: across the screen, so `settle` (a skip's at `base`), on ease.weight. */
@@ -196,6 +205,40 @@ function faceOf(el: HTMLElement): Face | null {
   return Number.isFinite(base) ? { cap, base } : null;
 }
 
+// ---- the finger that skips. A finger landing on the open cuts it at once, so the edge may have passed and the overlay
+// gone before that finger lifts: its pointerup and the click after it must not land on the page under it (Resume, in
+// the slot the gate's bar was in). They are swallowed once, wherever they land, as the app's own cut does for a finger
+// held across it (src/motion/route.tsx); the page takes taps only from a fresh pointerdown. The lift is still the
+// gesture a browser waits for before any sound: `lift` runs on it. Registered as this module loads, before
+// src/motion/press.ts installs its listeners (src/main.tsx), so a swallowed click is never ticked either. ----
+const fingers = new Map<number, () => void>();
+/** until when (performance.now) the click that follows a swallowed pointerup is swallowed too */
+let eatClick = 0;
+function holdFinger(id: number, lift: () => void) { fingers.set(id, lift); }
+if (typeof window !== 'undefined') {
+  // a fresh press: whatever click comes now is its own, and a hold left over for its pointer (a mouse is always
+  // pointer 1, and its release can be lost outside the window) is over. This runs before the overlay's own handler.
+  window.addEventListener('pointerdown', (e) => { eatClick = 0; fingers.delete(e.pointerId); }, { capture: true, passive: true });
+  window.addEventListener('pointerup', (e) => {
+    const lift = fingers.get(e.pointerId);
+    if (!lift) return;
+    fingers.delete(e.pointerId);
+    e.stopPropagation();
+    eatClick = performance.now() + 1000;
+    lift();
+  }, { capture: true });
+  window.addEventListener('pointercancel', (e) => { fingers.delete(e.pointerId); }, { capture: true, passive: true });
+  // a click from a finger or a mouse (detail > 0; never a key) after a swallowed pointerup
+  window.addEventListener('click', (e) => {
+    if (!eatClick) return;
+    const fresh = performance.now() > eatClick;
+    if (fresh || e.detail === 0) { if (fresh) eatClick = 0; return; }
+    eatClick = 0;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, { capture: true });
+}
+
 /** when the browser is idle (a frame or two from now at most) */
 const idle = (f: () => void) => {
   const ric = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -224,8 +267,6 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
   // the launch picture, when this is the app's first screen: it stays up over the overlay until the overlay has painted
   const [boot] = useState(findBoot);
   const [tile] = useState(() => (boot ? bootWall(boot) : null));
-  // while the gate waits, the app behind it is neither laid out nor painted (coldopen.css); unveil() lets it be
-  const [veil] = useState(gated);
   useEffect(() => {
     if (mode !== 'full') return;
     let live = true;
@@ -250,13 +291,23 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
   const dropBoot = useRef<() => void>(() => {});
   const state = useRef<{ phase: Phase; finished: boolean; full: boolean; lit: boolean; passed: boolean; landed: boolean; from: HTMLElement | null }>(
     { phase: gated ? 'gate' : 'play', finished: false, full: false, lit: false, passed: false, landed: true, from: null });
+  // when the finger landed on the gate (its pointerdown's own timestamp, page time), and the clock it started, which
+  // every beat of the full open keeps (src/coldopen/clock.ts)
+  const downAt = useRef<number | null>(null);
+  const clock = useRef<number | null>(null);
   const later = (t: number, f: () => void) => { timers.current.push(window.setTimeout(f, t)); };
+  /** at `at` ms on the clock that started at `t0` (at once, if that is already past) */
+  const on = (t0: number, at: number, f: () => void) => later(until(t0, at, performance.now()), f);
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
   // the app under the overlay is live but out of reach until the edge has passed
   const shell = () => document.querySelector<HTMLElement>('[data-shell]');
   const release = () => { shell()?.removeAttribute('inert'); };
-  const unveil = () => { root.current?.removeAttribute('data-veil'); };
+  // While the gate waits, the app behind it is neither laid out nor painted (coldopen.css): the mark is on the shell
+  // itself, so no rule has to look for the overlay from the top of the document. unveil() lets it be drawn.
+  const unveil = () => { shell()?.removeAttribute('data-veil'); };
+  /** the page on screen: whatever the cut looks for in the app, it looks for there (never in a kept page) */
+  const onStage = () => document.querySelector<HTMLElement>('[data-route-stage]');
   const unhold = () => { for (const a of holds.current.splice(0)) a.cancel(); };
   const unholdLamp = () => { lampHold.current?.cancel(); lampHold.current = null; };
 
@@ -278,7 +329,8 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     if (held) {
       const back = state.current.from;
       if (back && back.isConnected) { back.focus({ preventScroll: true }); return; }
-      const to = document.querySelector<HTMLElement>('#main h1') ?? document.getElementById('main');
+      // the title of the page on screen: a kept page's title behind it is never found, laid out or focused
+      const to = onStage()?.querySelector<HTMLElement>('h1') ?? document.getElementById('main');
       if (to) {
         if (!to.hasAttribute('tabindex')) {
           to.setAttribute('tabindex', '-1');
@@ -290,9 +342,10 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
   };
 
   /** The page under the overlay is complete behind the edge: its own arrival animations land at once. */
-  const settle = (stage: Element) => {
-    for (const a of document.getAnimations()) {
-      if (typeof CSSAnimation === 'undefined' || !(a instanceof CSSAnimation) || !ARRIVALS.has(a.animationName)) continue;
+  const settle = (stage: HTMLElement) => {
+    if (typeof CSSAnimation === 'undefined' || typeof stage.getAnimations !== 'function') return;
+    for (const a of stage.getAnimations({ subtree: true })) {
+      if (!(a instanceof CSSAnimation) || !ARRIVALS.has(a.animationName)) continue;
       const t = (a.effect as KeyframeEffect | null)?.target;
       if (t && stage.contains(t)) { try { a.finish(); } catch { /* an endless one */ } }
     }
@@ -312,7 +365,7 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
   };
 
   /** Today's lamp and title, when Today is the page under the overlay and has them where the intro's land. */
-  const counterparts = (el: HTMLElement, stage: Element | null) => {
+  const counterparts = (el: HTMLElement, stage: HTMLElement | null) => {
     const lamp = el.querySelector<HTMLElement>('.co-top .co-lamp');
     const title = el.querySelector<HTMLElement>('.co-top [data-co-carry="title"]');
     const find = (sel: string) => (stage ? [...stage.querySelectorAll<HTMLElement>(sel)].find(seen) ?? null : null);
@@ -338,7 +391,7 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     unhold();
     unholdLamp();
     const box = el.getBoundingClientRect();
-    const stage = document.querySelector('[data-route-stage]');
+    const stage = onStage();
     if (stage) settle(stage);
     const { lamp, title } = counterparts(el, stage);
     // Today's lamp is held back while the carried one stands in for it (they are one picture: two would double the light)
@@ -370,35 +423,32 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
   };
 
   /**
-   * The title waits for the edge to clear it, then goes to Today's title. The lines it crossed come in as it arrives,
-   * on the stagger; the faces change when it stops: Today's title in its place, the traveller gone.
+   * The title waits for the edge to clear it, then goes to Today's title. The lines it crossed come in on the stagger
+   * as it lands, on its own clock; the faces change when it stops: Today's title in its place, the traveller gone.
    */
   const carryTitle = (el: HTMLElement, s: Sweep, box: DOMRect, speed: Speed, t: NonNullable<Plan['title']>) => {
     // its bottom right corner is the last of it the edge reaches
     const wait = Math.round(passedAt(s, t.at.right - box.left, t.at.bottom - box.top, CLEAR) * SWEEP[speed]);
+    const weight = cssEase('weight');
     const run = t.mine.animate([{ translate: '0 0', scale: '1' }, { translate: `${t.dx.toFixed(2)}px ${t.dy.toFixed(2)}px`, scale: t.k.toFixed(4) }],
-      { duration: CARRY[speed], delay: wait, easing: cssEase('weight'), fill: 'forwards' });
-    // the weight curve has it all but home a little before half its time, and spends the rest settling: the lines start
-    // in as it settles, so that title and lines read as one move
-    let entered = false;
-    const enter = () => {
-      if (entered) return;
-      entered = true;
-      for (const h of t.held) h.cancel();
-      t.lines.forEach((x, i) => x.animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }],
-        { duration: ms.slow, delay: stagger(i) * 1000, easing: cssEase('weight'), fill: 'backwards' }));
-    };
+      { duration: CARRY[speed], delay: wait, easing: weight, fill: 'forwards' });
+    // The weight curve has it all but home a little before half its time, and spends the rest settling: the lines
+    // start in as it lands there, so that title and lines read as one move. They are set going now, each held at its
+    // first frame until its turn (fill backwards stands in for the hold), and they keep the title's clock: no timer
+    // stands between the landing and the stagger, so a busy main thread cannot hold the lines back from it.
+    const home = wait + Math.round(timeAt(ease.weight, 0.95) * CARRY[speed]);
+    const lines = t.lines.map((x, i) => x.animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }],
+      { duration: ms.slow, delay: home + stagger(i) * 1000, easing: weight, fill: 'backwards' }));
+    for (const h of t.held) h.cancel();
+    run.ready.then(() => { if (run.startTime !== null) for (const a of lines) a.startTime = run.startTime; }, () => {});
     const land = () => {
       if (state.current.landed) return;
       state.current.landed = true;
       el.dataset.landed = '';
-      enter();
       unhold();
       if (state.current.passed) finish(state.current.full);
     };
     state.current.landed = false;
-    const home = wait + Math.round(timeAt(ease.weight, 0.95) * CARRY[speed]);
-    run.ready.then(() => later(home, enter), () => {});
     run.finished.then(land, land);
     later(wait + CARRY[speed] + ms.slow, land);
   };
@@ -447,7 +497,12 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     el.dataset.phase = 'cut';
     setPhase('cut');
     release();
-    if (!quiet) sound('slash', { gain: speed === 'fast' ? 0.7 : 1 });
+    if (!quiet) {
+      const slash = () => sound('slash', { gain: speed === 'fast' ? 0.7 : 1 });
+      // With no sound played yet (a later open, cut by its first touch), making the audio context would hold the
+      // edge's first frame back: the slash waits for that frame instead.
+      if (audioGraphNow()) slash(); else requestAnimationFrame(() => { window.setTimeout(slash, 0); });
+    }
     // a buzz before any touch is refused by the browser: only after one
     if ((navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive !== false) haptic('heavy');
     if (title) carryTitle(el, s, box, speed, title);
@@ -467,11 +522,12 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     later(SWEEP[speed] + ms.slow, passed);
   };
 
-  /** Less motion: the overlay dissolves in `fast`. */
+  /** Less motion: the overlay dissolves in `fast`. The session's title goes from its first frame: Today's own stands
+   *  in its place under the overlay, and the same words are never on screen twice. */
   const dissolve = (full: boolean) => {
     state.current.phase = 'cut';
     state.current.full = full;
-    if (root.current) root.current.dataset.phase = 'cut';
+    if (root.current) { root.current.dataset.phase = 'cut'; root.current.dataset.dissolve = ''; }
     setPhase('cut');
     release();
     root.current?.setAttribute('data-passed', '');
@@ -488,24 +544,38 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     planned.current = plan();
   };
 
-  /** The run after the lamp: the bill with the narrator, then the cut. */
-  const play = () => {
+  /** The run after the lamp: the bill with the narrator, then the cut, each at its time on the clock begun at `t0`. */
+  const play = (t0: number) => {
     if (reduce) {
-      later(400, () => narrate(lineGroup(), { gap: 0 }));
-      later(STILL.full, () => strike('slow', true));
+      on(t0, SAID, () => narrate(lineGroup(), { gap: 0 }));
+      on(t0, STILL.full, () => strike('slow', true));
       return;
     }
-    later(AT.bill, () => narrate(lineGroup(), { gap: 0 }));
-    later(AT.cut - ms.slow, prime);
-    later(AT.cut, () => strike('slow', true));
+    on(t0, AT.bill, () => narrate(lineGroup(), { gap: 0 }));
+    on(t0, AT.cut - ms.slow, prime);
+    on(t0, AT.cut, () => strike('slow', true));
   };
 
   /** The lamp comes on (the tap at the gate, or a replay's first frame). */
   const begin = () => {
     if (state.current.lit || state.current.phase === 'cut') return;
+    // the clock starts when the finger landed, not when this runs: a late click shortens the waits, never the beats
+    const t0 = tapClock(downAt.current, performance.now());
+    downAt.current = null;
+    clock.current = t0;
     unlockAudio();
     state.current.phase = 'play';
     state.current.lit = true;
+    // The light comes on in this frame, not on React's next render, and the day and the session are set on the clock
+    // (their rise waits --co-at-bill from t0; coldopen.css). Less motion fades the light in at once instead.
+    const el = root.current;
+    if (el) {
+      el.dataset.phase = 'play';
+      el.dataset.lit = '';
+      if (!reduce && typeof CSSAnimation !== 'undefined' && typeof el.getAnimations === 'function') {
+        for (const a of el.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && a.animationName === 'co-rise') a.startTime = t0;
+      }
+    }
     setPhase('play');
     setArt(true);
     setLit(true);
@@ -513,22 +583,37 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     haptic('light');
     // The app behind the overlay is laid out, and then the wall behind it wakes, once the filament has caught and
     // dipped: the lamp's first frames stay light, and the two are two short tasks, not one long one. Both are ready
-    // long before the cut shows them.
-    later(ms.slow, () => idle(() => { unveil(); idle(() => ambient.hold(false)); }));
-    play();
+    // long before the cut shows them. Less motion has no dip to keep light and a short still: the app is let in at
+    // once, so it has settled long before the dissolve shows it.
+    later(reduce ? 0 : ms.slow, () => idle(() => { unveil(); idle(() => ambient.hold(false)); }));
+    play(t0);
   };
 
-  // The finger lands on the gate: the filament catches at once, before the tap is even a tap (coldopen.css). A touch
-  // that never becomes a tap lets it go again.
+  // The finger lands on the gate: the filament catches at once, before the tap is even a tap (coldopen.css), and the
+  // clock starts. A touch that never becomes a tap lets it go again. Once the open is playing, the finger landing is
+  // the skip: the edge starts on the pointerdown, not on the click that follows it.
   const touch = (e: React.PointerEvent) => {
-    if (state.current.phase !== 'gate' || (e.target instanceof Element && e.target.closest('.co-skip'))) return;
+    if (!e.isPrimary || e.button > 0) return;
+    const p = state.current.phase;
+    if (p === 'play') {
+      skip();
+      // its lift reaches nothing under the overlay, and it wakes the sound for the slash it asked for
+      holdFinger(e.pointerId, () => { if (!quiet && audible('slash')) unlockAudio(); });
+      return;
+    }
+    if (p !== 'gate' || (e.target instanceof Element && e.target.closest('.co-skip'))) return;
+    downAt.current = e.timeStamp;
     root.current?.setAttribute('data-catch', '');
   };
-  const untouch = () => {
+  const untouch = (e: React.PointerEvent) => {
+    if (e.type === 'pointercancel') downAt.current = null;
     if (state.current.phase === 'gate') later(ms.slow, () => { if (state.current.phase === 'gate') root.current?.removeAttribute('data-catch'); });
   };
 
   useLayoutEffect(() => {
+    // While the gate waits for its tap, the app behind it is not drawn at all (coldopen.css): marked before the
+    // document is first styled, so its first frame costs only the gate.
+    if (state.current.phase === 'gate') shell()?.setAttribute('data-veil', '');
     // the launch picture stays up over the overlay until the overlay has painted with its fonts
     if (boot) dropBoot.current = holdBoot(boot);
     // opened from inside the app: the overlay takes the focus, and gives it back at the end
@@ -537,13 +622,14 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     shell()?.setAttribute('inert', '');
     // the gate is opaque and waits for a tap: the wall behind it draws nothing until the lamp comes on
     if (state.current.phase === 'gate') ambient.hold(true);
-    return () => { dropBoot.current(); ambient.hold(false); release(); unhold(); unholdLamp(); };
+    return () => { dropBoot.current(); ambient.hold(false); unveil(); release(); unhold(); unholdLamp(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (mode === 'full') prefetch(['lamp-on', 'slash', 'open-0']);
-    // a replay of the full open starts at the lamp (on its second run, React's development check, it only re-arms)
-    if (mode === 'full' && !gated) { if (state.current.lit) play(); else begin(); }
+    // a replay of the full open starts at the lamp (on its second run, React's development check, it only re-arms,
+    // on the clock it began)
+    if (mode === 'full' && !gated) { if (state.current.lit) play(clock.current ?? performance.now()); else begin(); }
     // later opens run on their own: the launch picture for a beat from its first frame, then the cut
     if (mode === 'short') {
       prime();
@@ -552,7 +638,7 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     // Escape skips; Enter and Space do what a tap does (the two buttons of the gate answer for themselves)
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') skip();
-      else if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof Element && e.target.closest('button'))) { e.preventDefault(); tap(); }
+      else if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof Element && e.target.closest('button'))) { e.preventDefault(); downAt.current = null; tap(); }
     };
     window.addEventListener('keydown', key);
     return () => { window.removeEventListener('keydown', key); clear(); };
@@ -564,14 +650,20 @@ export function CutOpen({ mode, reduce, onDone, quiet = false, replay = false }:
     if (p === 'gate') strike('fast', false);
     else if (p === 'play') strike('fast', mode === 'full');
   };
-  const tap = () => { if (state.current.phase === 'gate') begin(); else skip(); };
+  // A click: at the gate it turns the light on. Later, a finger has already skipped on its way down (and its click is
+  // swallowed); a key's click still skips here, and wakes the sound for the slash.
+  const tap = () => {
+    if (state.current.phase === 'gate') { begin(); return; }
+    if (!quiet && audible('slash')) unlockAudio();
+    skip();
+  };
 
   const dark: CSSProperties | undefined = tile ? { backgroundImage: `url("${tile}")` } : art ? { backgroundImage: `url(${WALL})` } : undefined;
   const vars = { '--co-at-bill': `${AT.bill}ms` } as CSSProperties;
   return (
     <div ref={root} className="co" role="presentation" tabIndex={-1} style={vars}
       onClick={tap} onPointerDown={touch} onPointerUp={untouch} onPointerCancel={untouch}
-      data-mode={mode} data-phase={phase} data-lit={lit ? '' : undefined} data-dark={dark ? '' : undefined} data-veil={veil ? '' : undefined}
+      data-mode={mode} data-phase={phase} data-lit={lit ? '' : undefined} data-dark={dark ? '' : undefined}
       data-reduce={reduce ? '' : undefined} data-replay={replay ? '' : undefined}>
       <div className="co-cut">
         <div className="co-pic">

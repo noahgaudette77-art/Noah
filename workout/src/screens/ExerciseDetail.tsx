@@ -21,15 +21,16 @@
 // fails at once never flickers.
 //
 // History marks records the way Summary, History and the session's chips do: a session's top set is a record only if
-// it beat every session before it, so a first session never carries the seal. Each set is set in the one form,
-// `37.5 lb × 11` (figures in the data face on fixed cells, units in the label style), two to a line on columns sized
-// by the widest set in view, so sets never touch; the record set carries the seal before it.
+// it beat every session before it, so a first session never carries the seal. Each set is set in the one form by
+// SetText (src/components/ui.tsx), `37.5 lb × 11`, its parts laid into fixed columns (figures in the data face, right
+// aligned, units and the × in the label style), two to a line on columns sized by the widest set in view, so sets
+// never touch and every × stands in one column; the record set carries the seal before it.
 import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Spark } from '../charts/Spark';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
 import { useOnline } from '../components/states';
-import { Button } from '../components/ui';
+import { Button, SetText } from '../components/ui';
 import { VideoPrint } from '../demo/VideoPrint';
 import { MW } from '../data/musclewiki';
 import { BASE_TEMPO, DAYS, EXERCISES } from '../data/program';
@@ -91,23 +92,16 @@ export function estimateAside(points: readonly { date: string; v: number }[], un
 }
 
 /**
- * A set in the one form (DESIGN.md section 2): `37.5 lb × 11`, or `12 reps` without a load. Figures in the data face,
- * right aligned on the list's fixed cells (so every unit and every × stands in one column), units in the label
- * style. The record set carries the seal before it, in the slot every set keeps for it while a record is in view.
+ * A logged set in its cell: the seal's slot while a record is in view (the record set carries the seal in it), then
+ * the set itself in the one form, SetText (DESIGN.md section 2): `37.5 lb × 11`, or `12 reps` without a load. Its
+ * parts are laid straight into the cell's fixed columns (settings.css, .ex-set): the figure right aligned on --w cells
+ * of the data face, so every unit and every × stands in one column down the list.
  */
-function SetCell({ s, record, seal }: { s: SetLog; record: boolean; seal: boolean }) {
-  const loaded = s.weight > 0;
+function LoggedSet({ s, record, seal }: { s: SetLog; record: boolean; seal: boolean }) {
   return (
-    <span className="ex-set" data-record={record ? '' : undefined}>
+    <span className="ex-set" data-record={record ? '' : undefined} data-bw={s.weight > 0 ? undefined : ''}>
       {seal && <span className="ex-set-seal">{record && <Icon name="seal" size={16} weight="fill" role="img" aria-hidden={false} aria-label="Record" />}</span>}
-      <span className="ex-set-w">{loaded ? num(s.weight) : s.reps}</span>
-      {loaded ? (
-        <>
-          <span className="ex-set-u">lb</span>
-          <span className="ex-set-x">×</span>
-          <span className="ex-set-r">{s.reps}</span>
-        </>
-      ) : <span className="ex-set-u">reps</span>}
+      <SetText weight={s.weight > 0 ? s.weight : null} reps={s.reps} />
     </span>
   );
 }
@@ -269,6 +263,8 @@ export default function ExerciseDetail({ id }: { id: string }) {
   const bestInView = !!best && hist.some((h) => h.log.sets.includes(best));
   const listed = bestInView || !best ? shownSets : [...shownSets, best];
   const sealed = shownSets.some((s) => records.has(s));
+  // every set in view without a load: the cells are a figure and "reps" (narrower); one loaded set keeps the full form
+  const bw = listed.length > 0 && listed.every((s) => !(s.weight > 0));
   const grid = {
     '--w': Math.max(1, ...listed.map((s) => (s.weight > 0 ? num(s.weight) : String(s.reps)).length)),
     '--r': Math.max(1, ...listed.map((s) => String(s.reps).length)),
@@ -353,7 +349,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
             <section className="ex-sec" aria-labelledby="ex-history">
               <h2 id="ex-history" className="t-heading">History</h2>
               {!best ? <p className="ex-empty t-body-2">No sets logged yet. They list here after your first session.</p> : (
-                <div style={grid} className={`ex-hist${sealed ? ' has-seal' : ''}${loaded ? '' : ' is-bw'}`}>
+                <div style={grid} className={`ex-hist${sealed ? ' has-seal' : ''}${bw ? ' is-bw' : ''}`}>
                   <p className="ex-max">
                     <span className="t-label">{loaded ? 'Estimated max' : 'Most reps'}</span>
                     <span className="ex-max-fig">
@@ -367,7 +363,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
                   {!bestInView && (
                     <p className="ex-best">
                       <span className="t-label">Best set</span>
-                      <span className="ex-sets is-one"><SetCell s={best} record={false} seal={sealed} /></span>
+                      <span className="ex-sets is-one"><LoggedSet s={best} record={false} seal={sealed} /></span>
                     </p>
                   )}
                   <ul className="ex-log">
@@ -377,7 +373,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
                         <li key={`${h.date}-${i}`} className="ex-log-row">
                           <span className="ex-log-date t-data">{fmtShort(h.date)}</span>
                           <span className="ex-sets">
-                            {sets.map((s, j) => <SetCell key={j} s={s} record={records.has(s)} seal={sealed} />)}
+                            {sets.map((s, j) => <LoggedSet key={j} s={s} record={records.has(s)} seal={sealed} />)}
                           </span>
                         </li>
                       );

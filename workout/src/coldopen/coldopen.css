@@ -14,10 +14,11 @@
 
    .co            the overlay; data-mode full | short, data-phase gate | play | cut, data-lit once the lamp is on,
                   data-catch while the finger is down on the gate, data-dark once the dark wall has its picture,
-                  data-veil while the app behind the gate is not drawn at all, data-cut slow | fast, data-passed once
-                  the edge has passed (taps fall through to the app), data-landed once the title is on Today,
-                  data-cut-lamp / data-cut-title when one cannot be carried and goes with the picture, data-prime a
-                  moment before the cut (the picture has its own layer)
+                  data-cut slow | fast, data-passed once the edge has passed (taps fall through to the app),
+                  data-landed once the title is on Today, data-cut-lamp / data-cut-title when one cannot be carried
+                  and goes with the picture, data-prime a moment before the cut (the picture has its own layer),
+                  data-dissolve while less motion's dissolve runs
+   [data-shell]   the app, marked data-veil while the gate waits (it is not drawn at all until the lamp comes on)
    .co-cut        the clipper: at the cut, a box turned by the blade's angle whose left side is the edge
    .co-pic        the picture the edge cuts away: the room, the name, the bill, the controls
    .co-edge       the 2 px cut line riding the edge
@@ -190,13 +191,23 @@
 @keyframes co-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes co-out { from { opacity: 1; } to { opacity: 0; } }
 
-/* ---------- less motion: the same gate; then a still, then a dissolve (CutOpen.tsx fades the overlay) ---------- */
+/* ---------- less motion: the same gate; the light comes up, a still, then a dissolve (CutOpen.tsx fades the overlay) ---------- */
 .co[data-reduce] *, .co[data-reduce] { animation: none !important; transition: none !important; }
 .co[data-reduce][data-lit] .co-room, .co[data-reduce][data-lit] .co-lamp-light > *, .co[data-reduce][data-lit] .co-lamp-on,
 .co[data-reduce][data-catch] .co-lamp-halo, .co[data-reduce][data-catch] .co-lamp-on { opacity: 1; }
 .co[data-reduce][data-lit] .co-rise { transform: none; }
+/* the light never comes on in a single frame: the filament under the finger, the lamp, the wall and the words it falls
+   on come up over `fast`, opacity only (a catch carried into the lamp keeps its fade: the same animation goes on) */
+.co[data-reduce][data-lit] .co-room, .co[data-reduce][data-lit] .co-lamp-light > *, .co[data-reduce][data-lit] .co-lamp-on,
+.co[data-reduce][data-catch] .co-lamp-halo, .co[data-reduce][data-catch] .co-lamp-on, .co[data-reduce][data-lit] .co-rise {
+  animation: co-fade var(--dur-fast) linear both !important; }
 .co[data-reduce]:not([data-phase='gate']) .co-begin { opacity: 0; pointer-events: none; }
+/* the dissolve shows Today under the overlay: the session's title goes from its first frame, in both layers, so the
+   same words are never on screen twice (Today's own stands in its place) */
+.co[data-dissolve] .co-title, .co[data-dissolve] .co-title [data-co-carry] { visibility: hidden; }
 
 /* While the gate waits for its tap, the app behind it is neither laid out nor painted: the first screen costs only
-   the gate. It comes back once the filament has caught (or the cut is struck), well before the edge reveals it. */
-html:has(.co[data-veil]) [data-shell] { content-visibility: hidden; }
+   the gate. It comes back once the filament has caught (or the cut is struck), well before the edge reveals it.
+   CutOpen.tsx marks the shell itself, before the document is first styled: a rule keyed on the shell's own attribute
+   costs nothing elsewhere, where a :has() on the html element would be checked again on every change to the page. */
+[data-shell][data-veil] { content-visibility: hidden; }

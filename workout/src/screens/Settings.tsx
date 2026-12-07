@@ -8,13 +8,16 @@
 // the log as it was (src/lib/backup.ts, keepBeforeWipe: a dated copy on this phone, sent once to the cloud, and
 // automatic backups held for a day so the wiped log cannot replace it); for 30 days a row brings that copy back
 // through the restore sheet. Back up now says what happened and keeps saying a failure until the next backup lands.
+// The recovery code is shown as ID and Key with no dash; the restore field takes it with or without one (codeFrom),
+// and another phone's code is adopted only once Merge or Replace is chosen, never as soon as its backup is found.
 // Moving Day 1 asks first, says what changes, and can be undone for ten seconds; it writes nothing but
 // settings.startDate. Sound is read through soundModel() and written only through soundPatch.* (src/lib/sound.ts),
 // so the older stored fields of a pair always agree; choosing a vibe writes the master with it, as read, so the
-// Sound switch stays where it is and a stored sound-off stays off. Every press already ticks and taps by itself
-// (src/motion/press.ts); a switch plays its own on and off.
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+// Sound switch stays where it is and a stored sound-off stays off. The Vibe control answers in the click (its thumb,
+// and the Cold Open's slash) and writes the vibe as its thumb passes the middle, where its line changes too (Choice).
+// Every press already ticks and taps by itself (src/motion/press.ts); a switch plays its own on and off.
+import type { Transition } from 'framer-motion';
+import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { version } from '../../package.json';
 import { ambient } from '../ambient';
 import { replayIntro } from '../components/ColdOpen';
@@ -35,7 +38,7 @@ import { type AppState, type Settings as Prefs, type Vibe, emptyState, mergeStat
 import { getState, replaceState, setState, useStore } from '../logic/store';
 import { haptic, hapticEngine } from '../motion/haptics';
 import { useAfterCut } from '../motion/route';
-import { spring } from '../motion/tokens';
+import { reducedMotion, spring } from '../motion/tokens';
 import './settings.css';
 
 const patch = (p: Partial<Prefs>) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } }));
@@ -198,47 +201,240 @@ function Group({ id, title, children, foot }: { id: string; title: string; child
   );
 }
 
+/** One frame at 60 Hz: the step a sampled spring is drawn at. */
+const FRAME = 1000 / 60;
 /**
- * Two choices on an iron track. The bone thumb slides on spring.sheet (near-critically damped: it never overshoots
- * its track), and the ink words ride inside it, moved back by exactly as far as the thumb moved forward: the words
- * never move, the light passes over them. Both read one motion value, so they move in the same frame. Arrow keys
- * move the choice. Reduced motion: the thumb is simply there.
+ * A slide on the compositor first shows in the frame after the one that asks for it, at its start: it is set this far
+ * in (a negative delay), so it moves from its first frame on screen, as a slide driven frame by frame would.
  */
-function Choice<T extends string>({ value, options, onChange, label, labelledBy, className = '' }:
-  { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label?: string; labelledBy?: string; className?: string }) {
-  const reduce = useReducedMotion();
+const LEAD = FRAME;
+/** A choice is written by then even where frames have stopped (a page put in the background). A guard, not a motion. */
+const WRITE_BY = 400;
+
+/**
+ * The words that go with a choice (the line under Vibe). The option they are said for, which only the line watches,
+ * so it alone draws again when it changes; and the element that says each option, which the choice's slide shows and
+ * hides on the compositor in step with its thumb (Choice), so the words change in the very frame the thumb's middle
+ * passes into the other option, whatever the page is doing.
+ */
+type Said<T> = { get: () => T; set: (v: T) => void; sub: (f: () => void) => () => void; els: Map<T, HTMLElement> };
+function sayer<T>(first: T): Said<T> {
+  let v = first;
+  const subs = new Set<() => void>();
+  return {
+    get: () => v,
+    set: (next) => { if (next !== v) { v = next; subs.forEach((f) => f()); } },
+    sub: (f) => { subs.add(f); return () => { subs.delete(f); }; },
+    els: new Map(),
+  };
+}
+
+/**
+ * A spring from the tokens (src/motion/tokens.ts), sampled one value a frame for the Web Animations API, as the
+ * session samples its own (Workout.tsx): the offset from rest, starting at `from` with `velocity` (units a second),
+ * until it is within `rest` of still.
+ */
+function sampleSpring(sp: Transition, from: number, velocity = 0, rest = 1e-3): number[] {
+  const { stiffness: k = 100, damping: c = 10, mass: m = 1 } = sp as { stiffness?: number; damping?: number; mass?: number };
+  const dt = 0.001;
+  const values: number[] = [];
+  let x = from, v = velocity, next = 0;
+  for (let t = 0; t < 2000; t++) {
+    if (t >= next) { values.push(x); next += FRAME; }
+    v += ((-k * x - c * v) / m) * dt;
+    x += v * dt;
+    if (Math.abs(x) < rest && Math.abs(v) < rest * 20) break;
+  }
+  values.push(0);
+  return values;
+}
+
+/**
+ * Where a slide's thumb, drawn through `xs` (in options, a frame a value, straight lines between), is over a new option:
+ * [ms into the slide, the option], from its first frame. The middle between two options is crossed between two values,
+ * so the moment is found on the line between them, not at either: the words change as the thumb's middle passes over.
+ */
+function turns(xs: readonly number[]): [number, number][] {
+  const out: [number, number][] = [[0, Math.round(xs[0])]];
+  for (let k = 0; k + 1 < xs.length; k++) {
+    for (let r = Math.round(xs[k]), last = Math.round(xs[k + 1]); r !== last;) {
+      const next = r + Math.sign(last - r);
+      out.push([(k + ((r + next) / 2 - xs[k]) / (xs[k + 1] - xs[k])) * FRAME, next]);
+      r = next;
+    }
+  }
+  return out;
+}
+
+/**
+ * Two choices on an iron track. The bone thumb answers the finger in the click itself: it sets off on spring.press
+ * from wherever it is drawn (carrying its speed when it is caught mid-slide) and lands against the end of its track,
+ * never past it. The ink words ride inside it, moved back by exactly as far as the thumb moved forward: the words never
+ * move, the light passes over them. Both slide on the compositor (the Web Animations API, the spring sampled a frame
+ * at a time), so nothing the page does can hold them back. Whatever is said with the choice (`said`, the line under
+ * Vibe) follows the thumb: it changes in the frame the thumb's middle passes into the other option, on the same clock.
+ * The choice is written just after that frame, so the redraw the write sets off never stands between the finger and
+ * the thumb or the words; what answers the finger itself (a sound, the lamp) is `onPick`, told in the click. Two taps
+ * before the write: the last one wins. Arrow keys move the choice. Reduced motion: the thumb is simply there, the words
+ * and the write with it.
+ */
+function Choice<T extends string>({ value, options, onChange, onPick, said, label, labelledBy, className = '' }: {
+  value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void;
+  /** a new option picked, told in the click itself, before anything is written (what answers the finger) */
+  onPick?: (v: T) => void;
+  /** the words that go with the choice: told the option the thumb is over, their elements shown in step with it */
+  said?: Said<T>;
+  label?: string; labelledBy?: string; className?: string;
+}) {
+  const n = options.length;
   const at = Math.max(0, options.findIndex(([v]) => v === value));
-  const go = (i: number, el: HTMLElement | null) => {
-    const next = options[(i + options.length) % options.length][0];
-    if (next !== value) onChange(next);
-    (el?.querySelector(`[data-i="${(i + options.length) % options.length}"]`) as HTMLElement | null)?.focus();
+  const thumb = useRef<HTMLSpanElement>(null);
+  const ink = useRef<HTMLSpanElement>(null);
+  // what the handlers read: the value as the page draws it, the latest callbacks, where the thumb comes to rest, and
+  // the option last told to the words
+  const live = useRef({ at, onChange, onPick, said, rest: at, told: at });
+  live.current.at = at;
+  live.current.onChange = onChange;
+  live.current.onPick = onPick;
+  live.current.said = said;
+  // the slide under way: where it goes, its places (in options) a frame apart, its animations (the thumb's first)
+  const run = useRef<{ to: number; xs: number[]; anims: Animation[] } | null>(null);
+  // a choice made and not yet written, and the guard that writes it if frames stop
+  const chosen = useRef<number | null>(null);
+  const guard = useRef(0);
+  const write = () => {
+    const c = chosen.current;
+    chosen.current = null;
+    clearTimeout(guard.current);
+    if (c !== null && c !== live.current.at) live.current.onChange(options[c][0]);
+  };
+
+  /** where the thumb is drawn (in options), `ahead` ms from now, and how fast it is going then (options a second) */
+  const drawn = (ahead = 0): [number, number] => {
+    const r = run.current;
+    if (!r) return [live.current.rest, 0];
+    const t = r.anims[0].currentTime;
+    const i = Math.min(r.xs.length - 1, Math.max(0, Math.floor(((typeof t === 'number' ? t : 0) + LEAD + ahead) / FRAME)));
+    return [r.xs[i], i + 1 < r.xs.length ? ((r.xs[i + 1] - r.xs[i]) * 1000) / FRAME : 0];
+  };
+  const say = (i: number) => {
+    const l = live.current;
+    if (l.told === i) return;
+    l.told = i;
+    l.said?.set(options[i][0]);
+  };
+  const stop = () => { run.current?.anims.forEach((a) => a.cancel()); run.current = null; };
+  const slide = (to: number) => {
+    const [from, speed] = drawn();
+    stop();
+    live.current.rest = to;
+    const t = thumb.current, k = ink.current;
+    if (!t || !k || reducedMotion() || (Math.abs(from - to) < 1e-3 && !speed)) { say(to); return; }
+    // clamped to the track: it lands against the end and stays there, so the frames after the landing are dropped
+    const xs = sampleSpring(spring.press, from - to, speed).map((d) => Math.min(n - 1, Math.max(0, to + d)));
+    let end = xs.length;
+    while (end > 2 && xs[end - 2] === to) end--;
+    const frames = xs.slice(0, end);
+    const duration = Math.max(FRAME, (frames.length - 1) * FRAME);
+    const timing: KeyframeAnimationOptions = { duration, delay: -LEAD, easing: 'linear', fill: 'forwards' };
+    // the words for each option, shown while the thumb is over it: started with the thumb, on its clock, each change a
+    // cut at the moment the thumb's middle passes the middle of the track
+    const words = options.flatMap(([v], i) => { const el = live.current.said?.els.get(v); return el ? [[el, i] as const] : []; });
+    const cuts = turns(frames);
+    const shown = (i: number): Keyframe[] => [
+      ...cuts.map(([ms, o]): Keyframe => ({ offset: Math.min(1, ms / duration), opacity: o === i ? 1 : 0, easing: 'step-end' })),
+      { offset: 1, opacity: cuts[cuts.length - 1][1] === i ? 1 : 0 },
+    ];
+    const me = {
+      to, xs: frames, anims: [
+        t.animate(frames.map((x) => ({ transform: `translateX(${(x * 100).toFixed(3)}%)` })), timing),
+        k.animate(frames.map((x) => ({ transform: `translateX(${((-x * 100) / n).toFixed(3)}%)` })), timing),
+        ...words.map(([el, i]) => el.animate(shown(i), timing)),
+      ],
+    };
+    run.current = me;
+    // frame by frame, on the page's side: the words are told the option the thumb is over (what they show and what a
+    // screen reader hears settle on it), and a choice is written just after the frame its middle passes into it, so
+    // the write's redraw comes while the thumb and the words go on by themselves. What this frame does is on screen a
+    // frame from now, beside the thumb as the compositor draws it then, so it is decided for that frame.
+    const watch = () => {
+      if (run.current !== me) return;
+      if (!t.isConnected) { stop(); return; }
+      const over = Math.round(drawn(FRAME)[0]);
+      say(over);
+      if (chosen.current === over) setTimeout(write, 0);
+      if (me.anims[0].playState === 'running') requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    me.anims[0].onfinish = () => {
+      if (run.current !== me) return;
+      say(to);
+      write();
+      // at rest. Where the page draws it too, the page takes the place back; a write still landing hands it back when
+      // it does (the layout effect below). A value that went elsewhere meanwhile (a change refused) is slid to.
+      if (live.current.at === to) { stop(); return; }
+      requestAnimationFrame(() => { if (run.current === me && live.current.at !== to && chosen.current === null) slide(live.current.at); });
+    };
+  };
+  /** A choice: told at once, the thumb sets off now, and the value is written as its middle passes into the choice. */
+  const choose = (i: number) => {
+    const j = ((i % n) + n) % n;
+    if (j === (chosen.current ?? live.current.at)) return;
+    live.current.onPick?.(options[j][0]);
+    chosen.current = j;
+    slide(j);
+    // nothing to slide (reduced motion): written at once. Frames can stop (a page put in the background): the choice
+    // is written by then all the same.
+    if (!run.current) write();
+    else { clearTimeout(guard.current); guard.current = window.setTimeout(write, WRITE_BY); }
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!d) return;
     e.preventDefault();
-    go(at + d, e.currentTarget);
+    const j = ((((chosen.current ?? live.current.at) + d) % n) + n) % n;
+    choose(j);
+    (e.currentTarget.querySelector(`[data-i="${j}"]`) as HTMLElement | null)?.focus();
   };
-  const pos = useMotionValue(at);
-  useEffect(() => { const run = animate(pos, at, reduce ? { duration: 0 } : spring.sheet); return () => run.stop(); }, [at, reduce, pos]);
-  const thumbX = useTransform(pos, (v) => `${v * 100}%`);
-  const inkX = useTransform(pos, (v) => `${(-v * 100) / options.length}%`);
+  // the value as the page draws it. The slide this control set off already goes there (once it has landed, the page
+  // takes the place back); a value changed from outside is slid to.
+  useLayoutEffect(() => {
+    const r = run.current;
+    if (r && r.to === at) { if (r.anims[0].playState === 'finished') stop(); return; }
+    if (chosen.current !== null || (!r && live.current.rest === at)) return;
+    slide(at);
+  }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`seg st-seg ${className}`} role="radiogroup" aria-label={label} aria-labelledby={labelledBy} onKeyDown={key}
-      style={{ '--n': options.length } as CSSProperties}>
+      style={{ '--n': n } as CSSProperties}>
       {options.map(([v, l], i) => (
         <button key={v} type="button" role="radio" aria-checked={v === value} tabIndex={v === value ? 0 : -1} data-i={i}
-          className="seg-item st-seg-item" onClick={() => { if (v !== value) onChange(v); }}>
+          className="seg-item st-seg-item" onClick={() => choose(i)}>
           {l}
         </button>
       ))}
-      <motion.span className="st-seg-thumb" aria-hidden="true" style={{ x: thumbX }}>
-        <motion.span className="st-seg-ink" style={{ x: inkX }}>
+      <span ref={thumb} className="st-seg-thumb" aria-hidden="true" style={{ transform: `translateX(${at * 100}%)` }}>
+        <span ref={ink} className="st-seg-ink" style={{ transform: `translateX(${(-at * 100) / n}%)` }}>
           {options.map(([v, l]) => <span key={v}>{l}</span>)}
-        </motion.span>
-      </motion.span>
+        </span>
+      </span>
     </div>
   );
+}
+
+/**
+ * The line under Vibe, for the choice the thumb is over. Both lines stand in one place and one is shown: the Vibe
+ * control's slide changes which in the frame its thumb passes the middle (Choice, `said`), and this line draws again
+ * only to settle what it shows, and what a screen reader hears, once it has.
+ */
+function VibeLine({ said }: { said: Said<Vibe> }) {
+  const v = useSyncExternalStore(said.sub, said.get);
+  const line = (k: Vibe, words: string) => (
+    <span ref={(el) => { if (el) said.els.set(k, el); else said.els.delete(k); }} className="st-said" aria-hidden={k === v ? undefined : true}
+      style={{ opacity: k === v ? 1 : 0 }}>{words}</span>
+  );
+  return <span className="st-says">{line('cold', 'The lamp, the cut, the narrator.')}{line('classic', 'Straight to Today, quieter.')}</span>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -291,31 +487,41 @@ function CopyCode({ code, onFail }: { code: string; onFail: () => void }) {
 }
 
 /**
- * The recovery code in Martian Mono, on one fixed grid of four-character cells whatever its shape, shown or hidden:
- * the backup id's groups first (five to a line), then the dash in a narrow cell of its own, set further off than the
- * groups are from each other so it reads as the joint and not as a hyphen at a line's end (the restore field reads
- * `id-secret`, so the dash stays), then a clear step down (16 px, against 2 px inside a part) to the secret, four
- * groups to a line. Every group is a cell that never breaks, so nothing wraps: the two parts read as two blocks,
- * joined by the dash. Hidden until asked: each group is four dots, and nothing can be selected. Shown, selecting it
- * takes the whole code.
+ * The recovery code in Martian Mono, as two labelled blocks on one left edge, the same shape shown or hidden: ID over
+ * its five groups on one line, then Key over its eight, four to a line. Every group is a 4ch cell that never breaks, so
+ * masking and showing never move a thing. There is no dash on screen: Copy copies `id-secret`, and the restore field
+ * takes the code with or without it (codeFrom). The two labels are the stylesheet's (settings.css, .st-code-part), so
+ * a code selected by hand is its groups alone. Hidden until asked: each group is four dots, and nothing can be
+ * selected. Shown, selecting it takes the whole code.
  */
 function Code({ code, shown }: { code: string; shown: boolean }) {
-  const [a = '', b = ''] = code.split('-');
-  const fours = (s: string) => s.match(/.{1,4}/g) ?? [];
-  const head = fours(a), tail = fours(b);
-  const cell = (c: string) => (shown ? c : '•'.repeat(c.length));
-  // the id's last line, and the cell after its last group (the narrow sixth after a full line of five)
-  const idRows = Math.max(1, Math.ceil(head.length / 5));
-  const dashCol = head.length % 5 === 0 ? 6 : (head.length % 5) + 1;
+  const [id = '', key = ''] = code.split('-');
+  const groups = (s: string) => (s.match(/.{1,4}/g) ?? []).map((c, i) => <span key={i}>{shown ? c : '•'.repeat(c.length)}</span>);
   return (
-    <p className={`st-code${shown ? '' : ' is-masked'}`} aria-hidden={shown ? undefined : true}>
-      {head.map((c, i) => <span key={`a${i}`} style={{ gridRow: 1 + Math.floor(i / 5), gridColumn: 1 + (i % 5) }}>{cell(c)}</span>)}
-      <span className="st-code-dash" style={{ gridRow: idRows, gridColumn: dashCol }}>-</span>
-      {tail.map((c, i) => (
-        <span key={`b${i}`} className={i < 4 ? 'st-code-secret' : undefined} style={{ gridRow: idRows + 1 + Math.floor(i / 4), gridColumn: 1 + (i % 4) }}>{cell(c)}</span>
-      ))}
-    </p>
+    <div className={`st-code${shown ? '' : ' is-masked'}`} aria-hidden={shown ? undefined : true}>
+      <p className="st-code-part" data-label="ID">{groups(id)}</p>
+      <p className="st-code-part is-key" data-label="Key">{groups(key)}</p>
+    </div>
   );
+}
+
+/** The backup's id and secret are 20 and 32 characters (src/lib/backup.ts, load). */
+const ID_CHARS = 20, KEY_CHARS = 32;
+/** what fetchBackup reads (src/lib/backup.ts): an id and a secret joined by a dash */
+const CODE_FORM = /^[A-Za-z0-9]{16,40}-[A-Za-z0-9]{24,64}$/;
+
+/**
+ * A recovery code as it may be typed or pasted, in the form the backup reads (`id-secret`): with its dash; as the
+ * screen sets it, the ID and then the Key, apart (a space or a line break between them, and spaces inside a part, as
+ * a hand copies the groups); or bare, all 52 characters run together (the dash goes after the ID's 20).
+ */
+export function codeFrom(input: string): string {
+  const t = input.trim();
+  if (t.includes('-')) return t.split('-').map((p) => p.replace(/\s+/g, '')).join('-');
+  const bare = t.replace(/\s+/g, '');
+  if (bare.length === ID_CHARS + KEY_CHARS) return `${bare.slice(0, ID_CHARS)}-${bare.slice(ID_CHARS)}`;
+  const parts = t.split(/\s+/);
+  return parts.length === 2 ? parts.join('-') : bare;
 }
 
 /** Restore from a code: the field, then what was found. Nothing changes until a choice is made in the next step. */
@@ -324,9 +530,10 @@ function RestoreForm({ onFound }: { onFound: (s: AppState, code: string, savedAt
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const go = async () => {
-    // the code is shown in fours: spaces typed or pasted with it are not part of it
-    const clean = code.replace(/\s+/g, '');
+    // with or without its dash, in its groups or run together (codeFrom)
+    const clean = codeFrom(code);
     if (!clean || busy) return;
+    if (!CODE_FORM.test(clean)) { setError('That code does not look right. Type the ID, then the key.'); return; }
     setBusy(true); setError('');
     try { const b = await fetchBackup(clean); onFound(b.state, clean, b.savedAt); } catch (e) { setError(e instanceof Error ? e.message : 'Could not restore.'); }
     setBusy(false);
@@ -344,9 +551,10 @@ function RestoreForm({ onFound }: { onFound: (s: AppState, code: string, savedAt
 }
 
 /**
- * How both wipes end, the same way: what happens to the copies (this phone keeps one for 30 days, the cloud keeps
- * the log for a day), Export a copy first, the words typed, then the button, dead until they are. Under the button's
- * own line: when this phone has no room for its copy, the wipe waits for an exported one.
+ * How both wipes end, the same way: what happens to the copies (this phone keeps one for 30 days; automatic backups
+ * pause for a day from the wipe, so the cloud's copy of the log is not replaced: keepBeforeWipe in src/lib/backup.ts),
+ * Export a copy first, the words typed, then the button, dead until they are. Under the button's own line: when this
+ * phone has no room for its copy, the wipe waits for an exported one.
  */
 function WipeEnd({ word, label, empty, typed, onType, sure, exported, onExport, noRoom, onConfirm }: {
   word: string; label: string; empty: boolean; typed: string; onType: (v: string) => void; sure: boolean;
@@ -355,7 +563,13 @@ function WipeEnd({ word, label, empty, typed, onType, sure, exported, onExport, 
   const id = useId();
   return (
     <>
-      {!empty && <p className="st-sheet-foot is-plain">This phone keeps a copy for {KEEP_DAYS} days, and the cloud backup keeps your log for a day.</p>}
+      {/* the two copies, each its own sentence on its own line */}
+      {!empty && (
+        <p className="st-sheet-foot is-plain">
+          <span>This phone keeps a copy for {KEEP_DAYS} days.</span>{' '}
+          <span>Backups pause for a day, so the cloud keeps your log as it is now.</span>
+        </p>
+      )}
       <Button icon={exported ? 'check' : 'export'} className="mt-5 w-full" onClick={onExport} aria-live="polite">{exported ? 'Downloaded' : 'Export a copy first'}</Button>
       <label className="st-confirm">
         <span className="t-label">Type <span className="st-word">{word}</span> to confirm</span>
@@ -398,14 +612,18 @@ export default function Settings() {
   const online = useOnline();
   const m = soundModel(settings);
   const vibe = vibeOf(settings);
+  // the line under Vibe follows the thumb (Choice, `said`): it changes in the frame the thumb passes the middle of its
+  // track, never before the control has moved, and only that line draws again
+  const [vibeSaid] = useState(() => sayer(vibe));
   const later = useAfterCut();
   const now = today();
 
   // ---- data ----
   const [pending, setPending] = useState<AppState | null>(null);
   const [found, setFound] = useState('');
-  // where what the restore sheet holds came from: a file or a code, or a copy kept on this phone before a wipe
-  const [source, setSource] = useState<{ kind: 'backup' } | { kind: 'kept'; savedAt: string }>({ kind: 'backup' });
+  // where what the restore sheet holds came from: a file or a code (the code it was found with, adopted only once a
+  // choice is made), or a copy kept on this phone before a wipe
+  const [source, setSource] = useState<{ kind: 'backup'; code?: string } | { kind: 'kept'; savedAt: string }>({ kind: 'backup' });
   const [restoring, setRestoring] = useState(false);
   const [importError, setImportError] = useState('');
   const [exported, setExported] = useState(false);
@@ -479,11 +697,11 @@ export default function Settings() {
   };
 
   // ---- handlers (the same ones this page always had) ----
-  const chooseVibe = (v: Vibe) => {
-    setState((s) => ({ ...s, settings: { ...s.settings, ...vibePatch(s.settings, v) } }));
-    // the Cold Open answers at once: the slash, and the lamp dips
-    if (v === 'cold') { void vfx('slash', { gain: 0.7 }); ambient.pulse('flicker'); }
-  };
+  const chooseVibe = (v: Vibe) => setState((s) => ({ ...s, settings: { ...s.settings, ...vibePatch(s.settings, v) } }));
+  // the Cold Open answers the finger at once, in the click (the choice is written a moment later, as the thumb passes
+  // the middle): the slash, and the lamp dips. Forced, as the vibe it is played for is not written yet; it is heard
+  // exactly as before, since a vibe is written with the master as it reads now (vibePatch).
+  const pickVibe = (v: Vibe) => { if (v === 'cold') { void vfx('slash', { gain: 0.7, force: true }); ambient.pulse('flicker'); } };
   /** Opens a wipe's sheet with its word untyped. */
   const openEnd = (which: 'over' | 'erase') => { setTyped(''); setNoRoom(false); setSavedCopy(false); setKeepDay('keep'); setClearBody(false); if (which === 'over') setOver(true); else setErase(true); };
   /**
@@ -529,12 +747,16 @@ export default function Settings() {
     try { setSource({ kind: 'backup' }); setFound(''); setPending(parseState(JSON.parse(await f.text()))); } catch (e) { setImportError(e instanceof SyntaxError ? 'That file is not a backup.' : e instanceof Error ? e.message : 'Could not read that file.'); }
     if (file.current) file.current.value = '';
   };
-  const onRestore = (st: AppState, code: string, savedAt: string) => { setSource({ kind: 'backup' }); setFound(savedAt); setPending(st); if (code !== recoveryCode()) adoptCode(code); };
+  // nothing changes until a choice is made, the code included: adopted now, this phone's own log would go to the other
+  // phone's backup the next time it backs up, even if the sheet were closed without a choice
+  const onRestore = (st: AppState, code: string, savedAt: string) => { setSource({ kind: 'backup', code }); setFound(savedAt); setPending(st); };
   const restoreKept = (k: Snapshot) => { setSource({ kind: 'kept', savedAt: k.savedAt }); setFound(k.savedAt); setPending(k.state); };
   const closeData = () => { setPending(null); setRestoring(false); };
   /** The log is whole again: what was kept before the wipe is back in it, so backups carry on. */
   const restored = (merge: boolean) => {
     if (!pending) return;
+    // the other phone's code, now that its log is chosen: this phone backs up to the same place from here on
+    if (source.kind === 'backup' && source.code && source.code !== recoveryCode()) adoptCode(source.code);
     if (merge) replaceState(mergeStates(getState(), pending)); else replaceState({ ...pending, settings: getState().settings });
     if (source.kind === 'kept') resumeBackups();
     closeData();
@@ -580,8 +802,8 @@ export default function Settings() {
         <Group id="sound" title="Session and sound" foot={<p className="st-foot">On iPhone, haptics need iOS 18 or later.</p>}>
           <div className="st-plate plate">
             <Row icon="vibe" label={<span id="st-vibe">Vibe</span>} wide
-              help={vibe === 'cold' ? 'The lamp, the cut, the narrator.' : 'Straight to Today, quieter.'}
-              end={<Choice value={vibe} onChange={chooseVibe} labelledBy="st-vibe" options={[['cold', 'Cold Open'], ['classic', 'Classic']] as const} />} />
+              help={<VibeLine said={vibeSaid} />}
+              end={<Choice value={vibe} onChange={chooseVibe} onPick={pickVibe} said={vibeSaid} labelledBy="st-vibe" options={[['cold', 'Cold Open'], ['classic', 'Classic']] as const} />} />
             <Row icon="replay" label="Replay the Cold Open" onPress={() => { unlockAudio(); replayIntro(); }} />
           </div>
           <div className="st-plate plate">

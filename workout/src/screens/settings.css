@@ -9,7 +9,7 @@
                  .is-danger: a row that removes data (its words and glyph are the cut).
    .st-act       a second control on a switch row (Haptics' Test): under the label, where help would be
    .st-seg       two choices on an iron track; the bone thumb slides and carries the ink words inside it
-   .st-code      the recovery code: a fixed grid of four-character cells, masked until asked
+   .st-code      the recovery code: ID and Key, two labelled blocks of four-character cells, masked until asked
 
    The exercise page (.ex-*): the TV's frame, one height in every face (the TV, the sheen skeleton in the TV's own
    blocks while it finds its film, or the frame at rest with one line when there is none), the form, the muscles,
@@ -21,7 +21,7 @@
    --------------------------------------------------------------------------------------------------------------- */
 .st-page { display: grid; gap: 32px; max-width: 42rem; }
 /* what stands in for the groups below the fold while the cut runs: about their height, so nothing moves */
-.st-later { height: 1240px; }
+.st-later { height: 1280px; }
 .st-group { display: grid; gap: 12px; }
 .st-title { color: var(--bone); }
 
@@ -88,10 +88,15 @@
 .st-seg-item { position: relative; padding-inline: 10px; white-space: nowrap; }
 /* the thumb is the selection: the item under it stays as it was */
 .st-seg .seg-item[aria-checked='true'] { background: transparent; color: var(--concrete); }
+/* both slide on the compositor (Settings.tsx, Choice), from the click's own frame: their layers are ready before it */
 .st-seg-thumb { position: absolute; z-index: 1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); overflow: hidden;
-  border-radius: var(--r-s); background: var(--bone); pointer-events: none; }
+  border-radius: var(--r-s); background: var(--bone); pointer-events: none; will-change: transform; }
 .st-seg-ink { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% * var(--n, 2)); display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
-  align-items: center; justify-items: center; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  align-items: center; justify-items: center; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; will-change: transform; }
+
+/* the line under Vibe: both lines stand in one place, one shown (Settings.tsx, VibeLine); the slide swaps them */
+.st-says { display: grid; }
+.st-says > .st-said { grid-area: 1 / 1; }
 
 /* ---------- the volume: concrete up to the thumb (amber is for the master switch above it) ---------- */
 .st-vol { grid-template-columns: 32px auto minmax(0, 1fr) 44px; }
@@ -105,21 +110,23 @@ input.st-range[type='range']:focus-visible { outline: none; }
 input.st-range[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--pit), 0 0 0 6px var(--amber); }
 input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--pit), 0 0 0 6px var(--amber); }
 
-/* ---------- the recovery code: Martian Mono on a fixed grid of four-character cells ---------- */
-/* the id's cells and a narrow one for the dash on the first line, a step down, then the secret four to a line. Every
-   cell is 4ch and never breaks, so masking and showing never move a thing, and nothing wraps (the widest line, five
-   groups and the dash, is 239 px: the text column is 244 at 360) */
-.st-code { display: grid; grid-template-columns: repeat(5, 4ch) calc(1ch + 6px); gap: 2px 10px; justify-content: start; margin-top: 12px;
+/* ---------- the recovery code: two labelled blocks of four-character cells ---------- */
+/* ID over its five groups on one line, then Key over its eight, four to a line, all on the text column's left edge.
+   Every cell is 4ch and never breaks, so masking and showing never move a thing, and nothing wraps (the ID's line,
+   five groups, is 214 px: the text column is 244 at 360). No dash on screen (Settings.tsx, Code). */
+.st-code { display: grid; gap: 12px; justify-items: start; margin-top: 12px;
   font-family: var(--mono); font-stretch: 80%; font-size: 14px; line-height: 22px; font-weight: 450; letter-spacing: 0; color: var(--bone);
   cursor: text; user-select: all; -webkit-user-select: all; }
-.st-code > span { white-space: nowrap; }
-/* the joint: 16 px off the id's last group (the groups are 10 apart), so it is not read as a hyphen at a line end */
-.st-code .st-code-dash { justify-self: start; margin-left: 6px; color: var(--dim); text-align: center; }
-/* the secret stands a clear step below the id (16 px, against the 2 px between its own lines): two blocks, not a wrap */
-.st-code > .st-code-secret { margin-top: 14px; }
+.st-code-part { display: grid; grid-template-columns: repeat(5, 4ch); gap: 2px 10px; }
+.st-code-part.is-key { grid-template-columns: repeat(4, 4ch); }
+.st-code-part > span { white-space: nowrap; }
+/* each block's label, in the label style over its first group. Drawn by the stylesheet, so a code selected and copied
+   by hand is its groups alone, never the words */
+.st-code-part::before { content: attr(data-label); grid-column: 1 / -1; font-family: var(--sans); font-stretch: 100%; font-size: 13px; line-height: 17px;
+  font-weight: 500; color: var(--concrete); user-select: none; -webkit-user-select: none; }
 /* hidden: four dots a group, in concrete, and nothing to select */
 .st-code.is-masked { color: var(--concrete); cursor: default; user-select: none; -webkit-user-select: none; }
-/* the actions stand as far below the code as its two parts stand apart, so the secret is never read with the buttons */
+/* the actions stand clear of the Key's last line, so the code is never read with the buttons */
 .st-code-actions { margin-top: 16px; }
 .st-copy { min-width: 112px; }
 .st-show { min-width: 64px; }
@@ -160,7 +167,8 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 .st-sheet-actions { display: grid; gap: 12px; margin-top: 24px; }
 .st-sheet-foot { margin-top: 12px; font-size: 13px; line-height: 1.35; font-weight: 500; color: var(--concrete); }
 /* the one thing to know before erasing, said at reading size */
-.st-sheet-foot.is-plain { margin-top: 16px; font-size: 15px; line-height: 1.4; color: var(--bone); }
+.st-sheet-foot.is-plain { margin-top: 16px; font-size: 15px; line-height: 1.4; color: var(--bone); text-wrap: pretty; }
+.st-sheet-foot.is-plain > span { display: block; }
 /* erase asks for the word: a label, the field, then the button under it */
 .st-confirm { display: grid; gap: 8px; margin-top: 24px; padding-top: 20px; box-shadow: inset 0 1px 0 var(--line); }
 .st-confirm .st-word { font-family: var(--mono); font-stretch: 80%; font-weight: 500; color: var(--bone); }
@@ -262,22 +270,31 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 .ex-log-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; align-items: start; min-height: 44px; padding-block: 12px;
   box-shadow: inset 0 -1px 0 var(--line); }
 .ex-log-row > .ex-log-date { line-height: 20px; color: var(--concrete); white-space: nowrap; }
-/* The sets, in the one form `37.5 lb × 11`. Every part of a cell has a fixed width: the seal's slot (only when a
-   record is in view), the figure on --w cells of the data face (right aligned, so every unit and × stands in one
-   column), the unit in the label style, the ×, the reps on --r cells. So every cell in view is one width (--cell), and
-   two of them sit to a line with a 16 px gutter; a line too narrow for two takes one. Sets never touch. */
-.ex-sets { --cell: calc(var(--seal-w, 0px) + (var(--w) + 1 + var(--r)) * 1ch + 1em + 12px);
+/* The sets, in the one form (SetText: `37.5 lb × 11`, figures in the data face, the unit and the × in the label face).
+   A set is a grid of fixed columns and SetText's parts are laid straight into it:
+     [the seal's slot]  the figure (--w cells, right aligned)  lb (--u)  × (--x, centred)  the reps (--r cells)
+   so every unit and every × stands in one column down the list, and every cell in view is one width (--cell): two sit
+   to a line with a 16 px gutter, one when the line is too narrow for two. Sets never touch. A set with no load is its
+   reps, the figure in the load's place and "reps" across the unit's, the ×'s and the reps' places; when every set in
+   view is like that, the cells are only that wide. */
+.ex-sets { --u: 1em; --x: 1ch; --cell: calc(var(--seal-w, 0px) + (var(--w) + var(--r)) * 1ch + var(--u) + var(--x) + 12px);
   display: grid; grid-template-columns: repeat(auto-fill, var(--cell)); gap: 4px 16px; max-width: calc(var(--cell) * 2 + 16px);
   font-family: var(--mono); font-stretch: 80%; font-size: 13px; line-height: 20px; font-weight: 450; font-variant-numeric: tabular-nums; }
 .ex-sets.is-one { display: block; max-width: none; }
 .ex-hist.has-seal { --seal-w: 20px; }
-.ex-set { display: flex; align-items: baseline; white-space: nowrap; color: var(--bone); }
-.ex-set-seal { display: flex; flex: none; align-self: center; width: 16px; height: 16px; margin-right: 4px; color: var(--cut); }
-.ex-set-w { flex: none; width: calc(var(--w) * 1ch); text-align: right; }
-.ex-set-u { flex: none; width: 1em; margin-left: 4px; font-family: var(--sans); font-stretch: 100%; font-size: 13px; font-weight: 500; color: var(--concrete); }
-.ex-set-x { flex: none; width: 1ch; margin-left: 4px; text-align: center; color: var(--concrete); }
-.ex-set-r { flex: none; width: calc(var(--r) * 1ch); margin-left: 4px; }
-/* a lift without a load: `12 reps` */
+.ex-set { display: grid; grid-template-columns: calc(var(--w) * 1ch) var(--u) var(--x) calc(var(--r) * 1ch); column-gap: 4px; align-items: baseline;
+  white-space: nowrap; color: var(--bone); }
+.ex-hist.has-seal .ex-set { grid-template-columns: 16px calc(var(--w) * 1ch) var(--u) var(--x) calc(var(--r) * 1ch); }
+.ex-set > .set-text { display: contents; }
+.ex-set > .set-text > .set-fig:first-child { text-align: right; }
+/* the label face at its own width (the list is set in the condensed data face) */
+.ex-set > .set-text > .set-unit { font-stretch: 100%; font-size: 13px; }
+.ex-set > .set-text > .set-unit + .set-unit { text-align: center; }
+.ex-set[data-bw] > .set-text > .set-unit { grid-column: span 3; }
+.ex-set-seal { display: flex; align-self: center; width: 16px; height: 16px; color: var(--cut); }
+/* every set in view without a load: `12 reps` */
 .ex-hist.is-bw .ex-sets { --cell: calc(var(--seal-w, 0px) + var(--w) * 1ch + 2.4em + 4px); }
-.ex-hist.is-bw .ex-set-u { width: 2.4em; }
+.ex-hist.is-bw .ex-set { grid-template-columns: calc(var(--w) * 1ch) 2.4em; }
+.ex-hist.is-bw.has-seal .ex-set { grid-template-columns: 16px calc(var(--w) * 1ch) 2.4em; }
+.ex-hist.is-bw .ex-set > .set-text > .set-unit { grid-column: auto; }
 .ex-empty { color: var(--concrete); }
