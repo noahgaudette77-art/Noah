@@ -117,7 +117,7 @@ for (const vp of RUN) {
     await shot(p, `${t}-05c-cardio`);
     await p.getByRole('button', { name: 'Finish workout' }).click();
     await shot(p, `${t}-12a-finish-sheet`);
-    await p.getByRole('button', { name: 'Finish session' }).click();
+    await p.getByRole('button', { name: /^(Finish session|Hold to finish)$/ }).click({ delay: 700 });
     await p.waitForTimeout(1800);
     await shot(p, `${t}-12b-summary`, t === 'mobile');
     if (t === 'mobile') {

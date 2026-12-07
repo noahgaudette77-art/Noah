@@ -32,10 +32,10 @@ const STATES = [
   ['session', 'active-session', '/workout', null, { full: true }],
   ['set-logged', 'active-session', '/workout', async (p) => { await logSet(p); await p.waitForTimeout(140); }],
   ['rest', 'active-session', '/workout', async (p) => { await logSet(p); await p.waitForTimeout(1700); }],
-  // the record mounts 650 ms after the tap: the shot is 1.6 s into it, when its three lines are at rest, and the
+  // the record mounts about 160 ms after the tap: the shot is 1.6 s into it, when its three lines are at rest, and the
   // sentence must be on screen (it resolves into the rest at 2.2 s)
   ['pr', 'active-session', '/workout', async (p) => {
-    await p.getByRole('button', { name: 'Increase Weight' }).first().click(); await p.waitForTimeout(200); await logSet(p); await p.waitForTimeout(2300);
+    await p.getByRole('button', { name: 'Increase Weight' }).first().click(); await p.waitForTimeout(200); await logSet(p); await p.waitForTimeout(1800);
     const seen = await p.locator('.rec-line').first().evaluate((el) => {
       let o = 1;
       for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);

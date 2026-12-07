@@ -126,7 +126,8 @@ async function clearBetween(p) {
   const live = await stored(p);
   const sessionId = live?.active?.id;
   await p.getByRole('button', { name: /^Finish workout$/ }).first().click();
-  await p.getByRole('button', { name: /^Finish session$/ }).first().click();
+  // with sets still to log, finishing is a press and hold (600 ms): hold it for 700
+  await p.getByRole('button', { name: /^(Finish session|Hold to finish)$/ }).first().click({ delay: 700 });
   await p.waitForFunction(() => location.hash.startsWith('#/summary/'), null, { timeout: 6000 }).catch(() => {});
   check(F, 'Finish session lands on the summary', (await p.evaluate(() => location.hash)).startsWith('#/summary/'), await p.evaluate(() => location.hash.split('?')[0]));
   const end = await until(p, (s) => !s?.active, 3000);
