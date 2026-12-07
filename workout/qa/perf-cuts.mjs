@@ -1,8 +1,9 @@
 // Main-thread cost of every move in the app, on a slowed CPU.
 //   node qa/perf-cuts.mjs [outDir] [--rate=4]       (needs `npm run build`; DIST=<folder> tests another build)
 // For each move it reports the long tasks (over 50 ms) between the tap and one second later, the longest gap
-// between two animation frames, and any layout shift. The wall runs as it does on a device without a usable
-// graphics chip (a still), so the numbers are the app's own script, style and layout work.
+// between two animation frames, and any layout shift. Each target is found before its clock starts. The wall runs as
+// it does on a device without a usable graphics chip (a still), so the numbers are the app's own script, style and
+// layout work.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, preview } from '../scripts/lib/serve.mjs';
 import { FIXTURES } from './fixtures.mjs';
@@ -39,7 +40,17 @@ const cdp = await ctx.newCDPSession(p);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
 
 const rows = [];
-async function move(name, act) {
+// Each move's target is found and measured before its clock starts, then tapped where it stands: Playwright's own
+// search for it (getByRole walks the document's whole accessibility tree and reads every candidate's style, which at
+// 4x is a long task of its own, and a longer one the more pages are kept mounted) is not the app's work.
+const at = async (loc) => {
+  const bb = await loc.boundingBox();
+  if (!bb) throw new Error('no box');
+  return () => p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+};
+async function move(name, find) {
+  let act;
+  try { act = await find(); } catch (e) { rows.push({ name, error: String(e).slice(0, 90) }); return; }
   const t0 = await p.evaluate(() => { window.__gap = 0; window.__watch = true; return performance.now(); });
   try { await act(); } catch (e) { rows.push({ name, error: String(e).slice(0, 90) }); return; }
   await p.waitForTimeout(1100);
@@ -51,24 +62,26 @@ async function move(name, act) {
   }, t0);
   rows.push({ name, long: r.lt.map(([, d]) => d), at: r.lt.map(([s]) => s), worst: Math.max(0, ...r.lt.map(([, d]) => d)), gap: r.gap, shift: r.ls });
 }
-const tab = (n) => p.locator('nav[aria-label=Main] >> visible=true').getByRole('link', { name: n }).first();
+const tab = (n) => () => at(p.locator('nav[aria-label=Main] >> visible=true').getByRole('link', { name: n }).first());
+// the page on screen (the tabs visited before stay mounted, unseen, behind it)
+const onStage = (sel) => p.locator(`[data-route-stage] ${sel}`).first();
 
-await move('tab: Today to Week', () => tab('Week').click());
-await move('tab: Week to Progress', () => tab('Progress').click());
-await move('tab: Progress to History', () => tab('History').click());
-await move('tab: History to Settings', () => tab('Settings').click());
-await move('tab: Settings to Today', () => tab('Today').click());
-await move('tab: Today to Progress (second visit)', () => tab('Progress').click());
-await move('tab: Progress to Week (second visit)', () => tab('Week').click());
-await move('push: Week to a day', () => p.locator('main a[href^="#/day/"]').first().click());
-await move('pop: back to Week', () => p.goBack());
-await move('tab: Week to Today', () => tab('Today').click());
-await move('session: Start workout', () => p.getByRole('button', { name: /Start workout|Resume session/ }).first().click());
+await move('tab: Today to Week', tab('Week'));
+await move('tab: Week to Progress', tab('Progress'));
+await move('tab: Progress to History', tab('History'));
+await move('tab: History to Settings', tab('Settings'));
+await move('tab: Settings to Today', tab('Today'));
+await move('tab: Today to Progress (second visit)', tab('Progress'));
+await move('tab: Progress to Week (second visit)', tab('Week'));
+await move('push: Week to a day', () => at(onStage('a[href^="#/day/"]')));
+await move('pop: back to Week', async () => () => p.goBack());
+await move('tab: Week to Today', tab('Today'));
+await move('session: Start workout', () => at(p.getByRole('button', { name: /Start workout|Resume session/ }).first()));
 const resting = async () => (await p.getByRole('button', { name: /ready|Skip/i }).count()) > 0;
-await move('log a set', () => p.getByRole('button', { name: /^Log set/ }).click());
+await move('log a set', () => at(p.getByRole('button', { name: /^Log set/ })));
 // in a superset the rest comes after the last exercise of the pair: log until it opens
-for (let i = 0; i < 3 && !(await resting()); i++) await move('log the next set (superset partner)', () => p.getByRole('button', { name: /^Log set/ }).click());
-await move('rest: ready', () => p.getByRole('button', { name: /ready|Skip/i }).first().click());
+for (let i = 0; i < 3 && !(await resting()); i++) await move('log the next set (superset partner)', () => at(p.getByRole('button', { name: /^Log set/ })));
+await move('rest: ready', () => at(p.getByRole('button', { name: /ready|Skip/i }).first()));
 
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 const worst = Math.max(0, ...rows.map((r) => r.worst ?? 0));

@@ -13,7 +13,8 @@
 
    The exercise page (.ex-*): the TV's frame, one height in every face (the TV, the sheen skeleton in the TV's own
    blocks while it finds its film, or the frame at rest with one line when there is none), the form, the muscles,
-   your history as aligned set cells. */
+   your history as aligned set cells. Opened offline there is no frame: one line beside Form's heading (.ex-away),
+   which offers the demo once the connection is back (.ex-show). */
 
 /* ---------------------------------------------------------------------------------------------------------------
    Settings
@@ -106,17 +107,20 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 
 /* ---------- the recovery code: Martian Mono on a fixed grid of four-character cells ---------- */
 /* the id's cells and a narrow one for the dash on the first line, a step down, then the secret four to a line. Every
-   cell is 4ch and never breaks, so masking and showing never move a thing, and nothing wraps */
-.st-code { display: grid; grid-template-columns: repeat(5, 4ch) 1ch; gap: 2px 10px; justify-content: start; margin-top: 12px;
+   cell is 4ch and never breaks, so masking and showing never move a thing, and nothing wraps (the widest line, five
+   groups and the dash, is 239 px: the text column is 244 at 360) */
+.st-code { display: grid; grid-template-columns: repeat(5, 4ch) calc(1ch + 6px); gap: 2px 10px; justify-content: start; margin-top: 12px;
   font-family: var(--mono); font-stretch: 80%; font-size: 14px; line-height: 22px; font-weight: 450; letter-spacing: 0; color: var(--bone);
   cursor: text; user-select: all; -webkit-user-select: all; }
 .st-code > span { white-space: nowrap; }
-.st-code .st-code-dash { justify-self: start; color: var(--dim); text-align: center; }
-/* the secret's first line stands 6 px clear of the id's, so the code reads as its two parts */
-.st-code > .st-code-secret { margin-top: 6px; }
+/* the joint: 16 px off the id's last group (the groups are 10 apart), so it is not read as a hyphen at a line end */
+.st-code .st-code-dash { justify-self: start; margin-left: 6px; color: var(--dim); text-align: center; }
+/* the secret stands a clear step below the id (16 px, against the 2 px between its own lines): two blocks, not a wrap */
+.st-code > .st-code-secret { margin-top: 14px; }
 /* hidden: four dots a group, in concrete, and nothing to select */
 .st-code.is-masked { color: var(--concrete); cursor: default; user-select: none; -webkit-user-select: none; }
-.st-code-actions { margin-top: 10px; }
+/* the actions stand as far below the code as its two parts stand apart, so the secret is never read with the buttons */
+.st-code-actions { margin-top: 16px; }
 .st-copy { min-width: 112px; }
 .st-show { min-width: 64px; }
 .st-code-field { font-family: var(--mono); font-stretch: 80%; font-size: 15px; letter-spacing: 0.02em; }
@@ -175,6 +179,10 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 /* ---------------------------------------------------------------------------------------------------------------
    The exercise page
    --------------------------------------------------------------------------------------------------------------- */
+/* the browser's own scroll anchoring is off here, as on Today, Week and History: the frame's glide (ExerciseDetail.tsx)
+   moves the page under the frame itself, and a frame opened on request must open where it was asked for, not above
+   the screen */
+.ex-page { overflow-anchor: none; }
 /* positioned, so the page under the frame can measure where it stands (the glide in ExerciseDetail.tsx) */
 .ex-cols { position: relative; display: grid; gap: 32px; }
 .ex-side { display: grid; gap: 32px; align-content: start; }
@@ -216,7 +224,13 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 
 .ex-sec { display: grid; gap: 12px; min-width: 0; }
 .ex-sec .t-heading { color: var(--bone); }
-.ex-head { position: relative; display: flex; align-items: center; min-height: 22px; }
+.ex-head { position: relative; display: flex; align-items: baseline; min-height: 22px; }
+/* opened offline: no frame; the line where the frame would be says why, on the heading's baseline at the right, and
+   once the connection is back it offers the demo. That action is a 44 px quiet button whose box reaches into the
+   space around the 22 px heading (and its word to the column's edge), so the heading row never changes height. */
+.ex-head-end { display: flex; align-items: baseline; min-width: 0; margin-left: auto; padding-left: 16px; }
+.ex-away { color: var(--concrete); text-align: right; }
+.ex-show { margin-block: -11px; margin-right: -12px; }
 
 /* the form: tempo as a labelled row, then the cues, then the one rule that keeps the back safe */
 .ex-spec { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); }

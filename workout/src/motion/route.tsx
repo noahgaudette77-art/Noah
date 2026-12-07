@@ -38,7 +38,7 @@
 //   <span {...sharedTo('title')}>                     its counterpart on the page it opens
 // One element at most travels across a cut.
 import { animate } from 'framer-motion';
-import { type ReactNode, createContext, startTransition, useContext, useEffect, useRef, useState } from 'react';
+import { type ReactNode, createContext, startTransition, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CUT_ANGLE, duration, ease, lastTap, ms, reducedMotion } from './tokens';
 import { PRESSABLE } from './press';
 import './route.css';
@@ -139,9 +139,12 @@ const nearTap = (el: Element) => {
   const r = el.getBoundingClientRect();
   return Math.hypot(Math.max(r.left - lastTap.x, 0, lastTap.x - r.right), Math.max(r.top - lastTap.y, 0, lastTap.y - r.bottom));
 };
-/** the tagged sources on this page that lead to `to`, nearest the tap first */
+/** the tagged sources on the page on stage that lead to `to`, nearest the tap first (pages kept off stage are never
+ *  searched: their layout is skipped, and measuring them would force it) */
 function sources(slot: SharedSlot, to: string) {
-  return [...document.querySelectorAll<HTMLElement>('[data-shared-src]')]
+  const root = stage();
+  if (!root) return [];
+  return [...root.querySelectorAll<HTMLElement>('[data-shared-src]')]
     .filter((el) => el.dataset.sharedSrc === `${slot}|${to}` && onScreen(el))
     .sort((a, b) => nearTap(a) - nearTap(b));
 }
@@ -159,22 +162,35 @@ function landing(slot: SharedSlot) {
 type Face = { cap: number; base: number };
 type Carry = { slot: SharedSlot; el: HTMLElement; box: DOMRect; face: Face | null };
 let pen: CanvasRenderingContext2D | null | undefined;
-/** The face a traveller wears: its cap height from the font itself, its baseline from a probe set on it. */
+/**
+ * The face a traveller wears: its cap height and its first baseline, from the font's own metrics. Nothing is added to
+ * the page to find them (a probe would change the document twice inside the cut, and each change costs a style pass).
+ * An inline box ends at its content area, the font's descent below its last baseline; a box of its own (a block, an
+ * inline-block) has its lines under its padding and border, each with half the leading above its content area.
+ */
 function faceOf(el: HTMLElement): Face | null {
   const cs = getComputedStyle(el);
   const size = parseFloat(cs.fontSize) || 16;
   if (pen === undefined) pen = document.createElement('canvas').getContext('2d');
-  let cap = size * 0.7;
+  let cap = size * 0.7, asc = size * 0.92, desc = size * 0.24;
   if (pen) {
     pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     const m = pen.measureText('H');
     if (m.actualBoundingBoxAscent > 0) cap = m.actualBoundingBoxAscent;
+    if (m.fontBoundingBoxAscent > 0) { asc = m.fontBoundingBoxAscent; desc = m.fontBoundingBoxDescent; }
   }
-  const probe = document.createElement('span');
-  probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-  el.appendChild(probe);
-  const base = probe.getBoundingClientRect().top - el.getBoundingClientRect().top;
-  probe.remove();
+  // the baseline of its last line, as a mark set at the end of it would sit (a title of two lines lands on its second)
+  const h = el.getBoundingClientRect().height;
+  let base: number;
+  if (cs.display === 'inline') base = h - desc;
+  else {
+    const lh = parseFloat(cs.lineHeight);
+    const line = Number.isFinite(lh) ? lh : asc + desc;
+    const top = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0);
+    const inner = h - top - (parseFloat(cs.paddingBottom) || 0) - (parseFloat(cs.borderBottomWidth) || 0);
+    const lines = Math.max(1, Math.round(inner / line));
+    base = top + (lines - 1) * line + (line - asc - desc) / 2 + asc;
+  }
   return Number.isFinite(base) ? { cap, base } : null;
 }
 /** Before the old page is captured: name the one thing that leaves with you. */
@@ -278,9 +294,12 @@ function raise(el: HTMLElement, from: DOMRect) {
   });
 }
 
-/** Arrival animations finish on the spot: the page is complete behind the edge. */
-function settle() {
-  for (const a of document.getAnimations()) {
+/** Arrival animations finish on the spot: the page is complete behind the edge. Only the page reached is asked (the
+ *  pages kept off stage hold animations of their own that are not this cut's business), and only once everything
+ *  else in the cut's update has been done, so the one style pass it needs is the frame's own. */
+function settle(root: Element | null) {
+  if (!root || typeof root.getAnimations !== 'function') return;
+  for (const a of root.getAnimations({ subtree: true })) {
     if (typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation && ARRIVALS.has(a.animationName)) { try { a.finish(); } catch { /* an endless one */ } }
   }
 }
@@ -324,10 +343,13 @@ function ensureEdge() {
 /** A sheet or another layer drawn straight into <body>, above the page: it is cut away with the page it belongs to. */
 function overlay() {
   for (const el of [...document.body.children].reverse()) {
-    if (el instanceof HTMLElement && el.id !== 'root' && el !== edge && !el.classList.contains('cut-line') && !el.classList.contains('cut-ghost') && getComputedStyle(el).position === 'fixed' && onScreen(el)) return el;
+    // the app itself, the cut's own layers and anything that draws nothing are passed over before any style is read
+    if (!(el instanceof HTMLElement) || el.id === 'root' || el === edge || el.classList.contains('cut-line') || el.classList.contains('cut-ghost') || NOT_DRAWN.has(el.tagName)) continue;
+    if (getComputedStyle(el).position === 'fixed' && onScreen(el)) return el;
   }
   return null;
 }
+const NOT_DRAWN = new Set(['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'TEMPLATE', 'META'])
 
 // ---- geometry. The edge is the line through (X, 0) and (X - D, H): it leans CUT_ANGLE off vertical, top to the
 // right, and X runs from the left of the wipe to its right plus the lean, so it enters and leaves by a corner. ----
@@ -408,7 +430,7 @@ function ghostCut(cut: Cut, commit: () => void, page: HTMLElement) {
   page.parentElement?.appendChild(ghost);
 
   committing = true;
-  try { commit(); settle(); } finally { committing = false; }
+  try { commit(); settle(which()); } finally { committing = false; }
   const next = which();
   const nb = next?.getBoundingClientRect();
   const draw = (p: number) => {
@@ -438,7 +460,9 @@ let tapOn: { el: HTMLElement; x: number; y: number; id: number } | null = null;
 let tapsReady = false;
 /** The control under (x, y) on the live page: the tab bar and the rail first, then the page being revealed. */
 function controlAt(x: number, y: number): HTMLElement | null {
-  const roots = [...document.querySelectorAll<HTMLElement>('[data-cut-hold]'), document.documentElement.dataset.cutPage === 'shell' ? shell() : stage()];
+  // the tab bar and the rail first, then the page being revealed; pages kept off stage are never searched (measuring
+  // them would force the layout the browser skips for them)
+  const roots = [...document.querySelectorAll<HTMLElement>('[data-cut-hold]'), stage()];
   for (const root of roots) {
     if (!root) continue;
     let best: HTMLElement | null = null, area = Infinity;
@@ -499,7 +523,7 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
     // underneath from the first frame, and the still fades out at `fast`. No frame is ever empty.
     const fade = reduced && !still ? stillOf(nav.bar ? stage() : shell() ?? stage()) : null;
     committing = !still;
-    try { commit(); if (!still) settle(); } finally { committing = false; }
+    try { commit(); if (!still) settle(nav.bar ? stage() : shell() ?? stage()); } finally { committing = false; }
     if (fade) {
       const a = typeof fade.animate === 'function' ? fade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms.fast, easing: 'linear', fill: 'forwards' }) : null;
       if (a) a.finished.then(() => fade.remove(), () => fade.remove()); else fade.remove();
@@ -545,7 +569,6 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
     committing = true;
     try {
       commit();
-      settle();
       // the name passes from the page you left to the page you reached
       root.dataset.cutPhase = 'in';
       const next = root.dataset.cutPage === 'shell' ? shell() : stage();
@@ -553,6 +576,7 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
       if (nb) setClip('in', nb, cut.dir > 0, f);
       if (over?.isConnected) root.dataset.cutOver = 'held';
       land(cut, nav, carried, f, box, nb);
+      settle(next);
     } finally { committing = false; }
   };
   let vt: ViewTransition;
@@ -584,51 +608,94 @@ export function useAfterCut(): boolean {
 // Is this page the one on screen? A page is mounted ahead of its cut, unseen (RouteStack below), where anything
 // that plays on arrival (a figure rolling in, a chart drawing, cells stamping) would be spent with no one watching.
 const OnStage = createContext(true);
+const OnStageNow = createContext(true);
 /**
  * False while the page this is called from is being prepared off screen for its cut; true once it is the page on
  * screen (and always true outside a page). Anything that plays an arrival decides whether to play it only once
  * this is true: `const on = useOnStage(); useLayoutEffect(() => { if (!on) return; ... }, [on])`.
+ * It turns true inside the cut that brings the page on stage, and false once the cut that takes it away is over (so
+ * a page left is never rendered again under the edge).
  */
 export const useOnStage = () => useContext(OnStage);
+/** The same, but turning false inside the cut that takes the page away: for what must leave with its page at once
+ *  (a sheet drawn over it). */
+export const useOnStageNow = () => useContext(OnStageNow);
 
-/** A page in the stack: the one on screen (`stage`), or the one being prepared for the next cut (`ahead`). */
-export type StackPage = { id: string; node: ReactNode; role: 'stage' | 'ahead'; onReady?: () => void };
+/**
+ * A page in the stack: the one on screen (`stage`), the one being prepared for the next cut (`ahead`), or one kept
+ * mounted off screen (`kept`: a tab visited before, standing for its next visit, or a page on its way out, which goes
+ * once the app is idle). A kept page is skipped by the browser's style and layout (route.css, content-visibility) and
+ * is never measured; when a move asks for it, it is made `ahead` (laid out again where it will stand, unseen) and the
+ * cut only swaps it in.
+ */
+export type StackPage = { id: string; node: ReactNode; role: 'stage' | 'ahead' | 'kept'; onReady?: () => void };
 
 const ROLE = {
   stage: { 'data-route-stage': '', className: 'relative' },
   ahead: { 'data-route-ahead': '', className: 'route-ahead', 'aria-hidden': true },
+  kept: { 'data-route-kept': '', className: 'route-kept', 'aria-hidden': true },
 } as const;
 
 /**
- * Tells whoever is waiting that the page above it is in the document. It says so at once: the cut that follows waits
- * one frame for its first picture anyway, and that frame styles and lays the page out where it stands, so no frame is
- * spent waiting on nothing. A page prepared ahead of its click (a finger on a tab) has said so long before.
+ * Tells whoever is waiting that the page above it is standing: in the document, styled and laid out where it will
+ * stand. That is done in a task of its own right after the commit (a read of the layout does it), so the cut that
+ * follows starts on a page whose own work is done and its first frames carry nothing but the swap. The task is posted
+ * on a message channel, not a timer or a frame: a browser holds timers back for the first 100 ms of a touch (in case
+ * it becomes a scroll), and may draw no frame then either, and that is exactly when a finger on a tab is preparing
+ * the page. A page prepared ahead of its click has said so long before the finger lifts.
  */
 function Ready({ then }: { then: () => void }) {
   const cb = useRef(then);
   cb.current = then;
-  useEffect(() => { cb.current(); }, []);
+  useLayoutEffect(() => {
+    let live = true, laid = false;
+    const ch = new MessageChannel();
+    // two tasks: the first lays the page out, the second says so (and the cut that may follow starts in a task of its own)
+    ch.port1.onmessage = () => {
+      if (!live) return;
+      if (!laid) { laid = true; void document.body.offsetWidth; ch.port2.postMessage(null); return; }
+      ch.port1.close();
+      cb.current();
+    };
+    ch.port2.postMessage(null);
+    return () => { live = false; ch.port1.close(); };
+  }, []);
   return null;
 }
 
 /**
- * The pages. Normally one: the page on screen. While a move is being prepared there are two: the next page is
- * mounted behind it, unseen, at the same width, in a transition React can spread over as many frames as it needs
- * (from the finger's pointerdown on a tab: router.ts, prepareMove). When it is ready the cut starts, and its update
- * only swaps which of the two is the stage: nothing is rendered or laid out under the edge. A page keeps its place and
- * its state when it goes from prepared to on screen. The cut itself is drawn on snapshots, never on these elements;
- * the stage's empty first child holds the new page's place in the paint order.
+ * The pages. Normally the page on screen, and the tabs visited before, kept mounted off screen. While a move is being
+ * prepared the page it is headed for is `ahead`: mounted behind the page on screen, unseen, at the same width, in a
+ * transition React can spread over as many frames as it needs (from the finger's pointerdown: router.ts,
+ * prepareMove), or, for a kept page, simply let back into style and layout. When it stands the cut starts, and its
+ * update only swaps which page is the stage: nothing is rendered or laid out under the edge. A page keeps its place and
+ * its state when it goes from prepared to on screen, and from on screen to kept. The cut itself is drawn on snapshots,
+ * never on these elements; the stage's empty first child holds the new page's place in the paint order. All the pages
+ * share one grid cell, so a page is laid out off screen exactly as it will stand.
  */
 export function RouteStack({ pages }: { pages: StackPage[] }) {
+  return <div className="route-stack">{pages.map((p) => <Page key={p.id} page={p} />)}</div>;
+}
+
+function Page({ page: p }: { page: StackPage }) {
+  const stage = p.role === 'stage';
+  // On stage at once; off stage once the cut that takes the page away is over. Whatever the page left has to say about
+  // leaving (a figure's state, an arrival given up) is said on a still screen: nothing is rendered between the cut's
+  // update and the picture the browser takes of the new page, which would hold that picture back by a frame.
+  const [told, setTold] = useState(stage);
+  useEffect(() => {
+    if (stage === told) return;
+    return afterCut(() => startTransition(() => setTold(stage)));
+  }, [stage, told]);
   return (
-    <div className="route-stack">
-      {pages.map((p) => (
-        <div key={p.id} {...ROLE[p.role]}>
-          {p.role === 'stage' && <i data-cut-slot aria-hidden="true" />}
-          <OnStage.Provider value={p.role === 'stage'}>{p.node}</OnStage.Provider>
-          {p.role === 'ahead' && p.onReady ? <Ready then={p.onReady} /> : null}
-        </div>
-      ))}
+    <div {...ROLE[p.role]}>
+      {/* every page has its slot from the start, so making a page the stage adds nothing to the document (an element
+          added there would restyle the page inside the cut); only the stage's slot is ever named (route.css) */}
+      <i data-cut-slot aria-hidden="true" />
+      <OnStageNow.Provider value={stage}>
+        <OnStage.Provider value={stage || told}>{p.node}</OnStage.Provider>
+      </OnStageNow.Provider>
+      {p.role === 'ahead' && p.onReady ? <Ready then={p.onReady} /> : null}
     </div>
   );
 }

@@ -1810,6 +1810,17 @@
       "cost": "free",
       "updated": "2026-12-05",
       "note": "lamp straight overhead, satin metal, a blood enamel ring; graded to matte brass with the lamp's falloff, depitted; no turntable"
+    },
+    "obj-render-medal-iron-plain": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
+      "source": "assets/objects/medal-iron.glb",
+      "files": [
+        "assets/objects/renders/medal-iron-plain.webp",
+        "assets/objects/renders/medal-iron-plain@512.webp"
+      ],
+      "note": "the unearned medal: the iron blank with no enamel, lamp straight overhead, satin metal; depitted, no grade",
+      "cost": "free",
+      "updated": "2026-12-07"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."

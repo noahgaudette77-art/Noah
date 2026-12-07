@@ -163,11 +163,13 @@ export function PageHeader({ eyebrow, line, title, right, back, barTitle, childr
       for (const el of [hd, b]) for (const [k, n] of Object.entries(v)) el.style.setProperty(k, String(n));
       refreshScroll();
     };
-    set();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set);
-    ro?.observe(t);
-    ro?.observe(hd);
-    return () => ro?.disconnect();
+    // measured in the observer's reports, the first of which comes after the browser's own layout and before the frame
+    // is painted: a page being mounted (off screen, ahead of its cut) is never made to lay itself out early for it
+    if (typeof ResizeObserver === 'undefined') { const r = requestAnimationFrame(set); return () => cancelAnimationFrame(r); }
+    const ro = new ResizeObserver(set);
+    ro.observe(t);
+    ro.observe(hd);
+    return () => ro.disconnect();
   }, [title]);
   const goBack = (e: React.MouseEvent) => { e.preventDefault(); if (back) { history.length > 1 ? history.back() : navigate(back); } };
   return (

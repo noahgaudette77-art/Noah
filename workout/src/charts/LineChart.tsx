@@ -2,13 +2,19 @@
 //
 // The furniture is gone: no y-axis column, no gridlines, no ticks. The line takes the full width. What stays is the
 // least that reads it: a baseline; one or two faint labelled guides (the start weight and the goal, each drawn only
-// when it falls inside the frame), their words at the left in Martian Mono; the range's first date and "Today" under
-// the plot; one 2 px bone line with the latest reading as an amber dot, its value written beside it; an optional thin
-// dim comparison (the plan) labelled on its own stroke.
+// when it falls inside the frame), their words in Martian Mono at an end of the guide: the left end when the words
+// stand clear of the line there, the right end otherwise, and never within 24 px of the latest reading (the start
+// guide begins on the line's first reading, so its words usually stand at the right; the goal's at the left, where
+// the plan is far above it); the range's first date and "Today" under the plot; one 2 px bone line with the latest
+// reading as an amber dot, its value written beside it; an optional thin dim comparison (the plan) labelled on its
+// own stroke. Words on one line keep 24 px between them, so two words never read as one.
 //
 //   arrival      first reveal in a session only (arrive.ts): the frame stands through the cut; once the edge has
 //                passed the line draws (slow, weight), the dot lands at its end, then the plan comes up (fast)
-//   range change the frame holds; the line, the guides and the dot move (settle, weight)
+//   range change the frame holds; the line, the guides and the dot move (settle, weight). The words go as the move
+//                starts (instant, lift), riding what they name while they fade; a word that meets another in flight is
+//                hidden at once, so text never crosses text; once the line has settled they come back in their new
+//                places (fast, weight)
 //   scrub        a finger, a pointer or the arrow keys: a hairline snaps to the nearest reading and a bone tag rides
 //                the lane above it with the date and the value; letting go, the tag fades and the latest is said again
 //   empty        the same frame and the same guides, with a dashed ghost from the start to the goal
@@ -84,19 +90,22 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
   // ---------- range change: the frame holds, the data layer travels (settle, weight) ----------
   const [view, setView] = useState<View>(target);
   const viewRef = useRef<View>(target);
+  // a range change in flight: the words are away (charts.css, data-moving) until the line has settled
+  const [moving, setMoving] = useState(false);
   useLayoutEffect(() => {
     const from = viewRef.current;
     const to: View = { x0: target.x0, x1: target.x1, y0: target.y0, y1: target.y1 };
     const same = from.x0 === to.x0 && from.x1 === to.x1 && from.y0 === to.y0 && from.y1 === to.y1;
-    if (same) return;
-    if (reducedMotion() || typeof requestAnimationFrame === 'undefined') { viewRef.current = to; setView(to); return; }
+    if (same) { setMoving(false); return; }
+    if (reducedMotion() || typeof requestAnimationFrame === 'undefined') { viewRef.current = to; setView(to); setMoving(false); return; }
+    setMoving(true);
     let raf = 0, t0 = 0;
     const tick = (t: number) => {
       if (!t0) t0 = t;
       const k = Math.min(1, (t - t0) / ms.settle), e = weight(k);
       const v = k >= 1 ? to : { x0: from.x0 + (to.x0 - from.x0) * e, x1: from.x1 + (to.x1 - from.x1) * e, y0: from.y0 + (to.y0 - from.y0) * e, y1: from.y1 + (to.y1 - from.y1) * e };
       viewRef.current = v; setView(v);
-      if (k < 1) raf = requestAnimationFrame(tick);
+      if (k < 1) raf = requestAnimationFrame(tick); else setMoving(false);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -147,11 +156,12 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
   const guideYs = guides.filter((g) => g.y >= target.y0 - 1e-6 && g.y <= target.y1 + 1e-6).map((g) => ty(g.y));
   const clearOfStrokes = (b: Box, pad = 3) => !touches(mainT, b, pad) && !(cmpT.length > 1 && touches(cmpT, b, 2)) && !(ghostT.length && touches(ghostT, b, 2));
   const inPlot = (b: Box) => b.x >= 0 && b.x + b.w <= pw + 0.5 && b.y >= TOP - 2 && b.y + b.h <= base;
-  const apart = (b: Box) => !taken.some((t) => b.x < t.x + t.w + 16 && b.x + b.w + 16 > t.x && b.y < t.y + t.h + 2 && b.y + b.h + 2 > t.y);
+  // words that share a line keep 24 px between them, so two words never read as one ("224.6  Start 225.0")
+  const apart = (b: Box, gap = 24) => !taken.some((t) => b.x < t.x + t.w + gap && b.x + b.w + gap > t.x && b.y < t.y + t.h + 2 && b.y + b.h + 2 > t.y);
   const offGuides = (b: Box) => !guideYs.some((y) => y > b.y + 1 && y < b.y + b.h - 1);
   /** 24 px or more from the latest reading's dot: a word never stands by a point it does not name */
   const farFromDot = (b: Box) => !dotT || Math.hypot(Math.max(b.x - dotT[0], 0, dotT[0] - (b.x + b.w)), Math.max(b.y - dotT[1], 0, dotT[1] - (b.y + b.h))) >= 24;
-  const free = (b: Box, pad = 3) => inPlot(b) && clearOfStrokes(b, pad) && apart(b) && offGuides(b);
+  const free = (b: Box, pad = 3, gap = 24) => inPlot(b) && clearOfStrokes(b, pad) && apart(b, gap) && offGuides(b);
   const first = (tries: Box[]) => tries.find((b) => free(b)) ?? null;
 
   // the latest reading, said beside its dot: to its right when there is room for the word and 8 px more, otherwise to
@@ -179,8 +189,10 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
     const spot = (left: boolean, above: boolean): Box => ({ x: left ? 0 : pw - w, y: above ? gy - LABEL_H - 4 : gy + 4, w, h: LABEL_H });
     const order = [[true, true], [true, false], [false, true], [false, false]] as const;
     let at = order.find(([l, a]) => { const b = spot(l, a); return free(b) && farFromDot(b); });
+    // a narrow phone: no end keeps 24 px from the other words on its line, so 16 will do before a stroke is crossed
+    at ??= order.find(([l, a]) => { const b = spot(l, a); return free(b, 3, 16) && farFromDot(b); });
     // nowhere clear of the strokes: the first end that is at least away from the dot and the other words
-    at ??= order.find(([l, a]) => { const b = spot(l, a); return inPlot(b) && apart(b) && farFromDot(b); });
+    at ??= order.find(([l, a]) => { const b = spot(l, a); return inPlot(b) && apart(b, 16) && farFromDot(b); });
     if (at) taken.push(spot(at[0], at[1]));
     guideLabels.push({ y: sy(g.y), at: at ? { left: at[0], above: at[1] } : null, text: g.label, w });
   }
@@ -237,9 +249,23 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
     return { x: clamp(main[cur][0] - w / 2, 0, pw - w), w, text, date };
   })();
 
+  // every word where it stands in this frame. In flight they ride what they name; one that meets another is hidden at
+  // once (it would draw text over text), the rest fade on the move's own clock (charts.css)
+  const words: { key: string; cls: string; x: number; y: number; w: number; text: string; hit?: boolean }[] = [];
+  for (const g of guideLabels) if (g.at) words.push({ key: `g:${g.text}`, cls: 'chart-label', x: g.at.left ? 0 : pw - g.w, y: g.at.above ? g.y - LABEL_H - 4 : g.y + 4, w: g.w, text: g.text });
+  if (cmpBox) words.push({ key: 'cmp', cls: 'chart-label is-dim chart-late', x: cmpBox.x, y: cmpBox.y, w: cmpW, text: compare!.label! });
+  if (last && main[latest]) words.push({ key: 'last', cls: 'chart-last', x: main[latest][0] + last.dx, y: main[latest][1] + last.dy, w: last.w, text: last.text });
+  for (const t of under) words.push({ key: `x:${t.label}`, cls: 'chart-x', x: t.left, y: base + 7, w: t.w, text: t.label });
+  if (moving) {
+    for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {
+      const a = words[i], b = words[j];
+      if (a.x < b.x + b.w + 2 && a.x + a.w + 2 > b.x && a.y < b.y + LABEL_H && a.y + LABEL_H > b.y) a.hit = b.hit = true;
+    }
+  }
+
   const live = byKey && sel != null ? `${points[sel].label}, ${fmt(points[sel].y)}${unit ? ` ${unit}` : ''}` : '';
   return (
-    <div ref={root} className={`chart ${className}`} style={{ height } as CSSProperties} data-scrub={scrubbing ? '' : undefined} role="group" aria-label={label}>
+    <div ref={root} className={`chart ${className}`} style={{ height } as CSSProperties} data-scrub={scrubbing ? '' : undefined} data-moving={moving ? '' : undefined} role="group" aria-label={label}>
       {pw > 0 && (
         <>
           <svg className="chart-svg" width={pw} height={height} viewBox={`0 0 ${pw} ${height}`} aria-hidden="true" focusable="false">
@@ -257,10 +283,7 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
           </svg>
 
           <div className="chart-text" aria-hidden="true">
-            {guideLabels.map((g) => g.at && <span key={g.text} className="chart-label t-data-s" style={{ left: g.at.left ? 0 : pw - g.w, top: g.at.above ? g.y - LABEL_H - 4 : g.y + 4 }}>{g.text}</span>)}
-            {cmpBox && <span className="chart-label is-dim chart-late t-data-s" style={{ left: cmpBox.x, top: cmpBox.y }}>{compare!.label}</span>}
-            {last && main[latest] && <span className="chart-last t-data-s" style={{ left: main[latest][0] + last.dx, top: main[latest][1] + last.dy }}>{last.text}</span>}
-            {under.map((t) => <span key={t.label} className="chart-x t-data-s" style={{ left: t.left, top: base + 7 }}>{t.label}</span>)}
+            {words.map((w) => <span key={w.key} className={`${w.cls} t-data-s${w.hit ? ' is-hit' : ''}`} style={{ left: w.x, top: w.y }}>{w.text}</span>)}
             {tag && (
               <span className="chart-tag t-data-s" style={{ transform: `translate3d(${tag.x.toFixed(1)}px, 0, 0)`, width: tag.w }}>
                 <span className="chart-tag-in"><span className="chart-tag-date">{tag.date}</span>{tag.text}</span>

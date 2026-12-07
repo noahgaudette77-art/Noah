@@ -12,10 +12,10 @@
 //         public/assets/objects/renders/<id>@512.webp    512x512, alpha
 //         public/assets/objects/renders/<id>-spin.webp   only for an id with `spin: true` (none now: a medal is
 //                                                        struck, not turned): 6x4 cells of 320 px, 24 frames
-// The two medals are post-processed (`post`): their raw renders go to tools/.raw/renders, and tools/grade-brass.py
-// then writes the shipped files (and their manifest entries) from them. `node tools/render-objects.mjs medal-iron
-// medal-brass` does both; by hand it is
-//   RENDER_OUT=tools/.raw/renders node tools/render-objects.mjs medal-iron medal-brass
+// The three medal stills are post-processed (`post`): their raw renders go to tools/.raw/renders, and
+// tools/grade-brass.py then writes the shipped files (and their manifest entries) from them. `node
+// tools/render-objects.mjs medal-iron medal-brass medal-iron-plain` does both; by hand it is
+//   RENDER_OUT=tools/.raw/renders node tools/render-objects.mjs medal-iron medal-brass medal-iron-plain
 //   python3 -I tools/grade-brass.py tools/.raw/renders public/assets/objects/renders
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -56,6 +56,8 @@ const MEDAL = { rig: 'flat', fill: 0.8, lamp: OVERHEAD, cards: [], mat: { rough:
 export const RENDERS = {
   'medal-iron': { src: 'assets/objects/medal-iron.glb', ...MEDAL },
   'medal-brass': { src: 'assets/objects/medal-brass.glb', ...MEDAL },
+  // the medal not earned yet: the same iron blank before its record's enamel is laid in (Medal.tsx earned={false})
+  'medal-iron-plain': { src: 'assets/objects/medal-iron.glb', ...MEDAL, enamel: null },
   seal: { src: 'assets/objects/seal.glb', rig: 'flat' }, // wax is not metal: the lamp alone
   trophy: { src: 'assets/objects/trophy.glb', rig: 'stand', turn: [0, 24, 0], fill: 1.3, look: [0, -0.01], cards: STAND_CARDS },
   // the blade's flat mirrors one small patch of the room: a tight panel puts the light on its tip, a cold one on its bevel

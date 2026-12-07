@@ -7,10 +7,10 @@
 /* ---------- the column ---------- */
 .ses { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 .ses-page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.ses-page[data-away] { visibility: hidden; }
-/* away, it hides at once: under reduced motion the app's rule (index.css) would give every property, visibility
-   included, a transition, and the page would show through the rest for a frame or two */
-.ses-page[data-away], .ses-page[data-away] * { transition: none !important; }
+/* While the rest is on screen the page steps aside, so the wall shows behind the clock: not drawn, not read out, and
+   no tap reaches it, while it stays laid out (it moves on to the next set unseen, so coming back costs nothing). No
+   rule here reaches into the page's elements: one that did would restyle every one of them in the cut's own frame. */
+.ses-page[data-away] { visibility: hidden; transition: none; }
 
 /* ---------- the header: 108 px and the safe area. Name, set, the running clock, one progress device ---------- */
 .ses-head { position: sticky; top: 0; z-index: 40; flex: none; padding-top: calc(8px + var(--safe-t)); }
@@ -45,6 +45,8 @@
 /* a fixed box: open it holds "Form", folded "Form" and the tempo; the box never moves when the line comes and goes */
 .ses-strip-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; height: 40px; }
 .ses-strip-text > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* open, the strip is the TV's name; folded, it carries the tempo under it (the line is kept, hidden, not removed) */
+.ses-strip[aria-expanded='true'] .ses-strip-text > .t-body-2 { display: none; }
 .ses-strip-name { font-family: var(--sans); font-size: 13px; line-height: 1.3; font-weight: 500; color: var(--concrete); }
 .ses-strip-text > .t-body-2 { color: var(--bone); font-weight: 500; }
 .ses-strip-chev { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--concrete); transition: transform var(--dur-base) var(--ease-weight); }
@@ -53,9 +55,20 @@
 .ses-tv { position: absolute; inset: 64px 0 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-m); scrollbar-width: none; }
 .ses-tv::-webkit-scrollbar { display: none; }
 .ses-tv[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+/* a pair's two TVs: the one for the exercise on screen is shown; the other is not laid out and asks for nothing */
+.ses-reel:not([data-on]) { display: none; }
+/* Opened by hand where the room the numerals leave cannot show the TV whole (a short screen): the TV opens as a panel
+   over the dock instead, its window reaching the dock's foot (--dock-h, measured by Workout.tsx), above the dock, and
+   the dock steps aside under it: out at `fast` before the panel comes in, back at `base` once it has gone (at once
+   when a finger on Log set folds it). Nothing below the dock moves. */
+.ses-stage[data-over] > .ses-tv { z-index: 2; bottom: calc(-1 * var(--dock-h, 0px)); }
+.ses-dock[data-under] { opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-lift), visibility 0s linear var(--dur-fast); }
+.ses-dock[data-snap] { transition: none; }
 
 /* ---------- the dock: coach line, set chips, the numerals ---------- */
-.ses-dock { flex: none; display: grid; gap: 12px; padding-top: 4px; }
+/* (it comes back from under the form panel once the panel has gone: base, after fast) */
+.ses-dock { flex: none; display: grid; gap: 12px; padding-top: 4px; transition: opacity var(--dur-base) var(--ease-weight) var(--dur-fast); }
 .ses-coach { font-family: var(--sans); font-size: 16px; line-height: 1.35; font-weight: 500; letter-spacing: -0.008em; color: var(--bone); text-wrap: balance; }
 .ses-coach + .t-label { margin-top: -8px; }
 
@@ -74,6 +87,11 @@
 /* the finger is down on Log set: the chip fills, bone for one frame, then iron with its figures */
 .ses-chip.is-touch { background: var(--bone); color: var(--ink); box-shadow: none; }
 .ses-chip.is-touch :is(.ses-chip-u, .ses-chip-x) { color: var(--ink); }
+/* Every chip holds the same parts (Workout.tsx, SetChips): its number, its figures, the notch and the strike, and its
+   state shows the ones that apply. A touch, a log or a move to a pair's other exercise then changes classes and text,
+   never which elements are in the page: an element added or removed anywhere makes this browser restyle the whole
+   document (a :has() rule elsewhere in the app), and those frames must stay quick. */
+.ses-chip:is(.is-done, .is-touch) > .ses-chip-n, .ses-chip:not(.is-done, .is-touch) > .ses-chip-fig { display: none; }
 /* two lines: the weight and its unit, then the reps. Figures in the data face, units in the label style. */
 .ses-chip-fig { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 17px; }
 .ses-chip-fig > span { display: inline-flex; align-items: baseline; }
@@ -82,7 +100,8 @@
 .ses-chip-x { margin-right: 3px; color: var(--concrete); }
 /* a logged set wears a 1.5 px soot notch on the blade's angle, cut through its corner (DESIGN.md section 5) */
 .ses-notch { position: absolute; top: 0; right: 8px; width: 1.5px; height: 13px; background: var(--soot); pointer-events: none;
-  transform: rotate(var(--cut-angle)); transform-origin: 50% 0; }
+  transform: rotate(var(--cut-angle)); transform-origin: 50% 0; visibility: hidden; }
+.ses-chip:is(.is-done, .is-touch):not([data-record]) > .ses-notch { visibility: visible; }
 /* the strike: at the moment of logging the blade's 2 px --cut line is drawn across that corner (on the notch's own
    line, from above the chip's edge) and goes, leaving the notch. Driven by Workout.tsx; at rest it is not there. */
 .ses-strike { position: absolute; top: -5px; right: 6.7px; width: 2px; height: 20px; background: var(--cut); box-shadow: 0 0 3px rgb(255 42 47 / 0.9);
@@ -124,7 +143,8 @@
    action stays as it was, lit: it is a guard, not a state to read. */
 .ses-bar > .btn[data-slot='locked'] { pointer-events: none; }
 /* and whatever stands in the slot meanwhile (the rest's I'm ready, the record's Continue) is covered by nothing */
-.ses-guard { position: fixed; left: 0; right: 0; bottom: 0; z-index: 82; height: calc(96px + var(--safe-b)); }
+.ses-guard { position: fixed; left: 0; right: 0; bottom: 0; z-index: 82; height: calc(96px + var(--safe-b)); display: none; }
+.ses-guard[data-on] { display: block; }
 
 /* ---------- a superset's two exercises: an iron track, the bone thumb slides between them (base, weight) and
    carries their words in ink; the words ride the other way by the same amount. Two transforms, nothing else. ---------- */
@@ -159,9 +179,21 @@ html[data-press-ready] .ses-pair .seg-item[aria-selected='true'][data-pressed] {
 /* ---------- rest: the clock, one ring, one action ---------- */
 .rest { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   padding-top: calc(16px + var(--safe-t)); }
+/* built before it is shown (Workout.tsx, RestSlot): added unseen with its contents skipped by style and layout, then
+   styled and laid out unseen, where it waits for each rest, so the cut into rest only has to show it. Unseen, it takes
+   no tap and is not read out (visibility). These rules reach no further than the rest itself, so a change of state
+   restyles one element (visibility is inherited the cheap way). */
+.rest[data-view='off'] { visibility: hidden; content-visibility: hidden; }
+.rest[data-view='staged'] { visibility: hidden; }
 .rest-col { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; max-width: 30rem; margin-inline: auto; }
 .rest-next { display: grid; gap: 2px; min-height: 56px; padding-bottom: 12px; box-shadow: inset 0 -1px 0 var(--line); }
 .rest-next > .t-heading { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* nothing comes next: the row keeps its place and its rule, its lines are hidden */
+.rest-next[data-empty] > * { visibility: hidden; }
+.rest-done:not([data-on]) { display: none; }
+/* the close of a block is stamped as the rest lands: the icons' own stamp, once the edge that brings the rest has
+   passed (a cut is `settle` long) */
+.rest[data-view='in'] .rest-done[data-on] > .ir-icon { animation: ir-stamp var(--dur-base) var(--ease-weight) var(--dur-settle) backwards; }
 .rest-mid { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-block: 16px 24px; }
 .rest-word { text-align: center; }
 /* the ring, then its two adjusters in one row under it: 56 px, round, 16 px apart, 16 px below the ring */
@@ -245,4 +277,8 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .ses-seg > span > i, .ses-strip-chev, .ses-pair-thumb, .ses-pair-ink { transition: none; }
+  /* The app's rule (index.css) gives every property of every element a 0.01 ms transition here, visibility included,
+     and a transition lasts at least a frame: the page would show through the rest for one, the rest would linger over
+     the page for one, and the dock would wait out the panel's delays. None of them transitions. */
+  .ses-page[data-away] *, .rest, .rest *, .ses-dock, .ses-dock[data-under] { transition: none !important; }
 }

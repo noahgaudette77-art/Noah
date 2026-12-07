@@ -77,38 +77,55 @@ export function useWidth<T extends HTMLElement>(key?: string) {
       const v = Math.round(width);
       if (key && v > 0) widths.set(key, v);
       setW(v);
-      // layout is clean inside an observer's report: the one probe, once, costs no more than itself
-      const c = monoWidth();
-      setCw((was) => (Math.abs(was - c) > 0.05 ? c : was));
     };
-    if (typeof ResizeObserver === 'undefined') { read(el.clientWidth); return; }
+    // the advance: the face's own until it has been measured (once, after a layout the browser has done anyway)
+    const advance = (c: number) => setCw((was) => (Math.abs(was - c) > 0.05 ? c : was));
+    const stop = measureMono(advance);
+    if (typeof ResizeObserver === 'undefined') { read(el.clientWidth); return stop; }
     const ro = new ResizeObserver((es) => { const e = es[es.length - 1]; read(e.contentBoxSize?.[0]?.inlineSize ?? e.contentRect.width); });
     ro.observe(el);
-    // the face arriving changes the advance, not the width: read it again then
-    let live = true;
-    void document.fonts?.load('450 11.5px "Martian Mono Variable"').then(() => { if (live) setCw(monoWidth()); }, () => { /* the fallback width stands */ });
-    return () => { live = false; ro.disconnect(); };
+    return () => { stop(); ro.disconnect(); };
   }, [key]);
   return [ref, w, cw] as const;
 }
 
 /**
  * The advance of one Martian Mono character at the data-s size (11.5 px at 80% width): 7.13 px with the face loaded.
- * Measured once, the first time it is asked for with the face available (document.fonts.check; the document-wide
- * status can stay "loading" for ever while the TV's own faces wait to be used), on a probe in <body>, never on the
- * chart. Ask for it only where layout is already clean (an observer's report).
+ * Measured once, once the face is in, on a probe in <body> (never on a chart) that is read by a ResizeObserver: its
+ * report comes after a layout the browser does anyway, so the measure never forces one (asked for in the middle of a
+ * page being mounted, it would lay the whole page out on the spot).
  */
 const MONO_W = 7.13;
 let monoW = 0;
-export function monoWidth(): number {
-  if (monoW) return monoW;
-  if (typeof document === 'undefined' || !document.fonts?.check('450 11.5px "Martian Mono Variable"')) return MONO_W;
-  const s = document.createElement('span');
-  s.className = 't-data-s'; s.textContent = '0000000000';
-  s.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:pre;contain:layout style';
-  document.body.appendChild(s);
-  const w = s.getBoundingClientRect().width / 10;
-  s.remove();
-  monoW = w > 0 ? w : MONO_W;
-  return monoW;
+/** the advance as known now: measured, or the face's own */
+export function monoWidth(): number { return monoW || MONO_W; }
+const hearing = new Set<(w: number) => void>();
+let probing = false;
+/** Hear the measured advance (at once when it is known); returns a cancel. */
+export function measureMono(then: (w: number) => void): () => void {
+  if (monoW) { then(monoW); return () => {}; }
+  hearing.add(then);
+  if (!probing && typeof document !== 'undefined' && typeof ResizeObserver !== 'undefined') {
+    probing = true;
+    const face = '450 11.5px "Martian Mono Variable"';
+    const probe = () => {
+      const s = document.createElement('span');
+      s.className = 't-data-s'; s.textContent = '0000000000'; s.setAttribute('aria-hidden', 'true');
+      s.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:pre;contain:layout style;pointer-events:none';
+      const ro = new ResizeObserver((es) => {
+        const e = es[es.length - 1];
+        const w = (e.borderBoxSize?.[0]?.inlineSize ?? e.contentRect.width) / 10;
+        if (!(w > 0)) return;
+        ro.disconnect(); s.remove();
+        monoW = w;
+        for (const f of [...hearing]) f(monoW);
+        hearing.clear();
+      });
+      document.body.appendChild(s);
+      ro.observe(s);
+    };
+    // the face first: measured on a fallback it would be wrong for good
+    if (document.fonts?.load) void document.fonts.load(face).then(probe, probe); else probe();
+  }
+  return () => { hearing.delete(then); };
 }

@@ -292,10 +292,12 @@ function CopyCode({ code, onFail }: { code: string; onFail: () => void }) {
 
 /**
  * The recovery code in Martian Mono, on one fixed grid of four-character cells whatever its shape, shown or hidden:
- * the backup id's groups first (five to a line), ending with the dash in a narrow cell of its own (the restore field
- * reads `id-secret`, so the dash stays), then a step down to the secret, four groups to a line. Every group is a
- * cell that never breaks, so nothing wraps: the two parts read as two blocks, joined by the dash. Hidden until asked:
- * each group is four dots, and nothing can be selected. Shown, selecting it takes the whole code.
+ * the backup id's groups first (five to a line), then the dash in a narrow cell of its own, set further off than the
+ * groups are from each other so it reads as the joint and not as a hyphen at a line's end (the restore field reads
+ * `id-secret`, so the dash stays), then a clear step down (16 px, against 2 px inside a part) to the secret, four
+ * groups to a line. Every group is a cell that never breaks, so nothing wraps: the two parts read as two blocks,
+ * joined by the dash. Hidden until asked: each group is four dots, and nothing can be selected. Shown, selecting it
+ * takes the whole code.
  */
 function Code({ code, shown }: { code: string; shown: boolean }) {
   const [a = '', b = ''] = code.split('-');

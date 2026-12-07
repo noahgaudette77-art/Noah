@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { type Cut, type CutKind, runCut, useOnStage } from '../motion/route';
+import { AXIS_SLOP } from '../motion/physics';
 
 const web = typeof window !== 'undefined';
 const read = () => (web ? (location.hash.replace(/^#/, '') || '/').split('?')[0] : '/');
@@ -204,6 +205,30 @@ export function prepareMove(to: string) {
   // a page whose code is still on its way is prepared once it is in (the chunk is fetched either way)
   const wait = ready(to);
   if (wait) wait.then(start, () => { /* the move, if it comes, asks again */ }); else start();
+}
+
+// A finger down on a link in the page on screen (a day in the week, an exercise) prepares the page it leads to, as a
+// finger on a tab does (Shell.tsx). A finger that travels is scrolling the page, not opening one: the page prepared
+// for it goes again at once.
+if (web) {
+  let down: { x: number; y: number; to: string } | null = null;
+  window.addEventListener('pointerdown', (e) => {
+    down = null;
+    if (e.button > 0 || !(e.target instanceof Element)) return;
+    const a = e.target.closest<HTMLAnchorElement>('[data-route-stage] a[href^="#/"]');
+    const to = a?.getAttribute('href')?.slice(1).split('?')[0];
+    if (!to || to === path || to === target) return;
+    down = { x: e.clientX, y: e.clientY, to };
+    prepareMove(to);
+  }, { capture: true, passive: true });
+  const drop = () => {
+    const d = down;
+    down = null;
+    if (d && early?.to === d.to) { clearTimeout(early.timer); early = null; if (target !== d.to) unstager?.(); }
+  };
+  window.addEventListener('pointermove', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > AXIS_SLOP) drop(); }, { capture: true, passive: true });
+  // the browser took the touch for a scroll
+  window.addEventListener('pointercancel', drop, { capture: true, passive: true });
 }
 
 function go(from: string, cut: Cut, shared?: string) {

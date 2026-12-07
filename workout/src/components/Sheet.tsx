@@ -21,19 +21,26 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { sound } from '../lib/sound';
 import { AXIS_SLOP, clamp, createVelocity, rubberBand, shouldDismiss } from '../motion/physics';
-import { useOnStage } from '../motion/route';
+import { useOnStageNow } from '../motion/route';
 import { lastTap, ms, spring, tween } from '../motion/tokens';
 import { Icon } from './Icon';
 
-export interface SheetProps { open: boolean; onClose: () => void; title: string; children: ReactNode }
+export interface SheetProps {
+  open: boolean; onClose: () => void; title: string; children: ReactNode;
+  /** 'doc': the sheet is a document printed on bone stock (the weekly report). Its panel carries data-stock="doc" for
+   *  the stylesheet that dresses it, which then needs no :has() (a :has() rule there restyles the whole document on
+   *  every change to it) */
+  stock?: 'doc';
+}
 
 /**
  * Modal dialog as a bottom sheet (a centred panel from 640 px up). Drawn into <body>, above the tab bar and the session
  * bar. It belongs to its page: when the page leaves the stage (another page is cut to, and this one is kept for its
  * next visit or taken down), the sheet goes with it at once and its owner is told it closed.
  */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
-  const on = useOnStage();
+export function Sheet({ open, onClose, title, stock, children }: SheetProps) {
+  // leaves with its page, in the cut that takes the page away (the page itself hears of it a moment later)
+  const on = useOnStageNow();
   const close = useRef(onClose);
   close.current = onClose;
   const was = useRef(on);
@@ -44,7 +51,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   if (!on) return null;
   return createPortal(
     <AnimatePresence>
-      {open && <Panel key="sheet" onClose={onClose} title={title}>{children}</Panel>}
+      {open && <Panel key="sheet" onClose={onClose} title={title} stock={stock}>{children}</Panel>}
     </AnimatePresence>,
     document.body,
   );
@@ -58,7 +65,7 @@ const OVERSHOOT = 48;
 
 type Run = { stop: () => void };
 
-function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
+function Panel({ onClose, title, stock, children }: Omit<SheetProps, 'open'>) {
   const [present, safeToRemove] = usePresence();
   const reduce = !!useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
@@ -306,7 +313,7 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
     <div data-sheet-layer className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" style={present ? undefined : { pointerEvents: 'none' }}>
       <motion.div className="sheet-scrim absolute inset-0" style={{ opacity: scrim }} onClick={onClose} aria-hidden="true" />
       <motion.div
-        ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-sheet-panel
+        ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-sheet-panel data-stock={stock}
         style={{ y, opacity: alpha }}
         className="sheet relative flex max-h-[90vh] w-full max-w-lg flex-col outline-none"
       >

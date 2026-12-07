@@ -5,7 +5,8 @@
 // What counts as a control: button, a[href], [role=button|tab|radio|checkbox|switch], summary, [data-press].
 // On pointerdown the control gets `data-pressed` at once (src/motion/press.css: scale 0.97 and one level darker,
 // 90 ms in, 160 ms out); it comes off on pointerup, pointercancel, when the pointer leaves the control or when
-// the finger turns the touch into a scroll. Enter and Space press it from the keyboard.
+// the finger turns the touch into a scroll. Enter and Space press it from the keyboard. A quick tap stays pressed for
+// `instant`, so it is seen; a switch is let go on its click instead, so its knob comes back with its travel.
 //
 // A completed click then speaks: the interface tick and a light haptic. Per control:
 //   data-quiet               (on it or any ancestor) no tick and no haptic
@@ -99,6 +100,13 @@ export function installPress() {
   // capture: note who was clicked and what had been played before any handler ran
   window.addEventListener('click', (e) => {
     const el = control(e.target);
+    // a switch lets go on its click: a quick tap's knob would otherwise stay pressed in for the rest of `instant` and
+    // grow back after the switch had already moved. Released here, its size comes back with its travel and its colour,
+    // in the one `instant` move (index.css, .toggle)
+    if (el && el.getAttribute('role') === 'switch') {
+      if (lingering === el) { clearTimeout(lift); lift = 0; lingering = null; }
+      drop(el);
+    }
     if (!el || el.closest('[data-quiet]')) return;
     const now = performance.now();
     if (now - last < THROTTLE) return;

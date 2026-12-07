@@ -75,11 +75,13 @@
 }
 
 /* ---------- the record ----------
-   Timed from its mount (PRMoment.tsx): the room dims (fast) and only then does anything of the record show: the
-   certificate and the clock under it come up in the dark (fast) as the medal is struck onto the paper; it lands at
-   three `fast` steps (data-struck); the three lines are printed a beat later, 40 ms apart; the seal is pressed a beat
-   after that (spring.stamp, from the script). Continue stands in the Log set slot from the first frame, and a tap
-   anywhere does the same. */
+   Timed from the tap (PRMoment.tsx, recordClock): the room dims (fast) and only then does anything of the record show:
+   the certificate and the clock under it come up in the dark (fast) as the medal is struck onto the paper
+   (--strike-at, from the mount); it lands 640 ms from the tap (data-struck); the three lines are printed a beat later,
+   40 ms apart; the seal is pressed a beat after that (spring.stamp, from the script). The script places these
+   animations on the page's clock (their start times: the mount, and the moment the landing was due), so a busy page
+   or a late timer cannot push them back. Continue stands in the Log set slot from the first frame, and a tap anywhere
+   does the same. */
 .rec { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow: hidden; color: var(--bone); }
 /* the room dims: soot comes down over the session. Once the rest stands under it, at once. */
 .rec-dim { position: absolute; inset: 0; background: var(--soot); animation: rec-fade var(--dur-fast) var(--ease-weight) both; }
@@ -105,7 +107,7 @@
 /* the certificate: document stock (DESIGN.md section 3), centred type, the seal pressed into its corner */
 .rec-doc { position: relative; z-index: 1; flex: none; width: 100%; margin-top: calc(var(--medal) * (-0.095 - var(--lap)));
   padding: calc(var(--medal) * var(--lap) + 16px) 20px 20px; text-align: center; background-color: var(--bone); background-size: 256px 256px;
-  animation: rec-fade var(--dur-fast) var(--ease-weight) var(--dur-fast) both; }
+  animation: rec-fade var(--dur-fast) var(--ease-weight) var(--strike-at, var(--dur-fast)) both; }
 .rec-line { color: var(--ink); text-wrap: balance; }
 /* one form for a set: 40 lb x 10, the units at about 55% of the figure */
 .rec-fig { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 10px; color: var(--ink); white-space: nowrap; }
@@ -121,7 +123,7 @@
 /* pressed by the script a beat after that (spring.stamp) */
 .rec-seal { position: absolute; right: 12px; bottom: -20px; transform: rotate(-9deg); pointer-events: none; opacity: 0; --seal-turn: -9deg; }
 /* the rest, already running: live, so amber, and small */
-.rec-rest { margin-top: 24px; color: var(--amber); text-align: center; animation: rec-fade var(--dur-fast) var(--ease-weight) var(--dur-fast) both; }
+.rec-rest { margin-top: 24px; color: var(--amber); text-align: center; animation: rec-fade var(--dur-fast) var(--ease-weight) var(--strike-at, var(--dur-fast)) both; }
 .rec-rest[data-off] { visibility: hidden; }
 /* the slot Log set has: 64 px, 16 above the safe area */
 .rec-bar { display: flex; padding: 12px 0 calc(16px + var(--safe-b)); }

@@ -4,14 +4,18 @@
 //
 // The TV (src/demo) is locked: it keeps its own look and its own states. This page only frames it, and the page
 // itself states the tempo and the cues, always, so the name and the cues are each printed once. Where this lift has
-// no demo, or the demo service is not set up, there is no frame at all. Otherwise the frame is the page's from the
+// no demo, or the demo service is not set up, there is no frame at all. Opened with no connection, there is no frame
+// either: Form keeps the first fold, and one line beside its heading says the demo needs a connection. Once the
+// connection is back that line offers the demo (Show the demo), and the frame opens only when asked, so nothing moves
+// under the reader by itself; the page under it glides down to make room. Otherwise the frame is the page's from the
 // first frame, one height in every face (the TV set's own, measured), so nothing under it ever moves:
 //   wait  the sheen skeleton, shaped as the TV's own blocks (its label, its screen, its keys), while the TV finds
 //         its film out of sight; it gives way to the TV the moment the TV has a picture
 //   tv    the TV, faded up in place
-//   none  no film (the service cannot be reached, the month's allowance is used, the connection is gone): the same
-//         frame at rest with its screen dark and one line on it, with Retry when a retry can work. A Retry says
-//         Trying while a fresh TV tries out of sight: if it finds film the TV takes the frame, if not, the line stays.
+//   none  no film (the service cannot be reached, the month's allowance is used, the connection went while the page
+//         was open): the same frame at rest with its screen dark and one line on it, with Retry when a retry can
+//         work. A Retry says Trying while a fresh TV tries out of sight: if it finds film the TV takes the frame, if
+//         not, the line stays.
 // The TV's own no-film card never shows here: Form already holds its cues. While the page is still arriving the line
 // takes the skeleton's place at once; once the skeleton has been seen at rest it holds for `slow`, so a demo that
 // fails at once never flickers.
@@ -110,8 +114,9 @@ function SetCell({ s, record, seal }: { s: SetLog; record: boolean; seal: boolea
 
 /**
  * The frame keeps one height in every face, so the page under it holds still. Should the frame's height change all
- * the same (a TV with a line more than its skeleton), the page under it is drawn where it stood and glides home:
- * transform only, `base` on ease.weight. The column and the frame are watched, after layout and before paint, so
+ * the same (a TV with a line more than its skeleton, or the frame opened on request after the page opened offline),
+ * the page under it is drawn where it stood and glides home: transform only, on ease.weight, `base` for a move under
+ * about 200 px and `settle` for a longer one. The column and the frame are watched, after layout and before paint, so
  * nothing jumps and nothing is measured outside a layout the browser has already done. A page still being prepared
  * for its cut, reduced motion and the two-column layout simply take the new place.
  */
@@ -133,7 +138,8 @@ function useFrameGlide(cols: RefObject<HTMLElement>, frame: RefObject<HTMLElemen
       // a glide still under way carries on from where the page is drawn now
       const drawn = new DOMMatrixReadOnly(getComputedStyle(s).transform).m42;
       s.getAnimations().forEach((a) => a.cancel());
-      s.animate([{ transform: `translateY(${dy + drawn}px)` }, { transform: 'translateY(0)' }], { duration: ms.base, easing: cssEase('weight') });
+      s.animate([{ transform: `translateY(${dy + drawn}px)` }, { transform: 'translateY(0)' }],
+        { duration: Math.abs(dy + drawn) > 200 ? ms.settle : ms.base, easing: cssEase('weight') });
     });
     ro.observe(c);
     if (frame.current) ro.observe(frame.current);
@@ -159,10 +165,11 @@ export default function ExerciseDetail({ id }: { id: string }) {
   const [trying, setTrying] = useState(false);
   const triedAt = useRef(0);
   const retry = () => { triedAt.current = performance.now(); setTrying(true); setFilm(true); setPictured(false); setTake((t) => t + 1); };
-  // opened with no connection: the frame at rest says so, and no TV until the connection comes back
+  // opened with no connection: no frame and no TV. A line beside Form's heading says why, and once the connection is
+  // back it offers the demo; the frame opens only when asked (bring, below), so the page never moves by itself
   const [away, setAway] = useState(() => !online);
-  if (away && online) { setAway(false); setTrying(true); }
-  // a film lost to the connection comes back with it
+  const framed = tv && !away;
+  // a film lost to the connection while the page was open comes back with it
   const was = useRef(online);
   useEffect(() => {
     if (online && !was.current && !film) retry();
@@ -181,6 +188,9 @@ export default function ExerciseDetail({ id }: { id: string }) {
   // its cut) the line takes the skeleton's place at once; once the skeleton has been seen at rest it holds for `slow`
   const want: Face = away || !film ? 'none' : pictured ? 'tv' : trying ? 'none' : 'wait';
   const [face, setFace] = useState<Face>(want);
+  // the demo asked for after the page opened offline: the frame opens as it does on arrival, with the skeleton while
+  // a fresh TV finds its film (set straight to `wait`, so the frame never shows its line at rest first)
+  const bring = () => { setAway(false); setFilm(true); setPictured(false); setTrying(false); setFace('wait'); setTake((t) => t + 1); };
   const waitSeen = useRef(0);
   useLayoutEffect(() => { if (on && face === 'wait') waitSeen.current = performance.now() + cutRemaining(); }, [on, face]);
   useEffect(() => {
@@ -202,7 +212,8 @@ export default function ExerciseDetail({ id }: { id: string }) {
   const side = useRef<HTMLDivElement>(null);
   const tvBox = useRef<HTMLDivElement>(null);
   useFrameGlide(column, frame, side);
-  // the TV has a picture: its video has data (the TV's media events reach the frame on their way down)
+  // the TV has a picture: its video has data (the TV's media events reach the frame on their way down). The frame
+  // can open after the page has (asked for after opening offline), so this follows it.
   useEffect(() => {
     const f = frame.current;
     if (!f) return;
@@ -210,10 +221,10 @@ export default function ExerciseDetail({ id }: { id: string }) {
     f.addEventListener('loadeddata', seen, true);
     f.addEventListener('playing', seen, true);
     return () => { f.removeEventListener('loadeddata', seen, true); f.removeEventListener('playing', seen, true); };
-  }, [tv]);
+  }, [framed]);
   // the TV's own height, read from layout the browser has already done (never forced) while it waits out of sight
   // with its set drawn: the skeleton is built to the same blocks, so this only corrects a TV with a line more
-  const mountTv = tv && !away && (face !== 'none' || trying || want !== 'none');
+  const mountTv = framed && (face !== 'none' || trying || want !== 'none');
   const [tvH, setTvH] = useState(0);
   useEffect(() => {
     const el = tvBox.current;
@@ -274,8 +285,8 @@ export default function ExerciseDetail({ id }: { id: string }) {
     <div className="ex-page">
       <PageHeader back="/" line={days.length ? days.join(' and ') : undefined}
         title={<span className="inline-block" {...sharedTo('title')}>{ex.name}</span>} />
-      <div ref={column} className={`ex-cols gutter mx-auto max-w-5xl${tv ? ' has-film' : ''}`}>
-        {tv && (
+      <div ref={column} className={`ex-cols gutter mx-auto max-w-5xl${framed ? ' has-film' : ''}`}>
+        {framed && (
           <div ref={frame} className="ex-frame" data-face={face}>
             {mountTv && (
               // out of sight until it has a picture: laid out over the frame, so it can find its film, and inert
@@ -310,6 +321,15 @@ export default function ExerciseDetail({ id }: { id: string }) {
           <section className="ex-sec" aria-labelledby="ex-form">
             <div className="ex-head">
               <h2 id="ex-form" className="t-heading">Form</h2>
+              {/* opened offline: where the frame would be, one line says why; with the connection back, it offers the
+                  demo (a 44 px action that reaches into the space around the heading, so the row keeps its height) */}
+              {tv && away && (
+                <span className="ex-head-end" aria-live="polite">
+                  {online
+                    ? <Button variant="quiet" size="sm" className="ex-show" onClick={bring}>Show the demo</Button>
+                    : <span className="ex-away t-label">The demo needs a connection.</span>}
+                </span>
+              )}
             </div>
             <div>
               <p className="ex-spec"><span className="t-label">Tempo</span><span className="ex-spec-value">{tempoText(tempo)}</span></p>

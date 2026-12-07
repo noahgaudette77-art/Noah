@@ -34,7 +34,11 @@ try {
   await tab('Progress').click(); await p.waitForTimeout(2500);
 
   const TITLE = { left: 16, top: 24, width: 160, height: 48 };   // "Progress", display-2, top left
-  const WALL = { left: 0, top: 600, width: 390, height: 140 };   // the wall under the chart's foot, left of the dock
+  // the wall alone: the right gutter (outside the 20 px page gutter, above the tab bar's fade), where both pages show
+  // nothing but the wall. This back move's edge enters from the right, so the gutter is the first thing it crosses:
+  // the box then shows the wall through the page it reaches, and only a change of the wall's own light can move it.
+  // (Further in, the box would also hold the page being revealed, which is the cut working, not the wall moving.)
+  const WALL = { left: 372, top: 600, width: 18, height: 140 };
   const grey = async (buf, r) => (await sharp(buf).extract(r).greyscale().raw().toBuffer());
   const diff = (a, c) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - c[i]); return s / a.length; };
   const before = await p.screenshot();

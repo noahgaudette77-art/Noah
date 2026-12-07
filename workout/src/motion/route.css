@@ -26,7 +26,8 @@ html[data-cut='pop']::view-transition, html[data-cut='pop']::view-transition-gro
 
 /* ---------- who is captured. The page you leave is cut-out; the page you reach is cut-in. An empty first child of
    the stage wears cut-in in the old page, which fixes the new page's place in the paint order: above the old page,
-   below the traveller, the line and the tab bar. ---------- */
+   below the traveller, the line and the tab bar. Every page has that child from the start (RouteStack); only the
+   stage's is named. ---------- */
 [data-cut-slot] { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
 /* the next page, prepared before its cut (RouteStack in route.tsx). The two pages share one grid cell, so the
    prepared page is laid out exactly as it will stand: when the cut commits, nothing is laid out again under the
@@ -35,10 +36,14 @@ html[data-cut='pop']::view-transition, html[data-cut='pop']::view-transition-gro
 .route-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .route-stack > * { grid-area: 1 / 1; min-width: 0; align-self: start; }
 .route-ahead { position: relative; clip-path: inset(100%); }
+/* a page kept mounted off screen (a tab visited before, or a page on its way out): the browser skips its style, layout
+   and paint altogether, and it takes no height, so the document is as tall as the page on stage. When a move asks for
+   it, it becomes .route-ahead again and is laid out before its cut starts (route.tsx, Ready). */
+.route-kept { position: relative; clip-path: inset(100%); content-visibility: hidden; }
 html[data-cut-page='stage'] [data-route-stage], html[data-cut-page='shell'] [data-shell] { view-transition-name: cut-out; }
-html[data-cut-page] [data-cut-slot] { view-transition-name: cut-in; }
+html[data-cut-page] [data-route-stage] > [data-cut-slot] { view-transition-name: cut-in; }
 html[data-cut-page='stage'][data-cut-phase='in'] [data-route-stage], html[data-cut-page='shell'][data-cut-phase='in'] [data-shell] { view-transition-name: cut-in; }
-html[data-cut-page][data-cut-phase='in'] [data-cut-slot] { view-transition-name: none; }
+html[data-cut-page][data-cut-phase='in'] [data-route-stage] > [data-cut-slot] { view-transition-name: none; }
 
 /* a cut never takes a tap: the snapshots let every tap through to the live document under them, so a second tap in
    the gym lands (on the tab bar, which is held live above the cut, or on the page being revealed) and starts its own

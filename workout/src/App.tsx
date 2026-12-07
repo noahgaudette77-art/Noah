@@ -1,12 +1,13 @@
 import { MotionConfig } from 'framer-motion';
-import { type ComponentType, type ReactNode, Suspense, lazy, startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentType, type ReactNode, Suspense, lazy, startTransition, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Shell } from './components/Shell';
 import { ErrorBoundary, PageSkeleton } from './components/states';
 import { Ambient, setAmbientForPath } from './ambient';
 import { ColdOpen } from './components/ColdOpen';
 import { EXERCISES } from './data/program';
 import { match, setReady, setStager, useRoute, useTarget } from './lib/router';
-import { RouteStack, type StackPage, afterCut, setStaging } from './motion/route';
+import { RouteStack, type StackPage, afterCut, cutRunning, setStaging } from './motion/route';
+import { type Stack, shiftStack } from './motion/stack';
 import { getState, useStore } from './logic/store';
 import { execLevel, vibeOf } from './logic/storage';
 import { programDay } from './logic/schedule';
@@ -97,6 +98,14 @@ if (typeof window !== 'undefined') {
 }
 
 const FULLSCREEN = (p: string) => p === '/workout' || p.startsWith('/summary');
+type Idle = Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+/** `f` once nothing else is happening (or in 300 ms where the browser cannot say); returns a cancel */
+function whenIdle(f: () => void): () => void {
+  const w = window as Idle;
+  if (w.requestIdleCallback && w.cancelIdleCallback) { const id = w.requestIdleCallback(f, { timeout: 2000 }); return () => w.cancelIdleCallback!(id); }
+  const t = window.setTimeout(f, 300);
+  return () => clearTimeout(t);
+}
 // the executive layer dial (Settings > Look): html[data-exec] = off | subtle | full, set before the first paint
 document.documentElement.dataset.exec = execLevel(getState().settings);
 // the vibe (Settings > Vibe): html[data-vibe] = cold | classic
@@ -121,12 +130,18 @@ export default function App() {
   const barPath = FULLSCREEN(heading) || FULLSCREEN(path) ? path : heading;
 
   // Every change of page is a cut (src/motion/route.tsx); the router decides which kind. The page a move is headed
-  // for is prepared first: mounted off screen in a transition, so React builds it in slices while the page on
-  // screen stays live, and the cut only swaps the two.
+  // for is prepared first: mounted off screen in a transition, so React builds it in slices while the page on screen
+  // stays live, or, for a tab kept from before, let back into style and layout. The cut only swaps the two.
   // The page can be asked for twice: on pointerdown on its tab (router.ts, prepareMove), and by the move itself. The
   // second ask finds it standing (or still being built) and waits only for what is left.
   const [ahead, setAhead] = useState<string | null>(null);
   const asked = useRef<{ to: string; ready: boolean; waiting: (() => void)[] } | null>(null);
+  // the stack as last committed, and what it is in this render: a pure function of the two, so a render that is
+  // thrown away changes nothing
+  const stack = useRef<Stack>({ on: path, kept: [], gone: [] });
+  const now = path === stack.current.on ? stack.current : shiftStack(stack.current, path);
+  useLayoutEffect(() => { stack.current = now; });
+  const [, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     setStager((to) => new Promise<void>((done) => {
       const a = asked.current;
@@ -135,32 +150,62 @@ export default function App() {
       setStaging(true);
       startTransition(() => setAhead(to));
     }), () => {
-      // a page prepared for a move that never came: it goes, and nothing is being cut to any more
+      // a page prepared for a move that never came: a kept page is kept again, a new one goes
       asked.current = null;
       setStaging(false);
       startTransition(() => setAhead(null));
     });
     return () => { setStager(null); setStaging(false); };
   }, []);
-  useEffect(() => { setStaging(false); asked.current = null; }, [path]);
+  // the move has landed: nothing is being prepared any more. A page prepared for it and now on screen is no longer
+  // `ahead` (left so, a later move that does not prepare its page, such as starting the session, would leave this one
+  // standing in the stack behind it)
+  useEffect(() => {
+    setStaging(false);
+    asked.current = null;
+    return afterCut(() => startTransition(() => setAhead((a) => (a === path ? null : a))));
+  }, [path]);
+  // pages that have left go once their cut has passed, one at a time, each when nothing else is happening
+  useEffect(() => {
+    if (!now.gone.length) return;
+    let cancel = () => {};
+    const drop = () => {
+      // a cut has started meanwhile: wait for it to pass too
+      if (cutRunning()) { cancel = afterCut(() => { cancel = whenIdle(drop); }); return; }
+      const s = stack.current;
+      if (!s.gone.length) return;
+      stack.current = { ...s, gone: s.gone.slice(1) };
+      startTransition(bump);
+    };
+    cancel = afterCut(() => { cancel = whenIdle(drop); });
+    return () => cancel();
+  }, [now.gone]);
   const staged = ahead !== null && ahead !== path ? ahead : null;
-  // One element per page, kept for as long as the page is in the stack: a page that only goes from prepared to on
-  // screen, or whose tab bar changes, is not rendered again.
+  // One element per page, kept for as long as the page is in the stack: a page that goes from prepared to on screen,
+  // or from on screen to kept, is not rendered again. The newest page comes first in the document and none is ever
+  // moved: a page that looks itself up by a selector finds its own elements before those of a page mounted before it.
   const nodes = useRef(new Map<string, ReactNode>());
+  const order = useRef<string[]>([]);
   const pages = useMemo(() => {
     const keep = new Map<string, ReactNode>();
-    const page = (p: string): Omit<StackPage, 'role'> => {
-      const id = p === '/settings' ? p : `${p}|${day1}`;
+    const want = new Map<string, Omit<StackPage, 'id' | 'node'>>();
+    for (const p of now.gone) want.set(p, { role: 'kept' });
+    for (const p of now.kept) want.set(p, { role: 'kept' });
+    want.set(path, { role: 'stage' });
+    if (staged) want.set(staged, { role: 'ahead', onReady: () => { const a = asked.current; if (a?.to === staged && !a.ready) { a.ready = true; for (const f of a.waiting.splice(0)) f(); } } });
+    const idOf = (p: string) => (p === '/settings' ? p : `${p}|${day1}`);
+    const ids = new Map([...want.keys()].map((p) => [idOf(p), p]));
+    order.current = [...order.current.filter((id) => ids.has(id)), ...[...ids.keys()].filter((id) => !order.current.includes(id))];
+    const out = [...order.current].reverse().map((id): StackPage => {
+      const p = ids.get(id)!;
       // a page that fails keeps its own header; the panel stands under it
       const node = nodes.current.get(id) ?? <ErrorBoundary key={p} {...titleFor(p)}>{screenFor(p)}</ErrorBoundary>;
       keep.set(id, node);
-      return { id, node };
-    };
-    const out: StackPage[] = [{ ...page(path), role: 'stage' }];
-    if (staged) out.push({ ...page(staged), role: 'ahead', onReady: () => { const a = asked.current; if (a?.to === staged && !a.ready) { a.ready = true; for (const f of a.waiting.splice(0)) f(); } } });
+      return { id, node, ...want.get(p)! };
+    });
     nodes.current = keep;
     return out;
-  }, [path, staged, day1]);
+  }, [path, staged, day1, now]);
   return (
     <MotionConfig reducedMotion="user">
       <div className="backdrop" aria-hidden="true" />

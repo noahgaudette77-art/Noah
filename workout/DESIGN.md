@@ -50,7 +50,7 @@ The TV (`src/demo`, `tv.css`) keeps its own colours and fonts and is never resty
 
 | Family | Use | Notes |
 |---|---|---|
-| **Bodoni Moda** (variable) | titles, hero numerals, moments | weight 500 to 600; `font-variation-settings: 'opsz' 28` at 34 px and up so hairlines survive on dark; lining figures |
+| **Bodoni Moda** (variable) | titles, hero numerals, moments | weight 500 to 600; `font-variation-settings: 'opsz' 28` at 34 px and up so hairlines survive on dark; lining figures; its latin face is the package's with W kerned against the lowercase as V is (`tools/kern-bodoni.py`) |
 | **Instrument Sans** (variable) | interface, body, labels, buttons | weight 400 to 650 |
 | **Martian Mono** (variable) | numbers read as data: tables, chips, clocks in chrome, deltas, units | `font-stretch: 80%` below 15 px |
 
@@ -143,9 +143,11 @@ Tokens live in `src/motion/tokens.ts` and are the only source of durations and c
 - **The cut.** Every route change is a hard diagonal wipe (12 degrees off vertical) on the View Transitions API;
   the new page is revealed behind the edge. Forward moves cut left to right, back moves right to left. Tab changes
   use the plain edge at `base` on `ease.tab`; push and pop use `settle` on `ease.cut`. Decisive changes (start a
-  session, finish, a record, the Cold Open) add the 2 px `--cut` line riding the edge. The page is built before its
-  cut (from the finger's pointerdown on a tab), so the edge starts within a frame or two of the finger lifting, and a
-  tap during a cut is never lost: it finishes that cut and starts its own. Shared elements morph across the cut (a
+  session, finish, a record, the Cold Open) add the 2 px `--cut` line riding the edge. The page is built and laid out
+  before its cut (from the finger's pointerdown on a tab or a link), and a tab visited before stays mounted off screen,
+  skipped by style and layout until it is asked for again, so the edge starts within a frame or two of the finger
+  lifting and the cut's update only swaps two pages; going into the session takes the other pages down. A tap during
+  a cut is never lost: it finishes that cut and starts its own. Shared elements morph across the cut (a
   day's title, an exercise's name, the Start button into the session). A title is carried on `ease.weight` (nine
   tenths of the way by 40% of the move) and keeps one baseline and one cap height in both its faces; the face it
   leaves holds and goes in the first 40% of the move, the face it reaches comes in over the last 60% on weight, so it

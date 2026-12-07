@@ -5,7 +5,8 @@
 //                  day is done it steps back to a quiet row that leads to the summary. A day still ahead is never
 //                  lit and never logged under its own date: its slot holds a 52 px iron "Do this today instead".
 //                  A day gone by is done today ("Do it today", lit); logging it under its own date is the quiet
-//                  44 px "Log it for Tue, Dec 15" under the bar. Today stepped back (`backfill`) logs its own date.
+//                  44 px "Log it for Tue, Dec 15" 12 px under the bar, so a low miss on the bar lands on nothing.
+//                  Today stepped back (`backfill`) logs its own date.
 //   <Plate>        one plate whose rows open in place: <PlateRow> (the primitive), <ExercisesRow> (the session list).
 //                  Habits.tsx adds <HabitsRow> on the same grid.
 //   <DayNotes>     the sauna, and on a rest day the next session, said once.
@@ -151,6 +152,14 @@ function useFinished(plan: DayPlan, date: string) {
   return useStore((s) => s.sessions.find((x) => week.includes(x.date) && x.dayKey === plan.key && (x.exercises.some((e) => e.sets.some((y) => y.done)) || x.cardioDone.length)));
 }
 
+/**
+ * The space between two targets in the slot takes a tap and does nothing. It needs a listener of its own: browsers
+ * move a tap that lands on nothing that answers it (React listens at the root) onto the nearest control in the
+ * finger's reach, and an element that answers taps itself is what they keep. Added once per element.
+ */
+const nothing = () => {};
+const swallow = (el: HTMLElement | null) => el?.addEventListener('click', nothing);
+
 /** Start (or resume) the day's session; strength and conditioning days both run in workout mode. */
 export function StartBar({ plan, date, early = false, resume = true, backfill = false, onPress }: StartBarProps) {
   const active = useStore((s) => s.active);
@@ -220,15 +229,18 @@ export function StartBar({ plan, date, early = false, resume = true, backfill = 
   }
   if (past) {
     // A day gone by is done today: the lit bar, stored under today's date, as a day ahead is. Logging it under its
-    // own date stays possible and is said in full: the quiet 44 px way under the bar (a day of the program only).
-    // Whichever is tapped is the thing that travels into the session.
+    // own date stays possible and is said in full: the quiet 44 px way, 12 px under the bar so the two never touch
+    // (the page pads for 120). A day of the program only. Whichever is tapped is the thing that travels into the
+    // session. The 12 px is a surface of its own that takes a tap and does nothing (`swallow`): a browser hands a tap
+    // that lands on no control to the nearest one, and here the nearest can be the backdated one.
     const own = canLogFor(date, now, early);
     return (
       <div className="td-dock" data-start-dock="" data-fold-skip="">
-        <div className="gutter mx-auto max-w-5xl">
+        <div className="td-pair gutter mx-auto max-w-5xl">
           <Button variant="primary" size="lg" breathe onClick={begin(todayFor(now), true)} {...sharedFrom('start', '/workout')} {...finger}>
             {plan.kind === 'rest' ? 'Walk today' : 'Do it today'}
           </Button>
+          {own && <i className="td-pair-gap" aria-hidden="true" ref={swallow} />}
           {own && (
             <Button variant="quiet" size="sm" onClick={begin(date, false)} {...sharedFrom('start', '/workout')}>
               {`Log it for ${fmtWeekday(date)}, ${fmtShort(date)}`}

@@ -1,10 +1,10 @@
 """The medals' post-process (DESIGN.md section 1 colours and their mixes only). Runs once on render-objects.mjs output.
 
-  RENDER_OUT=tools/.raw/renders node tools/render-objects.mjs medal-iron medal-brass
+  RENDER_OUT=tools/.raw/renders node tools/render-objects.mjs medal-iron medal-brass medal-iron-plain
   python3 -I tools/grade-brass.py tools/.raw/renders public/assets/objects/renders
 
-Reads the ungraded stills medal-brass.webp and medal-iron.webp from <renders in> and writes <id>.webp (1024 px) and
-<id>@512.webp to <renders out>, for both metals:
+Reads the ungraded stills medal-brass.webp, medal-iron.webp and medal-iron-plain.webp from <renders in> and writes
+<id>.webp (1024 px) and <id>@512.webp to <renders out>:
 
   depit   the small dark pits of the matte field are filled from the field around them (the rim's grooves are kept)
   enamel  the record's ring (render-objects.mjs ENAMEL) is graded through soot, blood-dark, blood-deep and blood, its
@@ -14,8 +14,9 @@ Reads the ungraded stills medal-brass.webp and medal-iron.webp from <renders in>
           object: the upper bevel is lit and the lower rim falls to soot. The field under the figure stays bright
           enough for the struck figure (ink) to read at 4.5:1 or better.
   iron    no grade: its metal is its own grey.
+  plain   the iron blank with no enamel (the medal not earned yet, Medal.tsx earned={false}): depitted as iron, no grade.
 
-No turntable sheets: a medal is struck, not turned. It also updates the two renders' entries in
+No turntable sheets: a medal is struck, not turned. It also updates the three renders' entries in
 public/assets/manifest.json. Grading a file twice darkens it, so always start from the ungraded renders.
 Needs numpy and Pillow.
 """
@@ -215,7 +216,8 @@ def contrast(rgba, fig=INK):
 
 
 sizes = {}
-for kind in ('brass', 'iron'):
+KINDS = ('brass', 'iron', 'iron-plain')
+for kind in KINDS:
     still = load(f'{SRC}/medal-{kind}.webp')
     r, _ = geometry(1024)
     infield = r < FIELD * 0.97
@@ -234,23 +236,29 @@ for kind in ('brass', 'iron'):
     half.save(f'{OUT}/medal-{kind}@512.webp', 'WEBP', quality=90, method=6, alpha_quality=100)
     print(f'{kind}: {sizes[kind] // 1024} KB, @512 {os.path.getsize(f"{OUT}/medal-{kind}@512.webp") // 1024} KB')
 
-# the manifest: what the two renders now are (paths relative to public/)
+# the manifest: what the three renders now are (paths relative to public/)
 manifest = os.path.join(os.path.dirname(os.path.abspath(OUT.rstrip('/'))), '..', 'manifest.json')
 manifest = os.path.normpath(manifest)
 if os.path.basename(os.path.dirname(os.path.abspath(OUT.rstrip('/')))) == 'objects' and os.path.exists(manifest):
     with open(manifest) as f:
         m = json.load(f)
     today = datetime.date.today().isoformat()
-    for kind in ('iron', 'brass'):
+    NOTES = {
+        'brass': 'lamp straight overhead, satin metal, a blood enamel ring; graded to matte brass with the lamp\'s falloff, depitted; no turntable',
+        'iron': 'lamp straight overhead, satin metal, a blood enamel ring; depitted, no grade; no turntable',
+        'iron-plain': 'the unearned medal: the iron blank with no enamel, lamp straight overhead, satin metal; depitted, no grade',
+    }
+    for kind in KINDS:
         key = f'obj-render-medal-{kind}'
         e = m['generated'].get(key, {})
         e.update({
             'tool': 'three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py',
-            'source': f'assets/objects/medal-{kind}.glb',
+            'source': f'assets/objects/medal-{kind.split("-")[0]}.glb',
             'files': [f'assets/objects/renders/medal-{kind}.webp', f'assets/objects/renders/medal-{kind}@512.webp'],
-            'note': ('lamp straight overhead, satin metal, a blood enamel ring; ' + ('graded to matte brass with the lamp\'s falloff, depitted' if kind == 'brass' else 'depitted, no grade') + '; no turntable'),
+            'note': NOTES[kind],
             'cost': 'free',
-            'updated': today,
+            # a rerun that changes nothing keeps the entry's date
+            'updated': e['updated'] if e.get('updated') and e.get('note') == NOTES[kind] else today,
         })
         m['generated'][key] = e
     with open(manifest, 'w') as f:

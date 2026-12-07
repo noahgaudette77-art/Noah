@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { type RefObject, Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Wordmark } from '../components/Brand';
 import { DayBar, DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
 import { HabitsRow } from '../components/Habits';
@@ -88,6 +88,29 @@ function Lamp({ at }: { at: RefObject<HTMLDivElement> }) {
   );
 }
 
+/**
+ * The first screen ends where the plate's first row stands 12 px clear of the bar (.td-first, today.css). The probe is
+ * an empty box that tall; the hero and the week are measured against it whenever either changes size (a banner, the
+ * fonts arriving, a turned phone). When they need more room, keeping the plate 32 px under the week would put its
+ * first row half under the bar, so it falls behind the bar instead (`data-sink`). A ResizeObserver reports after
+ * layout and before paint, so the plate is never seen cut, not even for a frame, and it reads a layout the browser
+ * has just made: the move into Today forces none.
+ */
+function useSink(first: RefObject<HTMLDivElement>, probe: RefObject<HTMLElement>) {
+  useLayoutEffect(() => {
+    const el = first.current, room = probe.current;
+    const low = el?.querySelector<HTMLElement>(':scope > .td-low');
+    if (!el || !room || !low || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(() => {
+      const box = el.getBoundingClientRect(), peek = room.getBoundingClientRect().height;
+      const need = low.getBoundingClientRect().bottom - box.top + parseFloat(getComputedStyle(el).paddingBottom || '0');
+      el.toggleAttribute('data-sink', peek > 0 && need > peek + 0.5);
+    });
+    for (const n of el.children) ro.observe(n, { box: 'border-box' });
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 const two = (n: number) => String(n).padStart(2, '0');
 /** 9:04, or 1:09:04 once an hour is up */
 const clock = (span: number) => {
@@ -141,11 +164,17 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
   };
   useEffect(() => () => clearTimeout(dim.current), []);
 
+  // the plate's first row stands clear of the bar, or falls behind it: never half under it
+  const first = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLElement>(null);
+  useSink(first, probe);
+
   return (
     <div className="td-page" data-dock={slot === 'none' ? 'none' : undefined}>
       <DayBar title={past ? fmtLong(date) : 'Today'} />
       <div className="td-cols mx-auto max-w-5xl">
-        <div className="td-first">
+        <div className="td-first" ref={first}>
+          <i className="td-probe" ref={probe} aria-hidden="true" />
           <header className="relative pt-[var(--safe-t)]">
             <Lamp at={lamp} />
             <div className="gutter relative flex h-14 items-center justify-between">
