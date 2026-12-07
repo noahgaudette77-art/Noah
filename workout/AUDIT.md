@@ -111,6 +111,31 @@ Sources: my own pass over every capture, an independent craft review (26 finding
 - [x] **26. Screens restate facts** (224.6 lb three times on Progress; the walk four times on a rest day).
 - [x] **27. Performance is 81,** below the 90 target.
 
+## Result (7 December 2026, after Phase 4)
+
+Measured on the final build of `claude/iron-room-award-polish` with the same tools as the baseline.
+
+- **Lighthouse mobile (median of 3):** performance **94** (94, 94, 95), was 81. FCP 2.1 s (was 2.5), LCP 2.9 s
+  (was 4.1), TBT 37 ms (was 177), CLS 0, 583 KB transferred (`node qa/lighthouse.mjs`).
+- **Transitions at 4x CPU:** 14 moves (every tab, a day pushed and popped, Start workout, log a set, the superset
+  partner, rest ready), three runs: no long task over 50 ms in any of them, layout shift 0 on every move
+  (`node qa/perf-cuts.mjs`). The cut frames hold: the page you leave holds, the wall holds still, a title travels
+  with its hole (`node qa/cut-frames.mjs`).
+- **Flows:** 42 of 42 (`node qa/flows.mjs --videos`): seven sets logged and stored as shown, then finished, with
+  every other session, weigh-in, habit and setting unchanged; leaving and resuming a session; discarding one; the
+  Classic and Cold Open vibes both ways; and a MuscleWiki demo streamed through the token Worker and played.
+- **Keys:** no credential name, value or secret-shaped string in the build (`node qa/no-keys.mjs`).
+- **Bundle:** entry chunk 521 KB (176 KB gzip), was 605 KB; the Progress chunk is 36 KB, was 446 KB (the chart
+  library is gone); the offline cache is 4.6 MB, was about 10 MB.
+- **Checks:** types clean, 277 tests pass (was 58), layout audit 0 issues across 63 captures.
+- **Review:** three polish loops after the screens were rebuilt. Each had three fresh reviewers (a creative
+  director on the stills, a QA lead who used every flow, a motion director frame by frame) with independent
+  verifiers trying to refute every fix: 55, 53 and 53 findings, each round's regressions given a second pass.
+
+Still open: no test on a real iPhone or in Safari; at 360 px opening Form during a set covers the steppers (the Log
+bar then says what it will log) and leaves a band of wall; the Start over sheet's button starts 29 px below a
+375 x 667 screen (the sheet scrolls).
+
 ## Worth keeping
 
 Today's single-action stack. The chrome-free session with the Log bar under the thumb. Arm's-length numerals.
