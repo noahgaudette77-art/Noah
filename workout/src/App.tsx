@@ -97,7 +97,6 @@ if (typeof window !== 'undefined') {
 }
 
 const FULLSCREEN = (p: string) => p === '/workout' || p.startsWith('/summary');
-
 // the executive layer dial (Settings > Look): html[data-exec] = off | subtle | full, set before the first paint
 document.documentElement.dataset.exec = execLevel(getState().settings);
 // the vibe (Settings > Vibe): html[data-vibe] = cold | classic
@@ -124,32 +123,41 @@ export default function App() {
   // Every change of page is a cut (src/motion/route.tsx); the router decides which kind. The page a move is headed
   // for is prepared first: mounted off screen in a transition, so React builds it in slices while the page on
   // screen stays live, and the cut only swaps the two.
+  // The page can be asked for twice: on pointerdown on its tab (router.ts, prepareMove), and by the move itself. The
+  // second ask finds it standing (or still being built) and waits only for what is left.
   const [ahead, setAhead] = useState<string | null>(null);
-  const asked = useRef<{ to: string; done: () => void } | null>(null);
+  const asked = useRef<{ to: string; ready: boolean; waiting: (() => void)[] } | null>(null);
   useEffect(() => {
     setStager((to) => new Promise<void>((done) => {
-      asked.current = { to, done };
+      const a = asked.current;
+      if (a && a.to === to) { if (a.ready) done(); else a.waiting.push(done); return; }
+      asked.current = { to, ready: false, waiting: [done] };
       setStaging(true);
       startTransition(() => setAhead(to));
-    }));
+    }), () => {
+      // a page prepared for a move that never came: it goes, and nothing is being cut to any more
+      asked.current = null;
+      setStaging(false);
+      startTransition(() => setAhead(null));
+    });
     return () => { setStager(null); setStaging(false); };
   }, []);
-  useEffect(() => { setStaging(false); }, [path]);
-  const staged = ahead !== null && ahead === heading && ahead !== path ? ahead : null;
+  useEffect(() => { setStaging(false); asked.current = null; }, [path]);
+  const staged = ahead !== null && ahead !== path ? ahead : null;
   // One element per page, kept for as long as the page is in the stack: a page that only goes from prepared to on
   // screen, or whose tab bar changes, is not rendered again.
   const nodes = useRef(new Map<string, ReactNode>());
   const pages = useMemo(() => {
     const keep = new Map<string, ReactNode>();
-    const page = (p: string): StackPage => {
+    const page = (p: string): Omit<StackPage, 'role'> => {
       const id = p === '/settings' ? p : `${p}|${day1}`;
       // a page that fails keeps its own header; the panel stands under it
       const node = nodes.current.get(id) ?? <ErrorBoundary key={p} {...titleFor(p)}>{screenFor(p)}</ErrorBoundary>;
       keep.set(id, node);
       return { id, node };
     };
-    const out = [page(path)];
-    if (staged) out.push({ ...page(staged), ahead: true, onReady: () => { if (asked.current?.to === staged) asked.current.done(); } });
+    const out: StackPage[] = [{ ...page(path), role: 'stage' }];
+    if (staged) out.push({ ...page(staged), role: 'ahead', onReady: () => { const a = asked.current; if (a?.to === staged && !a.ready) { a.ready = true; for (const f of a.waiting.splice(0)) f(); } } });
     nodes.current = keep;
     return out;
   }, [path, staged, day1]);

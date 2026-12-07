@@ -4,16 +4,20 @@
 // environment from tools/gen-objects.mjs (the lamp is painted into it), an amber key from the lamp's
 // direction and a cold rim. Metal also gets reflection cards (RENDERS below).
 //
-//   node tools/render-objects.mjs [id...]          stills, @512 copies and turntables (default: all)
+//   node tools/render-objects.mjs [id...]          stills and @512 copies (default: all)
 //   node tools/render-objects.mjs --sheet [dir]    contact sheets of the stills on soot and on bone
 //   node tools/render-objects.mjs --probe <glb> <out.png>   six axis views of any glb (to find its orientation)
 //
 // Output: public/assets/objects/renders/<id>.webp        1024x1024, alpha
 //         public/assets/objects/renders/<id>@512.webp    512x512, alpha
-//         public/assets/objects/renders/<id>-spin.webp   6x4 cells of 320 px, 24 frames, 15 degrees a frame,
-//                                                        frame 0 is the still's pose (medals and seal only)
-// The brass medal then gets its grade: keep the fresh renders in tools/.raw/renders and run
-// tools/grade-brass.py on them (it writes the shipped medal-brass files).
+//         public/assets/objects/renders/<id>-spin.webp   only for an id with `spin: true` (none now: a medal is
+//                                                        struck, not turned): 6x4 cells of 320 px, 24 frames
+// The two medals are post-processed (`post`): their raw renders go to tools/.raw/renders, and tools/grade-brass.py
+// then writes the shipped files (and their manifest entries) from them. `node tools/render-objects.mjs medal-iron
+// medal-brass` does both; by hand it is
+//   RENDER_OUT=tools/.raw/renders node tools/render-objects.mjs medal-iron medal-brass
+//   python3 -I tools/grade-brass.py tools/.raw/renders public/assets/objects/renders
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -32,22 +36,27 @@ const kb = (f) => `${(statSync(f).size / 1024).toFixed(0)} KB`;
 // rig 'stand': the object stands on the floor, seen from a little above.
 // cards: what a product photographer hangs around metal so it has something to reflect (see environment() in the
 // page). They are panels of the lamp's own light, in the renderer's frame (camera on +Z, +Y up); the room and its
-// lamp stay as they are. A flat face seen square-on only mirrors a few degrees around the camera, so the flat rig
-// gets a soft panel above the lens (the gradient down a medal's field) and a low strip under it (the gleam on the
-// border); a standing object gets a tall strip at the lamp's side, a cold strip behind for the rim, a panel behind
-// for its top faces and the bounce off the sheet for its front.
-const FLAT_CARDS = [{ dir: [-0.15, 0.5, 0.85], size: 20, power: 1.4 }, { dir: [0, 0.3, 0.95], size: 8, stretch: [4, 1], power: 2.2 }];
+// lamp stay as they are. A standing object gets a tall strip at the lamp's side, a cold strip behind for the rim, a
+// panel behind for its top faces and the bounce off the sheet for its front. The medals get none: the overhead lamp
+// alone (a studio panel at the top left made them read as stock coins).
 const STAND_CARDS = [
   { dir: [-0.75, 0.35, 0.55], size: 11, stretch: [1, 3.2], power: 5 }, { dir: [0.2, 0.75, 0.6], size: 24, power: 1.2 },
   { dir: [0.9, 0.1, -0.25], size: 5, stretch: [1, 5], power: 6, color: '#DDE3E6' },
   { dir: [0, 0.3, -0.95], size: 14, stretch: [2.5, 1], power: 1.8 }, { dir: [0.25, -0.25, 0.93], size: 16, stretch: [2, 1], power: 1.1 },
 ];
 const GRAZE = [0.75, -0.35, 0.3]; // the cold rim light for the flat rig: low, from the side away from the lamp, so every raised edge shows
-const MEDAL = { rig: 'flat', spin: true, fill: 0.8, cards: FLAT_CARDS, rimDir: GRAZE, rimLight: 1.3 };
+// The medals hang on the wall under the lamp (DESIGN.md: one lamp, every surface lit from above by it). The key is
+// straight overhead and a little in front, with no studio panels: the upper bevels catch it, the lower rim falls
+// away, and the metal is satin (roughness doubled), not a mirror. The record's enamel ring is inlaid in the band
+// between the field's wall and the border's groove (tools/gen-objects.mjs M.step to M.g2), in --blood.
+// tools/grade-brass.py then grades the brass, cleans both metals and grades the enamel (render to tools/.raw/renders).
+const OVERHEAD = [0, 0.9, 0.44];
+const ENAMEL = { r: [0.3835, 0.4105], z: 0.0422, dome: 0.0012, color: '#8A0611', rough: 0.3, clear: 0.06 };
+const MEDAL = { rig: 'flat', fill: 0.8, lamp: OVERHEAD, cards: [], mat: { rough: 2 }, rimDir: GRAZE, rimLight: 0.4, enamel: ENAMEL, post: true };
 export const RENDERS = {
   'medal-iron': { src: 'assets/objects/medal-iron.glb', ...MEDAL },
   'medal-brass': { src: 'assets/objects/medal-brass.glb', ...MEDAL },
-  seal: { src: 'assets/objects/seal.glb', rig: 'flat', spin: true }, // wax is not metal: the lamp alone
+  seal: { src: 'assets/objects/seal.glb', rig: 'flat' }, // wax is not metal: the lamp alone
   trophy: { src: 'assets/objects/trophy.glb', rig: 'stand', turn: [0, 24, 0], fill: 1.3, look: [0, -0.01], cards: STAND_CARDS },
   // the blade's flat mirrors one small patch of the room: a tight panel puts the light on its tip, a cold one on its bevel
   blade: {
@@ -206,6 +215,18 @@ window.renderObject = async (c) => {
     if (g.normal != null && m.normalMap) m.normalScale.setScalar(g.normal);
     m.envMapIntensity = 1;
   });
+  // a ring of vitreous enamel inlaid in a turned band of the face: { r: [inner, outer], z, dome, color, rough, clear }
+  // in the model's own units. The band is turned as a shallow dome (outer edge first, so its normals face the
+  // camera), glossy under a clear coat, so the lamp leaves one soft highlight along its upper arc.
+  if (c.enamel) {
+    const e = c.enamel, pts = [], N = 16;
+    for (let i = 0; i <= N; i++) { const t = i / N; pts.push(new THREE.Vector2(e.r[1] + (e.r[0] - e.r[1]) * t, e.z + (e.dome ?? 0) * Math.sin(Math.PI * t))); }
+    const geo = new THREE.LatheGeometry(pts, 256).rotateX(Math.PI / 2);
+    const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(e.color), metalness: 0, roughness: e.rough ?? 0.32, clearcoat: 1, clearcoatRoughness: e.clear ?? 0.1, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(geo, mat);
+    ring.castShadow = ring.receiveShadow = true;
+    src.add(ring);
+  }
   if (c.turn) model.rotation.set(...c.turn.map((d) => d * Math.PI / 180));
 
   // pose: the object and the sheet (or floor) it rests on move together
@@ -304,6 +325,9 @@ async function webp(img, file, max) {
 
 async function render(ids) {
   const s = await session();
+  // the medals' raw renders, for tools/grade-brass.py (unless RENDER_OUT asks for everything in one place)
+  const RAWR = join(RAW, 'renders');
+  let post = false;
   try {
     for (const id of ids) {
       const c = { ...RENDERS[id], ...TRY[id] };
@@ -311,7 +335,9 @@ async function render(ids) {
       if (!existsSync(glb)) { console.log(`skip ${id}: ${c.src} is missing`); continue; }
       const cfg = { ...c, url: '/' + c.src };
       const png = await s.shot({ ...cfg, px: 2048 });
-      const still = join(OUT, `${id}.webp`), half = join(OUT, `${id}@512.webp`);
+      const dir = c.post && !process.env.RENDER_OUT ? ensureDir(RAWR) : OUT;
+      post ||= !!c.post;
+      const still = join(dir, `${id}.webp`), half = join(dir, `${id}@512.webp`);
       await webp(sharp(png).resize(1024, 1024, { kernel: 'lanczos3' }), still, 140 * 1024);
       await webp(sharp(png).resize(512, 512, { kernel: 'lanczos3' }), half, 50 * 1024);
       const files = [`assets/objects/renders/${id}.webp`, `assets/objects/renders/${id}@512.webp`];
@@ -322,16 +348,18 @@ async function render(ids) {
           const f = await s.shot({ ...cfg, px: 640, yaw: i * 15 });
           cells.push({ input: await sharp(f).resize(320, 320, { kernel: 'lanczos3' }).png().toBuffer(), left: (i % 6) * 320, top: Math.floor(i / 6) * 320 });
         }
-        const sheet = join(OUT, `${id}-spin.webp`);
+        const sheet = join(dir, `${id}-spin.webp`);
         const img = sharp(await sharp({ create: { width: 1920, height: 1280, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(cells).png().toBuffer());
         await webp(img, sheet, 500 * 1024);
         files.push(`assets/objects/renders/${id}-spin.webp`);
         line += `, spin ${kb(sheet)}`;
       }
-      if (!process.env.RENDER_OUT) record(`obj-render-${id}`, { tool: 'three.js in headless Chromium (tools/render-objects.mjs)', source: c.src, files, cost: 'free' });
+      if (!process.env.RENDER_OUT && !c.post) record(`obj-render-${id}`, { tool: 'three.js in headless Chromium (tools/render-objects.mjs)', source: c.src, files, cost: 'free' });
       console.log(line);
     }
   } finally { await s.close(); }
+  // the medals are graded into the app from their raw renders (it records their manifest entries)
+  if (post && !process.env.RENDER_OUT) execFileSync('python3', ['-I', join(ROOT, 'tools', 'grade-brass.py'), RAWR, join(ASSETS, 'objects', 'renders')], { stdio: 'inherit' });
 }
 
 async function sheet(dir) {

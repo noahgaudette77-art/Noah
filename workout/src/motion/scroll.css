@@ -1,21 +1,36 @@
 /* SCROLL (src/motion/scroll.ts): the collapsed page header and the parallax utility.
    Transform and opacity only: the bar is always laid out, it is only ever revealed.
-   Each rule is written twice: once reading --scroll (0..1 over the first 96 px, written by one scroll listener),
-   and once, where the browser can, as a scroll-driven animation that never touches the main thread. */
+   Each rule is written twice: once reading what one scroll listener writes (--scroll-y, the scroll in px, for the bar;
+   --scroll, 0..1 over the first 96 px, for the parallax), and once, where the browser can, as a scroll-driven
+   animation that never touches the main thread. */
 
 /* ---------- the page bar: 52 px, a 17 px title, a soot backing and a hairline ---------- */
-.page-bar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; height: calc(52px + var(--safe-t)); padding-top: var(--safe-t); pointer-events: none;
-  /* px of scroll: the backing fades in from a to b (the large title is passing under it), the small title from c to d */
-  --bar-a: 14; --bar-b: 44; --bar-c: 40; --bar-d: 72; }
+/* One stretch of scroll, from a to d px, hands the title from the page to the bar: the large title (PageHeader) fades
+   out over its first part (a to l), the backing comes up under it as it passes (f to b, whole before anything under
+   the title reaches the small title's place), and the small title fades in over its last part (c to d), from the
+   moment the large title's last line has risen above the small title's place. The two titles overlap between c and l,
+   one above the other, so there is never a frame without one.
+
+   PageHeader measures its own title and sets these on its header and its bar (Shell.tsx), so a title of two lines
+   hands over later than a title of one; these are the values for a one-line title, and for the pages that draw their
+   own header over the same bar (DayView.tsx, DayBar). */
+.page-bar, .page-header { --bar-a: 14; --bar-f: 14; --bar-b: 44; --bar-c: 40; --bar-l: 52; --bar-d: 72; }
+.page-bar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; height: calc(52px + var(--safe-t)); padding-top: var(--safe-t); pointer-events: none; }
 /* with a Back row above the title, the title leaves 48 px later */
-.page-bar.has-back { --bar-a: 46; --bar-b: 78; --bar-c: 72; --bar-d: 96; }
+.page-bar.has-back, .page-header.has-back { --bar-a: 46; --bar-f: 46; --bar-b: 78; --bar-c: 72; --bar-l: 84; --bar-d: 96; }
+/* the large title: it is drawn over the bar's backing (the backing comes up under it as it passes), and it leaves as
+   the small one comes. It is never a target: as it passes over the bar it must not take a tap meant for the bar's Back. */
+.page-header .title-in { position: relative; z-index: 21; pointer-events: none;
+  opacity: clamp(0, calc(1 - (var(--scroll-y, 0) - var(--bar-a)) / (var(--bar-l) - var(--bar-a))), 1); }
 @media (min-width: 1024px) { .page-bar { left: 248px; } }
 .page-bar-back { position: absolute; inset: 0; background: var(--soot); box-shadow: inset 0 -1px 0 var(--line);
-  opacity: clamp(0, calc((var(--scroll, 0) * 96 - var(--bar-a)) / (var(--bar-b) - var(--bar-a))), 1); }
+  opacity: clamp(0, calc((var(--scroll-y, 0) - var(--bar-f)) / (var(--bar-b) - var(--bar-f))), 1); }
 .page-bar-row { position: relative; display: flex; align-items: center; height: 52px; visibility: hidden;
-  --p: clamp(0, calc((var(--scroll, 0) * 96 - var(--bar-c)) / (var(--bar-d) - var(--bar-c))), 1);
+  --p: clamp(0, calc((var(--scroll-y, 0) - var(--bar-c)) / (var(--bar-d) - var(--bar-c))), 1);
   opacity: var(--p); transform: translateY(calc((1 - var(--p)) * 6px)); }
-html[data-scrolled] .page-bar:not(.has-back) .page-bar-row, html[data-scrolled='2'] .page-bar-row { visibility: visible; }
+/* reachable once its small title starts to come in (scroll.ts): a bar PageHeader measured is marked on its own */
+html[data-scrolled] .page-bar:not(.has-back):not([data-measured]) .page-bar-row,
+html[data-scrolled='2'] .page-bar:not([data-measured]) .page-bar-row, .page-bar[data-shown] .page-bar-row { visibility: visible; }
 .page-bar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: var(--sans); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.014em; color: var(--bone); }
 .page-bar-btn { pointer-events: auto; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; border-radius: var(--r-s); color: var(--bone); }
@@ -24,8 +39,10 @@ html[data-scrolled] .page-bar:not(.has-back) .page-bar-row, html[data-scrolled='
 .parallax { transform: translateY(calc(var(--scroll, 0) * 96px * var(--parallax, -0.25))); will-change: transform; }
 
 @supports (animation-timeline: scroll()) {
+  .page-header .title-in { opacity: 1; animation: page-title-out linear both; animation-timeline: scroll(root block);
+    animation-range: calc(var(--bar-a) * 1px) calc(var(--bar-l) * 1px); }
   .page-bar-back { opacity: 0; animation: page-bar-back linear both; animation-timeline: scroll(root block);
-    animation-range: calc(var(--bar-a) * 1px) calc(var(--bar-b) * 1px); }
+    animation-range: calc(var(--bar-f) * 1px) calc(var(--bar-b) * 1px); }
   .page-bar-row { opacity: 0; transform: translateY(6px); animation: page-bar-row linear both; animation-timeline: scroll(root block);
     animation-range: calc(var(--bar-c) * 1px) calc(var(--bar-d) * 1px); }
   .parallax { transform: none; animation: parallax linear both; animation-timeline: scroll(root block); animation-range: 0px 96px; }
@@ -34,6 +51,7 @@ html[data-scrolled] .page-bar:not(.has-back) .page-bar-row, html[data-scrolled='
    Chromium's compositor (2026 builds, software GL) as covering the page, and a strip of the page as tall as the bar is
    then left unpainted at the bottom of the viewport. A thousandth short of 1 keeps it out of that path and cannot be seen. */
 @keyframes page-bar-back { to { opacity: 0.999; } }
+@keyframes page-title-out { to { opacity: 0; } }
 /* visibility flips as soon as the title starts to show, so the bar's Back control is never an invisible target */
 @keyframes page-bar-row { from { opacity: 0; transform: translateY(6px); visibility: hidden; } to { opacity: 1; transform: none; visibility: visible; } }
 @keyframes parallax { to { transform: translateY(calc(96px * var(--parallax, -0.25))); } }

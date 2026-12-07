@@ -1722,15 +1722,15 @@
       "note": "props/prop-dumbbell.glb does not pass as a product photograph (as textured: a molten orange rock; in plain cast iron: lumpy heads, a bent handle). Renders deleted."
     },
     "obj-render-medal-iron": {
-      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
       "source": "assets/objects/medal-iron.glb",
       "files": [
         "assets/objects/renders/medal-iron.webp",
-        "assets/objects/renders/medal-iron@512.webp",
-        "assets/objects/renders/medal-iron-spin.webp"
+        "assets/objects/renders/medal-iron@512.webp"
       ],
       "cost": "free",
-      "updated": "2026-12-04"
+      "updated": "2026-12-05",
+      "note": "lamp straight overhead, satin metal, a blood enamel ring; depitted, no grade; no turntable"
     },
     "obj-trophy": {
       "takes": 2,
@@ -1751,11 +1751,11 @@
       "source": "assets/objects/seal.glb",
       "files": [
         "assets/objects/renders/seal.webp",
-        "assets/objects/renders/seal@512.webp",
-        "assets/objects/renders/seal-spin.webp"
+        "assets/objects/renders/seal@512.webp"
       ],
       "cost": "free",
-      "updated": "2026-12-04"
+      "updated": "2026-12-04",
+      "note": "no turntable: a seal is pressed, not turned (the N/G12 slash is pressed into it by the app and the share cards)"
     },
     "obj-blade": {
       "takes": 1,
@@ -1801,15 +1801,15 @@
       "updated": "2026-12-04"
     },
     "obj-render-medal-brass": {
-      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
       "source": "assets/objects/medal-brass.glb",
       "files": [
         "assets/objects/renders/medal-brass.webp",
-        "assets/objects/renders/medal-brass@512.webp",
-        "assets/objects/renders/medal-brass-spin.webp"
+        "assets/objects/renders/medal-brass@512.webp"
       ],
       "cost": "free",
-      "updated": "2026-12-04"
+      "updated": "2026-12-05",
+      "note": "lamp straight overhead, satin metal, a blood enamel ring; graded to matte brass with the lamp's falloff, depitted; no turntable"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."

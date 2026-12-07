@@ -11,23 +11,31 @@
 //   <WeekReport date="2026-12-13" />        the document itself, as the body of that sheet
 //   weekReport(sessions, body, habits, d)   the figures
 //
-// Every number comes from src/logic/motivation.ts (weeklyReview, sessionPRs); nothing is stored. The sheet arrives
-// complete (src/components/Sheet.tsx). Two things happen once a session per report: the seal is pressed when the
-// sheet has settled, and the bars rise when their page is first scrolled to. Styles: src/screens/week-history.css.
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+// Every number comes from src/logic/motivation.ts (weeklyReview, sessionPRs); nothing is stored.
+//
+// Opening it (DESIGN.md section 6): bone stock is the brightest thing this app shows, so it never floods a lit room.
+// The room dims first (the sheet's own soot scrim, `fast`), and only then does the document rise into the dark on
+// spring.sheet (src/components/Sheet.tsx), its scrim taking over from the dim at full. The first time a report is
+// opened in a session, its findings are printed once the sheet has landed (`settle`), a beat apart: the answer, its
+// sentence, then the seal is pressed. The bars rise once, when their page is reached, never before the sheet has
+// landed. After that the report opens complete. Less motion: the same dim, then the document fades up into the dark
+// with no travel, everything already in place.
+// Styles: src/screens/week-history.css.
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bars } from '../charts/Bars';
-import { CARDIO, dayForSession } from '../data/program';
+import { CARDIO, EXERCISES, dayForSession } from '../data/program';
 import type { BodyEntry, HabitDay, SessionLog } from '../data/types';
 import { fmtVolume } from '../lib/format';
 import { fmtShort, fmtWeekday } from '../logic/dates';
 import { estimateDay } from '../logic/estimate';
-import { type WeeklyReview, hasWork, sessionPRs, weeklyReview } from '../logic/motivation';
+import { type WeeklyReview, WEEK_SESSIONS, hasWork, sessionPRs, weeklyReview } from '../logic/motivation';
 import { volume } from '../logic/progression';
 import { programDay, weekDates } from '../logic/schedule';
 import { sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { firstReveal } from '../motion/Odometer';
-import { reducedMotion } from '../motion/tokens';
+import { cssEase, ms, reducedMotion } from '../motion/tokens';
 import { Icon } from './Icon';
 import { Medal } from './Medal';
 import { Button, Sheet } from './ui';
@@ -106,8 +114,32 @@ const sign = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '');
 const bound = (text: string) => text.replace(/(\d) (?=(?:lb|s|g|min|reps?)\b)/g, '$1 ');
 /** the focus note as its first sentence (set in Bodoni) and the rest (in the text face) */
 const split = (text: string) => { const m = /^(.+?[.?])\s+(?=[A-Z])/.exec(text); return m ? [m[1], text.slice(m[0].length)] : [text, '']; };
+/** The names a note can hold: every lift in the library and every session of the week, longest first. */
+const NAMES = new RegExp(`(${[...new Set([...Object.values(EXERCISES).map((e) => e.name), ...WEEK_SESSIONS.map((d) => d.title)])]
+  .sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
+/** A name is never split across lines: each is one unit (week-history.css, .wr-name), on its own line when the line
+ *  it would start cannot hold it, and balanced over two lines of its own only when no line can. */
+const keepNames = (text: string): ReactNode[] => text.split(NAMES).map((part, i) => (i % 2 ? <span key={i} className="wr-name">{part}</span> : part));
 /** the bars' plot, in px (Bars draws the day labels under it) */
 const PLOT = 196;
+
+/**
+ * The room going down before the report comes up: the sheet's own soot scrim, faded in over `fast` on the Web
+ * Animations API (a fade is light, not travel, so it plays with less motion too, as the sheet's own dissolve does),
+ * and the sheet's scrim held at full for its first `fast` once it stands in the dim's place, so the hand-over shows
+ * nothing. Both are opacity alone. A stable function, so a render never plays it again.
+ */
+const dimIn = (el: HTMLElement | null) => {
+  el?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: ms.fast, easing: cssEase('weight'), fill: 'backwards' });
+};
+const holdScrim = (doc: HTMLElement | null) => {
+  doc?.closest('[data-sheet-layer]')?.querySelector<HTMLElement>(':scope > .sheet-scrim')?.animate?.([{ opacity: 1 }, { opacity: 1 }], { duration: ms.fast });
+};
+/** With less motion there is no rise: the paper fades up into the dim over `base`, not the sheet's 90 ms dissolve,
+ *  so the brightest surface in the app never comes on in a frame or two. */
+const fadeUp = (panel: HTMLElement | null) => {
+  panel?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: ms.base, easing: cssEase('weight'), fill: 'backwards' });
+};
 
 /**
  * One row that opens the report: a small page of bone stock with the answer on it, the report's name and its one
@@ -116,13 +148,25 @@ const PLOT = 196;
 export function WeekReportLink({ date, className = '' }: { date: string; className?: string }) {
   const data = useWeekReport(date);
   const [open, setOpen] = useState(false);
+  // the room dims before the document comes: the sheet's scrim, `fast`, then the sheet (dimIn)
+  const [dim, setDim] = useState(false);
+  const wait = useRef(0);
+  useEffect(() => () => clearTimeout(wait.current), []);
   if (!data) return null;
+  const show = () => {
+    if (open || dim) return;
+    setDim(true);
+    // one commit: the dim goes as the sheet's own scrim stands in its place, held at full (holdScrim)
+    wait.current = window.setTimeout(() => { setDim(false); setOpen(true); }, ms.fast);
+  };
   const r = data.review;
   const lead = bySessions(r);
   const answer = `${lead ? `${r.sessionsDone} of ${r.sessionsPlanned} sessions` : `${fmtVolume(r.volume)} lb lifted`}${data.records ? `, ${data.records} ${data.records === 1 ? 'record' : 'records'}` : ''}`;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`plate press-row wr-link ${className}`} aria-haspopup="dialog" aria-label={`Week ${data.week} report. ${answer}.`}>
+      {/* it takes the taps the scrim would, so a second tap lands on nothing while the room goes down */}
+      {dim && createPortal(<div ref={dimIn} className="sheet-scrim wr-dim" aria-hidden="true" />, document.body)}
+      <button type="button" onClick={show} className={`plate press-row wr-link ${className}`} aria-haspopup="dialog" aria-label={`Week ${data.week} report. ${answer}.`}>
         <span className="wr-link-page" aria-hidden="true">{lead ? r.sessionsDone : ''}</span>
         <span className="wr-link-text" aria-hidden="true">
           <span className="wr-link-title">Week {data.week} report</span>
@@ -143,31 +187,53 @@ export function WeekReport({ date }: { date: string }) {
   const root = useRef<HTMLDivElement>(null);
   const plot = useRef<HTMLDivElement>(null);
   const id = data ? `report:${data.dates[0]}` : '';
-  // the seal is pressed once a session per report, as the sheet settles; after that it is simply there
-  const [stamp, setStamp] = useState(false);
-  const stamped = useRef(false);
   // the bars are drawn when their page is first reached, so they rise where they can be seen (Bars decides once)
   const [drawn, setDrawn] = useState(false);
+  // ...and held unseen until their width has been measured (see below)
+  const [measured, setMeasured] = useState(false);
   const [said, setSaid] = useState('');
+  const decided = useRef(false);
 
-  // the sheet is the page: bone stock from edge to edge
+  // the sheet is the page: bone stock from edge to edge; and its scrim takes over from the dim at full (holdScrim)
   useLayoutEffect(() => {
     const panel = root.current?.closest<HTMLElement>('[data-sheet-panel]');
     if (panel) panel.style.backgroundImage = `url(${PAPER})`;
+    holdScrim(root.current);
+    if (reducedMotion()) fadeUp(panel ?? null);
   }, []);
+  // The first time this report is opened in a session, its findings are printed once the sheet has landed, a beat
+  // apart, and the seal is pressed on the last beat (week-history.css, .wr-doc[data-arrive]). Decided before the
+  // first paint and written on the element, so nothing renders again for it. After that the report opens complete.
   useLayoutEffect(() => {
-    if (stamped.current || !id || !data?.records) return;
-    stamped.current = true;
-    if (!reducedMotion() && firstReveal(`${id}:seal`)) setStamp(true);
-  }, [id, data?.records]);
+    const el = root.current;
+    if (decided.current || !el || !id) return;
+    decided.current = true;
+    if (!reducedMotion() && firstReveal(`${id}:arrive`)) el.setAttribute('data-arrive', '');
+  }, [id]);
+  // the bars' page is watched only once the sheet has landed: they never rise under a sheet that is still moving
   useEffect(() => {
     const el = plot.current;
     if (!el || drawn) return;
     if (typeof IntersectionObserver === 'undefined') { setDrawn(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); setDrawn(true); } }, { threshold: 0.6 });
-    io.observe(el);
-    return () => io.disconnect();
+    let io: IntersectionObserver | null = null;
+    const t = window.setTimeout(() => {
+      io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io?.disconnect(); setDrawn(true); } }, { threshold: 0.6 });
+      io.observe(el);
+    }, reducedMotion() ? 0 : ms.settle);
+    return () => { clearTimeout(t); io?.disconnect(); };
   }, [drawn]);
+  // Bars learns its width from its first resize report (src/charts/scale.ts), so a chart mounted on screen would
+  // stand complete for one frame before it rises. Its plot is held unseen (week-history.css, .wr-plot[data-hold])
+  // until that report: this observer's report comes in the same frame, so the plot is shown in the very commit
+  // that draws it measured, with its bars at the foot of their rise.
+  useLayoutEffect(() => {
+    const el = plot.current;
+    if (!drawn || measured || !el) return;
+    if (typeof ResizeObserver === 'undefined') { setMeasured(true); return; }
+    const ro = new ResizeObserver(() => { ro.disconnect(); setMeasured(true); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [drawn, measured]);
   useEffect(() => { if (!said) return; const t = window.setTimeout(() => setSaid(''), 2400); return () => clearTimeout(t); }, [said]);
 
   if (!data) return null;
@@ -216,7 +282,7 @@ export function WeekReport({ date }: { date: string }) {
             </p>
           )}
           {records > 0 && (
-            <span className="wr-seal" data-stamp={stamp ? '' : undefined}>
+            <span className="wr-seal">
               <Medal kind="seal" figure={records} size={104} label={`${records} ${records === 1 ? 'record' : 'records'} this week`} />
             </span>
           )}
@@ -228,7 +294,7 @@ export function WeekReport({ date }: { date: string }) {
       <section className="wr-page wr-week" aria-label="The week">
         <h3 className="t-label">{unit === 'lb' ? 'Pounds lifted a day' : 'Minutes a day'}</h3>
         {data.trend && <p className="wr-say wr-say-2">{data.trend}</p>}
-        <div ref={plot} className="wr-plot" data-unit={unit} style={{ '--plot': `${PLOT}px` } as CSSProperties}>
+        <div ref={plot} className="wr-plot" data-unit={unit} data-hold={drawn && !measured ? '' : undefined} style={{ '--plot': `${PLOT}px` } as CSSProperties}>
           {drawn
             ? <Bars id={`${id}:bars`} label={`${unit === 'lb' ? 'Pounds lifted' : 'Minutes'} a day, week ${week}`} bars={bars} height={PLOT} unit={unit} format={fmt} />
             : <div className="wr-plot-wait" aria-hidden="true" />}
@@ -268,7 +334,7 @@ export function WeekReport({ date }: { date: string }) {
       {/* 3. next week */}
       <section className="wr-page wr-next" aria-label="Next week">
         <h3 className="t-label">Next week</h3>
-        <p className="wr-note t-display-3">{note}</p>
+        <p className="wr-note t-display-3">{keepNames(note)}</p>
         {more && <p className="wr-more t-body">{more}</p>}
         <footer className="wr-foot">
           <Button variant="quiet" size="sm" icon="share" onClick={share}>Share</Button>

@@ -8,6 +8,9 @@
 .ses { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 .ses-page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .ses-page[data-away] { visibility: hidden; }
+/* away, it hides at once: under reduced motion the app's rule (index.css) would give every property, visibility
+   included, a transition, and the page would show through the rest for a frame or two */
+.ses-page[data-away], .ses-page[data-away] * { transition: none !important; }
 
 /* ---------- the header: 108 px and the safe area. Name, set, the running clock, one progress device ---------- */
 .ses-head { position: sticky; top: 0; z-index: 40; flex: none; padding-top: calc(8px + var(--safe-t)); }
@@ -20,8 +23,9 @@
 .ses-meta > .t-data-s { color: var(--amber); }
 
 /* one segment per exercise: done is full, the current one fills as its sets are logged. Each is a 44 px target
-   with its 4 px track in the middle, 12 px clear of the header row, so no target reaches into another's box. */
-.ses-segs { display: flex; gap: 6px; margin: 12px auto 0; max-width: 72rem; }
+   with its 4 px track in the middle, 12 px clear of the header row and 12 px from the next, so no target reaches
+   into another's box. They stay 44 px: they move between blocks and are not used mid-set. */
+.ses-segs { display: flex; gap: 12px; margin: 12px auto 0; max-width: 72rem; }
 .ses-seg { display: flex; flex: 1; align-items: center; height: 44px; min-width: 0; }
 .ses-seg > span { position: relative; display: block; width: 100%; height: 4px; overflow: hidden; border-radius: 2px; background: rgb(238 233 222 / 0.12); }
 .ses-seg > span > i { position: absolute; inset: 0; border-radius: 2px; background: var(--bone); transform-origin: 0 50%; transform: scaleX(var(--f, 0));
@@ -30,12 +34,14 @@
 .ses-seg[aria-current] > span { background: rgb(238 233 222 / 0.24); }
 
 /* ---------- one exercise (or the cardio block): fills what the header leaves ---------- */
-/* 8 px under the segment band, so its track sits about as far from the strip as from the name above it */
-.ses-block { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin-inline: auto; width: 100%; max-width: 72rem; padding-top: 8px; touch-action: pan-y; }
+/* 12 px under the segments' targets, so a high tap on the Form strip is never a segment */
+.ses-block { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin-inline: auto; width: 100%; max-width: 72rem; padding-top: 12px; touch-action: pan-y; }
 
 /* the form frame: a 56 px strip that is always there, and the TV under it in whatever room is left */
 .ses-stage { position: relative; flex: 1 1 0; min-height: 56px; }
 .ses-strip { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 12px 0 16px; text-align: left; }
+/* the metronome's place is kept while it is drawn a frame after the session arrives */
+.ses-strip-glyph { flex: none; width: 20px; height: 20px; }
 /* a fixed box: open it holds "Form", folded "Form" and the tempo; the box never moves when the line comes and goes */
 .ses-strip-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; height: 40px; }
 .ses-strip-text > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -53,32 +59,34 @@
 .ses-coach { font-family: var(--sans); font-size: 16px; line-height: 1.35; font-weight: 500; letter-spacing: -0.008em; color: var(--bone); text-wrap: balance; }
 .ses-coach + .t-label { margin-top: -8px; }
 
-/* One row of equal cells, sized in the chips' own mono face: a cell must hold the widest set the row will show
-   once logged (--len, in ch, plus its padding). When it cannot, the row becomes two even rows (5 is 3 + 2), never
-   a lone cell and never a dropped unit. --one is the one-row cell, --two the two-row cell; the clamp() is a step:
-   0 while a one-row cell is wide enough, enough to take the cell to --two once it is not. No script measures it. */
-.ses-chips { --gap: 6px; display: grid; gap: var(--gap); font-family: var(--mono); font-size: 13px; font-stretch: 80%;
-  --one: calc((100% - (var(--n, 4) - 1) * var(--gap)) / var(--n, 4) - 0.5px);
-  --two: calc((100% - (var(--half, 2) - 1) * var(--gap)) / var(--half, 2) - 0.5px);
-  --need: calc(var(--len, 7.5) * 1ch + 12px);
-  grid-template-columns: repeat(auto-fit, minmax(max(var(--one), min(var(--two), var(--one) + clamp(0px, (var(--need) - var(--one)) * 100000, 100000px))), 1fr)); }
+/* The set chips: one geometry for every exercise. One row of up to five equal cells (--cols: the most sets in the
+   block, so a pair's two rows are the same cells), 56 px tall and 12 px apart, the weight over the reps inside each:
+   `42.5 lb` over `× 12` fits a fifth of a 320 px row. Logging never changes the row's size or anything below it. */
+.ses-chips { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 12px; }
 .ses-chips > li { min-width: 0; }
-.ses-chip { position: relative; display: grid; place-items: center; width: 100%; height: 44px; padding: 0 6px; border-radius: var(--r-s); white-space: nowrap; }
+.ses-chip { position: relative; display: grid; place-items: center; width: 100%; height: 56px; padding: 0 4px; border-radius: var(--r-s); white-space: nowrap; }
 /* to come: a faint outline and the set's number */
 .ses-chip.is-pending { color: var(--dim); box-shadow: inset 0 0 0 1px var(--line-2); }
 /* the set you are on: an open slot, a bone hairline. The bar below is the only lit thing. */
 .ses-chip.is-current { color: var(--bone); box-shadow: inset 0 0 0 1px var(--bone); }
 /* logged: iron, the set in bone (.control gives the surface, its edge and its pressed steel) */
 .ses-chip.is-done { border-radius: var(--r-s); color: var(--bone); }
-.ses-chip-fig { display: inline-flex; align-items: baseline; }
-.ses-chip-u { margin-left: 2px; font-family: var(--sans); font-stretch: 100%; font-size: 11.5px; font-weight: 500; color: var(--concrete); }
-.ses-chip-d { margin-right: 4px; font-family: var(--sans); font-stretch: 100%; font-size: 11.5px; font-weight: 500; color: var(--concrete); }
-.ses-chip-x { margin-inline: 4px; color: var(--concrete); }
-/* the set just logged: a 1.5 px notch on the blade's angle, cut through the corner (DESIGN.md section 5), held while
-   the stamp holds the row, then gone in `fast` */
+/* the finger is down on Log set: the chip fills, bone for one frame, then iron with its figures */
+.ses-chip.is-touch { background: var(--bone); color: var(--ink); box-shadow: none; }
+.ses-chip.is-touch :is(.ses-chip-u, .ses-chip-x) { color: var(--ink); }
+/* two lines: the weight and its unit, then the reps. Figures in the data face, units in the label style. */
+.ses-chip-fig { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 17px; }
+.ses-chip-fig > span { display: inline-flex; align-items: baseline; }
+.ses-chip-u { margin-left: 2px; font-family: var(--sans); font-stretch: 100%; font-size: 13px; font-weight: 500; color: var(--concrete); }
+.ses-chip-u.ses-chip-d { margin: 0 3px 0 0; }
+.ses-chip-x { margin-right: 3px; color: var(--concrete); }
+/* a logged set wears a 1.5 px soot notch on the blade's angle, cut through its corner (DESIGN.md section 5) */
 .ses-notch { position: absolute; top: 0; right: 8px; width: 1.5px; height: 13px; background: var(--soot); pointer-events: none;
-  transform: rotate(var(--cut-angle)); transform-origin: 50% 0; opacity: 0; transition: opacity var(--dur-fast) var(--ease-lift); }
-.ses-chip[data-stamped] .ses-notch { opacity: 1; transition: none; }
+  transform: rotate(var(--cut-angle)); transform-origin: 50% 0; }
+/* the strike: at the moment of logging the blade's 2 px --cut line is drawn across that corner (on the notch's own
+   line, from above the chip's edge) and goes, leaving the notch. Driven by Workout.tsx; at rest it is not there. */
+.ses-strike { position: absolute; top: -5px; right: 6.7px; width: 2px; height: 20px; background: var(--cut); box-shadow: 0 0 3px rgb(255 42 47 / 0.9);
+  pointer-events: none; opacity: 0; transform: rotate(var(--cut-angle)); transform-origin: 50% 0; }
 /* the record set keeps a seal in that corner, set over the edge like a seal on paper */
 .ses-seal { position: absolute; top: -7px; right: 4px; color: var(--cut); pointer-events: none; }
 
@@ -103,14 +111,32 @@
 .ses-facts { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 2px; }
 
 /* ---------- the way out: Finish workout, quiet, right-aligned in its own row. 12 px (at least) under the plates,
-   16 px over the bar's button (4 here and the bar's own 12); its words land on the gutter. ---------- */
-.ses-exit { flex: none; display: flex; justify-content: flex-end; margin: 12px -12px 4px 0; }
+   its 44 px target ends 24 px over the bar's button (12 here and the bar's own 12), so a high miss on Log set is never
+   Finish; its words land on the gutter. ---------- */
+.ses-exit { flex: none; display: flex; justify-content: flex-end; margin: 12px -12px 12px 0; }
 .ses-exit[data-away] { visibility: hidden; }
 
 /* ---------- the bar: one slot, 64 px, above the safe area. Log set, Next exercise, I'm ready, Start timer ---------- */
 .ses-bar { position: sticky; bottom: 0; z-index: 30; flex: none; display: flex; gap: 12px; padding: 12px 0 calc(16px + var(--safe-b)); }
 .ses-bar > .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 .ses-bar > .ses-bar-side { flex: 0 0 auto; padding-inline: 20px; }
+/* from the Log set press until the next state has arrived and settled, the slot takes no tap (Workout.tsx). The
+   action stays as it was, lit: it is a guard, not a state to read. */
+.ses-bar > .btn[data-slot='locked'] { pointer-events: none; }
+/* and whatever stands in the slot meanwhile (the rest's I'm ready, the record's Continue) is covered by nothing */
+.ses-guard { position: fixed; left: 0; right: 0; bottom: 0; z-index: 82; height: calc(96px + var(--safe-b)); }
+
+/* ---------- a superset's two exercises: an iron track, the bone thumb slides between them (base, weight) and
+   carries their words in ink; the words ride the other way by the same amount. Two transforms, nothing else. ---------- */
+.seg.ses-pair { position: relative; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 0; isolation: isolate; }
+.ses-pair .seg-item, .ses-pair .seg-item[aria-selected='true'] { background: transparent; color: var(--concrete); }
+html[data-press-ready] .ses-pair .seg-item[aria-selected='true'][data-pressed] { background: transparent; }
+.ses-pair-thumb { position: absolute; z-index: 1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); overflow: hidden;
+  border-radius: var(--r-s); background: var(--bone); pointer-events: none;
+  transform: translateX(calc(var(--at, 0) * 100%)); transition: transform var(--dur-base) var(--ease-weight); }
+.ses-pair-ink { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% * var(--n, 2)); display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  align-items: center; color: var(--ink); font-size: 14px; font-weight: 600; text-align: center;
+  transform: translateX(calc(var(--at, 0) * -100% / var(--n, 2))); transition: transform var(--dur-base) var(--ease-weight); }
 
 /* ---------- a wide screen: the TV on the left and never collapsed away, the numerals on the right ---------- */
 @media (min-width: 1024px) {
@@ -152,7 +178,7 @@
 .rest-dial[data-late] svg circle:nth-of-type(2) { stroke: var(--amber-core); }
 .rest-rir { display: grid; gap: 8px; }
 .rest-rir-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.rest-rir-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rest-rir-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .rest-rir-row > button { height: 56px; border-radius: var(--r-s); font-size: 14px; color: var(--concrete); box-shadow: inset 0 0 0 1px var(--line-2); }
 .rest-rir-row > button[aria-checked='true'] { background: var(--bone); color: var(--ink); box-shadow: none; }
 .rest .ses-bar { padding-top: 16px; }
@@ -183,6 +209,8 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
 .pad-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pad-keys > button { display: grid; place-items: center; height: 64px; border-radius: var(--r-s); font-family: var(--mono); font-stretch: 80%; font-size: 24px; font-weight: 450; color: var(--bone); }
 .pad-keys > button:disabled { opacity: 0; pointer-events: none; }
+/* the point, drawn at a digit's weight and centred on its key (the type's own full stop sits on the baseline) */
+.pad-point { display: block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 /* the confirm sits where Log set does: 16 px above the safe area (the sheet's own foot is 24) */
 .pad-confirm { margin-bottom: -8px; }
 
@@ -201,7 +229,20 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
 .fin-discard > [data-hold] { opacity: 0.4; }
 /* Finish owns the bottom slot, at Log set's height: 16 px above the safe area (the sheet's own foot is 24) */
 .fin-actions > :last-child { margin-bottom: -8px; }
+/* with sets still to log it is a press and hold: amber in shadow until the fill (amber, the label in ink) has swept
+   across it from the left. Workout.tsx drives the sweep; its length is the time held, so it is linear. */
+.ses-hold { position: relative; overflow: hidden; width: 100%; background: var(--amber-deep); color: var(--bone);
+  box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.2); -webkit-touch-callout: none; }
+.ses-hold-fill { position: absolute; inset: 0; overflow: hidden; background: var(--amber); transform: translateX(-100%); pointer-events: none; }
+.ses-hold-ink { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink); transform: translateX(100%); }
+
+/* ---------- a logged set, opened from its chip ---------- */
+.ses-edit { display: grid; gap: 20px; }
+.ses-edit-actions { display: grid; gap: 12px; }
+.ses-edit-actions > .btn-quiet { justify-self: center; }
+/* Done sits where Log set does: 16 px above the safe area (the sheet's own foot is 24) */
+.ses-edit-actions > :last-child { margin-bottom: -8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ses-seg > span > i, .ses-strip-chev { transition: none; }
+  .ses-seg > span > i, .ses-strip-chev, .ses-pair-thumb, .ses-pair-ink { transition: none; }
 }

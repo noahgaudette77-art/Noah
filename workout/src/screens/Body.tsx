@@ -4,8 +4,9 @@
 // reads the pace, the chart, its range), the page's one lit action in the slot above the tab bar, then the
 // measurements ledger, the lifts and the records wall.
 //
-// Each fact once: the latest reading is the figure at the top and nowhere else. The chart's resting tag is off
-// (progress.css) and the ledger starts at the reading before it.
+// Each fact once, where it is read: the header line is the goal alone; the start is said where it is read against
+// (the change's label and the chart's guide). The chart's resting tag is off (progress.css). The ledger lists every
+// entry, the report's own reading marked Latest, so every weigh-in has its row and its Edit.
 //
 // The first render is the report alone, because it is on the critical path of every tab tap. The sections under
 // it mount once the page is on stage, one at each idle moment, behind a block as tall as they last stood. A step
@@ -276,8 +277,9 @@ const Report = memo(function Report({ body, today: t, live, inline, onOpen }: Re
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// Measurements: every entry but the one the report leads with, as a row of tabular figures, newest first, with the
-// change since the entry before it. A row opens that day in the sheet.
+// Measurements: every entry, newest first, as a row of tabular figures with the change since the entry before it.
+// The reading the report leads with is among them, marked Latest, so it opens like any other day: every weigh-in
+// has its Edit, today's or not. A row opens that day in the sheet.
 // ---------------------------------------------------------------------------------------------------------------
 
 function Ledger({ body, lead, onEdit }: { body: BodyEntry[]; lead: string | null; onEdit: (date: string) => void }) {
@@ -289,18 +291,22 @@ function Ledger({ body, lead, onEdit }: { body: BodyEntry[]; lead: string | null
     for (let j = i - 1; j >= 0; j--) { const p = rows[j][k]; if (p != null) return +(v - p).toFixed(2); }
     return null;
   };
-  // the report's own figure is not said twice
-  const listed = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.date !== lead).reverse();
+  // every entry, the report's own among them
+  const listed = rows.map((r, i) => ({ r, i })).reverse();
   if (!listed.length) return null;
+  // the report's reading: the newest entry that holds its weight (`weighIns` picks the same one). Under a newer entry
+  // that holds only a waist it is the latest weight, and says so.
+  const at = listed.findIndex(({ r }) => r.date === lead && r.weight != null);
+  const mark = at === 0 ? 'Latest' : 'Latest weight';
   // a column stands only when it holds data
   const hasWeight = listed.some(({ r }) => r.weight != null), hasWaist = listed.some(({ r }) => r.waist != null);
   const shown = all ? listed : listed.slice(0, FIRST_ROWS);
   // day to day the scale wanders: a change is said, not praised. Only one that went against the plan (a gain while
   // the plan cuts) is marked, in the cut (DESIGN rule 2).
   const change = (d: number | null) => <span className={d && Math.sign(d) === AGAINST ? 'is-against' : undefined}>{d ? signed(d) : ''}</span>;
-  const said = (r: BodyEntry, i: number) => {
+  const said = (r: BodyEntry, i: number, latest: boolean) => {
     const dw = delta(i, 'weight'), da = delta(i, 'waist');
-    return [fmtLong(r.date), r.weight != null ? `${r.weight.toFixed(1)} lb${dw ? `, ${dw < 0 ? 'down' : 'up'} ${Math.abs(dw)}` : ''}` : '', r.waist != null ? `waist ${r.waist} in${da ? `, ${da < 0 ? 'down' : 'up'} ${Math.abs(da)}` : ''}` : '', 'Edit'].filter(Boolean).join('. ');
+    return [latest ? mark : '', fmtLong(r.date), r.weight != null ? `${r.weight.toFixed(1)} lb${dw ? `, ${dw < 0 ? 'down' : 'up'} ${Math.abs(dw)}` : ''}` : '', r.waist != null ? `waist ${r.waist} in${da ? `, ${da < 0 ? 'down' : 'up'} ${Math.abs(da)}` : ''}` : '', 'Edit'].filter(Boolean).join('. ');
   };
   return (
     <section aria-labelledby="pg-measure" data-pg="ledger">
@@ -312,10 +318,11 @@ function Ledger({ body, lead, onEdit }: { body: BodyEntry[]; lead: string | null
           {hasWaist && <><span>Waist</span><span>Change</span></>}
         </div>
         <ul>
-          {shown.map(({ r, i }) => (
+          {shown.map(({ r, i }, k) => (
             <li key={`${r.date}:${i}`}>
-              <button type="button" className="pg-row press-row t-data" onClick={() => onEdit(r.date)} aria-haspopup="dialog" aria-label={said(r, i)}>
-                <span>{fmtShort(r.date)}</span>
+              <button type="button" className="pg-row press-row t-data" onClick={() => onEdit(r.date)} aria-haspopup="dialog" aria-label={said(r, i, k === at)}
+                data-latest={k === at ? '' : undefined}>
+                <span className="pg-row-date">{fmtShort(r.date)}{k === at && <span className="pg-row-mark t-label">{mark}</span>}</span>
                 {hasWeight && <><span>{r.weight != null ? r.weight.toFixed(1) : ''}</span>{change(delta(i, 'weight'))}</>}
                 {hasWaist && <><span>{r.waist ?? ''}</span>{change(delta(i, 'waist'))}</>}
               </button>
@@ -627,10 +634,8 @@ export default function Body() {
     setSheet({ date, measure: e && e.weight == null && e.waist != null ? 'waist' : 'weight' });
   }, []);
   const weighed = useMemo(() => weighIns(body), [body]);
-  // the reading the report leads with: the ledger does not say it again
+  // the reading the report leads with: the ledger marks its row Latest
   const lead = weighed[weighed.length - 1]?.date ?? null;
-  // the real start: the first weigh-in, which the chart and the change also start from
-  const first = weighed[0];
   // no reading yet: the one action stands directly under the plot, where the first one will be drawn
   const inline = live || lead == null;
   // the sheet keeps its name while it leaves
@@ -639,9 +644,9 @@ export default function Body() {
 
   return (
     <div className="pg" data-dock={inline ? 'inline' : undefined}>
-      <PageHeader title="Progress" line={first
-        ? `Started ${first.weight.toFixed(1)} on ${fmtShort(first.date)}. Goal ${META.goal.weightLb}.`
-        : `Start ${META.start.weightLb} lb, goal ${META.goal.weightLb} lb.`} />
+      {/* the goal alone, in one wording with or without a reading: the start is said where it is read against, in the
+          change's label and the chart's guide */}
+      <PageHeader title="Progress" line={`Goal ${META.goal.weightLb} lb.`} />
       <div className="gutter mx-auto max-w-5xl pg-cols">
         <Report body={body} today={t} live={live} inline={inline} onOpen={open} />
         <Below body={body} sessions={sessions} lead={lead} onEdit={edit} />

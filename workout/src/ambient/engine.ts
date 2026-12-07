@@ -15,6 +15,8 @@ const MAX_PIXELS = 600_000;
 const FRAME = 1000 / 30;
 /** a slow device: the average frame over one second is longer than this */
 const SLOW_MS = 24;
+// the shader's four texture units: the concrete pair (the one wall every scene stands on), then the brick pair, which
+// no scene asks for any more (scenes.ts) and is never fetched: its units keep their one flat texel
 const TEX = ['wall-concrete-albedo', 'wall-concrete-normal', 'wall-brick-albedo', 'wall-brick-normal'];
 const DIM = 0.34;
 /** QA captures (qa/*.mjs) run on a software renderer and still need the live wall with every pulse: they set this key. */
@@ -269,10 +271,8 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (!drawn) { drawn = true; canvas.style.opacity = '1'; }
     stat.frames++;
-    // the materials: the one on the wall first, the other once the first has landed
-    const m = to[0] > 0.5 ? 1 : 0;
-    want(m);
-    if (fadeAt[m] < t && !saveData()) want(1 - m);
+    // the material: concrete, the one wall (its pair is fetched once, after the first frame has landed)
+    want(0);
   }
 
   /** is anything still easing that a still room must finish (a material fading in)? */

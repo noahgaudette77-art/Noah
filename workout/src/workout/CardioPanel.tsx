@@ -37,7 +37,7 @@ function useRingSize() {
   return size;
 }
 
-export function CardioPanel({ c, session, head, clock, last = true, onAdvance, exit }: {
+export function CardioPanel({ c, session, head, clock, last = true, onAdvance, exit, locked = false }: {
   c: CardioBlock; session: SessionLog;
   /** the header's text slot (src/screens/Workout.tsx): the block names itself there */
   head?: HTMLElement | null; clock?: ReactNode;
@@ -45,6 +45,8 @@ export function CardioPanel({ c, session, head, clock, last = true, onAdvance, e
   last?: boolean; onAdvance?: () => void;
   /** the session's quiet way out (Finish workout), in its own row above the bar */
   exit?: ReactNode;
+  /** the bar takes no tap yet: the block is still arriving after the tap that brought it (src/screens/Workout.tsx) */
+  locked?: boolean;
 }) {
   const segs = useMemo(() => segmentsFor(c), [c]);
   const total = segs.reduce((a, s) => a + s.sec, 0);
@@ -63,6 +65,7 @@ export function CardioPanel({ c, session, head, clock, last = true, onAdvance, e
   const done = session.cardioDone.includes(c.id);
   const size = useRingSize();
   const leftNow = c.intervals ? segLeft : total - elapsed;
+  const slot = { 'aria-disabled': locked || undefined, 'data-slot': locked ? 'locked' : 'open' };
   return (
     <>
       {head && createPortal(
@@ -98,13 +101,14 @@ export function CardioPanel({ c, session, head, clock, last = true, onAdvance, e
       {/* the way out, in its own row; when the bar itself is it (done, on the last block) the row keeps its place, empty */}
       {exit && <div className="ses-exit" data-away={done && !running && onAdvance && last ? '' : undefined}>{exit}</div>}
 
-      {/* one action. Running, the ring is the lit thing and the bar goes quiet; done, the bar moves you on. */}
+      {/* one action. Running, the ring is the lit thing and the bar goes quiet; done, the bar moves you on. Like every
+          bottom slot it takes no tap until the block has arrived and settled. */}
       <div className="ses-bar">
-        <Button variant="secondary" size="lg" className="ses-bar-side" icon={done ? 'check' : undefined} onClick={() => toggleCardio(c.id)} aria-pressed={done}>{done ? 'Done' : 'Mark done'}</Button>
+        <Button variant="secondary" size="lg" className="ses-bar-side" icon={done ? 'check' : undefined} {...slot} onClick={() => { if (!locked) toggleCardio(c.id); }} aria-pressed={done}>{done ? 'Done' : 'Mark done'}</Button>
         {done && !running && onAdvance
-          ? <Button variant="primary" size="lg" breathe onClick={onAdvance}>{last ? 'Finish session' : 'Next'}</Button>
-          : <Button variant={running ? 'secondary' : 'primary'} size="lg" icon={running ? 'pause' : 'play'} breathe={!running}
-              onClick={() => setClock(running ? { base: elapsed, since: null } : { base: elapsed, since: Date.now() })}>
+          ? <Button variant="primary" size="lg" breathe {...slot} onClick={() => { if (!locked) onAdvance(); }}>{last ? 'Finish session' : 'Next'}</Button>
+          : <Button variant={running ? 'secondary' : 'primary'} size="lg" icon={running ? 'pause' : 'play'} breathe={!running} {...slot}
+              onClick={() => { if (!locked) setClock(running ? { base: elapsed, since: null } : { base: elapsed, since: Date.now() }); }}>
               {running ? 'Pause' : elapsed > 0 ? 'Resume' : 'Start timer'}
             </Button>}
       </div>

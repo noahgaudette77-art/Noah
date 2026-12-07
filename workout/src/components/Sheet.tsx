@@ -5,7 +5,8 @@
 // - Drag down from the handle or the header, or from the body when it cannot scroll that way, and the sheet moves
 //   1:1 with the finger. Pull it up past its resting place and it rubber-bands (src/motion/physics.ts).
 // - Let go and it leaves if it is past 35% of its own height or moving down faster than 600 px/s; otherwise it
-//   springs back. Both use spring.sheet and carry the finger's velocity.
+//   springs back. Both use spring.sheet and carry the finger's velocity, from the frame the finger lets go: a throw
+//   does not wait for its owner to close the sheet (the exit adopts the throw already in flight).
 // - The scrim is soot, never flat black. It arrives with the sheet in `fast` and thins with the drag.
 // - The sheet arrives complete: nothing inside it staggers or rises (src/motion/press.css).
 // - Escape and a tap on the scrim close it. Focus moves into it, Tab stays inside it, and focus goes back to
@@ -20,13 +21,27 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { sound } from '../lib/sound';
 import { AXIS_SLOP, clamp, createVelocity, rubberBand, shouldDismiss } from '../motion/physics';
+import { useOnStage } from '../motion/route';
 import { lastTap, ms, spring, tween } from '../motion/tokens';
 import { Icon } from './Icon';
 
 export interface SheetProps { open: boolean; onClose: () => void; title: string; children: ReactNode }
 
-/** Modal dialog as a bottom sheet (a centred panel from 640 px up). Drawn into <body>, above the tab bar and the session bar. */
+/**
+ * Modal dialog as a bottom sheet (a centred panel from 640 px up). Drawn into <body>, above the tab bar and the session
+ * bar. It belongs to its page: when the page leaves the stage (another page is cut to, and this one is kept for its
+ * next visit or taken down), the sheet goes with it at once and its owner is told it closed.
+ */
 export function Sheet({ open, onClose, title, children }: SheetProps) {
+  const on = useOnStage();
+  const close = useRef(onClose);
+  close.current = onClose;
+  const was = useRef(on);
+  useEffect(() => {
+    if (was.current && !on && open) close.current();
+    was.current = on;
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!on) return null;
   return createPortal(
     <AnimatePresence>
       {open && <Panel key="sheet" onClose={onClose} title={title}>{children}</Panel>}
@@ -52,8 +67,10 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
   const alpha = useMotionValue(reduce ? 0 : 1);
   const scrim = useMotionValue(0);
   const runs = useRef<{ y: Run | null; scrim: Run | null }>({ y: null, scrim: null });
-  /** set when the sheet was thrown away by hand: the exit continues from the finger */
-  const thrown = useRef<{ velocity: number; scrim: number } | null>(null);
+  /** set when the sheet was thrown away by hand: the throw starts on the release frame and the exit adopts it */
+  const thrown = useRef<{ travel: number; past: boolean } | null>(null);
+  /** the exit's own end, once the owner has closed the sheet (usePresence's safeToRemove) */
+  const finish = useRef<(() => void) | null>(null);
   const close = useRef(onClose);
   close.current = onClose;
   const here = useRef(present);
@@ -109,7 +126,8 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
   // leave
   useEffect(() => {
     if (present) return;
-    stop();
+    // a throw in flight is the exit: it keeps running
+    if (!thrown.current) stop();
     // focus goes home at once, not when the sheet has finished leaving
     const back = opener.current;
     if (back?.isConnected) back.focus({ preventScroll: true });
@@ -120,24 +138,16 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
       runs.current.y = animate(alpha, 0, { ...tween('instant'), onComplete: done });
       return;
     }
-    const { travel, size } = measure();
     const t = thrown.current;
     if (t) {
-      // thrown: the spring carries the release velocity and the scrim keeps following the sheet down
-      let over = false;
-      const from = y.get();
-      runs.current.y = animate(y, travel + OVERSHOOT, {
-        ...spring.sheet, velocity: t.velocity,
-        onUpdate: (v) => {
-          scrim.set(t.scrim * (1 - clamp((v - from) / Math.max(1, Math.min(size, travel) - from), 0, 1)));
-          if (v >= travel && !over) { over = true; runs.current.y?.stop(); done(); }
-        },
-        onComplete: () => { if (!over) done(); },
-      });
-    } else {
-      runs.current.y = animate(y, travel, { ...tween('fast', 'lift'), onComplete: done });
-      runs.current.scrim = animate(scrim, 0, tween('fast', 'lift'));
+      // thrown: the throw has been running since the finger let go (the finger's effect, end); the exit adopts it and
+      // ends it once the sheet is past the bottom edge, or at once if it is already
+      if (t.past) { runs.current.y?.stop(); done(); } else finish.current = done;
+      return;
     }
+    const { travel } = measure();
+    runs.current.y = animate(y, travel, { ...tween('fast', 'lift'), onComplete: done });
+    runs.current.scrim = animate(scrim, 0, tween('fast', 'lift'));
   }, [present]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the keyboard: Escape closes, Tab stays inside
@@ -225,10 +235,26 @@ function Panel({ onClose, title, children }: Omit<SheetProps, 'open'>) {
       const v = cancelled ? 0 : speed.get(e.timeStamp);
       const offset = y.get();
       if (!cancelled && shouldDismiss({ offset, size, velocity: v })) {
-        thrown.current = { velocity: v, scrim: scrim.get() };
+        // the throw starts on this frame, carrying the finger's velocity; the scrim follows the sheet down. The owner
+        // is told now, and its exit adopts the throw (the leave effect) instead of starting one of its own.
+        const t = { travel, past: false };
+        thrown.current = t;
+        const from = offset, base0 = scrim.get();
+        runs.current.scrim?.stop();
+        // a spring's first frame is its start: the sheet is put one frame along at the finger's speed, so the frame
+        // after the release already shows it falling
+        y.set(offset + Math.max(0, v) / 60);
+        runs.current.y = animate(y, travel + OVERSHOOT, {
+          ...spring.sheet, velocity: v,
+          onUpdate: (p) => {
+            scrim.set(base0 * (1 - clamp((p - from) / Math.max(1, Math.min(size, travel) - from), 0, 1)));
+            if (p >= travel && !t.past) { t.past = true; if (finish.current) { runs.current.y?.stop(); finish.current(); } }
+          },
+          onComplete: () => { t.past = true; finish.current?.(); },
+        });
         close.current();
-        // an owner that keeps it open gets its sheet back
-        requestAnimationFrame(() => { if (here.current) { thrown.current = null; settle(0); } });
+        // an owner that keeps it open gets its sheet back, springing up from wherever the throw has got to
+        requestAnimationFrame(() => { if (here.current && thrown.current === t) { thrown.current = null; settle(y.getVelocity()); } });
         return;
       }
       settle(v);

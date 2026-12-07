@@ -4,11 +4,12 @@
    curve is a token from src/motion/motion.css; only transform (translate, scale, rotate) and opacity move.
 
    .td-page      the screen's root: scroll anchoring off, so a row that opens never drags the page
-   .td-first     Today's first screen: the hero, the week 48 px under it, then the wall down to the bar
+   .td-first     Today's first screen: the hero, the week 48 px under it, then the wall down to the plate's first row
    .td-lamp      the pendant, drawn once, hanging from the top edge (Today's signature)
-   .td-pager     '<' and '>' at the top right: each drawn only when it can act, each in a slot that holds still
+   .td-pager     '<' and '>' at the top right: always the pair, each in its own slot; the one that cannot act is dimmed
    .td-hero      the date line, the name, one line
-   .td-dock      the slot: a 64 px bar pinned above the tab bar (52 px iron for a day still ahead)
+   .td-dock      the slot: a 64 px bar pinned above the tab bar (52 px iron for a day still ahead; for a day gone by,
+                 the lit bar with the quiet way to log it under its own date beneath it)
    .td-week      seven day cells and their letters; .td-say, the one label line under them
    .dp           the day plate: rows that open in place (.dp-head, .dp-fold, .dp-body, .dp-foot)
 */
@@ -21,11 +22,17 @@
 .td-page[data-dock='none'] { --dock-h: 0px; }
 /* a day still ahead: the slot holds a 52 px secondary, its bottom on the lit bar's line */
 .td-page[data-dock='ahead'] { --dock-bar: 52px; }
-/* The first screen still fills the view (the plate stays below the fold), but it reads as one block: the week
-   stands 48 px under the hero and the spare wall falls between the week and the bar, under the lamp's pool. */
-.td-first { display: flex; flex-direction: column;
-  min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) - 32px);
-  min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) - 32px); }
+/* a day gone by: the lit 64 px bar, and the 44 px quiet "Log it for ..." under it, its bottom on the bar's line */
+.td-page[data-dock='past'] { --dock-bar: 108px; }
+/* The first screen reads as one block: the week stands 48 px under the hero and the spare wall falls between the
+   week and the plate, under the lamp's pool. It is as tall as the view less the slot and --peek (the plate's 72 px
+   head row and 12 px clear), so the plate's top edge and first row stand above the bar and show that the page goes
+   on; Habits follows on scroll. When the hero needs more room, the plate keeps 32 px under the week instead. With no
+   bar in the slot, the row clears the tab bar's own fade. */
+.td-page { --peek: 84px; }
+.td-first { display: flex; flex-direction: column; padding-bottom: 32px;
+  min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)) - var(--peek));
+  min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)) - var(--peek)); }
 .td-first > .td-low { padding-top: calc(48px - var(--under, 0px)); }
 /* the quiet "Do a different one" is a 44 px target whose words sit in its upper part: the 48 is measured from the
    words, so the low block gives back the 12 px the target carries below them */
@@ -36,7 +43,7 @@
   /* desktop: the hero and the week on the left, the plate on the right */
   .td-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
   .td-cols > .td-body { margin-top: calc(var(--safe-t) + 136px); }
-  .td-first { display: block; min-height: 0; }
+  .td-first { display: block; min-height: 0; padding-bottom: 0; }
   .td-first > .td-low { padding-top: 64px; }
   .td-end { height: 0; }
 }
@@ -83,9 +90,11 @@
 /* the quiet control under the hero: 44 px, its words on the gutter */
 .td-swap { margin-left: -12px; }
 
-/* the pager: 44 px iron rounds; an empty slot keeps the place of a control that cannot act */
+/* the pager: two 44 px iron rounds, always drawn as the pair (so it reads as paging through days, as Week's does).
+   The one that cannot act (next on today, previous on day one) is disabled at 40% (DESIGN section 4). */
 .td-pager { display: flex; align-items: center; gap: 8px; }
 .td-pager-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--concrete); }
+.td-pager-btn:disabled { opacity: 0.4; }
 
 /* one line, iron: the day being logged is not today */
 .td-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px 4px 16px; border-radius: var(--r-s); }
@@ -97,6 +106,7 @@
   /* soot under the bar and up past its middle, then the page fades out above it (measured from the bar's height) */
   background: linear-gradient(to top, var(--soot) 0, var(--soot) calc(var(--dock-gap) + var(--dock-bar) * 0.625), rgb(13 11 9 / 0.86) calc(var(--dock-gap) + var(--dock-bar)),
     rgb(13 11 9 / 0.5) calc(var(--dock-gap) + var(--dock-bar) + 18px), rgb(13 11 9 / 0) 100%); }
+.td-dock > div { display: grid; }
 .td-dock > div > * { pointer-events: auto; }
 .td-dock .btn { width: 100%; }
 .td-dock.is-static, .td-inline { position: static; padding: 0; background: none; }

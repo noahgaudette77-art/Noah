@@ -3,7 +3,9 @@
 
 /** Everything about the light that a screen can ask for. Every field is a plain number so scenes can be eased. */
 export interface Scene {
-  /** the wall: 0 cast concrete, 1 the brick return wall */
+  /** the wall's material: 0 cast concrete. Every screen stands on the one concrete wall (DESIGN.md section 6: the wall
+   *  takes no part in a cut, and only its light changes after one); 1, the brick return wall, is kept for the shader
+   *  but no scene asks for it, and its textures are never fetched. */
   mat: number;
   /** lamp x, as a fraction of the viewport width */
   x: number;
@@ -26,15 +28,17 @@ export const SCENE_KEYS = ['mat', 'x', 'y', 'reach', 'cone', 'level', 'core', 'l
 const scene = (mat: number, x: number, y: number, reach: number, cone: number, level: number, core = 0.5): Scene =>
   ({ mat, x, y, reach, cone, level, core, leak: 0 });
 
+// One wall for every page: cast concrete. A move between pages changes only where the lamp hangs and how hard it
+// burns, once the cut is over; the wall itself never changes under the tap.
 export const SCENES = {
-  /** concrete, the lamp top centre, the brightest wall in the app: the hero sits in its pool */
+  /** the lamp top centre, the brightest wall in the app: the hero sits in its pool */
   today: scene(0, 0.5, -0.1, 0.25, 46, 1, 0.6),
-  /** brick, the lamp top left and hung lower */
-  week: scene(1, 0.16, -0.06, 0.2, 40, 0.74),
-  /** concrete, the lamp top right, a narrower pool */
+  /** the lamp top left and hung lower */
+  week: scene(0, 0.16, -0.06, 0.2, 40, 0.74),
+  /** the lamp top right, a narrower pool */
   progress: scene(0, 0.84, -0.08, 0.2, 30, 0.8),
-  /** brick, dim and far */
-  history: scene(1, 0.5, -0.3, 0.34, 34, 0.5, 0.3),
+  /** dim and far */
+  history: scene(0, 0.5, -0.3, 0.34, 34, 0.5, 0.3),
   /** concrete, the lamp almost off */
   settings: scene(0, 0.5, -0.1, 0.22, 44, 0.16, 0.2),
   /** concrete, medium */

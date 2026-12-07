@@ -3,7 +3,7 @@
 // Every route change is a hard diagonal wipe, 12 degrees off vertical. The old page holds still; the new one is
 // complete behind the edge. Forward moves cut left to right, back moves right to left. Nothing fades.
 //
-//   tab            base, a quiet 1 px bone edge
+//   tab            base on ease.tab (it leaves at once), a quiet 1 px bone edge
 //   push           settle, the same edge; the thing you tapped travels to its place on the next page
 //   pop            settle too, the edge mirrored (right to left); the traveller goes home
 //   session        settle, with the blade: the 2 px --cut line riding the edge; the tab bar is cut away with the page,
@@ -11,9 +11,11 @@
 //   summary        settle, with the blade
 //
 // The traveller is one thing in two faces (a day's name is Instrument Sans in the week and Bodoni on its page). Both
-// faces are set on one baseline at one cap height and the group carries them on ease.cut: the face it leaves goes in
-// the first 40% of the move, the face it reaches comes in over the last 60%, so the two are never both whole. It never
-// flies over data: the page it leaves has a soft-edged hole along its path from the first frame of the cut.
+// faces are set on one baseline at one cap height and the group carries them on ease.weight (fast off the mark, a long
+// settle into its slot): the face it leaves holds and then goes in the first 40% of the move, the face it reaches
+// comes in over the last 60% on weight, so the two are never both whole and the title is whole as it lands. It never
+// flies over data: both pages open a soft hole that travels under it (holes, below), so at every frame only what the
+// title covers is hidden.
 //
 // Chrome holds still. Only the page takes part: the wall (the ambient canvas) stays live underneath for the whole
 // cut, and the tab bar stays live on top of it whenever both pages have one.
@@ -24,8 +26,12 @@
 // slides back by the same amount, so the picture stays put and only the edge moves. That is transform only, so it
 // runs on the compositor and keeps travelling while the new page is still busy on the main thread
 // (src/motion/route.css). Where the API is missing, the old page is copied as a still and framer-motion drives the
-// same edge as a clip-path over the copy and the new page. Reduced motion: the page swaps at once under a 90 ms
-// dissolve; no wipe, no blade.
+// same edge as a clip-path over the copy and the new page. Reduced motion: a true cross-fade at `fast`, the one place
+// DESIGN.md section 6 allows one: a still of the page you leave fades out over the page you reach, which is whole
+// underneath from the first frame; no wipe, no blade.
+//
+// Taps are never lost to a cut: the transition's snapshots let every tap through to the live document (route.css),
+// and a move asked for while a cut runs finishes that cut on the spot and starts from where it stands.
 //
 // src/lib/router.ts decides the kind and calls runCut(). Screens only tag shared elements:
 //   <span {...sharedFrom('title', `/day/${d}`)}>      the thing you tap: it leads to that path
@@ -34,6 +40,7 @@
 import { animate } from 'framer-motion';
 import { type ReactNode, createContext, startTransition, useContext, useEffect, useRef, useState } from 'react';
 import { CUT_ANGLE, duration, ease, lastTap, ms, reducedMotion } from './tokens';
+import { PRESSABLE } from './press';
 import './route.css';
 
 export type CutKind = 'tab' | 'push' | 'pop' | 'session' | 'summary' | 'none';
@@ -46,6 +53,9 @@ export type CutNav = { from: string; to: string; /** one slot only, or 'none' */
 /** How long a cut of this kind takes, in seconds: a tab at `base`, every other move at `settle` (a pop as long as its
  *  push). Mirrored by `--cut-dur` in route.css. */
 export const cutSeconds = (k: CutKind) => (k === 'tab' ? duration.base : duration.settle);
+/** The curve a cut of this kind moves on: a tab on ease.tab (it leaves at once), every other move on ease.cut.
+ *  Mirrored by `--cut-ease` in route.css. */
+export const cutEase = (k: CutKind) => (k === 'tab' ? ease.tab : ease.cut);
 
 /** The view-transition-name a slot travels under. One element in the document may wear it at a time. */
 export const sharedName = (slot: SharedSlot) => `shared-${slot}`;
@@ -186,8 +196,9 @@ function lift(cut: Cut, nav: CutNav): Carry | null {
   if (out) wear(out.el, sharedName(out.slot));
   return out;
 }
-/** After the new page is in: hand the name to its counterpart, so the two are one element across the cut. */
-function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect) {
+/** After the new page is in: hand the name to its counterpart, so the two are one element across the cut. `page` and
+ *  `next` are the boxes of the page left and the page reached (each picture's own frame). */
+function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, next: DOMRect | null) {
   let matched: SharedSlot | null = null;
   if (c) {
     bare(c.el);
@@ -204,6 +215,7 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect) {
       // where it starts, measured from where it lands (transform only)
       const b = el.getBoundingClientRect();
       const to = c.face ? faceOf(el) : null;
+      let tx = c.box.left - b.left, ty = c.box.top - b.top, sx = c.box.width / b.width, sy = c.box.height / b.height;
       if (c.face && to && to.cap > 0) {
         // one baseline, one cap height: the group is scaled so the two faces' capitals match, and the face it leaves
         // is drawn at its own size inside it (its box divided by that scale), its baseline on the other's
@@ -211,32 +223,40 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect) {
         setVar('--cut-old-w', px(c.box.width / k));
         setVar('--cut-old-h', px(c.box.height / k));
         setVar('--cut-old-top', px(to.base - c.face.base / k));
-        setVar('--cut-carry', `translate(${px(c.box.left - b.left)}, ${px(c.box.top - b.top - k * to.base + c.face.base)}) scale(${k.toFixed(4)})`);
+        ty = c.box.top - b.top - k * to.base + c.face.base; sx = sy = k;
         document.documentElement.dataset.cutText = '';
-      } else {
-        setVar('--cut-carry', `translate(${px(c.box.left - b.left)}, ${px(c.box.top - b.top)}) scale(${(c.box.width / b.width).toFixed(4)}, ${(c.box.height / b.height).toFixed(4)})`);
       }
-      // the page it leaves opens a soft hole along its path, so it never flies over figures or rows
-      if (c.slot === 'title') hole(c.box, b, page);
+      setVar('--cut-carry', `translate(${px(tx)}, ${px(ty)}) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`);
+      if (c.slot === 'title') {
+        // a title runs on the clock its holes run on (route.css, --cut-e): where it starts, from where it lands
+        setVar('--cut-tx', px(tx)); setVar('--cut-ty', px(ty)); setVar('--cut-sx', sx.toFixed(4)); setVar('--cut-sy', sy.toFixed(4));
+        document.documentElement.dataset.cutCarry = '';
+      }
+      // both pages open a soft hole under it as it goes, so it never flies over figures or rows
+      if (c.slot === 'title' && next) holes(c.box, b, page, next);
     }
   }
   if (cut.dir > 0) memory = matched ? { list: nav.from, detail: nav.to, slot: matched } : null;
 }
 
-/** A soft-edged hole in the page being left, over the box that holds both ends of the traveller's path. */
-function hole(a: DOMRect, b: DOMRect, page: DOMRect) {
-  const pad = 10, soft = 8;
-  const x0 = Math.max(0, Math.min(a.left, b.left) - pad - page.left), y0 = Math.min(a.top, b.top) - pad - page.top;
-  const w = Math.min(page.width, Math.max(a.right, b.right) + pad - page.left) - x0, h = Math.max(a.bottom, b.bottom) + pad - page.top - y0;
-  if (!(w > 0 && h > 0)) return;
-  const W = Math.round(w + 4 * soft), H = Math.round(h + 4 * soft);
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}'><filter id='s' x='-25%' y='-25%' width='150%' height='150%'><feGaussianBlur stdDeviation='${soft / 2}'/></filter>`
-    + `<rect x='${2 * soft}' y='${2 * soft}' width='${Math.round(w)}' height='${Math.round(h)}' rx='${soft}' filter='url(#s)'/></svg>`;
-  setVar('--cut-hole', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-  setVar('--cut-hole-x', px(x0 - 2 * soft));
-  setVar('--cut-hole-y', px(y0 - 2 * soft));
-  setVar('--cut-hole-w', `${W}px`);
-  setVar('--cut-hole-h', `${H}px`);
+/**
+ * The soft hole that travels with the title (DESIGN.md section 6), on the page it leaves and on the page it reaches.
+ * The title's faces are boxes that move and scale on one clock (--cut-e, ease.weight over the cut): every edge of
+ * them is a straight line between where it starts and where it lands, at e. So the hole is the title's box carried
+ * from the one to the other at the same e, plus a soft 8 px (route.css), as a mask on each picture, worked out in the
+ * same frame as the title's own place: it is under the title at every frame, and only what the title covers is
+ * hidden, never a band along its path. Each picture's mask is set in its own frame (the box of the page it shows).
+ */
+function holes(from: DOMRect, to: DOMRect, left: DOMRect, reached: DOMRect) {
+  if (!(from.width > 0 && from.height > 0 && to.width > 0 && to.height > 0)) return;
+  const put = (k: 'o' | 'i', page: DOMRect) => {
+    setVar(`--h${k}-x0`, px(from.left - page.left)); setVar(`--h${k}-y0`, px(from.top - page.top));
+    setVar(`--h${k}-w0`, px(from.width)); setVar(`--h${k}-h0`, px(from.height));
+    setVar(`--h${k}-x1`, px(to.left - page.left)); setVar(`--h${k}-y1`, px(to.top - page.top));
+    setVar(`--h${k}-w1`, px(to.width)); setVar(`--h${k}-h1`, px(to.height));
+  };
+  put('o', left);
+  put('i', reached);
   document.documentElement.dataset.cutHole = '';
 }
 
@@ -281,7 +301,7 @@ function vars(): CSSStyleDeclaration {
   // a browser that does not know the selector has no snapshots either; <html> is a harmless place to keep them
   return geometry ?? document.documentElement.style;
 }
-const MARKS = ['cut', 'cutDir', 'cutEdge', 'cutBar', 'cutPage', 'cutPhase', 'cutOver', 'cutLone', 'cutText', 'cutHole'] as const;
+const MARKS = ['cut', 'cutDir', 'cutEdge', 'cutBar', 'cutPage', 'cutPhase', 'cutOver', 'cutLone', 'cutText', 'cutCarry', 'cutHole'] as const;
 const set: string[] = [];
 const px = (n: number) => `${n.toFixed(2)}px`;
 function setVar(name: string, value: string) { vars().setProperty(name, value); set.push(name); }
@@ -345,6 +365,26 @@ function half(x: number, left: boolean, ox: number, oy: number) {
     ? `polygon(${px(-W - ox)} ${px(-H - oy)}, ${a}, ${b}, ${px(-W - ox)} ${px(2 * H - oy)})`
     : `polygon(${a}, ${px(3 * W - ox)} ${px(-H - oy)}, ${px(3 * W - ox)} ${px(2 * H - oy)}, ${b})`;
 }
+/** A still of `page` where it stands: a copy out of reach of React, the store and the scroll, laid over the screen. */
+function stillOf(page: HTMLElement | null): HTMLElement | null {
+  if (!page) return null;
+  const box = page.getBoundingClientRect();
+  const ghost = document.createElement('div');
+  ghost.className = 'cut-ghost';
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  const copy = page.cloneNode(true) as HTMLElement;
+  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('[data-route-stage], [data-shared], [data-shared-src], [id]')]) {
+    for (const k of ['data-route-stage', 'data-shell', 'data-shared', 'data-shared-src', 'id']) el.removeAttribute(k);
+  }
+  copy.style.cssText += `;position:absolute;left:${px(box.left)};top:${px(box.top)};width:${px(box.width)};margin:0`;
+  ghost.appendChild(copy);
+  // a page cut with its tab bar (into or out of a focus screen) is covered whole; otherwise the bar stays live above
+  if (page.hasAttribute('data-shell')) ghost.classList.add('is-cover');
+  document.body.appendChild(ghost);
+  return ghost;
+}
+
 function ghostCut(cut: Cut, commit: () => void, page: HTMLElement) {
   const which = page.hasAttribute('data-shell') ? shell : stage;
   const box = page.getBoundingClientRect();
@@ -386,14 +426,63 @@ function ghostCut(cut: Cut, commit: () => void, page: HTMLElement) {
     edgePassed();
   };
   draw(0);
-  ghostRun = animate(0, 1, { duration: cutSeconds(cut.kind), ease: [...ease.cut] as [number, number, number, number], onUpdate: draw, onComplete: () => ghostEnd?.() });
+  ghostRun = animate(0, 1, { duration: cutSeconds(cut.kind), ease: [...cutEase(cut.kind)] as [number, number, number, number], onUpdate: draw, onComplete: () => ghostEnd?.() });
 }
+// ---- taps during a cut. While a view transition runs, the browser hit-tests nothing but the root: every tap lands
+// on <html>, whatever is drawn under the finger. The page under the snapshots is live and laid out, so the tap is
+// found here by geometry and given to the control it was meant for: its press shows on pointerdown and its click
+// runs on pointerup (a tab starts its own move, which finishes this one: runCut). A browser that hit-tests the page
+// itself never reaches this: the tap's target is then not <html>. ----
+const TAP_SLOP = 10;
+let tapOn: { el: HTMLElement; x: number; y: number; id: number } | null = null;
+let tapsReady = false;
+/** The control under (x, y) on the live page: the tab bar and the rail first, then the page being revealed. */
+function controlAt(x: number, y: number): HTMLElement | null {
+  const roots = [...document.querySelectorAll<HTMLElement>('[data-cut-hold]'), document.documentElement.dataset.cutPage === 'shell' ? shell() : stage()];
+  for (const root of roots) {
+    if (!root) continue;
+    let best: HTMLElement | null = null, area = Infinity;
+    for (const el of root.querySelectorAll<HTMLElement>(PRESSABLE)) {
+      const r = el.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) continue;
+      // the innermost wins (a button inside a row)
+      if (r.width * r.height <= area) { best = el; area = r.width * r.height; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+function installTaps() {
+  if (tapsReady || typeof window === 'undefined') return;
+  tapsReady = true;
+  window.addEventListener('pointerdown', (e) => {
+    if (!live || e.target !== document.documentElement || e.button > 0) return;
+    const el = controlAt(e.clientX, e.clientY);
+    if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
+    tapOn = { el, x: e.clientX, y: e.clientY, id: e.pointerId };
+    // the control gets its own pointerdown, so everything that answers one runs as for any tap: its press
+    // (press.ts), and the page a tab leads to starts being built (Shell.tsx, prepareMove)
+    try {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, clientX: e.clientX, clientY: e.clientY,
+        pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, button: 0, buttons: 1 }));
+    } catch { el.setAttribute('data-pressed', ''); }
+  }, { capture: true, passive: true });
+  window.addEventListener('pointerup', (e) => {
+    const t = tapOn;
+    tapOn = null;
+    if (!t || e.pointerId !== t.id) return;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) <= TAP_SLOP && t.el.isConnected) t.el.click();
+  }, { capture: true, passive: true });
+  window.addEventListener('pointercancel', () => { tapOn = null; }, { capture: true, passive: true });
+}
+
 /**
  * Run one route change. `commit` swaps the page (synchronously) and sets the scroll; it is called once for the
  * newest move, inside the transition's update callback when there is one, so the old page is captured as it was
  * when it was tapped. A cut already running is finished on the spot: taps never queue.
  */
 export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
+  installTaps();
   const id = ++seq;
   if (live) { try { live.skipTransition(); } catch { /* already over */ } live = null; }
   clear();
@@ -406,9 +495,15 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
 
   if (!page) {
     pending.clear();
+    // reduced motion: a true cross-fade. A still of the page you leave stands over the page you reach, which is whole
+    // underneath from the first frame, and the still fades out at `fast`. No frame is ever empty.
+    const fade = reduced && !still ? stillOf(nav.bar ? stage() : shell() ?? stage()) : null;
     committing = !still;
     try { commit(); if (!still) settle(); } finally { committing = false; }
-    if (reduced && !still) stage()?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms.instant, easing: 'linear' });
+    if (fade) {
+      const a = typeof fade.animate === 'function' ? fade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms.fast, easing: 'linear', fill: 'forwards' }) : null;
+      if (a) a.finished.then(() => fade.remove(), () => fade.remove()); else fade.remove();
+    }
     // no edge to wait for
     edgePassed();
     return;
@@ -454,9 +549,10 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
       // the name passes from the page you left to the page you reached
       root.dataset.cutPhase = 'in';
       const next = root.dataset.cutPage === 'shell' ? shell() : stage();
-      if (next) setClip('in', next.getBoundingClientRect(), cut.dir > 0, f);
+      const nb = next?.getBoundingClientRect() ?? null;
+      if (nb) setClip('in', nb, cut.dir > 0, f);
       if (over?.isConnected) root.dataset.cutOver = 'held';
-      land(cut, nav, carried, f, box);
+      land(cut, nav, carried, f, box, nb);
     } finally { committing = false; }
   };
   let vt: ViewTransition;
@@ -495,41 +591,42 @@ const OnStage = createContext(true);
  */
 export const useOnStage = () => useContext(OnStage);
 
-/** A page in the stack: the one on screen, or the one being prepared for the next cut (`ahead`). */
-export type StackPage = { id: string; node: ReactNode; ahead?: boolean; onReady?: () => void };
+/** A page in the stack: the one on screen (`stage`), or the one being prepared for the next cut (`ahead`). */
+export type StackPage = { id: string; node: ReactNode; role: 'stage' | 'ahead'; onReady?: () => void };
 
-const STAGE = { 'data-route-stage': '', className: 'relative' };
-const AHEAD = { 'data-route-ahead': '', className: 'route-ahead', 'aria-hidden': true };
+const ROLE = {
+  stage: { 'data-route-stage': '', className: 'relative' },
+  ahead: { 'data-route-ahead': '', className: 'route-ahead', 'aria-hidden': true },
+} as const;
 
-/** Tells whoever is waiting that the page above it is in the document and has been laid out. */
+/**
+ * Tells whoever is waiting that the page above it is in the document. It says so at once: the cut that follows waits
+ * one frame for its first picture anyway, and that frame styles and lays the page out where it stands, so no frame is
+ * spent waiting on nothing. A page prepared ahead of its click (a finger on a tab) has said so long before.
+ */
 function Ready({ then }: { then: () => void }) {
   const cb = useRef(then);
   cb.current = then;
-  useEffect(() => {
-    // one frame for the browser to style and lay the page out, then a task of its own for the cut
-    let t = 0;
-    const r = requestAnimationFrame(() => { t = window.setTimeout(() => cb.current(), 0); });
-    return () => { cancelAnimationFrame(r); clearTimeout(t); };
-  }, []);
+  useEffect(() => { cb.current(); }, []);
   return null;
 }
 
 /**
  * The pages. Normally one: the page on screen. While a move is being prepared there are two: the next page is
- * mounted behind it, unseen, at the same width, in a transition React can spread over as many frames as it needs.
- * When it is ready the cut starts, and its update only swaps which of the two is the stage: nothing is rendered or
- * laid out under the edge. A page keeps its place and its state when it goes from prepared to on screen. The cut
- * itself is drawn on snapshots, never on these elements; the stage's empty first child holds the new page's place
- * in the paint order.
+ * mounted behind it, unseen, at the same width, in a transition React can spread over as many frames as it needs
+ * (from the finger's pointerdown on a tab: router.ts, prepareMove). When it is ready the cut starts, and its update
+ * only swaps which of the two is the stage: nothing is rendered or laid out under the edge. A page keeps its place and
+ * its state when it goes from prepared to on screen. The cut itself is drawn on snapshots, never on these elements;
+ * the stage's empty first child holds the new page's place in the paint order.
  */
 export function RouteStack({ pages }: { pages: StackPage[] }) {
   return (
     <div className="route-stack">
       {pages.map((p) => (
-        <div key={p.id} {...(p.ahead ? AHEAD : STAGE)}>
-          {!p.ahead && <i data-cut-slot aria-hidden="true" />}
-          <OnStage.Provider value={!p.ahead}>{p.node}</OnStage.Provider>
-          {p.ahead && p.onReady ? <Ready then={p.onReady} /> : null}
+        <div key={p.id} {...ROLE[p.role]}>
+          {p.role === 'stage' && <i data-cut-slot aria-hidden="true" />}
+          <OnStage.Provider value={p.role === 'stage'}>{p.node}</OnStage.Provider>
+          {p.role === 'ahead' && p.onReady ? <Ready then={p.onReady} /> : null}
         </div>
       ))}
     </div>

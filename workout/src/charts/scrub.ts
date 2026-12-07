@@ -1,11 +1,12 @@
 // One scrub for every chart: a finger, a pointer or the arrow keys picks a reading.
-//   touch   starts after a sideways move or a 120 ms press, so a vertical drag still scrolls the page
-//           (the surface carries touch-action: pan-y); once started it holds the page still
+//   touch   the hairline and the readout stand under the finger from pointerdown; the scrub takes the gesture
+//           after a sideways move or a 120 ms press, so a vertical drag still scrolls the page (the surface carries
+//           touch-action: pan-y) and lets the reading go; once taken it holds the page still
 //   mouse   hovering scrubs; leaving lets go
 //   keys    arrows step, Home and End jump, Escape lets go
 // On release `returning` is true for the 160 ms the tag takes to go home.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
-import { buzz } from '../lib/sfx';
+import { haptic } from '../motion/haptics';
 import { ms } from '../motion/tokens';
 
 export function useScrub<T extends HTMLElement>(opts: {
@@ -33,10 +34,11 @@ export function useScrub<T extends HTMLElement>(opts: {
     return () => { el.removeEventListener('touchmove', stop); if (press.current) clearTimeout(press.current.timer); };
   }, []);
 
-  const pick = (i: number | null) => {
+  /** `quiet`: no tick (the finger has only touched down; it may yet be scrolling the page) */
+  const pick = (i: number | null, quiet = false) => {
     if (i == null || i === sel) return;
     setByKey(false); setReturning(false); setSel(i);
-    buzz(3); // TODO: haptic('tick') from src/motion/haptics.ts once it exists
+    if (!quiet) haptic('tick');
   };
   const at = (x: number) => (hit.current ? indexAt(x, hit.current) : null);
   const release = () => {
@@ -51,6 +53,8 @@ export function useScrub<T extends HTMLElement>(opts: {
       const el = e.currentTarget;
       const start = () => { const p = press.current; if (!p || p.active) return; p.active = true; try { el.setPointerCapture(pointerId); } catch { /* gone */ } pick(at(p.at)); };
       press.current = { id: pointerId, x: clientX, y: clientY, at: clientX, active: false, timer: window.setTimeout(start, 120) };
+      // the reading under the finger, at once: the scrub starts where the finger is, never at the latest reading
+      pick(at(clientX), true);
     },
     onPointerMove: (e: RPointerEvent<T>) => {
       if (e.pointerType === 'mouse') { pick(at(e.clientX)); return; }
@@ -60,7 +64,8 @@ export function useScrub<T extends HTMLElement>(opts: {
         const dx = Math.abs(e.clientX - p.x), dy = Math.abs(e.clientY - p.y);
         p.at = e.clientX;
         if (dx > 6 && dx > dy) { clearTimeout(p.timer); p.active = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone */ } }
-        else if (dy > 10) { clearTimeout(p.timer); press.current = null; return; }
+        // the finger is scrolling the page: the reading it touched goes again
+        else if (dy > 10) { release(); return; }
         else return;
       }
       pick(at(e.clientX));

@@ -1,7 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useMemo } from 'react';
-import { fmtShort } from '../logic/dates';
-import { WEEK_SESSIONS, milestones, streak, weekDone } from '../logic/motivation';
+import type { SessionLog } from '../data/types';
+import { today } from '../lib/today';
+import { diffDays, fmtShort, fmtWeekday } from '../logic/dates';
+import { WEEK_SESSIONS, dayDone, milestones, planFor, streak, weekDone } from '../logic/motivation';
+import { weekDates } from '../logic/schedule';
 import { useStore } from '../logic/store';
 import { Icon } from './Icon';
 import { GlassWeek, WeekCells } from './GlassWeek';
@@ -117,19 +120,43 @@ export function Journey({ date }: { date: string }) {
 }
 
 /**
+ * What is left of this program week, said by its days, as the plan has them. The open days are the day shown and
+ * the days from today on (`now`, the real today; days gone by are struck in the cells, so they are not left) that
+ * hold a session (planFor: the plan, or Today's pick) and no work yet; as many of them are left as there are
+ * sessions still to do. When every open day is needed and there are one or two, they are named ("Thursday and
+ * Friday left.", "Today and Friday left.", "Friday left.", "Today is the last one this week."); otherwise they are
+ * counted ("3 sessions left this week."). Nothing undone: "Every session this week is done." Sessions undone and
+ * no session day left to do them on: "Nothing left this week."
+ */
+export function weekLeftWords(sessions: SessionLog[], date: string, now = date): string {
+  const done = weekDone(sessions, date);
+  const todo = WEEK_SESSIONS.filter((x) => !done.has(x.key)).length;
+  if (!todo) return 'Every session this week is done.';
+  const open = weekDates(date).filter((d) => (d === date || (diffDays(d, now) >= 0 && diffDays(d, date) > 0))
+    && !dayDone(sessions, d) && planFor(sessions, d).kind !== 'rest');
+  const n = Math.min(todo, open.length);
+  if (!n) return 'Nothing left this week.';
+  if (n === open.length && n <= 2) {
+    if (n === 1) return open[0] === now ? 'Today is the last one this week.' : `${fmtWeekday(open[0], true)} left.`;
+    const [a, b] = open.map((d) => (d === now ? 'today' : fmtWeekday(d, true)));
+    return `${a[0].toUpperCase()}${a.slice(1)} and ${b} left.`;
+  }
+  return `${n} ${n === 1 ? 'session' : 'sessions'} left this week.`;
+}
+
+/**
  * Today's momentum, under the hero and quieter than it (the session's name is the one serif on the screen): this
  * week as seven cells, then one label line, the streak and what is left. "12 days in a row, your longest. 4 sessions
- * left this week." Honest numbers only: a zero is never celebrated, it says what today starts.
+ * left this week." "Today starts the streak. Thursday and Friday left." Honest numbers only: a zero is never
+ * celebrated, it says what today starts, and what is left counts only the days still to come (weekLeftWords).
  */
 export function Momentum({ date }: { date: string }) {
   const sessions = useStore((s) => s.sessions);
   const st = useMemo(() => streak(sessions, date), [sessions, date]);
-  const doneKeys = useMemo(() => weekDone(sessions, date), [sessions, date]);
-  const done = WEEK_SESSIONS.filter((x) => doneKeys.has(x.key)).length;
-  const left = WEEK_SESSIONS.length - done;
+  // not memoised: Today's pick (sessionStorage) can make today a session day without the sessions changing
+  const week = weekLeftWords(sessions, date, today());
   const best = st.current >= 3 && st.current >= st.longest ? ', your longest' : '';
   const run = st.current > 1 ? `days in a row${best}.` : st.current === 1 ? 'One day down.' : st.longest > 0 ? 'Today starts a new streak.' : 'Today starts the streak.';
-  const week = left === 0 ? 'Every session this week is done.' : `${left} ${left === 1 ? 'session' : 'sessions'} left this week.`;
   return (
     <section aria-label={`${st.current > 1 ? `${st.current} ` : ''}${run} ${week}`}>
       <WeekCells date={date} id="today" />

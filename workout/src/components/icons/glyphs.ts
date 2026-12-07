@@ -68,6 +68,8 @@ const DOME_ARM = 'M4 17.25a4.75 4.75 0 0 1 9.5 0';
 const DOME_LEG = 'M4 10.5a4.75 4.75 0 0 1 9.5 0';
 const AREA = 'M3.5 16l5-4.5 4 2.5 6.25-8.25v14.5H3.5z';
 const DOOR_LIGHT = 'M5.25 2.75h13.5l-7.5 2.75v13l7.5 2.75H5.25z';
+/** a key pointing back: square on the right, a point on the left (45 degrees, like the chevrons) */
+const BACKSPACE = 'M9.75 5.25h11v13.5h-11L3 12z';
 
 const G = {
   // ---- Tabs ---------------------------------------------------------------------------------------
@@ -119,6 +121,8 @@ const G = {
   'chevron-down': { s: ['M4.5 9l7.5 7.5L19.5 9'] },
   'chevron-up': { s: ['M4.5 15L12 7.5l7.5 7.5'] },
   up: { s: ['M12 20.5V4', 'M5.5 10.5L12 4l6.5 6.5'] },
+  // Delete one character: the key's own shape pointing back, a cross inside it (the keypad's delete key).
+  backspace: { s: [BACKSPACE, 'M12.5 9.25l5.5 5.5M18 9.25l-5.5 5.5'], f: BACKSPACE, o: 'M12.5 9.25l5.5 5.5M18 9.25l-5.5 5.5' },
 
   // ---- Moving data: the tray is this phone, the shelf is the store above it -------------------------
   import: { s: ['M12 2.75V16', 'M6.75 10.75L12 16l5.25-5.25', TRAY] },

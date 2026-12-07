@@ -3,16 +3,24 @@
 // (.ex-*).
 //
 // The TV (src/demo) is locked: it keeps its own look and its own states. This page only frames it, and the page
-// itself states the tempo and the cues, always, so the name and the cues are each printed once. Where there can be
-// no film (no demo for this lift, the demo service not set up, or no connection when the page opened) there is no
-// frame at all: the offline banner says why, and Form holds the cues. When the TV is mounted but has no film to
-// show (the service is unreachable, the month's allowance is used, the film would not load), its frame folds away
-// in the same paint, so its form card never stacks the name and the cues over Form, and a quiet Try the demo beside
-// the Form heading mounts a fresh TV. When the frame opens or folds, the page under it glides to its new place.
+// itself states the tempo and the cues, always, so the name and the cues are each printed once. Where this lift has
+// no demo, or the demo service is not set up, there is no frame at all. Otherwise the frame is the page's from the
+// first frame, one height in every face (the TV set's own, measured), so nothing under it ever moves:
+//   wait  the sheen skeleton, shaped as the TV's own blocks (its label, its screen, its keys), while the TV finds
+//         its film out of sight; it gives way to the TV the moment the TV has a picture
+//   tv    the TV, faded up in place
+//   none  no film (the service cannot be reached, the month's allowance is used, the connection is gone): the same
+//         frame at rest with its screen dark and one line on it, with Retry when a retry can work. A Retry says
+//         Trying while a fresh TV tries out of sight: if it finds film the TV takes the frame, if not, the line stays.
+// The TV's own no-film card never shows here: Form already holds its cues. While the page is still arriving the line
+// takes the skeleton's place at once; once the skeleton has been seen at rest it holds for `slow`, so a demo that
+// fails at once never flickers.
 //
-// History marks records the way Summary, History and the records wall do: a session's top set is a record only if it
-// beat every session before it, so a first session never carries the seal.
-import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+// History marks records the way Summary, History and the session's chips do: a session's top set is a record only if
+// it beat every session before it, so a first session never carries the seal. Each set is set in the one form,
+// `37.5 lb × 11` (figures in the data face on fixed cells, units in the label style), two to a line on columns sized
+// by the widest set in view, so sets never touch; the record set carries the seal before it.
+import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Spark } from '../charts/Spark';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
@@ -22,15 +30,14 @@ import { VideoPrint } from '../demo/VideoPrint';
 import { MW } from '../data/musclewiki';
 import { BASE_TEMPO, DAYS, EXERCISES } from '../data/program';
 import type { SessionLog, SetLog } from '../data/types';
-import { mwLive } from '../lib/mw';
-import { setText } from '../lib/summaryCard';
+import { lastReason, mwLive } from '../lib/mw';
 import { fmtShort } from '../logic/dates';
 import { bestSet, e1rm } from '../logic/motivation';
 import { exerciseHistory, tempoForStage } from '../logic/progression';
 import { recommendationFor } from '../logic/session';
 import { useStore } from '../logic/store';
 import { Odometer } from '../motion/Odometer';
-import { sharedTo, useAfterCut, useOnStage } from '../motion/route';
+import { cutRemaining, cutRunning, sharedTo, useAfterCut, useOnStage } from '../motion/route';
 import { cssEase, ms, reducedMotion } from '../motion/tokens';
 import { tempoText } from '../workout/plan';
 import './settings.css';
@@ -39,6 +46,8 @@ import './settings.css';
 const working = (sets: SetLog[]) => sets.filter((s) => s.done && !s.drop);
 /** A long trend thinned to at most `n` readings, evenly, keeping the first and the last. */
 const thin = (v: number[], n = 24) => (v.length <= n ? v : Array.from({ length: n }, (_, i) => v[Math.round((i * (v.length - 1)) / (n - 1))]));
+/** a weight as it is written: no trailing zeros */
+const num = (n: number) => String(+n.toFixed(2));
 
 /**
  * The sets of this lift that were records when they were logged: each session's top set (the first of equals), if
@@ -60,12 +69,51 @@ function recordSets(sessions: SessionLog[], id: string): Set<SetLog> {
 }
 
 /**
- * The frame opens and folds in place: when it turns from nothing to a TV or back (whoever caused it: a film that
- * fell back, a fresh take, the connection returning), the page under it is drawn where it stood and glides to its
- * new place, and a frame that opens fades up behind it. Transform and opacity only, `base` on ease.weight. Every
- * open or fold changes the column's height, so one ResizeObserver on the column sees them all, after layout and
- * before paint: nothing jumps, and nothing is measured outside a layout the browser has already done. A page still
- * being prepared for its cut, reduced motion and the two-column layout simply take the new place.
+ * What sits beside the estimate. A trend is drawn once it can show a change (three different values or more); before
+ * that it is said, in the label style: "Same as Dec 1" when the latest session matched the best, "Up 11 lb on Dec 14"
+ * when the latest session raised it, otherwise since when the best has stood ("Since Dec 7"). Values are compared
+ * as the figure reads them, in whole pounds or reps, oldest first.
+ */
+export function estimateAside(points: readonly { date: string; v: number }[], unit: 'lb' | 'reps'): { spark: true } | { spark: false; text: string } | null {
+  if (!points.length) return null;
+  const vals = points.map((p) => Math.round(p.v));
+  if (new Set(vals).size >= 3) return { spark: true };
+  const best = Math.max(...vals);
+  const first = vals.indexOf(best);
+  const last = vals.length - 1;
+  if (vals[last] === best && first < last) return { spark: false, text: `Same as ${fmtShort(points[first].date)}` };
+  if (first === last && last > 0) return { spark: false, text: `Up ${best - Math.max(...vals.slice(0, last))} ${unit} on ${fmtShort(points[last].date)}` };
+  return { spark: false, text: `Since ${fmtShort(points[first].date)}` };
+}
+
+/**
+ * A set in the one form (DESIGN.md section 2): `37.5 lb × 11`, or `12 reps` without a load. Figures in the data face,
+ * right aligned on the list's fixed cells (so every unit and every × stands in one column), units in the label
+ * style. The record set carries the seal before it, in the slot every set keeps for it while a record is in view.
+ */
+function SetCell({ s, record, seal }: { s: SetLog; record: boolean; seal: boolean }) {
+  const loaded = s.weight > 0;
+  return (
+    <span className="ex-set" data-record={record ? '' : undefined}>
+      {seal && <span className="ex-set-seal">{record && <Icon name="seal" size={16} weight="fill" role="img" aria-hidden={false} aria-label="Record" />}</span>}
+      <span className="ex-set-w">{loaded ? num(s.weight) : s.reps}</span>
+      {loaded ? (
+        <>
+          <span className="ex-set-u">lb</span>
+          <span className="ex-set-x">×</span>
+          <span className="ex-set-r">{s.reps}</span>
+        </>
+      ) : <span className="ex-set-u">reps</span>}
+    </span>
+  );
+}
+
+/**
+ * The frame keeps one height in every face, so the page under it holds still. Should the frame's height change all
+ * the same (a TV with a line more than its skeleton), the page under it is drawn where it stood and glides home:
+ * transform only, `base` on ease.weight. The column and the frame are watched, after layout and before paint, so
+ * nothing jumps and nothing is measured outside a layout the browser has already done. A page still being prepared
+ * for its cut, reduced motion and the two-column layout simply take the new place.
  */
 function useFrameGlide(cols: RefObject<HTMLElement>, frame: RefObject<HTMLElement>, side: RefObject<HTMLElement>) {
   const on = useOnStage();
@@ -74,59 +122,123 @@ function useFrameGlide(cols: RefObject<HTMLElement>, frame: RefObject<HTMLElemen
   useEffect(() => {
     const c = cols.current;
     if (!c || typeof ResizeObserver === 'undefined') return;
-    let last: { open: boolean; top: number } | null = null;
+    let last: number | null = null;
     const ro = new ResizeObserver(() => {
-      const f = frame.current, s = side.current;
+      const s = side.current;
       if (!s) return;
-      // open: the frame takes its room in the page (a held take is laid out, but over the page and unseen)
-      const now = { open: !!f && f.offsetHeight > 0 && !f.classList.contains('is-held'), top: s.offsetTop };
-      const was = last;
-      last = now;
-      const dy = was ? was.top - now.top : 0;
-      if (!was || was.open === now.open || !dy || !stage.current || reducedMotion()) return;
+      const top = s.offsetTop;
+      const dy = last == null ? 0 : last - top;
+      last = top;
+      if (!dy || !stage.current || reducedMotion() || matchMedia('(min-width: 1024px)').matches) return;
       // a glide still under way carries on from where the page is drawn now
       const drawn = new DOMMatrixReadOnly(getComputedStyle(s).transform).m42;
       s.getAnimations().forEach((a) => a.cancel());
       s.animate([{ transform: `translateY(${dy + drawn}px)` }, { transform: 'translateY(0)' }], { duration: ms.base, easing: cssEase('weight') });
-      if (now.open && f) f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms.base, easing: cssEase('weight') });
     });
     ro.observe(c);
+    if (frame.current) ro.observe(frame.current);
     return () => ro.disconnect();
   }, [cols, frame, side]);
 }
+
+type Face = 'wait' | 'tv' | 'none';
 
 export default function ExerciseDetail({ id }: { id: string }) {
   const ex = EXERCISES[id];
   const sessions = useStore((s) => s.sessions);
   const online = useOnline();
-  // what the TV last said (VideoPrint's onFilm), and its take: a new take mounts a fresh TV. A fresh take is held
-  // out of sight for `fast` first, laid out over the page so the TV can start: a film that fails at once never
-  // opens the frame, one that holds opens it with the glide.
+  const on = useOnStage();
+  // the frame exists only where a film can be: a demo for this lift and the demo service set up
+  const tv = !!MW[id] && mwLive();
+  // what the TV last said (VideoPrint's onFilm), whether it has shown a picture, and its take: a new take mounts a
+  // fresh TV
   const [film, setFilm] = useState(true);
+  const [pictured, setPictured] = useState(false);
   const [take, setTake] = useState(0);
-  // who asked for the take being held: the link (it stays on screen, dimmed, meanwhile) or the connection coming back
-  const [held, setHeld] = useState<'' | 'link' | 'auto'>('');
-  const retry = (from: 'link' | 'auto') => { setFilm(true); setHeld(from); setTake((t) => t + 1); };
-  useEffect(() => { if (!held) return; const t = setTimeout(() => setHeld(''), ms.fast); return () => clearTimeout(t); }, [held, take]);
-  // opened with no connection: no frame until it comes back (a film already playing is the TV's business)
+  // a retry under way: the frame at rest says Trying while the fresh take finds its film out of sight
+  const [trying, setTrying] = useState(false);
+  const triedAt = useRef(0);
+  const retry = () => { triedAt.current = performance.now(); setTrying(true); setFilm(true); setPictured(false); setTake((t) => t + 1); };
+  // opened with no connection: the frame at rest says so, and no TV until the connection comes back
   const [away, setAway] = useState(() => !online);
-  if (away && online) { setAway(false); setHeld('auto'); }
+  if (away && online) { setAway(false); setTrying(true); }
   // a film lost to the connection comes back with it
   const was = useRef(online);
   useEffect(() => {
-    if (online && !was.current && !film) retry('auto');
+    if (online && !was.current && !film) retry();
     was.current = online;
   }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
-  const later = useAfterCut();
+  // a retry ends when the fresh take has a picture, or (after `slow`, so Trying is seen) when it has none
+  useEffect(() => {
+    if (!trying) return;
+    if (pictured) { setTrying(false); return; }
+    if (film) return;
+    const t = setTimeout(() => setTrying(false), Math.max(0, ms.slow - (performance.now() - triedAt.current)));
+    return () => clearTimeout(t);
+  }, [trying, film, pictured]);
+
+  // the face the frame wants, and the one it shows. While the page is still arriving (prepared off screen, or under
+  // its cut) the line takes the skeleton's place at once; once the skeleton has been seen at rest it holds for `slow`
+  const want: Face = away || !film ? 'none' : pictured ? 'tv' : trying ? 'none' : 'wait';
+  const [face, setFace] = useState<Face>(want);
+  const waitSeen = useRef(0);
+  useLayoutEffect(() => { if (on && face === 'wait') waitSeen.current = performance.now() + cutRemaining(); }, [on, face]);
+  useEffect(() => {
+    if (want === face) return;
+    const left = face === 'wait' && want === 'none' && on && !cutRunning() ? ms.slow - (performance.now() - waitSeen.current) : 0;
+    if (left <= 0) { setFace(want); return; }
+    const t = setTimeout(() => setFace(want), left);
+    return () => clearTimeout(t);
+  }, [want, face, on]);
+  // a TV that never shows a picture (a phone that will not autoplay) is shown as it is after a while
+  useEffect(() => {
+    if ((face !== 'wait' && !trying) || !on) return;
+    const t = setTimeout(() => setPictured(true), 8000);
+    return () => clearTimeout(t);
+  }, [face, trying, on, take]);
+
   const column = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const side = useRef<HTMLDivElement>(null);
+  const tvBox = useRef<HTMLDivElement>(null);
   useFrameGlide(column, frame, side);
+  // the TV has a picture: its video has data (the TV's media events reach the frame on their way down)
+  useEffect(() => {
+    const f = frame.current;
+    if (!f) return;
+    const seen = () => setPictured(true);
+    f.addEventListener('loadeddata', seen, true);
+    f.addEventListener('playing', seen, true);
+    return () => { f.removeEventListener('loadeddata', seen, true); f.removeEventListener('playing', seen, true); };
+  }, [tv]);
+  // the TV's own height, read from layout the browser has already done (never forced) while it waits out of sight
+  // with its set drawn: the skeleton is built to the same blocks, so this only corrects a TV with a line more
+  const mountTv = tv && !away && (face !== 'none' || trying || want !== 'none');
+  const [tvH, setTvH] = useState(0);
+  useEffect(() => {
+    const el = tvBox.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => {
+      const h = e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height;
+      if (h > 0 && el.querySelector('.mtv-set')) setTvH(h);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mountTv, take]);
+  // a face that changes on stage comes up in place
+  const shownFace = useRef(face);
+  useLayoutEffect(() => {
+    if (shownFace.current === face) return;
+    shownFace.current = face;
+    if (!on || reducedMotion()) return;
+    const el = frame.current?.querySelector<HTMLElement>(face === 'tv' ? '.ex-tv' : face === 'none' ? '.ex-off' : '.ex-wait');
+    el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms.base, easing: cssEase('weight') });
+  }, [face, on]);
+
+  const later = useAfterCut();
   const records = useMemo(() => (later ? recordSets(sessions, id) : new Set<SetLog>()), [later, sessions, id]);
   if (!ex) return <PageHeader back="/" title="Not found" line="That lift is not in the program." />;
 
-  // the frame exists only where a film can be: a demo for this lift and the demo service set up
-  const tv = !!MW[id] && mwLive();
   const slots = DAYS.flatMap((d) => d.slots.filter((s) => s.exerciseId === id).map((s) => ({ d, s })));
   const first = slots[0];
   const tempo = first ? tempoForStage(first.s.tempo, recommendationFor(first.s).stage) : BASE_TEMPO;
@@ -136,26 +248,61 @@ export default function ExerciseDetail({ id }: { id: string }) {
   const best = bestSet(sessions, id);
   const loaded = !!best && best.weight > 0;
   // each session's best estimated max, oldest first (a bodyweight set's estimate is its reps)
-  const trend = thin(all.map((h) => Math.max(0, ...working(h.log.sets).map(e1rm))).reverse());
+  const points = all.map((h) => ({ date: h.date, v: Math.max(0, ...working(h.log.sets).map(e1rm)) })).reverse();
+  const aside = estimateAside(points, loaded ? 'lb' : 'reps');
   const cues = ex.cues.filter((c) => !c.priority);
   const spine = ex.cues.find((c) => c.priority);
-  // cells on fixed columns, so every session lines up: three to a line, four as two pairs
-  const most = Math.max(1, ...hist.map((h) => working(h.log.sets).length));
-  const cols = most === 4 ? 2 : Math.min(most, 3);
+  // the sets in view on one set of columns: every cell as wide as the widest figure and reps in view, two cells to a
+  // line (one when the line is too narrow for two), the seal's slot only when a record is in view
+  const shownSets = hist.flatMap((h) => working(h.log.sets));
   const bestInView = !!best && hist.some((h) => h.log.sets.includes(best));
+  const listed = bestInView || !best ? shownSets : [...shownSets, best];
+  const sealed = shownSets.some((s) => records.has(s));
+  const grid = {
+    '--w': Math.max(1, ...listed.map((s) => (s.weight > 0 ? num(s.weight) : String(s.reps)).length)),
+    '--r': Math.max(1, ...listed.map((s) => String(s.reps).length)),
+  } as CSSProperties;
   // the muscles and the history, measured from their parts: a heading, the chips (two lines from four on), the
-  // estimate, a line a session (two when the sets wrap)
+  // estimate, a line of 20 px for every two sets of a session
   const chips = ex.muscles.primary.length + ex.muscles.secondary.length;
-  const below = 35 + (chips > 3 ? 72 : 32) + 32 + 35 + (best ? 56 + (bestInView ? 0 : 44) + hist.length * (cols === 2 || most > 3 ? 68 : 44) : 40);
+  const lines = (n: number) => Math.max(1, Math.ceil(n / 2));
+  const below = 35 + (chips > 3 ? 72 : 32) + 32 + 35 + (best ? 64 + (bestInView ? 0 : 44) + hist.reduce((t, h) => t + 24 + lines(working(h.log.sets).length) * 24 - 4, 0) : 40);
+  // the month's allowance is used: no Retry until the 1st
+  const capped = lastReason === 'cap' && online;
 
   return (
     <div className="ex-page">
       <PageHeader back="/" line={days.length ? days.join(' and ') : undefined}
         title={<span className="inline-block" {...sharedTo('title')}>{ex.name}</span>} />
-      <div ref={column} className={`ex-cols gutter mx-auto max-w-5xl${tv && !away && film ? ' has-film' : ''}`}>
+      <div ref={column} className={`ex-cols gutter mx-auto max-w-5xl${tv ? ' has-film' : ''}`}>
         {tv && (
-          <div ref={frame} className={`ex-frame${film ? '' : ' is-shut'}${held ? ' is-held' : ''}`} aria-hidden={held ? true : undefined}>
-            {!away && <VideoPrint key={take} id={id} tempo={tempo} onFilm={setFilm} />}
+          <div ref={frame} className="ex-frame" data-face={face}>
+            {mountTv && (
+              // out of sight until it has a picture: laid out over the frame, so it can find its film, and inert
+              <div ref={tvBox} className={`ex-tv${face === 'tv' ? '' : ' is-held'}`} aria-hidden={face === 'tv' ? undefined : true}
+                {...(face === 'tv' ? {} : { inert: '' })}>
+                <VideoPrint key={take} id={id} tempo={tempo} onFilm={setFilm} />
+              </div>
+            )}
+            {/* the TV's own blocks while it finds its film; with no film, the same frame at rest says so: its screen is
+                dark, one line and Retry in it. The frame is one height in every face, so nothing under it moves. */}
+            {face !== 'tv' && (
+              <div className={`ex-wait${face === 'none' ? ' is-off' : ''}`} aria-hidden={face === 'wait' ? true : undefined} style={tvH ? { height: tvH } : undefined}>
+                <i className="skeleton ex-wait-tag" />
+                <i className="skeleton ex-wait-screen" />
+                <span className="ex-wait-keys"><i className="skeleton" /><i className="skeleton" /><i className="skeleton" /><i className="skeleton" /></span>
+                {face === 'none' && (
+                  <div className={`ex-off${trying ? ' is-trying' : ''}`} role="status">
+                    <Icon name="film" size={24} className="ex-off-glyph" />
+                    <p className="ex-off-line">{capped ? 'This month’s demos are used. They’re back on the 1st.' : 'The demo isn’t available right now.'}</p>
+                    {online && !(capped && !trying) && (
+                      <Button variant="quiet" size="sm" className="ex-off-retry" aria-disabled={trying ? true : undefined}
+                        onClick={() => { if (!trying) retry(); }}>{trying ? 'Trying' : 'Retry'}</Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -163,11 +310,6 @@ export default function ExerciseDetail({ id }: { id: string }) {
           <section className="ex-sec" aria-labelledby="ex-form">
             <div className="ex-head">
               <h2 id="ex-form" className="t-heading">Form</h2>
-              {/* while a fresh take is held, the link stays where it is, dimmed: if the film fails at once, nothing moved */}
-              {tv && !away && online && (!film || held === 'link') && (
-                <Button variant="quiet" size="sm" className={`ex-retry${held ? ' is-trying' : ''}`} aria-disabled={held ? true : undefined}
-                  onClick={() => { if (!held) retry('link'); }}>Try the demo</Button>
-              )}
             </div>
             <div>
               <p className="ex-spec"><span className="t-label">Tempo</span><span className="ex-spec-value">{tempoText(tempo)}</span></p>
@@ -191,32 +333,31 @@ export default function ExerciseDetail({ id }: { id: string }) {
             <section className="ex-sec" aria-labelledby="ex-history">
               <h2 id="ex-history" className="t-heading">History</h2>
               {!best ? <p className="ex-empty t-body-2">No sets logged yet. They list here after your first session.</p> : (
-                <div>
+                <div style={grid} className={`ex-hist${sealed ? ' has-seal' : ''}${loaded ? '' : ' is-bw'}`}>
                   <p className="ex-max">
                     <span className="t-label">{loaded ? 'Estimated max' : 'Most reps'}</span>
                     <span className="ex-max-fig">
                       <Odometer value={loaded ? Math.round(e1rm(best)) : best.reps} id={`exercise-max-${id}`} speed="arrive" className="t-numeral-3" />
                       <span className="t-label">{loaded ? 'lb' : 'reps'}</span>
                     </span>
-                    <Spark values={trend} width={64} height={22} id={`exercise-max-${id}`} />
+                    {aside?.spark ? <Spark values={thin(points.map((p) => p.v))} width={64} height={22} id={`exercise-max-${id}`} />
+                      : aside ? <span className="ex-max-aside t-label">{aside.text}</span> : null}
                   </p>
                   {/* the best there is, as plain data: the seal is for records only */}
                   {!bestInView && (
                     <p className="ex-best">
                       <span className="t-label">Best set</span>
-                      <span className="ex-cell t-data">{setText(best)}</span>
+                      <span className="ex-sets is-one"><SetCell s={best} record={false} seal={sealed} /></span>
                     </p>
                   )}
-                  <ul className="ex-log" style={{ '--cols': cols } as CSSProperties}>
+                  <ul className="ex-log">
                     {hist.map((h, i) => {
                       const sets = working(h.log.sets);
-                      const record = sets.some((s) => records.has(s));
                       return (
                         <li key={`${h.date}-${i}`} className="ex-log-row">
-                          {/* the seal sits on a session where a record fell; the record set itself is lit */}
-                          <span className="ex-log-date t-data">{fmtShort(h.date)}{record && <Icon name="seal" size={14} role="img" aria-hidden={false} aria-label="Record" />}</span>
-                          <span className="ex-log-sets">
-                            {sets.map((s, j) => <span key={j} className="ex-cell t-data" data-record={records.has(s) ? '' : undefined}>{setText(s)}</span>)}
+                          <span className="ex-log-date t-data">{fmtShort(h.date)}</span>
+                          <span className="ex-sets">
+                            {sets.map((s, j) => <SetCell key={j} s={s} record={records.has(s)} seal={sealed} />)}
                           </span>
                         </li>
                       );

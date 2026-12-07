@@ -2,7 +2,7 @@
 
 One room, one lamp, one cut.
 
-- **The room.** A private gym in the sub-basement of a tower, after hours. Concrete, a brick return wall, iron.
+- **The room.** A private gym in the sub-basement of a tower, after hours. Cast concrete and iron.
   It is always night.
 - **The lamp.** One amber pendant. It is the only light in the product. Every surface is lit from above by it and
   everything else falls to soot.
@@ -39,7 +39,7 @@ The mood is corporate horror: precise and cold, with one thing wrong.
 | `--blood-deep` | `#8A0611` | blood in shadow |
 | `--blood-dark` | `#4A0006` | the darkest red: ink bloom, track under blood |
 | `--cut` | `#FF2A2F` | the emissive cut line; red text at 14 px and up (5.2:1 on soot) |
-| `--brick` / `--rust` | `#7A3B2A` / `#9C4A22` | materials only (the wall, medals) |
+| `--brick` / `--rust` | `#7A3B2A` / `#9C4A22` | materials only (medals) |
 | `--bone-hi` / `--bone-2` | `#FFFAF0` / `#E2DBCC` | highlight and shade on bone stock |
 | `--line` / `--line-2` | bone at 8% / 14% | hairlines |
 
@@ -67,9 +67,11 @@ The TV (`src/demo`, `tv.css`) keeps its own colours and fonts and is never resty
 | `label` | 13px / 1.3 | Instrument Sans 500, `--concrete`, sentence case |
 | `data` / `data-s` | 13px, 11.5px | Martian Mono 450, stretch 80% |
 
-Rules. Display type appears once per viewport and two display blocks never touch. Labels are sentence case; no
-tracked capitals, no eyebrow above every heading. Digits that change sit in fixed-width cells. One form for a
-set everywhere: `35 lb × 10`. Units follow the number in `label` style.
+Rules. Display type appears once per viewport and two display blocks never touch; it kerns and balances its lines.
+Labels are sentence case; no tracked capitals, no eyebrow above every heading. Digits that change sit in fixed-width
+cells. One form for a set everywhere (`SetText` in `src/components/ui.tsx`): load first, then reps, `35 lb × 10`; a
+prescription is `35 lb × 8–12, 4 sets`; a load per dumbbell keeps `each`. Figures in `data`, units and the × in
+`label` style.
 
 ## 3. Space, radius, depth
 
@@ -93,13 +95,18 @@ set everywhere: `35 lb × 10`. Units follow the number in `label` style.
 - **Plate.** Level 1 surface, padding 20, radius 16. **Row.** 56 or 72 high, hairline between rows, chevron at 3:1.
 - **Chip.** 32 high, radius 10, iron; selected is bone fill with ink text. Bone fill means "selected", nothing else.
 - **Segmented control.** Iron track, bone thumb that slides (spring), ink text on the thumb.
-- **Toggle.** 52 by 32; off is iron with a concrete knob. On is amber for a master switch (the one that turns a
-  whole group on: Sound, the living wall), bone for the rest; the knob is ink on both. One lit switch per group.
+- **Toggle.** 52 by 32; off is iron with a concrete knob. On is steel with a bone knob, or, for a master switch (the
+  one that turns a whole group on: Sound, the living wall), amber with an ink knob. One lit switch per group, and
+  nothing in it brighter than its master. The knob gives under the finger; the colour, its travel and its size then
+  change together in one `instant` move.
 - **Stepper.** A numeral over its unit with minus and plus at 56 px on either side.
 - **Ring.** One primitive: 6 px stroke, round caps, track at 12% bone; amber when live, bone when idle.
 - **Stat tile.** Label, `numeral-2` value that shrinks to fit (never an ellipsis), unit. One colour.
 - **Page header.** Title on one baseline across tabs; optional line under it; optional trailing action. It
-  collapses to a 52 px bar with a 17 px title as the page scrolls.
+  collapses to a 52 px bar with a 17 px title as the page scrolls: the large title rises over the bar's backing and
+  fades as it goes, and the small title comes in once the large title's last line has passed its place (measured per
+  title, so a title of two lines hands over later), so the bar is never empty and never shows two titles on one line.
+  A page with a Back row keeps a Back in the bar for the thumb; the header's Back is the one screen readers hear.
 - **Tab bar.** Docked, opaque soot with a fade above it so content never shows through; five labelled tabs; the
   active tab is lit (amber icon and a 2 px amber bar that slides between tabs).
 - **Sheet.** Radius 28 on top, drag to dismiss with rubber-banding. **Banner.** One line, iron, for offline.
@@ -127,6 +134,7 @@ Tokens live in `src/motion/tokens.ts` and are the only source of durations and c
 | `slow` | 480 ms | a hero number or medal landing, count-ups |
 | `cinematic` | 900 ms and up | the Cold Open and the record's hold; always skippable, never in front of logging |
 | `ease.cut` | `cubic-bezier(0.83, 0, 0.17, 1)` | the blade: wipes, anything that divides |
+| `ease.tab` | `cubic-bezier(0.5, 0, 0.2, 1)` | the tab cut: the same blade, leaving at once, so the edge answers the tap |
 | `ease.weight` | `cubic-bezier(0.22, 1, 0.36, 1)` | iron set down: things arriving |
 | `spring.press` / `sheet` / `heavy` / `stamp` | see file | press release; sheets and swipes; needles and medals; seals |
 | stagger | 40 ms a step, 6 steps at most, above the fold only | lists and rows |
@@ -134,12 +142,17 @@ Tokens live in `src/motion/tokens.ts` and are the only source of durations and c
 
 - **The cut.** Every route change is a hard diagonal wipe (12 degrees off vertical) on the View Transitions API;
   the new page is revealed behind the edge. Forward moves cut left to right, back moves right to left. Tab changes
-  use the plain edge at `base`; push and pop use `settle`. Decisive changes (start a session, finish, a record, the Cold Open) add the 2 px
-  `--cut` line riding the edge. Shared elements morph across the cut (a day's title, an exercise's name, the Start
-  button into the session). A title keeps one baseline and one cap height in both its faces; the face it leaves goes
-  in the first 40% of the move and the face it reaches comes in over the last 60%; the page it leaves opens a soft
-  hole along its path, so it never flies over data. The Start button lands in its own slot and the session's bar
-  settles down after the cut. No cross-fades, except as the reduced-motion fallback.
+  use the plain edge at `base` on `ease.tab`; push and pop use `settle` on `ease.cut`. Decisive changes (start a
+  session, finish, a record, the Cold Open) add the 2 px `--cut` line riding the edge. The page is built before its
+  cut (from the finger's pointerdown on a tab), so the edge starts within a frame or two of the finger lifting, and a
+  tap during a cut is never lost: it finishes that cut and starts its own. Shared elements morph across the cut (a
+  day's title, an exercise's name, the Start button into the session). A title is carried on `ease.weight` (nine
+  tenths of the way by 40% of the move) and keeps one baseline and one cap height in both its faces; the face it
+  leaves holds and goes in the first 40% of the move, the face it reaches comes in over the last 60% on weight, so it
+  is whole as it lands. Both pages open a soft hole the title's size plus 8 px that travels under it on the same
+  clock, so at any frame only what the title covers is hidden. The Start button lands in its own slot and the
+  session's bar settles down after the cut. No cross-fades, except as the reduced-motion fallback: a still of the
+  page you leave fades out at `fast` over the page you reach, which is whole underneath from the first frame.
 - **Press.** Every control has a pressed state (scale and one level darker) on pointer down, with a tick and a
   haptic where it helps.
 - **Sheets and swipes** follow the finger, rubber-band at their limits and settle with a spring that inherits the
@@ -148,15 +161,18 @@ Tokens live in `src/motion/tokens.ts` and are the only source of durations and c
   travels across it. The wall's light changes only once the edge has passed. Confirm in place first, then move;
   feedback never blocks the next tap; a sheet takes no tap until it has arrived (`settle`, or the spring at rest).
 - **Numbers** roll (odometer columns) or count; they never pop, and never under a cut: a figure that arrives with its
-  page waits for the edge to pass. A page's own figures are stated when it is opened and roll only when their value
-  changes. The rest clock is the exception: its digits swap and only its ring moves. **Charts** draw in once the edge
+  page waits for the edge to pass, its cells empty (never a zero-padded wheel), then each digit rises into its own
+  line box, least significant first. A value under the thumb steps once: every digit that changes moves one row, old
+  out and new in, at `fast` on weight, inside its line box, never through the digits between and never settling.
+  A page's own figures are stated when it is opened and roll only when their value changes. The rest clock is the exception: its digits swap and only its ring moves. **Charts** draw in once the edge
   has passed: the data line first by stroke-dash (`slow`, weight), then the comparison; bars rise in a stagger; a
   finger on the chart scrubs a hairline and a readout.
 - **Loading** is a sheen skeleton that matches the final layout; content arrives in a 40 ms stagger; layout never
   shifts. Logging a set is optimistic: the chip fills on touch.
-- **Ambient.** The wall behind every screen is lit in real time by the lamp: a slow breath, dust in the cone, a
-  rare flicker (never more than three dips a second), and a red light leak on the Cold Open and the record. It
-  pauses when the tab is hidden and drops to a still on reduced motion, Save-Data or a slow device.
+- **Ambient.** One cast-concrete wall behind every screen, lit in real time by the lamp: a slow breath, dust in the
+  cone, a rare flicker (never more than three dips a second), and a red light leak on the Cold Open and the record.
+  A page change moves only the lamp (where it hangs, how far it reaches), after the edge. It pauses when the tab is
+  hidden and drops to a still on reduced motion, Save-Data or a slow device.
 - **Rules.** Animate transform and opacity only (the wipe's clip-path on view-transition snapshots is the one
   exception). No layout properties, no `font-stretch`, no `height`. Lazy-load 3D. Everything has a reduced-motion
   fallback.

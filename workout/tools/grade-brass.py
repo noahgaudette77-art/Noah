@@ -1,15 +1,29 @@
-"""The brass medal's grade and clean-up (DESIGN.md section 1 mixes only). Runs once on render-objects.mjs output.
+"""The medals' post-process (DESIGN.md section 1 colours and their mixes only). Runs once on render-objects.mjs output.
 
-  python3 -I tools/grade-brass.py <renders in> <renders out>
-  e.g. python3 -I tools/grade-brass.py tools/.raw/renders public/assets/objects/renders
+  RENDER_OUT=tools/.raw/renders node tools/render-objects.mjs medal-iron medal-brass
+  python3 -I tools/grade-brass.py tools/.raw/renders public/assets/objects/renders
 
-Reads medal-brass.webp and medal-brass-spin.webp from <renders in> (the ungraded renders from
-tools/render-objects.mjs) and writes medal-brass.webp, medal-brass@512.webp and medal-brass-spin.webp to
-<renders out>: luminance mapped through soot, amber-deep, amber-core and bone-hi, and the small dark pits of the
-matte field filled from the field around them (the rim's grooves are kept). Grading a file twice darkens it, so
-always start from the ungraded renders. Needs numpy and Pillow.
+Reads the ungraded stills medal-brass.webp and medal-iron.webp from <renders in> and writes <id>.webp (1024 px) and
+<id>@512.webp to <renders out>, for both metals:
+
+  depit   the small dark pits of the matte field are filled from the field around them (the rim's grooves are kept)
+  enamel  the record's ring (render-objects.mjs ENAMEL) is graded through soot, blood-dark, blood-deep and blood, its
+          gloss a mix of blood and bone-hi
+  brass   only: a matte brass. Luminance runs through soot, amber-deep and rust up to mixes of rust and amber-core; the
+          brightest highlight stays below amber-core. The lamp hangs straight above, so the light falls off down the
+          object: the upper bevel is lit and the lower rim falls to soot. The field under the figure stays bright
+          enough for the struck figure (ink) to read at 4.5:1 or better.
+  iron    no grade: its metal is its own grey.
+
+No turntable sheets: a medal is struck, not turned. It also updates the two renders' entries in
+public/assets/manifest.json. Grading a file twice darkens it, so always start from the ungraded renders.
+Needs numpy and Pillow.
 """
+import datetime
+import json
+import os
 import sys
+
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -17,31 +31,60 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 
 # DESIGN.md section 1
 SOOT = (13, 11, 9)
+INK = (16, 15, 14)
 AMBER_DEEP = (154, 61, 20)
 AMBER_CORE = (255, 212, 90)
+RUST = (156, 74, 34)
+BLOOD = (179, 18, 27)
+BLOOD_DEEP = (138, 6, 17)
+BLOOD_DARK = (74, 0, 6)
 BONE_HI = (255, 250, 240)
+DIM = (143, 136, 125)
 
 
 def mix(a, b, t):
     return tuple(a[i] * (1 - t) + b[i] * t for i in range(3))
 
 
-# luminance -> colour: soot, amber-deep in shadow, amber-deep, the two mixed, amber-core, bone-hi at the speculars
-RAMP = [
+# luminance (after the lamp's falloff) -> colour. Brass: soot, amber-deep in shadow, rust, then rust warmed towards
+# amber-core where the lamp falls on it, aged with a little dim (old brass, not new gold). The top stop is below
+# amber-core.
+def aged(c, t=0.2):
+    return mix(c, DIM, t)
+
+
+BRASS = [
     (0.00, SOOT),
-    (0.16, mix(SOOT, AMBER_DEEP, 0.55)),
-    (0.30, AMBER_DEEP),
-    (0.52, mix(AMBER_DEEP, AMBER_CORE, 0.5)),
-    (0.80, AMBER_CORE),
-    (1.00, BONE_HI),
+    (0.10, mix(SOOT, AMBER_DEEP, 0.6)),
+    (0.22, AMBER_DEEP),
+    (0.33, aged(RUST, 0.08)),
+    (0.44, aged(mix(RUST, AMBER_CORE, 0.38))),
+    (0.60, aged(mix(RUST, AMBER_CORE, 0.58))),
+    (0.80, aged(mix(RUST, AMBER_CORE, 0.78), 0.14)),
+    (1.00, mix(RUST, AMBER_CORE, 0.88)),
+]
+# enamel: glass over metal, deep red with a gloss
+ENAMEL = [
+    (0.00, SOOT),
+    (0.10, BLOOD_DARK),
+    (0.18, BLOOD_DEEP),
+    (0.30, BLOOD),
+    (0.55, mix(BLOOD, BONE_HI, 0.35)),
+    (1.00, mix(BLOOD, BONE_HI, 0.6)),
 ]
 
+# the render's geometry (render-objects.mjs: fill 0.8, fov 20; the medal is 1 wide): px per model unit on the front
+# face of a 1024 px still, and the enamel ring's radii (render-objects.mjs ENAMEL.r)
+SCALE = 839.0
+RING = (0.3835, 0.4105)
+FIELD = 0.356
 
-def ramp(lum):
+
+def ramp(lum, stops):
     out = np.zeros(lum.shape + (3,), dtype=np.float64)
-    xs = [p for p, _ in RAMP]
+    xs = [p for p, _ in stops]
     for c in range(3):
-        out[..., c] = np.interp(lum, xs, [col[c] for _, col in RAMP])
+        out[..., c] = np.interp(lum, xs, [col[c] for _, col in stops])
     return out
 
 
@@ -86,7 +129,7 @@ def blobs(mask, max_side, max_area):
     return keep
 
 
-def depit(rgba, size, thresh, flat, grow, region=None, max_side=6, max_area=30, cap=0.5):
+def depit(rgba, size, thresh, flat, grow, region=None, max_side=6, max_area=30, cap=0.5, floor=0.05):
     """Pits are small dark holes (with a lit lip) on the matte field: replace them with the field around them."""
     rgb = rgba[..., :3]
     a = rgba[..., 3]
@@ -102,7 +145,7 @@ def depit(rgba, size, thresh, flat, grow, region=None, max_side=6, max_area=30, 
     if region is not None:
         field &= region
     # in the darker part of the field a pit is less deep in absolute terms: the threshold follows the field's light
-    need = np.maximum(0.05, thresh * np.clip(mlum / 0.3, 0, 1))
+    need = np.maximum(floor, thresh * np.clip(mlum / 0.3, 0, 1))
     pit = blobs(((mlum - lum) > need) & field, max_side, max_area)
     mask = dilate(pit, grow) & field
     out = rgba.copy()
@@ -110,12 +153,40 @@ def depit(rgba, size, thresh, flat, grow, region=None, max_side=6, max_area=30, 
     return out, int(pit.sum()), int(mask.sum())
 
 
-def grade(rgba, strength=1.0):
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def geometry(n):
+    yy, xx = np.mgrid[0:n, 0:n]
+    k = n / 1024.0
+    r = np.hypot(yy - n / 2 + 0.5, xx - n / 2 + 0.5) / (SCALE * k)
+    v = (yy - n / 2 + 0.5) / (0.5 * SCALE * k)  # -1 at the medal's top edge, 1 at its bottom edge
+    return r, v
+
+
+def falloff(v):
+    """The lamp is straight above: full light over the upper half, falling away down the lower half."""
+    return 1.0 - 0.5 * smoothstep(-0.2, 1.05, v)
+
+
+def enamel_mask(rgb, r):
+    """The ring: inside its band, and red (the render's enamel is pure blood; brass and iron never are)."""
+    red = rgb[..., 0] / np.maximum(rgb[..., 1], 4.0)
+    band = smoothstep(RING[0] - 0.006, RING[0] - 0.002, r) * (1 - smoothstep(RING[1] + 0.002, RING[1] + 0.006, r))
+    return band * smoothstep(1.8, 3.0, red)
+
+
+def grade(rgba, brass):
     rgb = rgba[..., :3]
+    r, v = geometry(rgba.shape[0])
     lum = luminance(rgb)
-    graded = ramp(lum)
+    lit = lum * falloff(v)
+    em = enamel_mask(rgb, r)[..., None]
     out = rgba.copy()
-    out[..., :3] = rgb * (1 - strength) + graded * strength
+    metal = ramp(lit, BRASS) if brass else rgb
+    out[..., :3] = metal * (1 - em) + ramp(lit, ENAMEL) * em
     return out
 
 
@@ -125,29 +196,64 @@ def load(path):
 
 def save(arr, path, q=90):
     Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), 'RGBA').save(path, 'WEBP', quality=q, method=6, alpha_quality=100)
+    return os.path.getsize(path)
 
 
-# ---- the still: pits out, then the grade ----
-still = load(f'{SRC}/medal-brass.webp')
-yy, xx = np.mgrid[0:1024, 0:1024]
-infield = np.hypot(yy - 512, xx - 512) < 0.283 * 1024
-clean, n, m = depit(still, 11, 0.18, 0.16, 3, region=infield, max_side=14, max_area=120, cap=1.0)
-print('still pits', n, 'pixels replaced', m)
-graded = grade(clean)
-save(graded, f'{OUT}/medal-brass.webp')
-half = Image.fromarray(np.clip(np.round(graded), 0, 255).astype(np.uint8), 'RGBA').resize((512, 512), Image.LANCZOS)
-half.save(f'{OUT}/medal-brass@512.webp', 'WEBP', quality=90, method=6, alpha_quality=100)
+def contrast(rgba, fig=INK):
+    """The struck figure (ink) against the median of the field where the figure sits."""
+    r, v = geometry(rgba.shape[0])
+    yy, xx = np.mgrid[0:rgba.shape[0], 0:rgba.shape[1]]
+    zone = (r < FIELD * 0.9) & (np.abs(v) < 0.24) & (rgba[..., 3] > 250)
+    med = np.median(rgba[zone][:, :3], axis=0)
 
-# ---- the turntable: cell by cell (320 px cells), smaller pits ----
-sheet = load(f'{SRC}/medal-brass-spin.webp')
-total = 0
-for r in range(4):
-    for c in range(6):
-        y, x = r * 320, c * 320
-        cell = sheet[y:y + 320, x:x + 320]
-        cc, n, m = depit(cell, 5, 0.12, 0.12, 1, max_side=6, max_area=24, cap=0.62)
-        total += n
-        sheet[y:y + 320, x:x + 320] = cc
-print('sheet pits', total)
-save(grade(sheet), f'{OUT}/medal-brass-spin.webp', q=88)
+    def rel(c):
+        c = np.asarray(c, dtype=np.float64) / 255
+        c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    return med, (rel(med) + 0.05) / (rel(fig) + 0.05)
+
+
+sizes = {}
+for kind in ('brass', 'iron'):
+    still = load(f'{SRC}/medal-{kind}.webp')
+    r, _ = geometry(1024)
+    infield = r < FIELD * 0.97
+    if kind == 'brass':
+        clean, n, m = depit(still, 11, 0.18, 0.16, 3, region=infield, max_side=14, max_area=120, cap=1.0)
+    else:
+        # the iron field is dark: its pits are shallow in absolute terms
+        clean, n, m = depit(still, 11, 0.12, 0.12, 3, region=infield, max_side=14, max_area=120, cap=1.0, floor=0.025)
+    print(f'{kind}: pits {n}, pixels replaced {m}')
+    graded = grade(clean, kind == 'brass')
+    if kind == 'brass':
+        med, cr = contrast(graded)
+        print(f'{kind}: field under the figure {tuple(int(x) for x in med)}, ink figure {cr:.2f}:1')
+    sizes[kind] = save(graded, f'{OUT}/medal-{kind}.webp')
+    half = Image.fromarray(np.clip(np.round(graded), 0, 255).astype(np.uint8), 'RGBA').resize((512, 512), Image.LANCZOS)
+    half.save(f'{OUT}/medal-{kind}@512.webp', 'WEBP', quality=90, method=6, alpha_quality=100)
+    print(f'{kind}: {sizes[kind] // 1024} KB, @512 {os.path.getsize(f"{OUT}/medal-{kind}@512.webp") // 1024} KB')
+
+# the manifest: what the two renders now are (paths relative to public/)
+manifest = os.path.join(os.path.dirname(os.path.abspath(OUT.rstrip('/'))), '..', 'manifest.json')
+manifest = os.path.normpath(manifest)
+if os.path.basename(os.path.dirname(os.path.abspath(OUT.rstrip('/')))) == 'objects' and os.path.exists(manifest):
+    with open(manifest) as f:
+        m = json.load(f)
+    today = datetime.date.today().isoformat()
+    for kind in ('iron', 'brass'):
+        key = f'obj-render-medal-{kind}'
+        e = m['generated'].get(key, {})
+        e.update({
+            'tool': 'three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py',
+            'source': f'assets/objects/medal-{kind}.glb',
+            'files': [f'assets/objects/renders/medal-{kind}.webp', f'assets/objects/renders/medal-{kind}@512.webp'],
+            'note': ('lamp straight overhead, satin metal, a blood enamel ring; ' + ('graded to matte brass with the lamp\'s falloff, depitted' if kind == 'brass' else 'depitted, no grade') + '; no turntable'),
+            'cost': 'free',
+            'updated': today,
+        })
+        m['generated'][key] = e
+    with open(manifest, 'w') as f:
+        f.write(json.dumps(m, indent=2, ensure_ascii=False) + '\n')
+    print('manifest updated')
 print('done')

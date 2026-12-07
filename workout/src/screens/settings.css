@@ -11,8 +11,9 @@
    .st-seg       two choices on an iron track; the bone thumb slides and carries the ink words inside it
    .st-code      the recovery code: a fixed grid of four-character cells, masked until asked
 
-   The exercise page (.ex-*): the TV in its frame (folded away when it has no film), the form, the muscles, your
-   history as aligned set cells. */
+   The exercise page (.ex-*): the TV's frame, one height in every face (the TV, the sheen skeleton in the TV's own
+   blocks while it finds its film, or the frame at rest with one line when there is none), the form, the muscles,
+   your history as aligned set cells. */
 
 /* ---------------------------------------------------------------------------------------------------------------
    Settings
@@ -46,6 +47,9 @@
 /* news in the help line: good news is the hot centre of the light, bad news is the cut (14 px and up) */
 .st-help.is-core { color: var(--amber-core); }
 .st-help.is-cut { font-size: 14px; line-height: 18px; color: var(--cut); }
+/* a failure that stays said: what happened in the cut, then the last good backup in the help's own concrete */
+.st-help-cut { display: block; font-size: 14px; line-height: 18px; color: var(--cut); }
+.st-help-then { display: block; margin-top: 2px; }
 
 .st-end { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; }
 .st-row.has-help:not(.is-wide) > .st-end { grid-row: 1 / span 2; }
@@ -101,16 +105,17 @@ input.st-range[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0
 input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--pit), 0 0 0 6px var(--amber); }
 
 /* ---------- the recovery code: Martian Mono on a fixed grid of four-character cells ---------- */
-/* five cells and a narrow one for the dash on the first line, then four and four; every cell is 4ch, so masking
-   and showing never move a thing */
+/* the id's cells and a narrow one for the dash on the first line, a step down, then the secret four to a line. Every
+   cell is 4ch and never breaks, so masking and showing never move a thing, and nothing wraps */
 .st-code { display: grid; grid-template-columns: repeat(5, 4ch) 1ch; gap: 2px 10px; justify-content: start; margin-top: 12px;
   font-family: var(--mono); font-stretch: 80%; font-size: 14px; line-height: 22px; font-weight: 450; letter-spacing: 0; color: var(--bone);
   cursor: text; user-select: all; -webkit-user-select: all; }
 .st-code > span { white-space: nowrap; }
-.st-code .st-code-dash { color: var(--dim); text-align: center; }
+.st-code .st-code-dash { justify-self: start; color: var(--dim); text-align: center; }
+/* the secret's first line stands 6 px clear of the id's, so the code reads as its two parts */
+.st-code > .st-code-secret { margin-top: 6px; }
 /* hidden: four dots a group, in concrete, and nothing to select */
 .st-code.is-masked { color: var(--concrete); cursor: default; user-select: none; -webkit-user-select: none; }
-.st-code.is-flow { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .st-code-actions { margin-top: 10px; }
 .st-copy { min-width: 112px; }
 .st-show { min-width: 64px; }
@@ -125,8 +130,10 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 /* ---------- credits: small print under the About plate, on the wall ---------- */
 .st-credits { display: grid; gap: 8px; padding: 4px 4px 0; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--concrete); }
 .st-version > .t-data { margin-left: 4px; color: var(--bone); }
-/* the link keeps the paragraph's line; its 44 px target is the .hit box centred on the word (index.css) */
-.st-link { color: var(--bone); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgb(238 233 222 / 0.5); }
+/* the link keeps the paragraph's line, and its own box is the 44 px target: 13 px of padding above and below the
+   18 px line, taken back by the margins, so the lines around it do not move (DESIGN.md section 3) */
+.st-link { display: inline-block; padding-block: 13px; margin-block: -13px; color: var(--bone); text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: 3px; text-decoration-color: rgb(238 233 222 / 0.5); }
 
 /* ---------- confirmations, said in place ---------- */
 .st-note { display: flex; align-items: flex-start; gap: 8px; padding-inline: 4px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--bone); }
@@ -171,13 +178,36 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 /* positioned, so the page under the frame can measure where it stands (the glide in ExerciseDetail.tsx) */
 .ex-cols { position: relative; display: grid; gap: 32px; }
 .ex-side { display: grid; gap: 32px; align-content: start; }
-/* the TV's slot: the TV draws its own frame; this only holds it still. With no film to show (the TV fell back to its
-   form card, or nothing is mounted yet) the frame folds away in the same paint: the page already says all of it. */
+/* the TV's slot, the page's own from its first frame. The TV draws its own frame; this only holds it still. */
 .ex-frame { position: relative; min-width: 0; }
-.ex-frame.is-shut { display: none; }
-.ex-frame:not(:has(> .mtv-set)) { display: none; }
-/* a fresh take, held for `fast`: laid out over the top of the page (its own grid area), unseen, so the TV can start */
-.ex-frame.is-held { position: absolute; grid-row: 1; grid-column: 1; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
+/* a take finding its film: laid out over the frame at its full width (so it can see itself on screen), unseen and
+   untouchable (it is inert too) */
+.ex-tv.is-held { position: absolute; top: 0; left: 0; right: 0; opacity: 0; pointer-events: none; }
+/* the skeleton: the TV set's own blocks (src/demo, measured): 12 px in (10 at the foot), its label, its 16:9 screen,
+   its four keys, at its 14 px corner so nothing shifts when the TV takes its place. One level up from the wall, the
+   blocks one more, each with the sheen (DESIGN.md section 4). */
+.ex-wait { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 10px; border-radius: 14px; background: var(--pit); box-shadow: var(--edge); }
+.ex-wait .skeleton { flex: none; background: var(--iron); }
+.ex-wait-tag { width: 56%; height: 26px; border-radius: 4px; }
+.ex-wait-screen { width: 100%; aspect-ratio: 16 / 9; }
+.ex-wait-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.ex-wait-keys > .skeleton { height: 44px; border-radius: 4px; }
+/* no film: the same frame at rest. Its blocks keep the height and go unseen; the screen is dark, inset as the TV's
+   own, with the glyph, one line and Retry where a retry can work. While a retry tries, the sheen passes over the
+   screen and Retry reads Trying. */
+.ex-wait { position: relative; }
+.ex-wait.is-off > :not(.ex-off) { visibility: hidden; }
+.ex-off { position: absolute; inset: 12px 12px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px 24px; overflow: hidden; border-radius: var(--r-m); background: var(--soot); box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+.ex-off-glyph { flex: none; color: var(--concrete); }
+.ex-off-line { max-width: 18em; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--bone); text-wrap: balance; }
+.ex-off-retry { margin-bottom: -8px; }
+.ex-off.is-trying .ex-off-retry { opacity: 0.4; }
+.ex-off.is-trying::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); pointer-events: none;
+  background: linear-gradient(100deg, transparent 18%, rgb(238 233 222 / 0.07) 50%, transparent 82%); animation: sheen var(--sheen) linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ex-off.is-trying::after { display: none; }
+}
 @media (min-width: 1024px) {
   .ex-cols { max-width: calc(42rem + 64px); }
   .ex-cols.has-film { max-width: 64rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
@@ -186,11 +216,7 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 
 .ex-sec { display: grid; gap: 12px; min-width: 0; }
 .ex-sec .t-heading { color: var(--bone); }
-/* a section heading with an action on its right: the action is a 44 px box centred on the heading's line, laid over
-   it, so the heading keeps its place whether the action is there or not */
 .ex-head { position: relative; display: flex; align-items: center; min-height: 22px; }
-.ex-head > .ex-retry { position: absolute; right: -12px; top: 50%; margin-top: -22px; }
-.ex-head > .ex-retry.is-trying { opacity: 0.4; }
 
 /* the form: tempo as a labelled row, then the cues, then the one rule that keeps the back safe */
 .ex-spec { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); }
@@ -207,23 +233,37 @@ input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0
 .ex-chips > .ex-chip { color: var(--bone); }
 .ex-chip.is-help { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--concrete); }
 
-/* history: the estimate with its trend, then one line a session, sets in aligned cells */
+/* history: the estimate with its trend (or, before a trend can show a change, the words for it), then one line a
+   session: its date, then its sets */
 .ex-max { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; min-height: 56px; padding-bottom: 8px;
   box-shadow: inset 0 -1px 0 var(--line); }
 .ex-max > .t-label { color: var(--concrete); }
 .ex-max-fig { display: inline-flex; align-items: baseline; gap: 6px; color: var(--bone); }
 .ex-max-fig > .t-label { color: var(--concrete); }
 .ex-max > .spark { color: var(--concrete); }
+.ex-max-aside { white-space: nowrap; }
 .ex-best { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
 .ex-best > .t-label { color: var(--concrete); }
 .ex-log { display: grid; }
-/* one session a line: the date (and the seal, when a record fell in it), then its sets on fixed columns */
 .ex-log-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; align-items: start; min-height: 44px; padding-block: 12px;
   box-shadow: inset 0 -1px 0 var(--line); }
-.ex-log-row > .ex-log-date { display: inline-flex; align-items: center; gap: 6px; line-height: 20px; color: var(--concrete); white-space: nowrap; }
-.ex-log-row > .ex-log-date > svg { flex: none; color: var(--amber-core); }
-.ex-log-sets { display: grid; grid-template-columns: repeat(var(--cols, 3), 72px); gap: 4px 12px; }
-.ex-log-sets > .ex-cell, .ex-best > .ex-cell { line-height: 20px; color: var(--bone); white-space: nowrap; word-spacing: -0.28em; }
-/* a set that was a record when it was logged: the hot centre of the light */
-.ex-cell[data-record] { color: var(--amber-core); }
+.ex-log-row > .ex-log-date { line-height: 20px; color: var(--concrete); white-space: nowrap; }
+/* The sets, in the one form `37.5 lb × 11`. Every part of a cell has a fixed width: the seal's slot (only when a
+   record is in view), the figure on --w cells of the data face (right aligned, so every unit and × stands in one
+   column), the unit in the label style, the ×, the reps on --r cells. So every cell in view is one width (--cell), and
+   two of them sit to a line with a 16 px gutter; a line too narrow for two takes one. Sets never touch. */
+.ex-sets { --cell: calc(var(--seal-w, 0px) + (var(--w) + 1 + var(--r)) * 1ch + 1em + 12px);
+  display: grid; grid-template-columns: repeat(auto-fill, var(--cell)); gap: 4px 16px; max-width: calc(var(--cell) * 2 + 16px);
+  font-family: var(--mono); font-stretch: 80%; font-size: 13px; line-height: 20px; font-weight: 450; font-variant-numeric: tabular-nums; }
+.ex-sets.is-one { display: block; max-width: none; }
+.ex-hist.has-seal { --seal-w: 20px; }
+.ex-set { display: flex; align-items: baseline; white-space: nowrap; color: var(--bone); }
+.ex-set-seal { display: flex; flex: none; align-self: center; width: 16px; height: 16px; margin-right: 4px; color: var(--cut); }
+.ex-set-w { flex: none; width: calc(var(--w) * 1ch); text-align: right; }
+.ex-set-u { flex: none; width: 1em; margin-left: 4px; font-family: var(--sans); font-stretch: 100%; font-size: 13px; font-weight: 500; color: var(--concrete); }
+.ex-set-x { flex: none; width: 1ch; margin-left: 4px; text-align: center; color: var(--concrete); }
+.ex-set-r { flex: none; width: calc(var(--r) * 1ch); margin-left: 4px; }
+/* a lift without a load: `12 reps` */
+.ex-hist.is-bw .ex-sets { --cell: calc(var(--seal-w, 0px) + var(--w) * 1ch + 2.4em + 4px); }
+.ex-hist.is-bw .ex-set-u { width: 2.4em; }
 .ex-empty { color: var(--concrete); }

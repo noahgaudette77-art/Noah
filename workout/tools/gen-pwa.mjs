@@ -1,8 +1,10 @@
-// The PWA launch set, drawn from the wordmark: node tools/gen-pwa.mjs  (idempotent)
-//   public/icons/*  app icon (any, maskable, apple-touch, favicon, svg)
-//   public/splash/* iPhone launch screens (portrait)
-// The mark and the wordmark are rendered once, large, in Chromium (the only renderer here that loads the
-// self-hosted Bodoni Moda / Instrument Sans woff2), trimmed, then scaled by sharp onto a dithered soot + amber pool.
+// The PWA launch set: node tools/gen-pwa.mjs [--only=icons|splash]  (idempotent)
+//   public/icons/*  app icon (any, maskable, apple-touch, favicon, svg), drawn from the wordmark: the mark is
+//                   rendered once, large, in Chromium (the only renderer here that loads the self-hosted Bodoni Moda /
+//                   Instrument Sans woff2), trimmed, then scaled by sharp onto a dithered soot + amber pool
+//   public/splash/* iPhone launch screens (portrait): the launch picture index.html paints first (tools/gen-boot.mjs,
+//                   between the boot markers), drawn by Chromium at each iPhone's size, pixel ratio and status bar
+// Run it with --only=splash after tools/gen-boot.mjs has changed the launch picture.
 import { readFileSync, mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
@@ -18,10 +20,13 @@ const BODONI = `${FONTS}/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2`;
 const INSTR = `${FONTS}/instrument-sans/files/instrument-sans-latin-wght-normal.woff2`;
 const OUT_I = `${ROOT}/public/icons`, OUT_S = `${ROOT}/public/splash`;
 mkdirSync(OUT_I, { recursive: true }); mkdirSync(OUT_S, { recursive: true });
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+if (ONLY && ONLY !== 'icons' && ONLY !== 'splash') throw new Error(`--only takes icons or splash, not ${ONLY}`);
 
 const SOOT = [0x0d, 0x0b, 0x09], AMBER = [0xff, 0x9a, 0x2e];
 const BONE = '#EEE9DE', CUT = '#FF2A2F', CONCRETE = '#B5AEA2';
 
+if (ONLY !== 'splash') {
 // ---------- 1. glyph layers (transparent, trimmed) ----------
 const fontCss = `
 @font-face{font-family:'BM';src:url('file://${BODONI}') format('woff2');font-weight:400 900}
@@ -105,23 +110,38 @@ writeFileSync(`${OUT_I}/icon.svg`, `<svg xmlns="http://www.w3.org/2000/svg" view
 <line x1="${(256 + Math.sin(ang) * 150).toFixed(1)}" y1="${(256 - Math.cos(ang) * 150).toFixed(1)}" x2="${(256 - Math.sin(ang) * 150).toFixed(1)}" y2="${(256 + Math.cos(ang) * 150).toFixed(1)}" stroke="#FF2A2F" stroke-width="12"/>
 </svg>
 `);
+}
 
 // ---------- 4. splash screens ----------
-const SPLASH = [[1320, 2868], [1290, 2796], [1260, 2736], [1206, 2622], [1179, 2556], [1170, 2532], [1284, 2778], [1125, 2436], [1242, 2688], [828, 1792], [750, 1334]];
-// The launch screen is the app's own first paint (tools/gen-boot.mjs writes it into index.html): the same mark at
-// the same size in the same place, on the same soot. iOS shows this, the page takes over, and nothing moves.
-const bootUri = /class="boot"><img[^>]*src="data:image\/webp;base64,([^"]+)"/.exec(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
-const boot = bootUri ? await sharp(Buffer.from(bootUri[1], 'base64')).png().toBuffer({ resolveWithObject: true }) : null;
-if (!boot) console.warn('index.html has no launch mark yet (run tools/gen-boot.mjs): the launch screens use the drawn wordmark');
-for (const [w, h] of SPLASH) {
-  // the mark was photographed at 3x; the two older sizes are 2x screens
-  const dpr = w >= 1000 ? 3 : 2;
-  const ww = boot ? Math.round(boot.info.width * dpr / 3) : Math.round(w * 0.5);
-  const wh = boot ? Math.round(boot.info.height * dpr / 3) : Math.round(ww * WORD.info.height / WORD.info.width);
-  const word = boot ? (dpr === 3 ? boot.data : await scaled(boot.data, ww, wh)) : await scaled(WORD.data, ww, wh);
-  const base = await sharp({ create: { width: w, height: h, channels: 3, background: { r: SOOT[0], g: SOOT[1], b: SOOT[2] } } }).png().toBuffer();
-  const img = sharp(base).composite([{ input: word, left: Math.round((w - ww) / 2), top: Math.round((h - wh) / 2) }]);
-  // flat soot and one small mark: a palette keeps each file tiny
-  await img.png({ palette: true, quality: 100, colours: 192, dither: 0, effort: 10, compressionLevel: 9 }).toFile(`${OUT_S}/splash-${w}x${h}.png`);
+// The launch screen is the app's own first paint: the launch picture tools/gen-boot.mjs writes into index.html (soot,
+// the dark wall, the pendant hanging from the top edge, the name on the 40% line), drawn by its own markup at each
+// iPhone's size and pixel ratio. The pendant hangs from under the status bar, so each is drawn with that iPhone's
+// top inset (portrait, standalone). iOS shows this, the page paints the same picture, and nothing moves.
+//   [width, height, pixel ratio, top inset] in CSS px
+const SPLASH = [
+  [440, 956, 3, 62], [430, 932, 3, 59], [420, 912, 3, 62], [402, 874, 3, 62], [393, 852, 3, 59], [390, 844, 3, 47],
+  [428, 926, 3, 47], [375, 812, 3, 44], [414, 896, 3, 44], [414, 896, 2, 48], [375, 667, 2, 20],
+];
+if (ONLY !== 'icons') {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const block = /<!-- boot:start[\s\S]*?boot:end -->/.exec(html)?.[0];
+  const head = /<style>([\s\S]*?)<\/style>/.exec(html.slice(0, html.indexOf('</head>')))?.[1] ?? '';
+  if (!block || !block.includes('boot-wall')) throw new Error('index.html has no launch picture yet: run tools/gen-boot.mjs first');
+  const browser = await chromium.launch();
+  for (const [cw, ch, dpr, top] of SPLASH) {
+    const page = await browser.newPage({ viewport: { width: cw, height: ch }, deviceScaleFactor: dpr });
+    // the status bar's inset is the iPhone's, not this browser's
+    const doc = `<!doctype html><html><head><meta charset="utf-8"><style>${head}</style></head><body style="margin:0"><div id="root">${block.replaceAll('env(safe-area-inset-top,0px)', `${top}px`)}</div></body></html>`;
+    await page.setContent(doc, { waitUntil: 'load' });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const png = await page.screenshot();
+    await page.close();
+    const [w, h] = [cw * dpr, ch * dpr];
+    const meta = await sharp(png).metadata();
+    if (meta.width !== w || meta.height !== h) throw new Error(`splash ${w}x${h} came out ${meta.width}x${meta.height}`);
+    // a dark room of few colours: a palette keeps each file small
+    await sharp(png).removeAlpha().png({ palette: true, quality: 100, colours: 256, dither: 0, effort: 10, compressionLevel: 9 }).toFile(`${OUT_S}/splash-${w}x${h}.png`);
+  }
+  await browser.close();
 }
-console.log('pwa icons + splash written');
+console.log(`pwa ${ONLY ?? 'icons + splash'} written`);

@@ -3,16 +3,18 @@
 //   the ledger     all time, as rows: a 13 px label on the left, its figure in Bodoni on the right, 44 px apart, no
 //                  boxes (taste board row 14). Sessions are lifting sessions; cardio is counted on a row of its own.
 //   the timeline   grouped by program week under a quiet head on the names' column (the week, its range, its
-//                  count: "4 sessions, 2 cardio"). A 1 px rail with a 6 px hollow node for each session (filled amber
-//                  when a record fell in it), the session's glyph, its name in bone, one line of figures in dim and
-//                  a chevron on one centre line.
-//   the fold       a row opens in place: each lift on the left, its sets on the right as `35 lb × 10` cells, a
-//                  record marked with the seal glyph, and the way to the summary.
+//                  count: "4 sessions, 2 cardio"). A 1 px rail with a 6 px hollow node for each session, the
+//                  session's glyph, its name in bone (with the seal beside it when a record fell in it, the one
+//                  record mark the set chip and the summary carry: taste board row 8), one line of figures in dim
+//                  and a chevron on one centre line.
+//   the fold       a row opens in place: each lift on the left, its sets on the right as `35 lb × 10` cells, the
+//                  record set in bone with the seal before it, and the way to the summary.
 //   the end        weeks beyond the first eight wait behind "Show earlier"; the rail ends where the log began.
 //   nothing yet    the same page with the data missing: no ledger (no row of zeros), this week's head, one hollow
 //                  node on the rail with the drawn glyph beside it, one line and one action.
 //
-// Motion: the rows on screen arrive in a 40 ms stagger the first time History is shown in a session (decided on
+// Motion: the ledger's figures are stated with the page, on every visit; one turns only when its value has changed
+// (DESIGN.md section 6, as Progress's hero). The rows on screen arrive in a 40 ms stagger the first time History is shown in a session (decided on
 // stage, never while the page is being prepared off screen for its cut); rows below the fold are armed by the first
 // scroll and arrive as they enter the viewport, once. A ledger opens with translate alone (the rows after it give
 // way on the same clock). Revisits replay nothing. The first screen of rows is drawn with the page; the rest follow
@@ -285,7 +287,8 @@ export default function History() {
                 <div key={x.label} className="hx-sum-row">
                   <dt className="t-label">{x.label}</dt>
                   <dd>
-                    <Odometer className="t-display-3" value={x.value} id={`history:${x.label}`} animateOnMount speed="arrive" delay={beat(i)} />
+                    {/* stated with the page; a figure turns only when its value changes (a beat apart, as Progress's) */}
+                    <Odometer className="t-display-3" value={x.value} id={`history:${x.label}`} delay={beat(i)} />
                     {x.unit && <span className="t-label">{x.unit}</span>}
                   </dd>
                 </div>
@@ -362,10 +365,11 @@ function Row({ s, sessions, open, closing, onToggle }: { s: SessionLog; sessions
     <li className="hx-item" data-flip="" data-reveal={s.id}>
       <button type="button" className="hx-row press-row" aria-expanded={open} aria-controls={open || closing ? fold : undefined} onClick={() => onToggle(s.id)}
         aria-label={`${plan.title}, ${fmtWeekday(s.date, true)} ${fmtShort(s.date)}${sets ? `, ${sets} ${sets === 1 ? 'set' : 'sets'}, ${fmtVolume(vol)} pounds` : ''}${mins ? `, ${mins} minutes` : ''}${records ? `, ${records} ${records === 1 ? 'record' : 'records'}` : ''}`}>
-        <span className="hx-node" data-record={records ? '' : undefined} aria-hidden="true" />
+        <span className="hx-node" aria-hidden="true" />
         <Icon name={glyphFor(s, e)} size={24} className="hx-glyph" />
         <span className="hx-what" aria-hidden="true">
-          <span className="hx-name t-heading">{plan.title}</span>
+          {/* a record fell: the seal the set chip and the summary carry, beside the name */}
+          <span className="hx-name t-heading">{plan.title}{records > 0 && <Icon name="seal" size={16} weight="fill" className="hx-seal" />}</span>
           <span className="hx-data t-data-s">
             <span>{day}</span>
             {sets ? <><span>{sets} {sets === 1 ? 'set' : 'sets'}</span><span>{fmtVolume(vol)} lb</span></> : null}
@@ -382,14 +386,18 @@ function Row({ s, sessions, open, closing, onToggle }: { s: SessionLog; sessions
                 const pr = prs.find((p) => p.exerciseId === x.exerciseId);
                 return (
                   <li key={x.exerciseId} className="hx-line">
-                    <span className="hx-line-name">
-                      {EXERCISES[x.exerciseId]?.short ?? x.exerciseId}
-                      {pr && <Icon name="seal" size={16} aria-hidden={false} role="img" aria-label="Record" />}
-                    </span>
+                    <span className="hx-line-name">{EXERCISES[x.exerciseId]?.short ?? x.exerciseId}</span>
                     <span className="hx-sets t-data">
-                      {x.sets.filter((y) => y.done).map((y, i) => (
-                        <span key={i} data-best={pr && pr.set === y ? '' : undefined} data-drop={y.drop ? '' : undefined}>{setText(y)}{y.drop ? ' drop' : ''}</span>
-                      ))}
+                      {x.sets.filter((y) => y.done).map((y, i) => {
+                        const best = !!pr && pr.set === y;
+                        return (
+                          <span key={i} data-best={best ? '' : undefined} data-drop={y.drop ? '' : undefined}>
+                            {/* the record set carries the seal, as its chip did in the session */}
+                            {best && <Icon name="seal" size={16} weight="fill" className="hx-seal" aria-hidden={false} role="img" aria-label="Record" />}
+                            {setText(y)}{y.drop ? ' drop' : ''}
+                          </span>
+                        );
+                      })}
                     </span>
                   </li>
                 );

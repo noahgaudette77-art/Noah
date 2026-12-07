@@ -6,8 +6,9 @@
 //                  does the report of any week that has ended. It opens the report in a sheet.
 //   the bars       the week read without an axis: minutes a day, each value printed above its bar, zero days
 //                  printed too, today in a band of lamp light. A day done is concrete; a day still to come is the
-//                  plan, in iron. A soot scrim under the chart quiets the brick. The frame holds still when the week
-//                  turns: only the bars move (taste board row 21).
+//                  plan, in bone at 42% (3.5:1 on the wall); today's bar is amber, live (DESIGN.md rule 1). A soot
+//                  scrim under the chart quiets the brick. The frame holds still when the week turns: only the bars
+//                  move (taste board row 21).
 //   the rail       seven rows: weekday and date on the left, the session's name, one line, a chevron. Today's
 //                  row is a band of light from edge to edge that replaces the hairlines beside it; a done day
 //                  carries a check; a rest day steps back as a whole row. The rail turns with the week.
@@ -103,8 +104,12 @@ export default function Week() {
   const plannedMin = days.reduce((a, x) => a + (x.planned ? x.minutes : 0), 0);
   const bars: Bar[] = days.map((x) => ({ label: fmtWeekday(x.d), value: x.minutes, name: `${fmtWeekday(x.d)}, ${fmtShort(x.d)}` }));
   const todayAt = days.findIndex((x) => x.isToday);
-  // a day still to come is the plan: an iron bar, its figure a step down (week-history.css reads --b and --v)
-  const tints = Object.fromEntries(days.flatMap((x, i) => (x.planned ? [[`--b${i + 1}`, 'var(--iron)'], [`--v${i + 1}`, 'var(--concrete)']] : []))) as CSSProperties;
+  // a day still to come is the plan: a bone bar at the alpha that holds 3:1 on the wall, its figure a step down. Today
+  // is live: its bar is amber over the band of lamp light, done or not. (week-history.css reads --b and --v.)
+  const tints = Object.fromEntries(days.flatMap((x, i) => [
+    ...(x.isToday ? [[`--b${i + 1}`, 'var(--wk-bar-today)']] : x.planned ? [[`--b${i + 1}`, 'var(--wk-bar-plan)']] : []),
+    ...(x.planned ? [[`--v${i + 1}`, 'var(--concrete)']] : []),
+  ])) as CSSProperties;
 
   // The reports. In the first three days of a program week the page leads with the one before it, whichever week is
   // being read (so paging never moves the chart). Under the rail: the week being read, once it has ended (its last

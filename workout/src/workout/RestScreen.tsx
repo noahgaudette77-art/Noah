@@ -13,6 +13,7 @@ import { useStore } from '../logic/store';
 import { vibeOf } from '../logic/storage';
 import { haptic } from '../motion/haptics';
 import { Digits } from '../motion/Odometer';
+import { afterCut } from '../motion/route';
 
 export interface RestState {
   endsAt: number;
@@ -39,19 +40,24 @@ function useRingSize() {
   return size;
 }
 
-export function RestScreen({ rest, onChange, onEnd, onRir, done }: {
+export function RestScreen({ rest, onChange, onEnd, onRir, done, locked = false }: {
   rest: RestState; onChange: (r: RestState) => void; onEnd: () => void; onRir: (v: number) => void;
   /** the block this rest closes ("Superset done"): one stamped line above Up next */
   done?: string;
+  /** I'm ready takes no tap yet: the rest is still arriving after the tap that logged the set (src/screens/Workout.tsx) */
+  locked?: boolean;
 }) {
   const cold = useStore((s) => vibeOf(s.settings) === 'cold');
-  // the lamp comes back up once: at zero, or when you leave early
+  // the lamp comes back up once: at zero, or when you leave early. The wall's light changes only once the edge of
+  // the cut that brought the rest in (or takes it away) has passed (DESIGN.md section 6).
   const restored = useRef(false);
   useEffect(() => {
-    if (!cold) say('rest');
-    // the room dims with the ring
-    ambient.pulse('dim');
-    return () => { if (!restored.current) ambient.pulse('restore'); };
+    const cancel = afterCut(() => {
+      if (!cold) say('rest');
+      // the room dims with the ring
+      ambient.pulse('dim');
+    });
+    return () => { cancel(); if (!restored.current) afterCut(() => ambient.pulse('restore')); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(t); }, []);
@@ -128,9 +134,9 @@ export function RestScreen({ rest, onChange, onEnd, onRir, done }: {
           </div>
         </div>
 
-        {/* the one action, full width, in the box Log set had */}
+        {/* the one action, full width, in the box Log set had. It takes no tap until the rest has arrived and settled. */}
         <div className="ses-bar">
-          <Button variant="primary" size="lg" onClick={onEnd}>I’m ready</Button>
+          <Button variant="primary" size="lg" aria-disabled={locked || undefined} data-slot={locked ? 'locked' : 'open'} onClick={() => { if (!locked) onEnd(); }}>I’m ready</Button>
         </div>
       </div>
     </div>

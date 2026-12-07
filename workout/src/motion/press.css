@@ -29,6 +29,11 @@ html[data-press-ready] .btn-quiet[data-pressed] { opacity: 0.6; }
 /* a control with no surface of its own (an icon, a link, a tab): the glyph dims */
 html[data-press-ready] [data-pressed]:not(.btn, .control, .chip, .seg-item, .plate, .lamp, .doc, .bg-bone, .press-row) { opacity: 0.72; }
 
+/* a switch is pressed in its knob, not its row: the knob gives under the finger, and the click lets it go to its new
+   side and colour in the same `instant` move (index.css, .toggle), so a switch changes in one step, never three */
+html[data-press-ready] [role='switch'][data-pressed] { scale: 1; opacity: 1; }
+html[data-press-ready] [role='switch'][data-pressed] > .toggle > .toggle-knob { scale: 0.84; }
+
 /* ---------- the sheet (src/components/Sheet.tsx) ---------- */
 /* the scrim dims the room with soot, never with flat black */
 .sheet-scrim { background: rgb(13 11 9 / 0.76); touch-action: none; }

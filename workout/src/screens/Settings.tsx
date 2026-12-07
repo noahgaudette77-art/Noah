@@ -1,16 +1,20 @@
 // SETTINGS (DESIGN.md sections 4, 7 and 8; taste board row 24). Quiet and grouped: four titled groups of plates,
 // every line one row (Row below). The signature is the vibe, the one sound model and haptics, done properly. The two
-// actions that wipe the log close the Data and backup group on a plate of their own, each saying what it removes;
-// Erase asks for the word before it does anything. Styles: src/screens/settings.css (.st-*).
+// actions that wipe the log close the Data and backup group on a plate of their own, each saying what it removes.
+// Both sheets end the same way: what happens to the copies, Export a copy first, then the words typed before the
+// button wakes. Styles: src/screens/settings.css (.st-*).
 //
-// Presentation only. Data, backup, restore, start over, erase, import and export run through the same handlers this
-// page always had. Moving Day 1 asks first, says what changes, and can be undone for ten seconds; it writes nothing
-// but settings.startDate. Sound is read through soundModel() and written only through soundPatch.*
-// (src/lib/sound.ts), so the older stored fields of a pair always agree; choosing a vibe writes the master with it,
-// so the Sound switch stays where it is. Every press already ticks and taps by itself (src/motion/press.ts); a switch
-// plays its own on and off.
+// Data, backup, restore, import and export run through the same handlers this page always had. A wipe first keeps
+// the log as it was (src/lib/backup.ts, keepBeforeWipe: a dated copy on this phone, sent once to the cloud, and
+// automatic backups held for a day so the wiped log cannot replace it); for 30 days a row brings that copy back
+// through the restore sheet. Back up now says what happened and keeps saying a failure until the next backup lands.
+// Moving Day 1 asks first, says what changes, and can be undone for ten seconds; it writes nothing but
+// settings.startDate. Sound is read through soundModel() and written only through soundPatch.* (src/lib/sound.ts),
+// so the older stored fields of a pair always agree; choosing a vibe writes the master with it, as read, so the
+// Sound switch stays where it is and a stored sound-off stays off. Every press already ticks and taps by itself
+// (src/motion/press.ts); a switch plays its own on and off.
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { version } from '../../package.json';
 import { ambient } from '../ambient';
 import { replayIntro } from '../components/ColdOpen';
@@ -20,7 +24,7 @@ import { useOnline } from '../components/states';
 import { Button, Sheet } from '../components/ui';
 import { META } from '../data/program';
 import { setVolume, unlockAudio } from '../lib/audio';
-import { adoptCode, backupInfo, backupNow, fetchBackup, onBackupChange, recoveryCode } from '../lib/backup';
+import { type Snapshot, type SnapshotKind, adoptCode, backupInfo, backupNow, fetchBackup, keepBeforeWipe, onBackupChange, pausedUntil, recoveryCode, resumeBackups, snapshots } from '../lib/backup';
 import { canInstall, install, isStandalone, onInstallChange } from '../lib/install';
 import { mwLive, useQuota } from '../lib/mw';
 import { soundModel, soundPatch } from '../lib/sound';
@@ -43,15 +47,18 @@ const sentence = (xs: (string | false | 0 | null | undefined)[]) => {
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 };
 
-/** A moment as this phone reads it: "Dec 13", "9:41 PM". */
+/** A moment as this phone reads it: "Dec 13", "9:41 pm". */
 const day = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const clock = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-/** When the last backup landed, said plainly. */
-const ago = (iso?: string) => {
-  if (!iso) return '';
-  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `on ${day(new Date(iso))}`;
+const clock = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s*([AP])M$/i, (_, x: string) => ` ${x.toLowerCase()}m`);
+/** A moment said against today: "4:02 pm", "4:02 pm tomorrow", "Dec 13, 4:02 pm". */
+export const stamp = (at: string | Date, now = new Date()) => {
+  const d = typeof at === 'string' ? new Date(at) : at;
+  const next = new Date(now);
+  next.setDate(now.getDate() + 1);
+  return d.toDateString() === now.toDateString() ? clock(d) : d.toDateString() === next.toDateString() ? `${clock(d)} tomorrow` : `${day(d)}, ${clock(d)}`;
 };
+/** How long a copy kept before a wipe is offered back. */
+const KEEP_DAYS = 30;
 /** A program date by its weekday: "Mon, Dec 14". */
 const dayName = (iso: string) => `${fmtWeekday(iso)}, ${fmtShort(iso)}`;
 
@@ -60,14 +67,16 @@ const dayName = (iso: string) => `${fmtWeekday(iso)}, ${fmtShort(iso)}`;
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Choosing a vibe. Each vibe reads the master from its own older field (soundModel: vibeMute in the Cold Open, audio
- * in Classic), so the vibe is written together with the master as it is now: the Sound switch keeps its place.
+ * Choosing a vibe. Each vibe reads the master from its own older field (soundModel: vibeMute in the Cold Open, or
+ * audio while vibeMute was never stored; audio in Classic), so the vibe is written together with the master as it is
+ * read now: the Sound switch keeps its place, and { audio: false } gains vibeMute: true, never audio: true.
  */
 export const vibePatch = (s: Prefs, v: Vibe): Partial<Prefs> => ({ vibe: v, ...soundPatch.master(soundModel(s).on) });
 
 /**
  * What moving Day 1 from `from` to `to` does, said plainly: where today stands before and after, then the logged
- * sessions that change sides of day one (History files the ones dated before it under Before day one).
+ * sessions that change sides of Day 1 (History files the ones dated before it under its own bucket title, Before day
+ * one; the running copy says "before Day 1", in sentence case).
  */
 export function moveWords(sessions: readonly { date: string }[], from: string, to: string, now: string): string {
   const number = (start: string) => { const d = diffDays(now, start); return d >= 0 ? d + 1 : 0; };
@@ -78,8 +87,8 @@ export function moveWords(sessions: readonly { date: string }[], from: string, t
     : `Day 1 moves from ${dayName(from)} to ${dayName(to)}, ${ahead === 1 ? 'tomorrow' : `in ${ahead} days`}.`;
   const out = sessions.filter((s) => s.date >= from && s.date < to).length;
   const back = sessions.filter((s) => s.date >= to && s.date < from).length;
-  const moves = out ? `${plural(out, 'session')} ${out === 1 ? 'moves' : 'move'} to Before day one.`
-    : back ? `${plural(back, 'session')} from before day one ${back === 1 ? 'joins' : 'join'} the program.` : '';
+  const moves = out ? `${plural(out, 'session')} ${out === 1 ? 'moves' : 'move'} to before Day 1.`
+    : back ? `${plural(back, 'session')} from before Day 1 ${back === 1 ? 'joins' : 'join'} the program.` : '';
   return moves ? `${lead} ${moves}` : lead;
 }
 
@@ -139,12 +148,14 @@ function Row({ icon, glyph, label, help, tone, danger, on, onToggle, master, onP
   );
   const named = { 'aria-labelledby': `${id}l`, 'aria-describedby': help ? `${id}h` : undefined };
   if (onToggle && action) {
+    // the switch is its own button here, so it carries its own name (the row is not one control any more)
+    const own = typeof label === 'string' ? { 'aria-label': label, 'aria-describedby': named['aria-describedby'] } : named;
     return (
       <div className={`${cls}${disabled ? ' is-off' : ''}`} {...rest}>
         {parts}
         {help ? null : <div className="st-act">{action}</div>}
         <div className="st-end">
-          <button type="button" role="switch" aria-checked={!!on} disabled={disabled} onClick={() => onToggle(!on)} className="st-switch" {...named}>
+          <button type="button" role="switch" aria-checked={!!on} disabled={disabled} onClick={() => onToggle(!on)} className="st-switch" {...own}>
             <span className={knob}><span className="toggle-knob" /></span>
           </button>
         </div>
@@ -280,31 +291,27 @@ function CopyCode({ code, onFail }: { code: string; onFail: () => void }) {
 }
 
 /**
- * The recovery code in Martian Mono, on a fixed grid of four-character cells: the backup's five id groups, then the
- * dash in a narrow cell of its own (the restore field reads `id-secret`, so the dash stays, and it never starts a
- * line), then the secret's eight groups, four to a line. Hidden until asked: each group is four dots, and nothing
- * can be selected. Shown, selecting it takes the whole code, exactly as it is typed.
+ * The recovery code in Martian Mono, on one fixed grid of four-character cells whatever its shape, shown or hidden:
+ * the backup id's groups first (five to a line), ending with the dash in a narrow cell of its own (the restore field
+ * reads `id-secret`, so the dash stays), then a step down to the secret, four groups to a line. Every group is a
+ * cell that never breaks, so nothing wraps: the two parts read as two blocks, joined by the dash. Hidden until asked:
+ * each group is four dots, and nothing can be selected. Shown, selecting it takes the whole code.
  */
 function Code({ code, shown }: { code: string; shown: boolean }) {
   const [a = '', b = ''] = code.split('-');
   const fours = (s: string) => s.match(/.{1,4}/g) ?? [];
   const head = fours(a), tail = fours(b);
   const cell = (c: string) => (shown ? c : '•'.repeat(c.length));
-  const cls = `st-code${shown ? '' : ' is-masked'}`;
-  // the usual shape (20 and 32 characters); any other wraps freely, with the dash held to the group before it
-  if (head.length !== 5 || tail.length !== 8) {
-    return (
-      <p className={`${cls} is-flow`} aria-hidden={shown ? undefined : true}>
-        {head.map((c, i) => <span key={`a${i}`}>{cell(c)}{i === head.length - 1 ? <span className="st-code-dash">-</span> : null}</span>)}
-        {tail.map((c, i) => <span key={`b${i}`}>{cell(c)}</span>)}
-      </p>
-    );
-  }
+  // the id's last line, and the cell after its last group (the narrow sixth after a full line of five)
+  const idRows = Math.max(1, Math.ceil(head.length / 5));
+  const dashCol = head.length % 5 === 0 ? 6 : (head.length % 5) + 1;
   return (
-    <p className={cls} aria-hidden={shown ? undefined : true}>
-      {head.map((c, i) => <span key={`a${i}`} style={{ gridRow: 1, gridColumn: i + 1 }}>{cell(c)}</span>)}
-      <span className="st-code-dash" style={{ gridRow: 1, gridColumn: 6 }}>-</span>
-      {tail.map((c, i) => <span key={`b${i}`} style={{ gridRow: 2 + Math.floor(i / 4), gridColumn: 1 + (i % 4) }}>{cell(c)}</span>)}
+    <p className={`st-code${shown ? '' : ' is-masked'}`} aria-hidden={shown ? undefined : true}>
+      {head.map((c, i) => <span key={`a${i}`} style={{ gridRow: 1 + Math.floor(i / 5), gridColumn: 1 + (i % 5) }}>{cell(c)}</span>)}
+      <span className="st-code-dash" style={{ gridRow: idRows, gridColumn: dashCol }}>-</span>
+      {tail.map((c, i) => (
+        <span key={`b${i}`} className={i < 4 ? 'st-code-secret' : undefined} style={{ gridRow: idRows + 1 + Math.floor(i / 4), gridColumn: 1 + (i % 4) }}>{cell(c)}</span>
+      ))}
     </p>
   );
 }
@@ -330,6 +337,32 @@ function RestoreForm({ onFound }: { onFound: (s: AppState, code: string, savedAt
         className="field st-code-field mt-5" aria-invalid={!!error} aria-describedby={error ? 'st-restore-error' : undefined} />
       {error && <p id="st-restore-error" className="st-error mt-3" role="alert">{error}</p>}
       <Button variant="primary" size="lg" className="mt-6 w-full" disabled={!code.trim() || busy} onClick={() => void go()}>{busy ? 'Looking for it' : 'Restore'}</Button>
+    </>
+  );
+}
+
+/**
+ * How both wipes end, the same way: what happens to the copies (this phone keeps one for 30 days, the cloud keeps
+ * the log for a day), Export a copy first, the words typed, then the button, dead until they are. Under the button's
+ * own line: when this phone has no room for its copy, the wipe waits for an exported one.
+ */
+function WipeEnd({ word, label, empty, typed, onType, sure, exported, onExport, noRoom, onConfirm }: {
+  word: string; label: string; empty: boolean; typed: string; onType: (v: string) => void; sure: boolean;
+  exported: boolean; onExport: () => void; noRoom: boolean; onConfirm: () => void;
+}) {
+  const id = useId();
+  return (
+    <>
+      {!empty && <p className="st-sheet-foot is-plain">This phone keeps a copy for {KEEP_DAYS} days, and the cloud backup keeps your log for a day.</p>}
+      <Button icon={exported ? 'check' : 'export'} className="mt-5 w-full" onClick={onExport} aria-live="polite">{exported ? 'Downloaded' : 'Export a copy first'}</Button>
+      <label className="st-confirm">
+        <span className="t-label">Type <span className="st-word">{word}</span> to confirm</span>
+        <input className="field" value={typed} onChange={(e) => onType(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off"
+          spellCheck={false} enterKeyHint="done" aria-describedby={`${id}w`} />
+      </label>
+      <p id={`${id}w`} className="sr-only">{label} stays off until the words are typed.</p>
+      {noRoom && <p className="st-error mt-3" role="alert">This phone has no room left for a copy. Export one first.</p>}
+      <Button variant="destructive" confirm size="lg" className="mt-3 w-full" data-haptic="heavy" disabled={!sure} onClick={onConfirm}>{label}</Button>
     </>
   );
 }
@@ -369,6 +402,8 @@ export default function Settings() {
   // ---- data ----
   const [pending, setPending] = useState<AppState | null>(null);
   const [found, setFound] = useState('');
+  // where what the restore sheet holds came from: a file or a code, or a copy kept on this phone before a wipe
+  const [source, setSource] = useState<{ kind: 'backup' } | { kind: 'kept'; savedAt: string }>({ kind: 'backup' });
   const [restoring, setRestoring] = useState(false);
   const [importError, setImportError] = useState('');
   const [exported, setExported] = useState(false);
@@ -380,16 +415,36 @@ export default function Settings() {
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => onBackupChange(() => setInfo({ ...backupInfo() })), []);
   useEffect(() => { if (!exported) return; const t = setTimeout(() => setExported(false), 2400); return () => clearTimeout(t); }, [exported]);
-  useEffect(() => { if (backing !== 'done' && backing !== 'failed') return; const t = setTimeout(() => setBacking(''), 2400); return () => clearTimeout(t); }, [backing]);
+  // a success is said for a moment; a failure stays said until the next backup lands
+  useEffect(() => { if (backing !== 'done') return; const t = setTimeout(() => setBacking(''), 2400); return () => clearTimeout(t); }, [backing]);
+  const failedWith = useRef<string | undefined>(undefined);
+  useEffect(() => { if (backing === 'failed' && info.lastAt !== failedWith.current) setBacking(''); }, [backing, info.lastAt]);
   const mine = recoveryCode();
+  const bodyLog = useStore((s) => s.body);
+  // the copies kept before a wipe, offered back for 30 days until the log holds them again (read once the cut has
+  // landed: they can be large)
+  const kept = useMemo(() => {
+    if (!later) return [] as Snapshot[];
+    const ids = new Set(log.map((x) => x.id)), dates = new Set(bodyLog.map((b) => b.date));
+    const since = Date.now() - KEEP_DAYS * 86_400_000;
+    return snapshots().filter((k) => Date.parse(k.savedAt) > since && (k.state.sessions.length || k.state.body.length)
+      && !(k.state.sessions.every((x) => ids.has(x.id)) && k.state.body.every((b) => dates.has(b.date))));
+  }, [later, log, bodyLog]);
 
   // ---- the end ----
   const [over, setOver] = useState(false);
   const [erase, setErase] = useState(false);
   const [typed, setTyped] = useState('');
   const [clearBody, setClearBody] = useState(false);
-  const [keepDay, setKeepDay] = useState<'today' | 'keep'>('today');
-  const sure = typed.trim().toLowerCase() === 'erase';
+  const [keepDay, setKeepDay] = useState<'today' | 'keep'>('keep');
+  // this phone had no room to keep a copy: the wipe waits for an exported one
+  const [noRoom, setNoRoom] = useState(false);
+  const [savedCopy, setSavedCopy] = useState(false);
+  const word = over ? 'start over' : 'erase';
+  const sure = typed.trim().toLowerCase().replace(/\s+/g, ' ') === word;
+  const habitDays = useStore((s) => Object.keys(s.habits).length);
+  // nothing logged at all: a wipe has nothing to keep a copy of
+  const empty = !sessions && !weighIns && !live && !habitDays;
 
   // ---- about ----
   const [installable, setInstallable] = useState(canInstall());
@@ -427,12 +482,31 @@ export default function Settings() {
     // the Cold Open answers at once: the slash, and the lamp dips
     if (v === 'cold') { void vfx('slash', { gain: 0.7 }); ambient.pulse('flicker'); }
   };
+  /** Opens a wipe's sheet with its word untyped. */
+  const openEnd = (which: 'over' | 'erase') => { setTyped(''); setNoRoom(false); setSavedCopy(false); setKeepDay('keep'); setClearBody(false); if (which === 'over') setOver(true); else setErase(true); };
+  /**
+   * Before a wipe: keep the log as it is (on this phone and, once, in the cloud; then the cloud is left alone for a
+   * day). If this phone has no room for the copy, the wipe waits for an exported one.
+   */
+  const keepCopy = (kind: SnapshotKind) => {
+    const { room } = keepBeforeWipe(getState(), now, kind);
+    if (!room && !savedCopy) { setNoRoom(true); return false; }
+    return true;
+  };
   /** Back to Day 1: workouts, the session in progress and habit check-offs go; weigh-ins stay unless asked. */
-  const startOver = (d: string) => {
-    setState((s) => ({ ...s, sessions: [], active: null, habits: {}, body: clearBody ? [] : s.body, settings: { ...s.settings, startDate: d } }));
+  const startOver = () => {
+    if (!sure || !keepCopy('start-over')) return;
+    const fresh = keepDay === 'today' && day1 !== now;
+    setState((s) => ({ ...s, sessions: [], active: null, habits: {}, body: clearBody ? [] : s.body, settings: fresh ? { ...s.settings, startDate: now } : s.settings }));
     try { localStorage.removeItem('tempo.punched'); } catch { /* ignore */ }
     setOver(false); setClearBody(false); setMoved(null);
-    setNote(`Fresh start. Day 1 is ${fmtLong(d)}.`);
+    setNote(`Fresh start. Day 1 is ${fmtLong(fresh ? now : day1)}.`);
+  };
+  const eraseAll = () => {
+    if (!sure || !keepCopy('erase')) return;
+    replaceState(emptyState());
+    closeErase(); setMoved(null);
+    setNote('Erased. This phone starts fresh.');
   };
   const closeErase = () => { setErase(false); setTyped(''); };
   const exportJson = () => {
@@ -443,26 +517,52 @@ export default function Settings() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     setExported(true);
+    setSavedCopy(true);
+    setNoRoom(false);
   };
   const onFile = async (f?: File) => {
     setImportError('');
     if (!f) return;
     // a file that is not JSON at all says so plainly; parseState's own messages are already readable
-    try { setFound(''); setPending(parseState(JSON.parse(await f.text()))); } catch (e) { setImportError(e instanceof SyntaxError ? 'That file is not a backup.' : e instanceof Error ? e.message : 'Could not read that file.'); }
+    try { setSource({ kind: 'backup' }); setFound(''); setPending(parseState(JSON.parse(await f.text()))); } catch (e) { setImportError(e instanceof SyntaxError ? 'That file is not a backup.' : e instanceof Error ? e.message : 'Could not read that file.'); }
     if (file.current) file.current.value = '';
   };
-  const onRestore = (st: AppState, code: string, savedAt: string) => { setFound(savedAt); setPending(st); if (code !== recoveryCode()) adoptCode(code); };
+  const onRestore = (st: AppState, code: string, savedAt: string) => { setSource({ kind: 'backup' }); setFound(savedAt); setPending(st); if (code !== recoveryCode()) adoptCode(code); };
+  const restoreKept = (k: Snapshot) => { setSource({ kind: 'kept', savedAt: k.savedAt }); setFound(k.savedAt); setPending(k.state); };
   const closeData = () => { setPending(null); setRestoring(false); };
-  const backUp = async () => { setBacking('busy'); const ok = await backupNow(true); setBacking(ok ? 'done' : 'failed'); };
+  /** The log is whole again: what was kept before the wipe is back in it, so backups carry on. */
+  const restored = (merge: boolean) => {
+    if (!pending) return;
+    if (merge) replaceState(mergeStates(getState(), pending)); else replaceState({ ...pending, settings: getState().settings });
+    if (source.kind === 'kept') resumeBackups();
+    closeData();
+    setNote(merge ? 'Merged with this phone.' : source.kind === 'kept' ? `Brought back the log from ${day(new Date(source.savedAt))}.` : 'Replaced from the backup.');
+  };
+  const backUp = async () => {
+    setBacking('busy');
+    const ok = await backupNow(true);
+    if (!ok) failedWith.current = backupInfo().lastAt;
+    setBacking(ok ? 'done' : 'failed');
+  };
 
   // ---- what each line says ----
-  const backupHelp = backing === 'busy' ? 'Backing up'
-    : backing === 'done' ? 'Backed up just now'
-    : backing === 'failed' ? 'Could not back up. It retries by itself.'
+  const held = pausedUntil();
+  // a failure is said when Back up now failed, or after three automatic tries in a row (unless the cloud is being
+  // left alone after a wipe: then only Back up now's own failure is news)
+  const failing = backing === 'failed' || (backing !== 'busy' && !!info.error && (info.failedBy === 'you' || (!held && (info.fails ?? 0) >= 3)));
+  const reached = !info.error || /^(unreachable|timed out)$/.test(info.error);
+  const backupHelp: ReactNode = backing === 'busy' ? 'Backing up'
+    : backing === 'done' ? `Backed up ${stamp(info.lastAt ?? new Date())}`
+    : failing ? (
+      <>
+        <span className="st-help-cut">{reached ? 'Couldn’t reach the backup. Try again.' : 'The backup turned this copy away. Try again.'}</span>
+        <span className="st-help-then">{info.lastAt ? `Last good backup ${stamp(info.lastAt)}` : 'Nothing is backed up yet'}</span>
+      </>
+    )
     : !online ? 'Waits for a connection'
-    : info.error ? 'The last try failed. It retries by itself.'
-    : info.lastAt ? `Automatic. Last backup ${ago(info.lastAt)}` : 'Automatic. Not backed up yet';
-  const backupTone = backing === 'done' ? 'core' : backing === 'failed' || (!backing && online && info.error) ? 'cut' : undefined;
+    : held ? `Paused until ${stamp(held)}, so the cloud keeps your old log`
+    : info.lastAt ? `Automatic. Last backup ${stamp(info.lastAt)}` : 'Automatic. Not backed up yet';
+  const backupTone = backing === 'done' ? 'core' : undefined;
   const wallOn = !(settings.battery === 'on' || settings.dataSaver || settings.clean);
   const engine = hapticEngine();
   const foundAt = found ? new Date(found) : null;
@@ -534,6 +634,13 @@ export default function Settings() {
             foot={note ? <p className="st-note" role="status"><Icon name="check" size={16} stamp />{note}</p> : null}>
             <div className="st-plate plate">
               <Row icon="backup" label="Back up now" help={backupHelp} tone={backupTone} disabled={backing === 'busy' || !online} onPress={() => void backUp()} />
+              {/* for 30 days after a wipe: the log as it was, kept on this phone, back through the restore sheet */}
+              {kept.slice(0, 3).map((k, _, all) => (
+                <Row key={k.key} icon="restore"
+                  label={`Restore the log from ${day(new Date(k.savedAt))}${all.some((o) => o !== k && day(new Date(o.savedAt)) === day(new Date(k.savedAt))) ? `, ${clock(new Date(k.savedAt))}` : ''}`}
+                  help={`${[k.state.sessions.length > 0 && plural(k.state.sessions.length, 'session'), k.state.body.length > 0 && plural(k.state.body.length, 'weigh-in')].filter(Boolean).join(' and ')}, kept on this phone`}
+                  onPress={() => restoreKept(k)} aria-haspopup="dialog" end={chevron} />
+              ))}
               <Row glyph={<KeyGlyph />} label="Recovery code" wide help={copyFailed ? 'Select the code and copy it.' : 'On a new phone it restores everything.'}>
                 <Code code={mine} shown={showCode} />
                 <div className="st-pair st-code-actions">
@@ -550,9 +657,9 @@ export default function Settings() {
             {/* the two that wipe the log, last, each saying what it removes. They only fill with blood inside their sheets. */}
             <div className="st-plate plate" aria-label="Start over or erase" role="group">
               <Row icon="restart" danger label="Start over" help="Clears workouts, the session in progress and habit check-offs. Weigh-ins stay unless you choose."
-                onPress={() => { setKeepDay('today'); setOver(true); }} aria-haspopup="dialog" end={chevron} />
-              <Row icon="trash" danger label="Erase all data" help="Removes everything on this phone and replaces the cloud backup."
-                onPress={() => { setTyped(''); setErase(true); }} aria-haspopup="dialog" end={chevron} />
+                onPress={() => openEnd('over')} aria-haspopup="dialog" end={chevron} />
+              <Row icon="trash" danger label="Erase all data" help={empty ? 'Removes everything on this phone.' : `Removes everything on this phone. You can bring it back for ${KEEP_DAYS} days.`}
+                onPress={() => openEnd('erase')} aria-haspopup="dialog" end={chevron} />
             </div>
           </Group>
 
@@ -561,7 +668,7 @@ export default function Settings() {
               <ul className="st-credits" aria-label="Credits">
                 <li>
                   <span className="text-bone">Exercise data and videos provided by MuscleWiki.com</span>. They stream
-                  from <a className="st-link hit xtall" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored here.
+                  from <a className="st-link" href="https://musclewiki.com" target="_blank" rel="noreferrer">musclewiki.com</a> and are never stored here.
                 </li>
                 <li>The narrator and the sounds were made for this app with ElevenLabs.</li>
                 <li className="st-version">Version <span className="t-data">{version}</span></li>
@@ -579,7 +686,7 @@ export default function Settings() {
       </div>
 
       {/* restore and import share one sheet: the code (restore only), then what to do with what was found */}
-      <Sheet open={restoring || !!pending} onClose={closeData} title={pending ? 'Import backup' : 'Restore'}>
+      <Sheet open={restoring || !!pending} onClose={closeData} title={!pending ? 'Restore' : source.kind === 'kept' ? 'Restore the log' : 'Import backup'}>
         {pending ? (
           <>
             <p className="t-body text-concrete">
@@ -587,10 +694,10 @@ export default function Settings() {
               {plural(pending.sessions.length, 'session')} and {plural(pending.body.length, 'weigh-in')}.
             </p>
             <div className="st-sheet-actions">
-              <Button variant="primary" size="lg" onClick={() => { replaceState(mergeStates(getState(), pending)); closeData(); setNote('Merged with this phone.'); }}>Merge with my data</Button>
-              <Button onClick={() => { replaceState({ ...pending, settings: getState().settings }); closeData(); setNote('Replaced from the backup.'); }}>Replace my data</Button>
+              <Button variant="primary" size="lg" onClick={() => restored(true)}>Merge with my data</Button>
+              <Button onClick={() => restored(false)}>Replace my data</Button>
             </div>
-            <p className="st-sheet-foot">Merge adds what this phone is missing. Replace swaps this phone’s log for the backup; your settings stay.</p>
+            <p className="st-sheet-foot">Merge adds what this phone is missing. Replace swaps this phone’s log for {source.kind === 'kept' ? 'this copy' : 'the backup'}; your settings stay.</p>
           </>
         ) : <RestoreForm onFound={onRestore} />}
       </Sheet>
@@ -611,41 +718,33 @@ export default function Settings() {
         )}
       </Sheet>
 
+      {/* the two wipes end the same way: what happens to the copies, Export a copy first, the words, then the button */}
       <Sheet open={over} onClose={() => setOver(false)} title="Start over?">
         <dl className="st-terms">
           <div><dt>Removed</dt><dd>{sentence([sessions > 0 && plural(sessions, 'logged session'), live && 'the session in progress', 'your habit check-offs', clearBody && weighIns > 0 && plural(weighIns, 'weigh-in')])}</dd></div>
           <div><dt>Kept</dt><dd>{sentence([!clearBody && weighIns > 0 && plural(weighIns, 'weigh-in'), 'your settings'])}</dd></div>
         </dl>
-        <p className="st-sheet-foot">Your cloud backup is replaced within a minute.</p>
         <div className="st-sheet-rows">
           <Row icon="scale" label="Also clear weigh-ins" help={weighIns ? plural(weighIns, 'entry', 'entries') : 'None logged'} on={clearBody} onToggle={setClearBody} disabled={!weighIns} data-haptic="medium" />
           {day1 !== now && (
             <div className="st-sheet-choice">
               <p className="t-label" id="st-day1-choice">Day 1</p>
               <Choice value={keepDay} onChange={setKeepDay} labelledBy="st-day1-choice"
-                options={[['today', 'Today'], ['keep', `Keep ${fmtShort(day1)}`]] as const} />
+                options={[['keep', `Keep ${fmtShort(day1)}`], ['today', 'Today']] as const} />
             </div>
           )}
         </div>
-        <Button variant="destructive" confirm size="lg" className="mt-6 w-full" data-haptic="heavy" onClick={() => startOver(keepDay === 'today' ? now : day1)}>Start over</Button>
+        <WipeEnd word="start over" label="Start over" empty={empty} typed={typed} onType={setTyped} sure={sure} exported={exported}
+          onExport={exportJson} noRoom={noRoom} onConfirm={startOver} />
       </Sheet>
 
-      {/* erase: the word first. The button stays dead until it is typed. */}
       <Sheet open={erase} onClose={closeErase} title="Erase everything?">
         <dl className="st-terms">
           <div><dt>Removed</dt><dd>{sentence([sessions > 0 && plural(sessions, 'logged session'), weighIns > 0 && plural(weighIns, 'weigh-in'), 'your habits', 'your settings'])}</dd></div>
           <div><dt>Kept</dt><dd>Your recovery code.</dd></div>
         </dl>
-        <p className="st-sheet-foot is-plain">Your cloud backup is replaced within a minute. Export a copy first.</p>
-        <Button icon={exported ? 'check' : 'export'} className="mt-5 w-full" onClick={exportJson} aria-live="polite">{exported ? 'Downloaded' : 'Export a copy first'}</Button>
-        <label className="st-confirm">
-          <span className="t-label">Type <span className="st-word">erase</span> to confirm</span>
-          <input className="field" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off"
-            spellCheck={false} enterKeyHint="done" aria-describedby="st-erase-what" />
-        </label>
-        <p id="st-erase-what" className="sr-only">Erase stays off until the word is typed.</p>
-        <Button variant="destructive" confirm size="lg" className="mt-3 w-full" data-haptic="heavy" disabled={!sure}
-          onClick={() => { if (!sure) return; replaceState(emptyState()); closeErase(); setMoved(null); setNote('Erased. This phone starts fresh.'); }}>Erase</Button>
+        <WipeEnd word="erase" label="Erase" empty={empty} typed={typed} onType={setTyped} sure={sure} exported={exported}
+          onExport={exportJson} noRoom={noRoom} onConfirm={eraseAll} />
       </Sheet>
 
       <Sheet open={licences} onClose={() => setLicences(false)} title="Licences">

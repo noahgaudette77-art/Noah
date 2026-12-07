@@ -14,6 +14,8 @@
 // best apps stage presses and small changes; 260 is right inside a screen but brisk across one, hence `settle`.
 //
 //   ease.cut     the blade: slow in, violent through the middle, a dead stop. Wipes, anything that divides.
+//   ease.tab     the tab cut: the same blade, but it leaves at once (half the cut's hold), so a tap on a tab is
+//                answered by the edge in the first frames. Push, pop and the blade keep ease.cut.
 //   ease.weight  iron being set down: fast off the mark, a long settle. Things arriving.
 //   ease.lift    weight, mirrored: slow to start, then gone. Things leaving (always at `fast`).
 //
@@ -31,6 +33,7 @@ export const ms = { instant: 90, fast: 160, base: 260, settle: 340, slow: 480, c
 type Bezier = readonly [number, number, number, number];
 export const ease = {
   cut: [0.83, 0, 0.17, 1],
+  tab: [0.5, 0, 0.2, 1],
   weight: [0.22, 1, 0.36, 1],
   lift: [0.64, 0, 0.78, 0],
 } as const satisfies Record<string, Bezier>;

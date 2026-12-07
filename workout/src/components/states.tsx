@@ -1,6 +1,6 @@
 // The states every screen shares (DESIGN.md section 4): a failed load, nothing yet, offline, and content arriving,
 // and each page's skeleton: the page's own header at once, then its first fold as blocks at their real places.
-import { Children, Component, type CSSProperties, type ReactNode, cloneElement, isValidElement, useEffect, useLayoutEffect, useState } from 'react';
+import { Children, Component, type CSSProperties, Fragment, type ReactNode, cloneElement, isValidElement, useEffect, useLayoutEffect, useState } from 'react';
 import { DAYS, EXERCISES, META } from '../data/program';
 import { navigate } from '../lib/router';
 import { today } from '../lib/today';
@@ -38,15 +38,23 @@ const CHUNK = /dynamically imported module|Importing a module script failed|Load
  * Catches a render or lazy-chunk failure in the page and shows the panel in its place; the shell stays up. Given the
  * page's `title` (and `back`), the page keeps its own header and the panel stands under it. Give it `key={path}` so
  * moving to another page clears it.
+ *
+ * Retry stays inside the shell: the page is mounted again from scratch (a page whose code did not arrive asks for it
+ * again, and stands as its own skeleton while it loads; App.tsx, chunk), with the header and the tab bar where they
+ * are. Only a page whose code fails a second time reloads the app.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode; title?: string; back?: string }, { error: Error | null }> {
-  state: { error: Error | null } = { error: null };
+export class ErrorBoundary extends Component<{ children: ReactNode; title?: string; back?: string }, { error: Error | null; tries: number; gen: number }> {
+  state: { error: Error | null; tries: number; gen: number } = { error: null, tries: 0, gen: 0 };
   static getDerivedStateFromError(error: Error) { return { error }; }
   componentDidCatch(error: Error) { console.error('[page]', error); }
-  // a chunk that failed to load stays failed until the page reloads; anything else gets another render
-  retry = () => { if (CHUNK.test(String(this.state.error?.message))) location.reload(); else this.setState({ error: null }); };
+  retry = () => {
+    const chunk = CHUNK.test(String(this.state.error?.message));
+    if (chunk && this.state.tries >= 1) { location.reload(); return; }
+    // a fresh mount of the page: its code is asked for again, and anything else gets another render
+    this.setState((s) => ({ error: null, tries: chunk ? s.tries + 1 : s.tries, gen: s.gen + 1 }));
+  };
   render() {
-    if (!this.state.error) return this.props.children;
+    if (!this.state.error) return <Fragment key={this.state.gen}>{this.props.children}</Fragment>;
     const { title, back } = this.props;
     if (!title) return <ErrorPanel onRetry={this.retry} />;
     return <><PageHeader title={title} back={back} /><ErrorPanel under onRetry={this.retry} /></>;
@@ -137,7 +145,7 @@ function ProgressSkeleton() {
   const plot = usePlotHeight(inline ? 190 : 200);
   return (
     <div className="sk-pg" data-dock={inline ? 'inline' : undefined}>
-      <PageHeader title="Progress" line={reading ? `Started ${first.weight!.toFixed(1)} on ${fmtShort(first.date)}. Goal ${META.goal.weightLb}.` : `Start ${META.start.weightLb} lb, goal ${META.goal.weightLb} lb.`} />
+      <PageHeader title="Progress" line={`Goal ${META.goal.weightLb} lb.`} />
       <div className="gutter mx-auto max-w-5xl">
         {reading ? (
           <>

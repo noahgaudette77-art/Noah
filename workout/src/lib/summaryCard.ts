@@ -1,11 +1,14 @@
 // SHARE CARDS and the words a record is written in.
 //
-//   drawSummaryCard(data)   the session as a bone document, 1080x1350: the wordmark, the session and date, three
-//                           totals in a ruled row, a ledger (records, or the top sets when no record fell), one
-//                           blood seal when a record fell, a hairline footer with the day count
+//   drawSummaryCard(data)   the session as a bone document, 1080x1350: the wordmark, the session and date, the lead
+//                           figure in the report's own words ("3,643 lb lifted"), the report's three totals in a
+//                           ruled row, a ledger (records, or the top sets when no record fell), one blood seal when a
+//                           record fell, a hairline footer with the day count
 //   drawRecordCard(data)    one record as the same document: the wordmark and the blood seal, the medal sitting on
-//                           the paper with its figure struck, then the record screen's three lines (the sentence,
-//                           the set, the proof), a hairline footer with the date and the day count
+//                           the paper with its figure struck deep and the lift's name in its rim, then the record
+//                           screen's three lines (the sentence, the set, the proof), a hairline footer with the date
+//                           and the day count
+// The medal, its figure, its rim and the seal's pressed N/G12 slash are drawn as src/components/Medal.tsx draws them.
 //   shareOrDownload(blob)   the system share sheet when files can be shared, otherwise a download
 //   recordWords(pr, ...)    one record as words: the sentence, its type, the set, the proof. The record moment, the
 //                           summary's lead line and ledger and both cards read from it, so a record is said one way
@@ -111,7 +114,9 @@ export interface CardData {
   title: string;
   date: string;
   dayLine: string;
-  /** the first three are drawn, in one ruled row */
+  /** the report's lead figure and its words, under the title: { value: '3,643', unit: 'lb lifted' } */
+  lead?: { value: string; unit: string };
+  /** the first three are drawn, in one ruled row (none: no row) */
   stats: { label: string; value: string; unit?: string }[];
   /** one line per record (older callers); `records` is the ledger */
   prs: string[];
@@ -128,6 +133,8 @@ export interface RecordCardData {
   medal: 'iron' | 'brass' | 'seal';
   /** stamped in the medal */
   figure: string;
+  /** the lift, stamped into the medal's rim */
+  name?: string;
   sentence: string;
   set: { weight: number; reps: number };
   /** the proof line, by type (`RecordWords.proof`): "Was 35 lb × 10 on Dec 7." */
@@ -154,9 +161,12 @@ function loadCardFace() {
 const SANS = '"Instrument Sans Variable", system-ui, sans-serif';
 const MONO = '"Martian Mono Variable", ui-monospace, Menlo, monospace';
 // DESIGN.md section 1
-const SOOT = '#0D0B09', BONE = '#EEE9DE', BONE_HI = '#FFFAF0', CONCRETE = '#B5AEA2', INK = '#100F0E', INK_FADED = '#575551';
-const BLOOD_DARK = '#4A0006', CUT = '#FF2A2F', BLOOD = '#B3121B', AMBER_CORE = '#FFD45A';
-const rgba = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+const BONE = '#EEE9DE', BONE_HI = '#FFFAF0', CONCRETE = '#B5AEA2', INK = '#100F0E', INK_FADED = '#575551';
+const BLOOD_DARK = '#4A0006', CUT = '#FF2A2F', BLOOD = '#B3121B', AMBER_CORE = '#FFD45A', RUST = '#9C4A22';
+const rgb3 = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const rgba = (hex: string, a: number) => `rgba(${rgb3(hex).join(',')},${a})`;
+/** color-mix(in srgb, a t, b): what Medal.tsx's stylesheet mixes, mixed the same way */
+const mixHex = (a: string, b: string, t: number) => { const x = rgb3(a), y = rgb3(b); return `rgb(${x.map((v, i) => Math.round(v * t + y[i] * (1 - t))).join(',')})`; };
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
 
 type G = CanvasRenderingContext2D;
@@ -249,30 +259,80 @@ function wordmark(g: G, x: number, y: number, text: string, quiet: string) {
   g.fillText('Iron Room', x + mw + 18, y);
 }
 
-/** The brass a figure is struck from: the field's own metal, amber-core into amber-deep (Medal.tsx's brass face). */
-const BRASS_FACE = '#CC8837';
+/**
+ * What a figure is struck in, by material (Medal.tsx's stylesheet): the recess, and its lower bevel, which faces the
+ * lamp above and catches it. Brass is cut to ink; iron, whose field is dark, is cut bright; wax is pressed in.
+ */
+const STRUCK = {
+  brass: { cut: INK, lit: mixHex(AMBER_CORE, RUST, 0.58) },
+  iron: { cut: CONCRETE, lit: BONE_HI },
+  seal: { cut: BLOOD_DARK, lit: mixHex(BLOOD, BONE_HI, 0.62) },
+} as const;
 
 /**
- * A figure on a medal's field, the way src/components/Medal.tsx draws it. Brass and iron are struck in relief, lit
- * by the lamp from above: the upper bevels catch the light, the lower ones fall into shadow, and the face is the
- * metal itself. The wax seal is pressed in, so its light and shadow are the other way round.
+ * A figure struck deep into a medal's field, the way src/components/Medal.tsx strikes it: the same figure twice, the
+ * lit bevel below and the recess over it, raised by the depth of the strike, so a lit lip shows along the foot of
+ * every stroke.
  */
 function stamp(g: G, text: string, cx: number, cy: number, field: number, kind: 'iron' | 'brass' | 'seal') {
   const len = Math.min(5, Math.max(1, text.length));
   const k = [0, 0.62, 0.56, 0.42, 0.34, 0.27][len];
   const px = field * k;
-  // above, below: an offset up (negative) and one down, each with its colour
-  const tone = kind === 'iron' ? { face: CONCRETE, above: rgba(BONE_HI, 0.45), below: rgba(SOOT, 0.7), up: 0.01, down: 0.012 }
-    : kind === 'brass' ? { face: BRASS_FACE, above: rgba(AMBER_CORE, 0.6), below: rgba(INK, 0.55), up: 0.01, down: 0.012 }
-      : { face: BLOOD_DARK, above: rgba(INK, 0.5), below: rgba(BONE_HI, 0.3), up: 0.02, down: 0.022 };
+  const tone = STRUCK[kind];
   g.save();
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.font = `600 ${px}px ${SERIF}`;
+  try { (g as G & { letterSpacing?: string }).letterSpacing = `${(-0.025 * px).toFixed(2)}px`; } catch { /* older canvas */ }
   const m = g.measureText(text);
-  const y = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  g.fillStyle = tone.above; g.fillText(text, cx, y - Math.max(1, px * tone.up));
-  g.fillStyle = tone.below; g.fillText(text, cx, y + Math.max(1, px * tone.down));
-  g.fillStyle = tone.face; g.fillText(text, cx, y);
+  // the app sets the figure 3% of its size below the field's centre (translate(-50%, -47%))
+  const y = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 + px * 0.03;
+  g.fillStyle = tone.lit; g.fillText(text, cx, y);
+  g.fillStyle = tone.cut; g.fillText(text, cx, y - Math.max(1, px * 0.016));
+  g.restore();
+}
+
+/**
+ * The lift's name stamped into the top of a medal's rim (Medal.tsx's Rim): Martian Mono along the arc of the border,
+ * centred on the top, a recess whose lower lip is lit. `box` is the medal's box, as in the app.
+ */
+function rimName(g: G, name: string, cx: number, cy: number, box: number, kind: 'iron' | 'brass') {
+  const size = Math.min(0.037, 0.88 / Math.max(1, name.length * 0.55)) * box;
+  const r = 0.361 * box - size * 0.36;
+  g.save();
+  mono(g, true);
+  try { (g as G & { wordSpacing?: string }).wordSpacing = '0px'; } catch { /* older canvas */ }
+  g.font = `560 ${size}px ${MONO}`;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const chars = [...name], widths = chars.map((ch) => g.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0);
+  const tone = kind === 'brass' ? { lit: mixHex(AMBER_CORE, RUST, 0.7), cut: rgba(INK, 0.86) } : { lit: rgba(BONE_HI, 0.7), cut: rgba(INK, 0.8) };
+  for (const [fill, dy] of [[tone.lit, 0], [tone.cut, -Math.max(1, size * 0.06)]] as const) {
+    g.fillStyle = fill;
+    let at = -Math.PI / 2 - total / 2 / r;
+    chars.forEach((ch, i) => {
+      const mid = at + widths[i] / 2 / r;
+      g.save();
+      g.translate(cx + r * Math.cos(mid), cy + r * Math.sin(mid) + dy);
+      g.rotate(mid + Math.PI / 2);
+      g.fillText(ch, -widths[i] / 2, 0);
+      g.restore();
+      at += widths[i] / r;
+    });
+  }
+  mono(g, false);
+  g.restore();
+}
+
+/** The N/G12 slash pressed into the wax (Medal.tsx's mark): the wordmark's cut, 12 degrees off vertical on the page
+ *  whatever the seal's own `turn` (degrees, taken back), in a seal of `size` px drawn at the origin. Its right wall
+ *  turns towards the lamp and catches it. */
+function slash(g: G, size: number, turn: number) {
+  const h = size * 0.25, w = Math.max(1.5, size * 0.028);
+  g.save();
+  g.rotate(((12 - turn) * Math.PI) / 180);
+  g.fillStyle = rgba(BONE_HI, 0.3); g.fillRect(-w / 2 + Math.max(0.75, size * 0.007), -h / 2, w, h);
+  g.fillStyle = rgba(INK, 0.4); g.fillRect(-w / 2 - Math.max(0.5, size * 0.004), -h / 2, w, h);
+  g.fillStyle = BLOOD_DARK; g.fillRect(-w / 2, -h / 2, w, h);
   g.restore();
 }
 
@@ -285,12 +345,13 @@ function stock(g: G, paper: HTMLImageElement | null) {
   g.fillStyle = key; g.fillRect(0, 0, W, H);
 }
 
-/** The blood seal, pressed over the head of the page, turned a little. `figure` is stamped into it when given. */
-function pressSeal(g: G, seal: HTMLImageElement, figure?: string) {
-  const size = 252, cx = W - PAD - size / 2 + 32, cy = PAD + 64;
-  g.save(); g.translate(cx, cy); g.rotate((-9 * Math.PI) / 180);
+/** The blood seal, pressed over the head of the page, turned a little: the seal of the record certificate, with the
+ *  N/G12 slash pressed into it. */
+function pressSeal(g: G, seal: HTMLImageElement) {
+  const size = 252, cx = W - PAD - size / 2 + 32, cy = PAD + 64, turn = -9;
+  g.save(); g.translate(cx, cy); g.rotate((turn * Math.PI) / 180);
   g.drawImage(seal, -size / 2, -size / 2, size, size);
-  if (figure) stamp(g, figure, 0, 0, size * 0.45, 'seal');
+  slash(g, size, turn);
   g.restore();
 }
 
@@ -324,35 +385,55 @@ export async function drawSummaryCard(d: CardData): Promise<Blob> {
   let y = two ? 304 + 34 + head.px * 0.78 : 436;
   for (const l of head.lines) { g.fillText(l, PAD - 4, y); y += head.px * 1.04; }
 
-  // one blood seal when a record fell, pressed over the head of the page
-  if (seal && records.length) pressSeal(g, seal, String(records.length));
+  // one blood seal when a record fell, pressed over the head of the page: the certificate's seal
+  if (seal && records.length) pressSeal(g, seal);
 
-  // three totals in one ruled row
-  const top = two ? Math.round(y - head.px * 1.04 + 76) : 512, rowH = 190, stats = d.stats.slice(0, 3), n = Math.max(1, stats.length), colW = inner / n;
-  g.fillStyle = rule; g.fillRect(PAD, top, inner, 2); g.fillRect(PAD, top + rowH, inner, 2);
-  stats.forEach((s, i) => {
-    const x = PAD + i * colW + (i ? 36 : 0), room = colW - (i ? 36 : 0) - 24;
-    if (i) { g.fillStyle = rule; g.fillRect(PAD + i * colW, top + 30, 2, rowH - 58); }
-    g.fillStyle = INK_FADED; g.font = `500 28px ${SANS}`; g.fillText(s.label, x, top + 58);
-    g.font = `500 30px ${SANS}`;
-    const uw = s.unit ? g.measureText(s.unit).width + 12 : 0;
-    g.fillStyle = INK;
-    fit(g, s.value, room - uw, 96, 44, (px) => `500 ${px}px ${SERIF}`);
-    g.fillText(s.value, x - 2, top + 152);
-    if (s.unit) { const w = g.measureText(s.value).width; g.fillStyle = INK_FADED; g.font = `500 30px ${SANS}`; g.fillText(s.unit, x + w + 10, top + 150); }
-  });
+  // the lead figure, in the report's words: "3,643 lb lifted"
+  let at = two ? Math.round(y - head.px * 1.04) : 436;
+  if (d.lead) {
+    const unit = `500 44px ${SANS}`;
+    g.font = unit;
+    const uw = g.measureText(d.lead.unit).width;
+    const px = fit(g, d.lead.value, inner - uw - 24, 136, 96, (v) => `500 ${v}px ${SERIF}`);
+    // a clear band under the title: two display blocks never touch
+    at += 84 + Math.round(px * 0.7);
+    g.fillStyle = INK; g.fillText(d.lead.value, PAD - 6, at);
+    const fw = g.measureText(d.lead.value).width;
+    g.fillStyle = INK_FADED; g.font = unit; g.fillText(d.lead.unit, PAD - 6 + fw + 18, at);
+  }
+
+  // the report's totals in one ruled row
+  const stats = d.stats.slice(0, 3), rowH = 170;
+  let top = at + (d.lead ? 56 : 76);
+  if (stats.length) {
+    const colW = inner / stats.length;
+    g.fillStyle = rule; g.fillRect(PAD, top, inner, 2); g.fillRect(PAD, top + rowH, inner, 2);
+    stats.forEach((s, i) => {
+      const x = PAD + i * colW + (i ? 36 : 0), room = colW - (i ? 36 : 0) - 24;
+      if (i) { g.fillStyle = rule; g.fillRect(PAD + i * colW, top + 28, 2, rowH - 54); }
+      g.fillStyle = INK_FADED; g.font = `500 28px ${SANS}`; g.fillText(s.label, x, top + 54);
+      g.font = `500 30px ${SANS}`;
+      const uw = s.unit ? g.measureText(s.unit).width + 12 : 0;
+      g.fillStyle = INK;
+      fit(g, s.value, room - uw, 88, 44, (px) => `500 ${px}px ${SERIF}`);
+      g.fillText(s.value, x - 2, top + 136);
+      if (s.unit) { const w = g.measureText(s.value).width; g.fillStyle = INK_FADED; g.font = `500 30px ${SANS}`; g.fillText(s.unit, x + w + 10, top + 134); }
+    });
+    top += rowH;
+  }
 
   // the ledger: records, or the top sets when no record fell
   const foot = H - PAD - 58;
   const rows = records.length ? records.map((r) => ({ a: r.name, b: r.type, c: r.value, d: r.change })) : (d.lifts ?? []).map((l) => ({ a: l.name, b: '', c: l.value, d: '' }));
-  y = top + rowH + 70;
+  y = top + 70;
   if (rows.length) {
     g.fillStyle = records.length ? BLOOD : INK_FADED; g.font = `600 30px ${SANS}`;
     g.fillText(records.length ? (records.length === 1 ? 'Record' : 'Records') : d.liftsTitle ?? 'Top sets', PAD, y);
     y += 26;
     const deep = rows.some((r) => r.b || r.d), rh = deep ? 94 : 60;
-    const max = Math.max(1, Math.floor((foot - 20 - y) / rh));
-    const shown = rows.length > max ? rows.slice(0, max - 1) : rows;
+    // every row when they all fit; otherwise as many as fit above one line that says how many more there are
+    const room = foot - 20 - y;
+    const shown = rows.length <= Math.floor(room / rh) ? rows : rows.slice(0, Math.max(1, Math.floor((room - 50) / rh)));
     for (const r of shown) {
       g.fillStyle = rule; g.fillRect(PAD, y, inner, 2);
       mono(g, true); g.font = `500 30px ${MONO}`; g.textAlign = 'right';
@@ -402,6 +483,7 @@ export async function drawRecordCard(d: RecordCardData): Promise<Blob> {
     g.drawImage(medal, cx - box / 2, cy - box / 2, box, box);
     g.restore();
     stamp(g, d.figure, cx, cy, box * (d.medal === 'seal' ? 0.45 : 0.58), d.medal);
+    if (d.name && d.medal !== 'seal') rimName(g, d.name, cx, cy, box, d.medal);
   }
 
   // the sentence, in ink

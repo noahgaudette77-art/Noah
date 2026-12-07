@@ -3,9 +3,10 @@
    (src/screens/Summary.tsx). Surfaces, type and buttons come from src/styles/index.css; colours are DESIGN.md
    section 1 only; every duration and curve is a token from src/motion/motion.css. Only transform and opacity move.
 
-   .medal        one silhouette: a rendered object, its figure struck in relief, one turn, one specular pass
-   .rec          the record: soot, the medal in the upper half, a bone certificate with three lines and the seal, the
-                 rest already counting under it, Continue in the Log set slot
+   .medal        one silhouette: a rendered object, its figure struck deep, its name in the rim, one strike, one
+                 specular pass
+   .rec          the record: soot, the medal struck onto a bone certificate with three lines and the seal, the ink
+                 behind both, the rest already counting under it, Continue in the Log set slot
    .sum          the report: date, the session, the record as a sentence, the lead figure, one ruled row, ledgers,
                  the week as it stood, the bar in the Log set slot
 */
@@ -14,104 +15,134 @@
 .medal { position: relative; display: inline-block; flex: none; width: var(--medal); height: var(--medal); vertical-align: middle;
   -webkit-user-select: none; user-select: none; --field: 0.58; --clip: 40.4%; }
 .medal[data-kind='seal'] { --field: 0.45; --clip: 36%; }
-.medal-face, .medal-reel { position: absolute; inset: 0; }
+.medal-body { position: absolute; inset: 0; }
+/* nothing shows until the still has loaded: the figure, the rim and the mark are part of it */
+.medal:not([data-ready]) > .medal-body { visibility: hidden; }
 .medal-still { display: block; width: 100%; height: 100%; }
-/* the turntable: a 6 by 4 sheet behind a one-cell window, stepped by transform */
-.medal-reel { overflow: hidden; opacity: 0; }
-.medal-sheet { position: absolute; left: 0; top: 0; width: 600%; height: 400%; background-size: 100% 100%; background-repeat: no-repeat; }
-.medal[data-turn='sheet'] .medal-reel { opacity: 1; }
-.medal[data-turn='sheet'] .medal-still { opacity: 0; }
 
-/* the figure: Bodoni, sized to the field, struck in relief. Its face is the medal's own metal; the lamp is above, so
-   the upper bevels of every stroke catch the light and the lower bevels fall into shadow. No outline. The bevels
-   are never thinner than a pixel, so a small medal still reads. */
+/* the figure: Bodoni, sized to the field, struck deep. Two layers of the one figure: the lower is the recess's lower
+   bevel, which faces the lamp above; the upper, raised by the depth of the strike, is the recess itself. What shows of
+   the lower one is a lit lip along the foot of every stroke. Never thinner than a pixel, so a small medal still reads. */
 .medal-fig { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -47%); font-family: var(--display); font-weight: 600; font-style: normal;
   font-variant-numeric: lining-nums; font-variation-settings: 'opsz' 28; line-height: 1; letter-spacing: -0.025em; white-space: nowrap;
-  font-size: calc(var(--medal) * var(--field) * var(--k, 0.56)); }
+  font-size: calc(var(--medal) * var(--field) * var(--k, 0.56)); --deep: max(1px, 0.016em); }
 .medal-fig[data-len='1'] { --k: 0.62; }
 .medal-fig[data-len='3'] { --k: 0.42; }
 .medal-fig[data-len='4'] { --k: 0.34; }
 .medal-fig[data-len='5'] { --k: 0.27; }
-/* brass: amber-core into amber-deep, the field's own metal, a little brighter where it stands proud */
-.medal[data-kind='brass'] .medal-fig { color: color-mix(in srgb, var(--amber-core) 50%, var(--amber-deep));
-  text-shadow: 0 min(-1px, -0.01em) 0 rgb(255 212 90 / 0.6), 0 max(1px, 0.012em) 0 rgb(16 15 14 / 0.55); }
-/* iron: the struck face is polished bright */
-.medal[data-kind='iron'] .medal-fig { color: var(--concrete);
-  text-shadow: 0 min(-1px, -0.01em) 0 rgb(255 250 240 / 0.45), 0 max(1px, 0.012em) 0 rgb(13 11 9 / 0.7); }
-/* wax: pressed in, so the light falls the other way */
-.medal[data-kind='seal'] .medal-fig { color: var(--blood-dark); text-shadow: 0 -0.022em 0 rgb(16 15 14 / 0.5), 0 0.024em 0 rgb(255 250 240 / 0.3); }
+.medal-fig > span { display: block; }
+.medal-fig > .medal-cut { position: absolute; left: 0; top: 0; transform: translateY(calc(-1 * var(--deep))); }
+/* brass: a recess of ink in the matte field, its lip the brass in full light (5:1 and more on the field) */
+.medal[data-kind='brass'] .medal-fig > .medal-lit { color: color-mix(in srgb, var(--amber-core) 58%, var(--rust)); }
+.medal[data-kind='brass'] .medal-fig > .medal-cut { color: var(--ink); }
+/* iron: the field is dark, so the strike cuts it bright, and its lip is brighter still */
+.medal[data-kind='iron'] .medal-fig > .medal-lit { color: var(--bone-hi); }
+.medal[data-kind='iron'] .medal-fig > .medal-cut { color: var(--concrete); }
+/* wax: pressed in the same way */
+.medal[data-kind='seal'] .medal-fig > .medal-lit { color: color-mix(in srgb, var(--blood) 62%, var(--bone-hi)); }
+.medal[data-kind='seal'] .medal-fig > .medal-cut { color: var(--blood-dark); }
 
-/* not earned yet: the same silhouette (the rim and its bevel, the rim's inner step, the field's edge) as 1 px bone
-   lines at 30% */
-.medal-ghost { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(238 233 222 / 0.3); stroke-width: 1px; }
-.medal-ghost circle { vector-effect: non-scaling-stroke; }
-.medal.is-ghost .medal-fig { color: rgb(238 233 222 / 0.3); text-shadow: none; font-weight: 500; }
+/* the lift's name, stamped into the top of the rim in Martian Mono: a recess whose lower lip catches the lamp */
+.medal-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+  font-family: var(--mono); font-weight: 560; font-stretch: 80%; }
+.medal[data-kind='brass'] .medal-rim > .medal-lit { fill: color-mix(in srgb, var(--amber-core) 70%, var(--rust)); }
+.medal[data-kind='brass'] .medal-rim > .medal-cut { fill: rgb(var(--ink-rgb) / 0.86); }
+.medal[data-kind='iron'] .medal-rim > .medal-lit { fill: rgb(255 250 240 / 0.7); }
+.medal[data-kind='iron'] .medal-rim > .medal-cut { fill: rgb(var(--ink-rgb) / 0.8); }
 
-/* one specular pass, clipped to the object, at the blade's angle */
+/* the wax seal's mark: the wordmark's cut, pressed into the wax. It stands 12 degrees off vertical on the page
+   whatever the seal's own turn (--seal-turn, the seal's rotation to take back). Its right wall turns a little towards
+   the lamp and catches it. */
+.medal-mark { position: absolute; left: 50%; top: 50%; width: max(1.5px, calc(var(--medal) * 0.028)); height: calc(var(--medal) * 0.25);
+  transform: translate(-50%, -50%) rotate(calc(var(--cut-angle) - var(--seal-turn, 0deg))); }
+.medal-mark > i { position: absolute; inset: 0; background: var(--blood-dark);
+  box-shadow: max(0.75px, calc(var(--medal) * 0.007)) 0 0 rgb(255 250 240 / 0.3), min(-0.5px, calc(var(--medal) * -0.004)) 0 0 rgb(var(--ink-rgb) / 0.4); }
+
+/* not earned yet: the same object, unlit. The still at about 30% of its light, falling to soot down the face as the
+   lamp's light does, with no line drawn around it; a figure on it is stamped in low relief, with no lit bevel. */
+.medal.is-ghost .medal-still { opacity: 0.32;
+  -webkit-mask-image: linear-gradient(to bottom, #000 26%, rgb(0 0 0 / 0.28) 94%); mask-image: linear-gradient(to bottom, #000 26%, rgb(0 0 0 / 0.28) 94%); }
+.medal.is-ghost .medal-fig > .medal-lit { color: rgb(238 233 222 / 0.1); text-shadow: 0 max(1px, 0.014em) 0 rgb(13 11 9 / 0.6); }
+
+/* one specular pass, clipped to the object, at the blade's angle (slow). A struck medal passes it as it lands. */
 .medal-sweep { position: absolute; inset: 0; overflow: hidden; -webkit-clip-path: circle(var(--clip)); clip-path: circle(var(--clip)); pointer-events: none; }
 .medal-sweep > i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 44%; opacity: 0;
-  background: linear-gradient(90deg, rgb(255 250 240 / 0) 0%, rgb(255 250 240 / 0.2) 30%, rgb(255 250 240 / 0.5) 50%, rgb(255 250 240 / 0.2) 70%, rgb(255 250 240 / 0) 100%);
-  animation: medal-sweep calc(var(--dur-slow) + var(--dur-base)) var(--ease-cut) var(--medal-sweep-at, 0ms) both; }
+  background: linear-gradient(90deg, rgb(255 250 240 / 0) 0%, rgb(255 250 240 / 0.14) 30%, rgb(255 250 240 / 0.34) 50%, rgb(255 250 240 / 0.14) 70%, rgb(255 250 240 / 0) 100%); }
+.medal[data-sweep] .medal-sweep > i { animation: medal-sweep var(--dur-slow) var(--ease-cut) var(--medal-sweep-at, 0ms) both; }
 @keyframes medal-sweep {
   from { opacity: 1; transform: translateX(-130%) skewX(calc(-1 * var(--cut-angle))); }
   to { opacity: 1; transform: translateX(260%) skewX(calc(-1 * var(--cut-angle))); }
 }
 
 /* ---------- the record ----------
-   Beats, from the first frame: the room dims (fast); the medal lands (slow, weight) and turns once; as it sets down
-   (--b3, 640 ms) the certificate rises with the sentence, the figure and the proof follow a beat apart and the seal
-   is pressed: all at rest by 1.2 s. Continue is there from the first frame, and a tap anywhere does the same. */
-.rec { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow: hidden; background: var(--soot); color: var(--bone);
-  --b2: var(--dur-fast);
-  --b3: calc(var(--dur-fast) + var(--dur-slow)); }
+   Timed from its mount (PRMoment.tsx): the room dims (fast) and only then does anything of the record show: the
+   certificate and the clock under it come up in the dark (fast) as the medal is struck onto the paper; it lands at
+   three `fast` steps (data-struck); the three lines are printed a beat later, 40 ms apart; the seal is pressed a beat
+   after that (spring.stamp, from the script). Continue stands in the Log set slot from the first frame, and a tap
+   anywhere does the same. */
+.rec { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow: hidden; color: var(--bone); }
+/* the room dims: soot comes down over the session. Once the rest stands under it, at once. */
+.rec-dim { position: absolute; inset: 0; background: var(--soot); animation: rec-fade var(--dur-fast) var(--ease-weight) both; }
+.rec[data-under] .rec-dim { animation: none; }
+@keyframes rec-fade { from { opacity: 0; } to { opacity: 1; } }
 /* the one thing wrong: red light falling in from above, the way the lamp falls */
 .rec-leak { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none;
   animation: rec-leak var(--dur-cinematic) var(--ease-weight) both; }
 @keyframes rec-leak { from { opacity: 0; } to { opacity: 0.42; } }
 .rec-col { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; max-width: 30rem; min-height: 0; margin-inline: auto;
   padding-top: calc(16px + var(--safe-t)); }
-/* the medal, its certificate and the clock under it: one group, centred in the room above the bar */
+/* the medal on its certificate and the clock under them: one group, centred in the room above the bar */
 .rec-body { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
-.rec-stage { position: relative; flex: none; width: var(--medal); height: var(--medal); }
-/* ink behind the lower half of the medal: it blooms out of the strike */
-.rec-ink { position: absolute; left: -5%; top: 10%; width: 110%; height: 110%; background-size: contain; background-position: center; background-repeat: no-repeat;
-  pointer-events: none; animation: rec-bloom var(--dur-cinematic) var(--ease-weight) var(--b2) both; }
-@keyframes rec-bloom { from { opacity: 0; transform: scale(0.6) rotate(-8deg); } to { opacity: 0.4; transform: none; } }
-.rec-medal { position: absolute; inset: 0; animation: rec-land var(--dur-slow) var(--ease-weight) var(--b2) both; }
-@keyframes rec-land { from { opacity: 0; transform: scale(1.16); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* the medal lies on the certificate: the lower part of the disc over the paper's top edge (--lap of the box), the ink
+   behind both. The disc is 81% of its box, so its foot is 0.905 of the box down. */
+.rec-piece { position: relative; display: flex; flex: none; flex-direction: column; align-items: center; width: 100%; --lap: 0.2; }
+.rec-stage { position: relative; z-index: 2; flex: none; width: var(--medal); height: var(--medal); }
+.rec-ink { position: absolute; z-index: 0; left: 50%; top: calc(var(--medal) * -0.26); width: calc(var(--medal) * 1.56); height: calc(var(--medal) * 1.56);
+  margin-left: calc(var(--medal) * -0.78); background-size: contain; background-position: center; background-repeat: no-repeat; pointer-events: none; opacity: 0; }
+.rec[data-struck] .rec-ink { animation: rec-bloom var(--dur-cinematic) var(--ease-weight) both; }
+@keyframes rec-bloom { from { opacity: 0; transform: scale(0.62) rotate(-8deg); } to { opacity: 0.42; transform: none; } }
 
 /* the certificate: document stock (DESIGN.md section 3), centred type, the seal pressed into its corner */
-.rec-doc { position: relative; flex: none; width: 100%; margin-top: 4px; padding: 20px 20px 18px; text-align: center;
-  background-color: var(--bone); background-size: 256px 256px;
-  animation: rec-rise var(--dur-settle) var(--ease-weight) var(--b3) both; }
+.rec-doc { position: relative; z-index: 1; flex: none; width: 100%; margin-top: calc(var(--medal) * (-0.095 - var(--lap)));
+  padding: calc(var(--medal) * var(--lap) + 16px) 20px 20px; text-align: center; background-color: var(--bone); background-size: 256px 256px;
+  animation: rec-fade var(--dur-fast) var(--ease-weight) var(--dur-fast) both; }
 .rec-line { color: var(--ink); text-wrap: balance; }
 /* one form for a set: 40 lb x 10, the units at about 55% of the figure */
-.rec-fig { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 10px; color: var(--ink); white-space: nowrap;
-  animation: rec-rise var(--dur-settle) var(--ease-weight) calc(var(--b3) + var(--beat)) both; }
+.rec-fig { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 10px; color: var(--ink); white-space: nowrap; }
 .rec-unit { font-family: var(--sans); font-size: 15px; line-height: 1; font-weight: 500; color: rgb(var(--ink-faded-rgb)); }
 .rec-x { margin-inline: 3px; font-family: var(--sans); font-size: 16px; line-height: 1; font-weight: 400; color: rgb(var(--ink-faded-rgb)); }
-.rec-proof { margin-top: 8px; color: rgb(var(--ink-faded-rgb)); word-spacing: -0.2em; text-wrap: balance;
-  animation: rec-rise var(--dur-settle) var(--ease-weight) calc(var(--b3) + 2 * var(--beat)) both; }
-@keyframes rec-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.rec-seal { position: absolute; right: 12px; bottom: -20px; transform: rotate(-9deg); pointer-events: none;
-  animation: rec-stamp var(--dur-settle) var(--ease-weight) calc(var(--b3) + 2 * var(--beat)) both; }
-@keyframes rec-stamp { from { opacity: 0; transform: rotate(-19deg) scale(1.3); } 35% { opacity: 1; } to { opacity: 1; transform: rotate(-9deg); } }
+.rec-proof { margin-top: 8px; color: rgb(var(--ink-faded-rgb)); word-spacing: -0.2em; text-wrap: balance; }
+/* printed on the certificate a beat after the strike, 40 ms apart */
+.rec-line, .rec-fig, .rec-proof { opacity: 0; }
+.rec[data-struck] .rec-line { animation: rec-print var(--dur-base) var(--ease-weight) var(--beat) both; }
+.rec[data-struck] .rec-fig { animation: rec-print var(--dur-base) var(--ease-weight) calc(var(--beat) + var(--stagger)) both; }
+.rec[data-struck] .rec-proof { animation: rec-print var(--dur-base) var(--ease-weight) calc(var(--beat) + 2 * var(--stagger)) both; }
+@keyframes rec-print { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* pressed by the script a beat after that (spring.stamp) */
+.rec-seal { position: absolute; right: 12px; bottom: -20px; transform: rotate(-9deg); pointer-events: none; opacity: 0; --seal-turn: -9deg; }
 /* the rest, already running: live, so amber, and small */
-.rec-rest { margin-top: 24px; color: var(--amber); text-align: center; }
+.rec-rest { margin-top: 24px; color: var(--amber); text-align: center; animation: rec-fade var(--dur-fast) var(--ease-weight) var(--dur-fast) both; }
 .rec-rest[data-off] { visibility: hidden; }
 /* the slot Log set has: 64 px, 16 above the safe area */
 .rec-bar { display: flex; padding: 12px 0 calc(16px + var(--safe-b)); }
 .rec-bar > .btn { flex: 1 1 0; }
 /* while it leaves, and a moment after: the tap meant for Continue lands on nothing */
 .rec-shield { position: fixed; inset: 0; z-index: 81; }
+/* less motion: dark, struck and sealed from the first frame */
+.rec[data-still] .rec-dim, .rec[data-still] .rec-doc, .rec[data-still] .rec-rest { animation: none; }
+.rec[data-still] .rec-line, .rec[data-still] .rec-fig, .rec[data-still] .rec-proof, .rec[data-still] .rec-seal { opacity: 1; animation: none; }
+.rec[data-still] .rec-ink { opacity: 0.42; animation: none; }
 @media (max-height: 700px) {
-  .rec-doc { padding-top: 16px; padding-bottom: 16px; }
+  .rec-doc { padding-bottom: 16px; }
   .rec-rest { margin-top: 20px; }
 }
 
 /* ---------- the report ---------- */
 .sum { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: clip; }
 .sum-page { margin-inline: auto; max-width: 40rem; padding-top: calc(20px + var(--safe-t)); padding-bottom: calc(148px + var(--safe-b)); }
+/* opened from a page: the day page's Back above the date line, 24 px over it */
+.sum-page.has-back { padding-top: calc(12px + var(--safe-t)); }
+.sum-back { margin-bottom: 24px; }
 
 .sum-dateline { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .sum-dateline > :first-child { color: var(--bone); }
@@ -202,13 +233,14 @@
 .sum[data-arrive] .sum-in { animation: sum-rise var(--dur-base) var(--ease-weight) var(--at, 0ms) both; }
 .sum[data-arrive] .sum-in[data-still] { animation: none; }
 @keyframes sum-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.sum[data-arrive] .sum-seal { animation: sum-stamp var(--dur-settle) var(--ease-weight) calc(4 * var(--beat)) both; }
-@keyframes sum-stamp { from { opacity: 0; transform: scale(1.3) rotate(-10deg); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+.sum[data-arrive] .sum-seal { animation: sum-stamp var(--dur-settle) var(--ease-weight) var(--at, 0ms) both; }
+@keyframes sum-stamp { from { transform: scale(1.3) rotate(-10deg); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rec-leak, .rec-ink, .rec-medal, .rec-doc, .rec-fig, .rec-proof, .rec-seal { animation: none; }
+  .rec-dim, .rec-doc, .rec-rest, .rec-leak, .rec-ink, .rec-line, .rec-fig, .rec-proof, .rec-seal { animation: none; }
+  .rec-line, .rec-fig, .rec-proof, .rec-seal { opacity: 1; }
   .rec-leak { opacity: 0.42; }
-  .rec-ink { opacity: 0.4; }
+  .rec-ink { opacity: 0.42; }
   .medal-sweep { display: none; }
   .sum[data-arrive] .sum-in, .sum[data-arrive] .sum-seal { animation: none; }
 }

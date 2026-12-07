@@ -1,9 +1,10 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { navigate } from '../lib/router';
+import { navigate, prepareMove } from '../lib/router';
 import { useStore } from '../logic/store';
 import { Wordmark } from './Brand';
 import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './states';
+import { refreshScroll } from '../motion/scroll';
 
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Today', icon: 'today' },
@@ -18,6 +19,20 @@ export function tabFor(path: string) {
   if (path.startsWith('/exercise')) return '/';
   if (path.startsWith('/summary')) return '/history';
   return TABS.find((t) => t.path === path)?.path ?? '/';
+}
+
+/**
+ * A tab's glyph: its outline and its lit (filled, amber) face are both always drawn, one over the other, and the tab
+ * shows one of them. Lighting a tab swaps the two in the same frame: no glyph is rebuilt or drawn in, so the tab is
+ * never blank, and nothing in the document is added or removed by a tap on the bar.
+ */
+function TabGlyph({ name, size, on }: { name: IconName; size: number; on: boolean }) {
+  return (
+    <span className="tab-glyph" aria-hidden="true">
+      <Icon name={name} size={size} className={on ? 'invisible' : undefined} />
+      <Icon name={name} size={size} weight="fill" className={on ? 'text-amber' : 'invisible text-amber'} />
+    </span>
+  );
 }
 
 /** The live session, one tap away: a lit 52 px bar. Amber because it is running. */
@@ -40,6 +55,8 @@ export function Shell({ path, children, bare = false }: { path: string; children
   // Today already shows the running session as its main card, so the bar would duplicate it there.
   const showBar = !!live && active !== '/' && !path.startsWith('/workout');
   const go = (p: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(p); };
+  // a finger down on a tab starts building the page it leads to, so the cut can start the moment the finger lifts
+  const ready = (p: string) => () => prepareMove(p);
   return (
     <div data-shell className={bare ? 'relative z-10 min-h-screen min-h-[100dvh]' : 'relative min-h-screen min-h-[100dvh] lg:flex'}>
       {!bare && <>
@@ -53,9 +70,9 @@ export function Shell({ path, children, bare = false }: { path: string; children
             const on = active === t.path;
             return (
               <li key={t.path}>
-                <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined}
+                <a href={`#${t.path}`} onClick={go(t.path)} onPointerDown={ready(t.path)} aria-current={on ? 'page' : undefined}
                   className={`press relative flex h-12 items-center gap-3 rounded-s px-3 text-[15px] font-medium ${on ? 'text-bone' : 'text-dim hover:text-concrete'}`}>
-                  <Icon name={t.icon} size={22} className={on ? 'text-amber' : ''} weight={on ? 'fill' : 'regular'} />
+                  <TabGlyph name={t.icon} size={22} on={on} />
                   <span>{t.label}</span>
                 </a>
               </li>
@@ -79,9 +96,9 @@ export function Shell({ path, children, bare = false }: { path: string; children
             const on = active === t.path;
             return (
               <li key={t.path} className="min-w-0 flex-1">
-                <a href={`#${t.path}`} onClick={go(t.path)} aria-current={on ? 'page' : undefined}
+                <a href={`#${t.path}`} onClick={go(t.path)} onPointerDown={ready(t.path)} aria-current={on ? 'page' : undefined}
                   className={`press relative flex h-full flex-col items-center justify-center gap-[3px] ${on ? 'text-bone' : 'text-dim'}`}>
-                  <Icon name={t.icon} size={24} className={on ? 'text-amber' : ''} weight={on ? 'fill' : 'regular'} />
+                  <TabGlyph name={t.icon} size={24} on={on} />
                   <span className="text-[11px] font-medium leading-[14px] tracking-[0.01em]">{t.label}</span>
                 </a>
               </li>
@@ -107,21 +124,55 @@ function textOf(el: Element | null): string {
  * it (`eyebrow` is the older name for the same line); `right` is one optional trailing action; `back` adds a
  * 44 px Back control above the title. Children follow the header (a rail, a filter).
  *
- * It collapses as the page scrolls: the large title scrolls away with the page, and a 52 px bar with the title at
- * 17 px, a soot backing and a hairline fades in over it (src/motion/scroll.css; transform and opacity only, so
- * nothing reflows). On a page with `back`, the bar keeps a Back control. `barTitle` names the bar when the title
- * is not plain text; otherwise the bar reads the title's own text.
+ * It collapses as the page scrolls (src/motion/scroll.css; transform and opacity only, so nothing reflows): over one
+ * stretch of scroll the large title fades out in its first 60% as it rises toward the bar, the bar's soot backing
+ * comes up under it as it passes, and the 17 px title fades in over the last 60%, so there is always a title and the
+ * bar is never empty. On a page with `back`, the bar keeps a Back control for the thumb; the header's own Back is the
+ * page's one Back for the keyboard and screen readers. `barTitle` names the bar when the title is not plain text;
+ * otherwise the bar reads the title's own text.
  */
 export function PageHeader({ eyebrow, line, title, right, back, barTitle, children }: { eyebrow?: ReactNode; line?: ReactNode; title: ReactNode; right?: ReactNode; back?: string; barTitle?: string; children?: ReactNode }) {
   const under = line ?? eyebrow;
   const h1 = useRef<HTMLHeadingElement>(null);
+  const head = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(barTitle ?? (typeof title === 'string' ? title : ''));
   // a title that is an element (a shared-element span) is read, never copied: its tags must stay unique on the page
   useLayoutEffect(() => { setText(barTitle ?? (typeof title === 'string' ? title : textOf(h1.current))); }, [barTitle, title]);
+  // the handoff to the bar is set from the title itself (scroll.css): the small title comes in once the large title's
+  // last line has risen above its place (15 to 37 px into the bar), so a title of two lines hands over later; the
+  // backing is whole before the first thing under the title reaches that place, so nothing shows through behind it
+  useLayoutEffect(() => {
+    const t = h1.current, hd = head.current, b = bar.current;
+    if (!t || !hd || !b) return;
+    const set = () => {
+      const r = t.getBoundingClientRect();
+      if (!(r.height > 0)) return;
+      const y = window.scrollY;
+      const lh = parseFloat(getComputedStyle(t).lineHeight) || 36;
+      const safe = Math.max(0, b.offsetHeight - 52);
+      const c = Math.max(8, Math.round(r.bottom + y - safe - 0.2 * lh - 15));
+      const l = c + 12, a = Math.max(0, l - 35);
+      let u = hd.getBoundingClientRect().bottom;
+      for (let n = t.parentElement?.nextElementSibling; n; n = n.nextElementSibling) {
+        const q = n.getBoundingClientRect();
+        if (q.height > 0) { u = q.top; break; }
+      }
+      const e = Math.min(a + 30, Math.max(c, Math.round(u + y - safe - 40)));
+      const v: Record<string, number> = { '--bar-a': a, '--bar-f': Math.max(0, Math.min(a, e - 30)), '--bar-b': e, '--bar-c': c, '--bar-l': l, '--bar-d': c + 32 };
+      for (const el of [hd, b]) for (const [k, n] of Object.entries(v)) el.style.setProperty(k, String(n));
+      refreshScroll();
+    };
+    set();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set);
+    ro?.observe(t);
+    ro?.observe(hd);
+    return () => ro?.disconnect();
+  }, [title]);
   const goBack = (e: React.MouseEvent) => { e.preventDefault(); if (back) { history.length > 1 ? history.back() : navigate(back); } };
   return (
     <>
-      <header className="page-header gutter relative z-0 mx-auto max-w-5xl pb-6 pt-[calc(12px+var(--safe-t))] lg:pt-12">
+      <header ref={head} className={`page-header ${back ? 'has-back' : ''} gutter relative mx-auto max-w-5xl pb-6 pt-[calc(12px+var(--safe-t))] lg:pt-12`}>
         {back ? (
           <a href={`#${back}`} onClick={goBack}
             className="press -ml-2.5 mb-1 inline-flex h-11 items-center gap-1 rounded-s pl-1.5 pr-3 text-[16px] font-medium text-bone">
@@ -137,10 +188,10 @@ export function PageHeader({ eyebrow, line, title, right, back, barTitle, childr
         {children}
       </header>
       {/* the collapsed header: always laid out, revealed by the scroll */}
-      <div className={`page-bar ${back ? 'has-back' : ''}`} data-page-bar>
+      <div ref={bar} className={`page-bar ${back ? 'has-back' : ''}`} data-page-bar data-measured="">
         <div className="page-bar-back" aria-hidden="true" />
         <div className="page-bar-row gutter mx-auto max-w-5xl">
-          {back && <a href={`#${back}`} onClick={goBack} className="press page-bar-btn" aria-label="Back"><Icon name="chevL" size={20} weight="bold" /></a>}
+          {back && <a href={`#${back}`} onClick={goBack} className="press page-bar-btn" aria-hidden="true" tabIndex={-1}><Icon name="chevL" size={20} weight="bold" /></a>}
           <p className="page-bar-title" aria-hidden="true">{text}</p>
         </div>
       </div>

@@ -6,8 +6,15 @@
 //
 // The first arrival (straight from finishing) is staged once, behind the finish cut, so the report is never seen
 // half-built: the lead figure rolls as the edge passes, the three totals a beat apart, the sections below rise in a
-// 40 ms stagger (above the fold only) and the seal is pressed on the last beat: everything has started inside 400 ms.
+// 40 ms stagger (above the fold only), and the record's seal is pressed as its line arrives, in the same frames.
 // Any other visit (History, a reload) shows the report at rest. Layout and timing live in ./moments.css.
+//
+// Where it leads depends on where it was opened from (decided once, as it opens):
+//   the session just finished   Done goes on to Today (a focus screen: no Back)
+//   a page of this app          History, a day, Today's done row: a Back control above the date, and the collapsed
+//                               bar's. Back and Done both step back to that page, which comes back with its scroll and
+//                               what it had open (the router's entry state, useEntryState).
+//   cold                        a reload or a link: Back and Done go to History, where every summary lives
 // What the screen computes from the log (totals, records, streak, recommendations) is what it has always computed.
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ambient } from '../ambient';
@@ -42,6 +49,22 @@ const arrived = new Set<string>();
 const sounded = new Set<string>();
 
 const css = (v: Record<string, string | number>) => v as CSSProperties;
+/** Pounds as the report states them: whole, grouped ("3,643"). The share card says it the same way. */
+const lbs = (n: number) => Math.round(n).toLocaleString('en-US');
+
+type Origin = 'session' | 'app' | 'cold';
+/** The address this document was loaded at: a summary standing on it was opened cold (a reload, a link), not by a move. */
+function loadedAt() {
+  try { return (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.name ?? ''; } catch { return ''; }
+}
+/** Opened by a move inside this app: not where the document was loaded, and the page it came from is one entry back
+ *  (the router numbers its history entries from 0). */
+function originOf(fresh: boolean): Origin {
+  if (fresh) return 'session';
+  if (typeof window === 'undefined') return 'cold';
+  const loaded = loadedAt(), idx = (history.state as { idx?: unknown } | null)?.idx;
+  return (!loaded || location.href !== loaded) && typeof idx === 'number' && idx > 0 ? 'app' : 'cold';
+}
 /** where a block of the report sits in the arrival's stagger */
 const at = (i: number) => css({ '--at': `${Math.round(stagger(i) * 1000)}ms` });
 
@@ -123,6 +146,13 @@ export default function Summary({ id }: { id: string }) {
 
   // decided once: straight from the session, and not seen before
   const [fresh] = useState(() => !!s?.finishedAt && Math.abs(Date.now() - s.finishedAt) < FRESH && !arrived.has(id));
+  // and where it was opened from: what Back and Done lead to
+  const [origin] = useState(() => originOf(fresh));
+  const leave = () => {
+    if (origin === 'app') history.back();
+    else navigate(origin === 'session' ? '/' : '/history');
+  };
+  const back = (e: React.MouseEvent) => { e.preventDefault(); leave(); };
   // the arrival plays on stage only: a page prepared ahead of its cut waits, then arrives as the edge passes
   const on = useOnStage();
   const arrive = fresh && on;
@@ -208,13 +238,13 @@ export default function Summary({ id }: { id: string }) {
   let compare: { per: boolean; amount: number; text: string } | null = null;
   if (vol > 0 && last && lastVol) {
     const same = sameSets(s, last);
-    if (same.whole) compare = { per: false, amount: vol - lastVol, text: `${Math.abs(vol - lastVol).toLocaleString('en-US')} lb` };
-    else if (same.sets > 0 && same.then > 0) compare = { per: true, amount: same.now - same.then, text: `${Math.abs(same.now - same.then).toLocaleString('en-US')} lb` };
+    if (same.whole) compare = { per: false, amount: vol - lastVol, text: `${lbs(Math.abs(vol - lastVol))} lb` };
+    else if (same.sets > 0 && same.then > 0) compare = { per: true, amount: same.now - same.then, text: `${lbs(Math.abs(same.now - same.then))} lb` };
   } else if (vol === 0 && mins != null && lastMins != null) {
     compare = { per: false, amount: mins - lastMins, text: `${Math.abs(mins - lastMins)} min` };
   }
   const rose = vol > 0 ? 'more' : 'longer', fell = vol > 0 ? 'less' : 'shorter';
-  const leadChars = lead ? lead.value.toLocaleString('en-US').length : 0;
+  const leadChars = lead ? lbs(lead.value).length : 0;
   const fit = leadChars <= 5 ? 1 : leadChars === 6 ? 0.88 : leadChars === 7 ? 0.76 : 0.64;
   // three totals at most, and never one that is zero
   const totals = [
@@ -227,13 +257,11 @@ export default function Summary({ id }: { id: string }) {
   const shareSession = async () => {
     setPicking(false); setSaving('busy');
     try {
+      // the card says what the report says: the lead figure in the same words, then the same three totals
       const blob = await drawSummaryCard({
         title: plan.title, date: fmtLong(s.date), dayLine,
-        stats: [
-          { label: 'Volume', value: vol.toLocaleString('en-US'), unit: 'lb' },
-          { label: 'Time', value: mins == null ? '–' : String(mins), unit: mins == null ? '' : 'min' },
-          { label: 'Sets', value: String(sets) },
-        ].filter((x) => vol > 0 || x.label === 'Time'),
+        lead: lead ? { value: lbs(lead.value), unit: lead.unit } : undefined,
+        stats: totals.map((x) => ({ label: x.l, value: lbs(x.v), unit: x.u })),
         prs: prs.map((p) => `${EXERCISES[p.exerciseId].short} ${setText(p.set)}`),
         records: order.map((i) => ({ name: words[i].name, type: words[i].label, value: words[i].value, change: `was ${words[i].previous}` })),
         lifts: lifts.length ? lifts : cardio.map((c) => ({ name: c.name, value: `${c.minutes} min` })),
@@ -246,14 +274,29 @@ export default function Summary({ id }: { id: string }) {
   const shareRecord = async (p: PR, w: RecordWords) => {
     setPicking(false); setSaving('busy');
     try {
-      const blob = await drawRecordCard({ medal: w.medal, figure: w.figure, sentence: w.sentence, set: p.set, proof: w.proof, date: fmtLong(s.date), dayLine });
+      const blob = await drawRecordCard({ medal: w.medal, figure: w.figure, name: w.name, sentence: w.sentence, set: p.set, proof: w.proof, date: fmtLong(s.date), dayLine });
       setSaving(await shareOrDownload(blob, file(`${p.exerciseId}-record`)));
     } catch { setSaving(''); }
   };
 
   return (
     <div ref={root} className="sum" data-arrive={arrive ? '' : undefined}>
-      <div className="sum-page gutter">
+      {/* opened from a page: the collapsed bar every pushed page has, with its Back */}
+      {origin !== 'session' && (
+        <div className="page-bar has-back" data-page-bar>
+          <div className="page-bar-back" aria-hidden="true" />
+          <div className="page-bar-row gutter mx-auto max-w-5xl">
+            <a href="#/history" onClick={back} className="press page-bar-btn" aria-label="Back"><Icon name="chevron-left" size={20} weight="bold" /></a>
+            <p className="page-bar-title" aria-hidden="true">{plan.title}, done.</p>
+          </div>
+        </div>
+      )}
+      <div className={`sum-page gutter${origin === 'session' ? '' : ' has-back'}`}>
+        {origin !== 'session' && (
+          <a href="#/history" onClick={back} className="press sum-back -ml-2.5 inline-flex h-11 items-center gap-1 rounded-s pl-1.5 pr-3 text-[16px] font-medium text-bone">
+            <Icon name="chevron-left" size={20} weight="bold" /> Back
+          </a>
+        )}
         <p className="sum-dateline t-label"><span>{fmtLong(s.date)}</span><span>{dayLine}</span></p>
         <h1 className={`t-display-2 sum-title ${fresh ? 'title-in' : ''}`}><span>{plan.title}, done.</span></h1>
 
@@ -353,7 +396,7 @@ export default function Summary({ id }: { id: string }) {
             {(saving === 'shared' || saving === 'downloaded') && <p className="t-label sum-said" role="status">{saving === 'shared' ? 'Card shared.' : 'Card saved to your downloads.'}</p>}
             <Button variant="secondary" size="lg" icon="share" className="sum-bar-side" disabled={saving === 'busy'} aria-haspopup={prs.length ? 'dialog' : undefined}
               onClick={prs.length ? () => setPicking(true) : shareSession}>Share</Button>
-            <Button variant="primary" size="lg" breathe onClick={() => navigate('/')}>Done</Button>
+            <Button variant="primary" size="lg" breathe onClick={leave}>Done</Button>
           </div>
         </div>
       </div>

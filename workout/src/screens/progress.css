@@ -119,9 +119,18 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 /* a year of daily entries, opened in full: rows off screen are not drawn until they are scrolled to */
 .pg-ledger li { content-visibility: auto; contain-intrinsic-size: auto 44px; }
 /* day to day the scale wanders: changes are said in concrete, not judged in colour; only one that went against the
-   plan is the cut (DESIGN rule 2) */
+   plan is the cut (DESIGN rule 2), at 14 px, the smallest red text may be (DESIGN section 1) */
 .pg-row > :first-child, .pg-row > :nth-child(3), .pg-row > :nth-child(5) { color: var(--concrete); }
-.pg-row > .is-against { color: var(--cut); }
+.pg-row > .is-against { color: var(--cut); font-size: 14px; }
+/* the reading the report leads with: its date in bone and its mark after it, on its baseline. When the waist columns
+   leave the mark no room beside the date (a narrow phone) it goes under it; the row grows, nothing is cut. */
+.pg-row-date { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; }
+.pg-row[data-latest] { padding-block: 6px; }
+.pg-row[data-latest] > .pg-row-date { color: var(--bone); }
+/* a label in the row: Instrument Sans at its own width, not the figures' 80%. One line on a phone 360 px and up;
+   narrower, it may break between its words rather than run into the weight column. */
+.pg-row-mark { font-stretch: 100%; white-space: nowrap; color: var(--wall-dim); }
+@media (max-width: 359px) { .pg-row-mark { white-space: normal; } }
 
 /* ---------- strength: one row a lift ----------
    A 72 px row (DESIGN section 4) that opens the lift: the name on its own line, and under it the best set, the

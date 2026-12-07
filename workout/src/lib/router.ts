@@ -1,8 +1,8 @@
 // The hash router. One path, one history entry per move, and every change of page goes through the cut
 // (src/motion/route.tsx): navigate(), the browser's back and forward buttons, a typed URL.
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { type Cut, type CutKind, runCut } from '../motion/route';
+import { type Cut, type CutKind, runCut, useOnStage } from '../motion/route';
 
 const web = typeof window !== 'undefined';
 const read = () => (web ? (location.hash.replace(/^#/, '') || '/').split('?')[0] : '/');
@@ -116,20 +116,31 @@ function forget(from: number) {
  * to that entry brings it back as it was, before the page's first paint, so the scroll can be put back on it too;
  * a fresh visit (a tap) starts from `initial`. Kept per entry, never in the app's stored data.
  *   const [open, setOpen] = useEntryState('history:open', null as string | null);
+ * A page belongs to the entry it is on stage for. A page prepared before its move (a finger on a tab) and a tab kept
+ * mounted between visits each take their entry when they come on stage: its state, or `initial` for a fresh visit.
  */
 export function useEntryState<T>(key: string, initial: T): [T, (next: T | ((was: T) => T)) => void] {
-  // the entry this page belongs to, fixed when it mounts (a page is prepared after its move has set the index)
-  const [at] = useState(() => idx);
-  const [value, setValue] = useState<T>(() => { const k = kept.get(at); return k && key in k ? (k[key] as T) : initial; });
+  const on = useOnStage();
+  const at = useRef(idx);
+  const read = (i: number): T => { const k = kept.get(i); return k && key in k ? (k[key] as T) : initial; };
+  const [value, setValue] = useState<T>(() => read(idx));
   const now = useRef(value);
   now.current = value;
+  // on stage for another entry than the one it was set up for: that entry's state, before the page is drawn
+  useLayoutEffect(() => {
+    if (!on || at.current === idx) return;
+    at.current = idx;
+    const v = read(idx);
+    now.current = v;
+    setValue(v);
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = useCallback((next: T | ((was: T) => T)) => {
     const v = typeof next === 'function' ? (next as (was: T) => T)(now.current) : next;
     now.current = v;
-    kept.set(at, { ...kept.get(at), [key]: v });
-    if (at === idx) keep();
+    kept.set(at.current, { ...kept.get(at.current), [key]: v });
+    if (at.current === idx) keep();
     setValue(v);
-  }, [at, key]);
+  }, [key]);
   return [value, set];
 }
 // the page restores its own scroll, inside the cut, so the old page is never captured after a jump
@@ -161,10 +172,39 @@ const READY_MS = 400;
 // unseen) and resolves when it stands. The cut's own update then only swaps two elements, so the edge never waits
 // on a page being built under it.
 let stager: ((to: string) => Promise<void>) | null = null;
-export function setStager(f: ((to: string) => Promise<void>) | null) { stager = f; }
+/** drops a page prepared for a move that never came */
+let unstager: (() => void) | null = null;
+export function setStager(f: ((to: string) => Promise<void>) | null, drop: (() => void) | null = null) { stager = f; unstager = drop; }
 /** the longest a cut waits for its page to be prepared before it mounts the page itself, the old way */
 const STAGE_MS = 700;
 let move = 0;
+
+// ---- a move prepared before it is asked for. A finger down on a tab (pointerdown) mounts the page it leads to, off
+// screen, while the finger is still on the glass (about 80 to 120 ms); the click then finds the page standing and
+// the cut starts at once. A press that is not followed by its move (the finger slid off, or scrolled) lapses. ----
+let early: { to: string; timer: number } | null = null;
+/** the longest a page prepared on pointerdown waits for its click */
+const EARLY_MS = 1200;
+/**
+ * Prepare the page at `to` for a move that has not been asked for yet: call it on pointerdown on a link to it (the
+ * tab bar does). Safe to call for any path and any number of times; does nothing for the page on screen.
+ */
+export function prepareMove(to: string) {
+  if (!web || !stager || to === target || to === path || prepares.length || document.hidden) return;
+  if (early?.to === to) return;
+  if (early) clearTimeout(early.timer);
+  const timer = window.setTimeout(() => {
+    if (early?.timer !== timer) return;
+    early = null;
+    // no move came: the page prepared for it goes again
+    if (target !== to) unstager?.();
+  }, EARLY_MS);
+  early = { to, timer };
+  const start = () => { if (early?.timer === timer && target !== to) void stager?.(to).catch(() => { /* reported by React */ }); };
+  // a page whose code is still on its way is prepared once it is in (the chunk is fetched either way)
+  const wait = ready(to);
+  if (wait) wait.then(start, () => { /* the move, if it comes, asks again */ }); else start();
+}
 
 function go(from: string, cut: Cut, shared?: string) {
   const to = target, id = ++move;
@@ -188,6 +228,7 @@ function go(from: string, cut: Cut, shared?: string) {
 
 export function navigate(to: string, opts: NavOptions = {}) {
   if (target === to && read() === to) { opts.before?.(); return; }
+  if (early) { clearTimeout(early.timer); early = null; }
   if (opts.before) prepares.push(opts.before);
   const from = target;
   scrolls.set(idx, window.scrollY);
@@ -209,6 +250,7 @@ export function navigate(to: string, opts: NavOptions = {}) {
 function onUrl(e: Event) {
   const to = read();
   if (to === target) { if (stateIdx() === null) stamp(); return; }
+  if (early) { clearTimeout(early.timer); early = null; }
   const from = target;
   scrolls.set(idx, window.scrollY);
   const at = stateIdx();

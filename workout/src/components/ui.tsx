@@ -128,9 +128,10 @@ export function Stepper({ value, onChange, step, min = 0, max = 999, unit, label
 }
 
 /**
- * A switch row. 52 by 32: off is iron with a concrete knob; on is bone with an ink knob. A `master` switch (one that
+ * A switch row. 52 by 32: off is iron with a concrete knob; on is steel with a bone knob. A `master` switch (one that
  * turns a whole group on, like Sound or the living wall) is lit when it is on: amber with an ink knob. Amber is light,
- * so a column of switches never glows (DESIGN.md section 4 and rule 1).
+ * so a column of switches never glows, and never outshines its master (DESIGN.md section 4 and rule 1). The colour,
+ * the knob's travel and its size change together in one `instant` move (src/styles/index.css, .toggle).
  */
 export function Toggle({ checked, onChange, label, detail, icon, master = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; detail?: string; icon?: IconName; master?: boolean }) {
   return (
@@ -201,6 +202,44 @@ export function Stat({ label, value, unit, sizer, className = '' }: { label: str
         {unit && <span className="t-label">{unit}</span>}
       </p>
     </div>
+  );
+}
+
+/**
+ * One set, in the one form (DESIGN.md section 2): figures in Martian Mono, units and the × in label style (Instrument
+ * Sans 500, concrete). Load first, then reps:
+ *   <SetText weight={35} reps={10} />                    35 lb × 10
+ *   <SetText weight={35} each reps={10} />               35 lb each × 10     (a load per dumbbell)
+ *   <SetText weight={35} reps="8–12" sets={4} />         35 lb × 8–12, 4 sets  (a prescription)
+ *   <SetText reps={12} />                                12 reps             (no load)
+ *   <SetText reps="10–15" sets={3} />                    Bodyweight × 10–15, 3 sets
+ *   <SetText weight={30} reps={10} side />               30 lb × 10 each side
+ * It sizes with the text around it. On bone stock (.doc) its units take the faded ink.
+ */
+export function SetText({ weight, reps, sets, each = false, side = false, className = '' }: {
+  /** the load in lb; nothing (or 0) for a set without one */
+  weight?: number | null;
+  /** reps: a count, or a range already written ("8–12") */
+  reps: number | string;
+  /** a prescription's number of sets */
+  sets?: number;
+  /** the load is per dumbbell */
+  each?: boolean;
+  /** the reps are per side */
+  side?: boolean;
+  className?: string;
+}) {
+  const loaded = typeof weight === 'number' && weight > 0;
+  const fig = (v: number | string) => <span className="set-fig">{typeof v === 'number' ? +v.toFixed(2) : v}</span>;
+  const unit = (t: string) => <span className="set-unit">{t}</span>;
+  return (
+    <span className={`set-text ${className}`}>
+      {loaded ? <>{fig(weight)} {unit(each ? 'lb each' : 'lb')} {unit('×')} {fig(reps)}</>
+        : sets ? <>{unit('Bodyweight')} {unit('×')} {fig(reps)}</>
+        : <>{fig(reps)} {unit('reps')}</>}
+      {side ? <> {unit('each side')}</> : null}
+      {sets ? <>{unit(',')} {fig(sets)} {unit(sets === 1 ? 'set' : 'sets')}</> : null}
+    </span>
   );
 }
 

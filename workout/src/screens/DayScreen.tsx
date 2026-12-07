@@ -20,11 +20,13 @@ export default function DayScreen({ date }: { date: string }) {
   const logged = sessions.find((x) => x.date === date && hasWork(x));
   const fallback = planFor(sessions, date);
   const pd = { ...planned, plan: logged ? dayForSession(logged) : fallback };
+  // the slot: lit to start today; a day still ahead holds the iron "Do this today instead"; a day gone by is done
+  // today, with the quiet "Log it for ..." under the bar (the page pads for whichever it holds)
   const slot = useStartSlot(pd.plan, date, false);
   const back = '/week';
   const goBack = (e: React.MouseEvent) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); };
   return (
-    <div className="td-page" data-dock={slot === 'none' || slot === 'ahead' ? slot : undefined}>
+    <div className="td-page" data-dock={slot === 'none' || slot === 'ahead' || slot === 'past' ? slot : undefined}>
       <DayBar title={pd.plan.title} back={back} />
       <div className="mx-auto max-w-5xl">
         <header className="gutter relative pb-2 pt-[calc(12px+var(--safe-t))] lg:pt-12">
@@ -49,7 +51,7 @@ export default function DayScreen({ date }: { date: string }) {
             {/* a past day (or today) opened from the week: its basics can still be checked off */}
             {pd.started && diffDays(date, today()) <= 0 && <HabitsRow date={date} today={today()} />}
           </Plate>
-          <DayNotes plan={pd.plan} />
+          <DayNotes plan={pd.plan} date={date} />
         </div>
       </div>
       <div className="td-end" aria-hidden="true" />

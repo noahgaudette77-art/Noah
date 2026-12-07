@@ -125,7 +125,8 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
   const [switching, setSwitching] = useState(false);
   // a horizontal swipe on the hero steps a day, through the same handlers as the two chevrons
   const swipe = useSwipeStep<HTMLDivElement>({ onPrev: onBack, onNext });
-  const slot = useStartSlot(plan, sessionDate, true, !fd.started);
+  // Today logs the day it shows: stepped back, it is that day, under its "Logging for" banner (backfill)
+  const slot = useStartSlot(plan, sessionDate, true, !fd.started, true);
   // the week's last day: the entry to its report, when the week holds logged work (the link is null otherwise)
   const week = weekDates(date);
   const report = fd.started && programWeekday(date) === 0 && sessions.some((s) => week.includes(s.date) && hasWork(s));
@@ -149,17 +150,13 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
             <Lamp at={lamp} />
             <div className="gutter relative flex h-14 items-center justify-between">
               <span className="lg:invisible"><Wordmark /></span>
-              {/* Step back a day to log what you missed; forward again up to today. A control is drawn only when it can
-                  act, never as a disabled ghost, and each keeps its own slot: '<' holds still, so a second tap on it
-                  steps back again instead of landing on '>'. */}
+              {/* Step back a day to log what you missed; forward again up to today. Always the pair, each in its own
+                  slot, so it reads as paging through days (a lone '<' on the home tab reads as Back) and '<' holds
+                  still for a second tap. The one that cannot act is disabled: '>' on today, '<' on day one. */}
               {(onBack || onNext) && (
                 <div className="td-pager">
-                  {onBack
-                    ? <button type="button" className="press control td-pager-btn" onClick={onBack} aria-label="Previous day"><Icon name="chevron-left" size={20} /></button>
-                    : <span className="td-pager-btn" aria-hidden="true" />}
-                  {onNext
-                    ? <button type="button" className="press control td-pager-btn" onClick={onNext} aria-label="Next day"><Icon name="chevron-right" size={20} /></button>
-                    : <span className="td-pager-btn" aria-hidden="true" />}
+                  <button type="button" className="press control td-pager-btn" onClick={onBack ?? undefined} disabled={!onBack} aria-label="Previous day"><Icon name="chevron-left" size={20} /></button>
+                  <button type="button" className="press control td-pager-btn" onClick={onNext ?? undefined} disabled={!onNext} aria-label="Next day"><Icon name="chevron-right" size={20} /></button>
                 </div>
               )}
             </div>
@@ -188,21 +185,23 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
                 )}
               </motion.div>
             </div>
-            <StartBar plan={plan} date={sessionDate} early={!fd.started} onPress={press} />
+            {/* a day stepped back to is logged under its own date: the banner above says so */}
+            <StartBar plan={plan} date={sessionDate} early={!fd.started} backfill onPress={press} />
           </header>
-          {/* 48 under the hero block (optically: from the swap's words when it is there), then the wall, then the bar */}
+          {/* 48 under the hero block (optically: from the swap's words when it is there), then the wall, then the plate */}
           <div className="td-low gutter" data-after={mine ? 'line' : 'swap'}>
             {fd.started ? <Momentum date={date} /> : <FirstWeek date={date} days={fd.daysUntilStart} />}
           </div>
         </div>
 
-        <div className="td-body gutter mt-12 space-y-8" data-fold-root="">
+        {/* the first screen ends where the plate's first row stands clear of the bar (.td-first, today.css) */}
+        <div className="td-body gutter space-y-8" data-fold-root="">
           {report && <Suspense fallback={<div className="td-report-hold" aria-hidden="true" />}><WeekReportLink date={date} /></Suspense>}
           <Plate label="The session and the day’s habits">
             <ExercisesRow plan={plan} />
             <HabitsRow date={date} today={real} />
           </Plate>
-          <DayNotes plan={plan} />
+          <DayNotes plan={plan} date={sessionDate} now={real} />
         </div>
       </div>
       <div className="td-end" aria-hidden="true" />

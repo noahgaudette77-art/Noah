@@ -1,19 +1,30 @@
 // NUMBERS (DESIGN.md section 6): figures roll or count; they never pop.
 //
-//   <Odometer value decimals? prefix? suffix? />   each digit is a fixed-width cell over a 0 to 9 column that turns
-//                                                  to the new digit: up when the value rose, down when it fell,
-//                                                  least significant digit first. Separators and units hold still.
+//   <Odometer value decimals? prefix? suffix? />   each digit is a fixed-width cell. How a change moves (speed):
+//                                                  step    (a value under the thumb) every digit that changes moves
+//                                                          once, old glyph out and new glyph in, one row, all
+//                                                          together, at `fast` on ease.weight: never through the
+//                                                          digits in between, never past its line box, no settle
+//                                                  settle  (a chart changing range) the wheels turn, through the
+//                                                          digits in between, least significant first
+//                                                  arrive  the same turn, at `slow`
+//                                                  Up when the value rose, down when it fell. Separators and units
+//                                                  hold still.
 //   <CountUp value />                              big totals (volume, percentages): counts on requestAnimationFrame
 //                                                  along the weight curve, and stops when it leaves the screen.
 //   <Digits text="1:30" />                         the rest clock: tabular cells that swap. It never rolls.
 //
-// A figure arrives once. The first time it is revealed in a session (and only when it is on screen) it rolls or
-// counts in; when its screen is revisited it shows its value at once. After that it moves only when the value
-// changes. The memory is module level, keyed by `id`, or by route and value when no id is given.
+// A figure arrives once. The first time it is revealed in a session (and only when it is on screen) it turns in; when
+// its screen is revisited it shows its value at once. After that it moves only when the value changes. The memory is
+// module level, keyed by `id`, or by route and value when no id is given.
 //
-// Nothing rolls under a cut. A figure that arrives with its page waits, wheels set at their start, until the edge
-// has passed (afterCut in route.tsx), then turns on a still page: a figure is never seen half turned and cut through.
-// Each wheel turns in a window 1.4 lines tall (numbers.css), so Bodoni's ascenders and descenders are never clipped.
+// Arriving: the figure already has the width of its final digits, but each cell is empty until its own turn starts
+// (never a zero-padded wheel); then each digit rises into its cell from one row below, least significant first, at
+// `slow`, or turns once from the digit it had last time when the caller passes `from` (last session's figure).
+// Nothing moves under a cut: a figure that arrives with its page waits, empty, until the edge has passed (afterCut in
+// route.tsx), then turns in on a still page. A one-row move is clipped to the figure's own line box (numbers.css), so
+// no piece of another glyph shows above or below it; a turning wheel has a window 1.4 lines tall instead, so Bodoni's
+// ascenders and descenders are never clipped.
 import { useLayoutEffect, useRef } from 'react';
 import { STAGGER_MAX, STAGGER_STEP, cssEase, ease, ms, reducedMotion } from './tokens';
 import { afterCut, cutRunning, useOnStage } from './route';
@@ -82,8 +93,10 @@ export interface OdometerProps {
   prefix?: string;
   suffix?: string;
   className?: string;
-  /** Roll in from zero the first time this figure is revealed in a session (on screen only). Default false. */
+  /** Turn in the first time this figure is revealed in a session (on screen only). Default false. */
   animateOnMount?: boolean;
+  /** The figure it turns in from on arrival (last session's), instead of empty cells: only the digits that differ move. */
+  from?: number;
   /** Stable name for the arrival memory. Without one the memory is keyed by route and value. */
   id?: string;
   /** How a change of value moves: `step` (160 ms, a value under the thumb), `settle` (340 ms, a chart changing
@@ -99,7 +112,23 @@ export interface OdometerProps {
   onRoll?: () => void;
 }
 
-export function Odometer({ value, decimals = 0, prefix, suffix, className = '', animateOnMount = false, id, speed = 'step', delay = 0, group = true, minDigits = 0, onRoll }: OdometerProps) {
+/** One cell's one-row move: `a` leaves and `b` arrives (either can be blank), up when `up`. Returns its animation. */
+function stepCell(cell: HTMLElement, a: string, b: string, up: boolean, timing: KeyframeAnimationOptions): Animation | null {
+  const strip = cell.querySelector<HTMLElement>(':scope > .odo-step');
+  if (!strip) return null;
+  // the strip holds the two glyphs one row apart, top to bottom in the order they pass the window
+  strip.dataset.a = up ? a : b;
+  strip.dataset.b = up ? b : a;
+  cell.dataset.step = '';
+  for (const r of strip.getAnimations()) r.cancel();
+  const kf = up ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-50%)' }] : [{ transform: 'translateY(-50%)' }, { transform: 'translateY(0)' }];
+  const anim = strip.animate(kf, { easing: cssEase('weight'), fill: 'backwards', ...timing });
+  const done = () => { if (strip.getAnimations().length === 0) { delete cell.dataset.step; delete strip.dataset.a; delete strip.dataset.b; } };
+  anim.finished.then(done, done);
+  return anim;
+}
+
+export function Odometer({ value, decimals = 0, prefix, suffix, className = '', animateOnMount = false, from: fromValue, id, speed = 'step', delay = 0, group = true, minDigits = 0, onRoll }: OdometerProps) {
   const text = formatFigure(value, decimals, group);
   const ps = parts(text, minDigits);
   const root = useRef<HTMLSpanElement>(null);
@@ -129,14 +158,53 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
       if (remembered === text || !onScreen(el)) return;
       from = digitsOf(parts(remembered)); rose = numberOf(text) >= numberOf(remembered); wait = delay;
     } else if (animateOnMount && onScreen(el)) {
-      from = new Map(); arriving = true; wait = delay;
+      // arriving: from empty cells, or from last session's figure
+      const last = fromValue != null && Number.isFinite(fromValue) ? formatFigure(fromValue, decimals, group) : null;
+      from = last ? digitsOf(parts(last)) : new Map(); arriving = true; wait = delay;
+      rose = last ? numberOf(text) >= numberOf(last) : true;
     }
     if (!from) return;
-
-    const cols = [...el.querySelectorAll<HTMLElement>('.odo-cell:not(.is-blank) > .odo-col')];
-    const duration = arriving || !was || speed === 'arrive' ? ms.slow : speed === 'settle' ? ms.settle : ms.fast;
-    // under a cut the wheels are set at their start and wait for the edge to pass
+    // under a cut every move is set at its start and waits for the edge to pass
     const hold = cutRunning();
+
+    // ---- one row a digit: an arrival, and a step under the thumb ----
+    if (arriving || speed === 'step') {
+      const made: Animation[] = [];
+      const cells = [...el.querySelectorAll<HTMLElement>('.odo-cell:not(.is-blank)')];
+      cells.forEach((cell, i) => {
+        const k = cell.querySelector<HTMLElement>(':scope > .odo-col')?.dataset.k;
+        const b = k ? now.get(k) : undefined;
+        if (k == null || b == null) return;
+        const a = from!.get(k);
+        // a digit that has not changed holds (on arrival from last session's figure, it is there at once)
+        if (a === b) return;
+        const fromRight = cells.length - 1 - i;
+        const anim = stepCell(cell, a == null ? ' ' : String(a), String(b), rose, arriving
+          ? { duration: ms.slow, delay: wait * 1000 + Math.min(fromRight, STAGGER_MAX) * STAGGER_STEP * 1000 }
+          : { duration: ms.fast, delay: wait * 1000 });
+        if (anim) made.push(anim);
+      });
+      if (!made.length) return;
+      // arriving from empty cells, the separators and units wait with them, and come in as the first digit starts
+      if (arriving && fromValue == null) {
+        for (const sym of el.querySelectorAll<HTMLElement>(':scope > .odo-sym')) {
+          made.push(sym.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms.fast, delay: wait * 1000, easing: cssEase('weight'), fill: 'backwards' }));
+        }
+      }
+      if (!hold) { onRoll?.(); return; }
+      // paused at time zero, each cell shows its first row (backwards fill): empty, or last session's digit
+      for (const a of made) a.pause();
+      afterCut(() => {
+        if (!made.some((a) => a.playState === 'paused')) return; // replaced by a newer move
+        for (const a of made) if (a.playState === 'paused') a.play();
+        onRoll?.();
+      });
+      return;
+    }
+
+    // ---- the wheels: a value that settles (a chart changing range) or arrives at speed 'arrive' ----
+    const cols = [...el.querySelectorAll<HTMLElement>('.odo-cell:not(.is-blank) > .odo-col')];
+    const duration = !was || speed === 'arrive' ? ms.slow : ms.settle;
     const made: Animation[] = [];
     let moved = false;
     cols.forEach((col, i) => {
@@ -152,14 +220,13 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
         const y = new DOMMatrixReadOnly(getComputedStyle(col).transform).m42;
         if (h > 0) a = ((-y / h) % 10 + 10) % 10;
         running.forEach((r) => r.cancel());
-      } else if (a === to0 && !entering && !(arriving && to0 === 0)) return;
+      } else if (a === to0 && !entering) return;
       let b = to0;
-      if (arriving && b === 0) b = 10;          // a zero still turns once on arrival
-      else if (rose && b < a) b += 10;          // up past nine
+      if (rose && b < a) b += 10;               // up past nine
       else if (!rose && b > a) a += 10;         // down past zero
       const fromRight = cols.length - 1 - i;
       made.push(col.animate(
-        [{ transform: rowY(a), ...(entering && !arriving ? { opacity: 0 } : {}) }, { transform: rowY(b), ...(entering && !arriving ? { opacity: 1 } : {}) }],
+        [{ transform: rowY(a), ...(entering ? { opacity: 0 } : {}) }, { transform: rowY(b), ...(entering ? { opacity: 1 } : {}) }],
         { duration, delay: wait * 1000 + Math.min(fromRight, STAGGER_MAX) * STAGGER_STEP * 1000, easing: cssEase('weight'), fill: 'backwards' },
       ));
       moved = true;
@@ -182,7 +249,7 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
       {prefix && <span className="odo-sym" aria-hidden="true" data-c={prefix} />}
       {ps.map((p) => p.digit == null
         ? <span key={p.key} className="odo-sym" aria-hidden="true" data-c={p.ch} />
-        : <span key={p.key} className={`odo-cell${p.blank ? ' is-blank' : ''}`} aria-hidden="true"><span className="odo-col" data-k={p.key} style={{ transform: rowY(p.digit) }} /></span>)}
+        : <span key={p.key} className={`odo-cell${p.blank ? ' is-blank' : ''}`} aria-hidden="true"><span className="odo-col" data-k={p.key} style={{ transform: rowY(p.digit) }} /><span className="odo-step" /></span>)}
       {suffix && <span className="odo-sym" aria-hidden="true" data-c={suffix} />}
     </span>
   );

@@ -18,6 +18,16 @@
 /* 21 rows: 0 to 9, then 0 to 9 and one more 0 so a wheel can turn past nine in either direction */
 .odo-col::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0'; display: block; white-space: pre; }
 .odo-cell.is-blank > .odo-col { opacity: 0; }
+/* a one-row move (Odometer.tsx, stepCell): the wheel stands aside, unseen, still holding the cell's width, and a strip
+   of two glyphs one row apart (data-a over data-b; either may be blank) slides one row past the window. The window is
+   the figure's own line box here: nothing above or below it shows while a glyph is half in. */
+.odo-cell { position: relative; }
+.odo-step { position: absolute; left: 0; right: 0; top: 0; display: none; text-align: center; white-space: pre;
+  line-height: 1.4em; line-height: calc(1lh + 2 * var(--odo-pad)); }
+.odo-step::before { content: attr(data-a) '\A ' attr(data-b); }
+.odo-cell[data-step] { clip-path: inset(var(--odo-pad) -0.2em); }
+.odo-cell[data-step] > .odo-col { visibility: hidden; }
+.odo-cell[data-step] > .odo-step { display: block; }
 /* separators, signs and units hold still. Drawn from an attribute, like the digits, so the element's text is the value once */
 .odo-sym { flex: none; white-space: pre; }
 .odo-sym::before { content: attr(data-c); }

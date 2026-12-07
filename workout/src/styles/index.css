@@ -76,9 +76,11 @@ body {
 
 @layer components {
   /* ---------- type roles (DESIGN.md section 2) ---------- */
+  /* display type kerns (the self-hosted Bodoni subset keeps its GPOS kern table) and balances its lines, so a name is
+     never left with one word on a line of its own */
   .t-display-1, .t-display-2, .t-display-3, .display {
     font-family: var(--display); font-weight: 560; font-style: normal; letter-spacing: -0.012em;
-    font-variant-numeric: lining-nums tabular-nums; text-wrap: balance; }
+    font-kerning: normal; font-variant-numeric: lining-nums tabular-nums; text-wrap: balance; }
   .t-display-1 { font-size: clamp(44px, 12.5vw, 56px); line-height: 0.98; letter-spacing: -0.02em; font-variation-settings: 'opsz' 28; }
   .t-display-2 { font-size: 34px; line-height: 1.05; letter-spacing: -0.016em; font-variation-settings: 'opsz' 28; }
   .t-display-3 { font-size: 24px; line-height: 1.12; }
@@ -162,14 +164,25 @@ body {
   .field { width: 100%; height: 52px; padding: 0 16px; border-radius: var(--r-m); background: var(--iron); color: var(--bone); box-shadow: var(--edge); outline: none; }
   .field::placeholder { color: var(--concrete); opacity: 0.7; }
   .field:focus-visible { box-shadow: inset 0 0 0 2px var(--amber); }
-  /* toggle: 52 by 32; off is iron with a concrete knob, on is bone with an ink knob. A master switch (.is-master: the
-     one that turns a whole group on) is lit when it is on: amber with an ink knob. One lit switch per group at most. */
-  .toggle { position: relative; flex: none; width: 52px; height: 32px; border-radius: 9999px; background: var(--iron); box-shadow: var(--edge); }
+  /* toggle: 52 by 32. Off is an iron track with a concrete knob. On is a steel track (one level up, unlit) with a bone
+     knob. A master switch (.is-master: the one that turns a whole group on: Sound, the living wall) is lit when it is
+     on: amber with an ink knob. Amber is light and bone outshines it, so a column of switches never glows louder than
+     its master. The track's colour, the knob's travel and its size move together, in one `instant` move: a finger
+     down presses the knob in (press.css), and the click lets it go to its new side and colour in the same 90 ms. */
+  .toggle { position: relative; flex: none; width: 52px; height: 32px; border-radius: 9999px; background: var(--iron); box-shadow: var(--edge);
+    transition: background-color var(--dur-instant) var(--ease-weight), box-shadow var(--dur-instant) var(--ease-weight); }
   .toggle-knob { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--concrete);
-    transition: transform var(--dur-fast) var(--ease-weight); }
-  [aria-checked='true'] > .toggle { background: var(--bone); box-shadow: inset 0 1px 0 var(--bone-hi), inset 0 -1px 0 var(--bone-2); }
+    transition: transform var(--dur-instant) var(--ease-weight), scale var(--dur-instant) var(--ease-weight), background-color var(--dur-instant) var(--ease-weight); }
+  [aria-checked='true'] > .toggle { background: var(--steel); }
+  [aria-checked='true'] > .toggle > .toggle-knob { transform: translateX(20px); background: var(--bone); }
   [aria-checked='true'] > .toggle.is-master { background: var(--amber); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.6); }
-  [aria-checked='true'] > .toggle > .toggle-knob { transform: translateX(20px); background: var(--ink); }
+  [aria-checked='true'] > .toggle.is-master > .toggle-knob { background: var(--ink); }
+  /* one set, in the one form (ui.tsx, SetText): figures in the data face, units and the × in label style */
+  .set-text { white-space: nowrap; }
+  .set-fig { font-family: var(--mono); font-weight: 450; font-stretch: 80%; font-variant-numeric: tabular-nums; letter-spacing: 0; color: inherit; }
+  .set-unit { font-family: var(--sans); font-weight: 500; letter-spacing: 0; color: var(--concrete); }
+  .set-unit:first-child { color: inherit; }
+  .doc .set-unit { color: rgb(var(--ink-faded-rgb)); }
   /* small tags: a quiet chip (History's best count; the form card's "No film") */
   .dymo { display: inline-flex; align-items: center; gap: 0.4em; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--iron);
     box-shadow: var(--edge); color: var(--concrete); font-family: var(--mono); font-weight: 500; font-size: 11.5px; letter-spacing: 0; text-transform: none; }
@@ -190,6 +203,9 @@ body {
   .tabbar-fade { position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; pointer-events: none;
     background: linear-gradient(to top, var(--soot) 0%, rgb(13 11 9 / 0.86) 28%, rgb(13 11 9 / 0.5) 62%, rgb(13 11 9 / 0) 100%); }
   .rail { background: var(--soot); box-shadow: inset -1px 0 0 var(--line); }
+  /* a tab's two faces, outline and lit, stacked in one cell (Shell.tsx, TabGlyph) */
+  .tab-glyph { display: grid; flex: none; }
+  .tab-glyph > * { grid-area: 1 / 1; }
   /* the lit tab's 2 px amber bar: one per bar, one slot wide, moved to slot --at by transform alone (base, weight).
      Nothing is measured: a slot is a fifth of the bar inside its 4 px padding, a rail row is 48 px and a 4 px gap. */
   .tab-lamp, .rail-lamp { position: absolute; pointer-events: none; list-style: none; transition: transform var(--dur-base) var(--ease-weight); }

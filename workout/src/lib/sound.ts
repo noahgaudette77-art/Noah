@@ -11,7 +11,8 @@
 // THE MODEL AND THE STORED SETTINGS. Older versions grew two sound systems with their own switches. They are read
 // as one model here, and no stored field was renamed or removed (src/logic/storage.ts is unchanged):
 //
-//   master on      vibe 'cold' (the default): !vibeMute        vibe 'classic': audio
+//   master on      vibe 'cold' (the default): !vibeMute, or audio while vibeMute was never stored (every backup
+//                  older than that key)                        vibe 'classic': audio
 //   master volume  volume
 //   narrator       vibe 'cold': narrator !== false             vibe 'classic': voice
 //   room           ambience
@@ -48,11 +49,15 @@ export interface SoundModel {
 
 const unit = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback);
 
-/** The stored settings, read as the one model. Pure: the same settings always give the same model. */
+/**
+ * The stored settings, read as the one model. Pure: the same settings always give the same model, and reading them
+ * never writes. A stored sound-off is honoured in either vibe: in the Cold Open the master is vibeMute when it has
+ * been stored, otherwise `audio` (so { audio: false } with no vibeMute is off).
+ */
 export function soundModel(s: Settings): SoundModel {
   const cold = vibeOf(s) === 'cold';
   return {
-    on: cold ? !s.vibeMute : !!s.audio,
+    on: cold ? (s.vibeMute != null ? !s.vibeMute : s.audio !== false) : !!s.audio,
     volume: unit(s.volume, 0.7),
     channels: {
       interface: 1,

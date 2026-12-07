@@ -8,7 +8,7 @@
 // what the confirm hands over: with nothing typed the hero holds the current value as a dim placeholder and the
 // confirm keeps it ("Keep 35 lb each"); a typed value is the hero and the confirm both ("Use 40 lb each"). A key that
 // would pass the maximum is refused, so the two never disagree.
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Button, Sheet } from '../components/ui';
 import { sound } from '../lib/sound';
@@ -32,13 +32,14 @@ export interface KeypadProps {
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'] as const;
 const show = (n: number) => String(+n.toFixed(2));
 
-export function Keypad({ open, ...rest }: KeypadProps) {
+/** Closed, it does not draw again when the page does (a set's figures change while it sits shut). */
+export const Keypad = memo(function Keypad({ open, ...rest }: KeypadProps) {
   return (
     <Sheet open={open} onClose={rest.onClose} title={rest.title}>
       {open && <Pad {...rest} />}
     </Sheet>
   );
-}
+}, (a, b) => !a.open && !b.open);
 
 function Pad({ title, unit, value, step, min = 0, max = 999, decimal = false, onCommit, onClose }: Omit<KeypadProps, 'open'>) {
   const [text, setText] = useState(() => show(value));
@@ -100,7 +101,8 @@ function Pad({ title, unit, value, step, min = 0, max = 999, decimal = false, on
       <div className="pad-keys" data-no-drag>
         {KEYS.map((k) => (
           <button key={k} type="button" onClick={() => press(k)} disabled={k === '.' && !decimal} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Point' : k}>
-            {k === 'back' ? <Icon name="chevron-left" size={24} weight="bold" /> : k}
+            {/* delete has its own glyph (never Back's chevron); the point is drawn at a digit's weight, centred on its key */}
+            {k === 'back' ? <Icon name="backspace" size={24} weight="bold" /> : k === '.' ? <span className="pad-point" aria-hidden="true" /> : k}
           </button>
         ))}
       </div>
