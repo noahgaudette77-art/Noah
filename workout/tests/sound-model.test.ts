@@ -8,10 +8,10 @@ import { scrollProgress } from '../src/motion/scroll';
 const base = (): Settings => emptyState().settings;
 
 describe('one sound model over the stored settings', () => {
-  it('a fresh install (Cold Open vibe, audio stored off, no vibeMute) reads off (L2-29), at 0.7 with every channel open', () => {
+  it('a fresh install (Cold Open vibe, nothing muted) is on at 0.7 with every channel open', () => {
     const m = soundModel(base());
-    expect(m.on).toBe(false);
-    expect(soundModel({ ...base(), ...soundPatch.master(true) }).on).toBe(true);
+    expect(m.on).toBe(true); // storage.ts: vibeMute missing = sound on; audio: false is only the stored default
+    expect(soundModel({ ...base(), ...soundPatch.master(false) }).on).toBe(false);
     expect(m.volume).toBe(0.7);
     expect(m.channels).toEqual({ interface: 1, cues: 1, narrator: 1, room: 1 });
     expect(m.ticks).toBe(true);

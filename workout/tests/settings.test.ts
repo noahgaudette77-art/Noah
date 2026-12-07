@@ -1,6 +1,7 @@
 // Settings (src/screens/Settings.tsx): the two rules the page writes by. Choosing a vibe never moves the Sound
-// switch (polish round 1, L1-37) and never turns a stored sound-off on (round 2, L2-29); moving Day 1 says what
-// changes before it does (L1-34), in sentence case (L2-35).
+// switch (polish round 1, L1-37) and never turns a stored sound-off on (round 2, L2-29), while an untouched Cold Open
+// keeps its sound (storage.ts: vibeMute missing = on); moving Day 1 says what changes before it does (L1-34), in
+// sentence case (L2-35).
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/logic/dates';
 import { type Settings, type Vibe, emptyState, vibeOf } from '../src/logic/storage';
@@ -45,22 +46,34 @@ describe('choosing a vibe keeps the Sound switch where it is', () => {
   });
 });
 
-describe('a stored sound-off is honoured in either vibe, and choosing a vibe never turns it on', () => {
-  // every backup older than the vibeMute key, and every QA fixture: audio false and no vibeMute
-  const off: [string, Settings][] = [
+describe('the stored default is not a choice; a sound-off made with the switch is honoured in either vibe', () => {
+  // every backup older than the vibeMute key, the owner's phone and every QA fixture: audio false and no vibeMute
+  const untouched: [string, Settings][] = [
     ['{ audio: false }', { ...base(), audio: false }],
     ["{ audio: false, vibe: 'cold' }", { ...base(), audio: false, vibe: 'cold' }],
   ];
-  it.each(off)('%s reads off, through Classic and back to the Cold Open, and audio stays false', (_, s) => {
+  it.each(untouched)('%s keeps its Cold Open sound (missing vibeMute = on), through Classic and back', (_, s) => {
     expect(s.vibeMute).toBeUndefined();
-    expect(soundModel(s).on).toBe(false);
+    expect(soundModel(s).on).toBe(true);
     const classic = choose(s, 'classic');
-    expect(soundModel(classic).on).toBe(false);
-    expect(classic.audio).toBe(false);
+    expect(soundModel(classic).on).toBe(true);
     const cold = choose(classic, 'cold');
+    expect(soundModel(cold).on).toBe(true);
+  });
+  it('a sound-off in Classic stays off through the Cold Open and back, and audio is never turned on', () => {
+    const s: Settings = { ...base(), vibe: 'classic', audio: false };
+    expect(soundModel(s).on).toBe(false);
+    const cold = choose(s, 'cold');
     expect(soundModel(cold).on).toBe(false);
     expect(cold.audio).toBe(false);
     expect(cold.vibeMute).toBe(true);
+    expect(soundModel(choose(cold, 'classic')).on).toBe(false);
+  });
+  it('the switch turned off in the Cold Open stays off in both vibes', () => {
+    const s = { ...base(), ...soundPatch.master(false) };
+    expect(soundModel(s).on).toBe(false);
+    expect(soundModel(choose(s, 'classic')).on).toBe(false);
+    expect(soundModel(choose(choose(s, 'classic'), 'cold')).on).toBe(false);
   });
   it('audio stored on with no vibeMute reads on, and stays on through both vibes', () => {
     const s = { ...base(), audio: true };

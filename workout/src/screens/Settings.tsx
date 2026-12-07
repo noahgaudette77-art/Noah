@@ -67,9 +67,9 @@ const dayName = (iso: string) => `${fmtWeekday(iso)}, ${fmtShort(iso)}`;
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Choosing a vibe. Each vibe reads the master from its own older field (soundModel: vibeMute in the Cold Open, or
- * audio while vibeMute was never stored; audio in Classic), so the vibe is written together with the master as it is
- * read now: the Sound switch keeps its place, and { audio: false } gains vibeMute: true, never audio: true.
+ * Choosing a vibe. Each vibe reads the master from its own older field (soundModel: vibeMute in the Cold Open, where
+ * missing means on; audio in Classic), so the vibe is written together with the master as it is read now: the Sound
+ * switch keeps its place in both directions, and a sound-off in Classic gains vibeMute: true, never audio: true.
  */
 export const vibePatch = (s: Prefs, v: Vibe): Partial<Prefs> => ({ vibe: v, ...soundPatch.master(soundModel(s).on) });
 
