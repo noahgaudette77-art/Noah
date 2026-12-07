@@ -1,0 +1,320 @@
+/* SETTINGS AND THE EXERCISE PAGE (DESIGN.md sections 3, 4, 7 and 8; taste board rows 8, 14 and 24).
+   Colours are DESIGN.md section 1 only; durations and curves are the motion tokens (src/motion/motion.css); only
+   transform and opacity move.
+
+   Settings (.st-*): four titled groups of plates, every line one row:
+   .st-row       56 px for a label and its control, 72 px with one line of help. A 20 px glyph in a 32 px well,
+                 the words, the control on the right; a hairline from the text column to the next row.
+                 .is-sub: a line that belongs to the one above (no well); .is-wide: the help runs under the control;
+                 .is-danger: a row that removes data (its words and glyph are the cut).
+   .st-act       a second control on a switch row (Haptics' Test): under the label, where help would be
+   .st-seg       two choices on an iron track; the bone thumb slides and carries the ink words inside it
+   .st-code      the recovery code: ID and Key, two labelled blocks of four-character cells, masked until asked
+
+   The exercise page (.ex-*): the TV's frame, one height in every face (the TV, the sheen skeleton in the TV's own
+   blocks while it finds its film, or the frame at rest with one line when there is none), the form, the muscles,
+   your history as aligned set cells. Opened offline there is no frame: one line beside Form's heading (.ex-away),
+   which offers the demo once the connection is back (.ex-show). */
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Settings
+   --------------------------------------------------------------------------------------------------------------- */
+.st-page { display: grid; gap: 32px; max-width: 42rem; }
+/* what stands in for the groups below the fold while the cut runs: about their height, so nothing moves */
+.st-later { height: 1280px; }
+.st-group { display: grid; gap: 12px; }
+.st-title { color: var(--bone); }
+
+/* a plate of rows: the rows carry their own padding (no clip: a focused row's ring must show) */
+.st-plate { display: grid; }
+
+.st-row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; align-content: center;
+  width: 100%; min-height: 56px; padding: 10px 16px; border-radius: var(--r-m); text-align: left; color: var(--bone); }
+.st-row:focus-visible { outline-offset: -2px; }
+.st-row.has-help { min-height: 72px; }
+/* hairlines between rows, from the text column to the edge */
+.st-plate > .st-row + .st-row::before, .st-plate > .st-row + .st-vol::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; height: 1px;
+  background: var(--line); pointer-events: none; }
+
+.st-well { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s);
+  background: var(--iron); color: var(--concrete); box-shadow: var(--edge); }
+.st-well.is-empty { background: none; box-shadow: none; }
+/* a switch that is on lights its own glyph: bone, never amber (the knob already is) */
+.st-row.is-on > .st-well { color: var(--bone); }
+.st-row.has-help:not(.is-wide) > .st-well { grid-row: 1 / span 2; }
+
+.st-label { grid-column: 2; grid-row: 1; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 500; letter-spacing: -0.008em; color: var(--bone); }
+.st-help { grid-column: 2; grid-row: 2; display: block; margin-top: 2px; font-size: 13px; line-height: 17px; font-weight: 500; color: var(--concrete); text-wrap: pretty; }
+/* news in the help line: good news is the hot centre of the light, bad news is the cut (14 px and up) */
+.st-help.is-core { color: var(--amber-core); }
+.st-help.is-cut { font-size: 14px; line-height: 18px; color: var(--cut); }
+/* a failure that stays said: what happened in the cut, then the last good backup in the help's own concrete */
+.st-help-cut { display: block; font-size: 14px; line-height: 18px; color: var(--cut); }
+.st-help-then { display: block; margin-top: 2px; }
+
+.st-end { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; }
+.st-row.has-help:not(.is-wide) > .st-end { grid-row: 1 / span 2; }
+.st-row.is-wide > .st-help { grid-column: 2 / span 2; }
+.st-row > .st-end > svg { color: var(--dim); }
+.st-value { font-size: 15px; line-height: 20px; color: var(--concrete); white-space: nowrap; }
+.st-value.t-data { font-size: 13px; }
+/* a block under the words: a code, a pair of buttons, a list */
+.st-more { grid-column: 2 / span 2; min-width: 0; }
+.st-row.has-more { padding-bottom: 16px; }
+.st-row.has-more.has-help > .st-more { margin-top: 2px; }
+
+/* a row that removes data: the words are the cut (16 px, 4.8:1 on the plate), the glyph too; the help stays concrete */
+.st-row.is-danger > .st-label, .st-row.is-danger > .st-well { color: var(--cut); }
+
+/* a switch beside a second control: the switch is its own 52 by 44 target */
+.st-switch { display: grid; place-items: center; width: 52px; height: 44px; border-radius: 9999px; }
+/* the second control sits under the label where help would be: a quiet 44 px action whose word lines up with the
+   label and whose box reaches into the row's padding, so the row keeps its 72 px and the switch stays clear */
+.st-act { grid-column: 2; grid-row: 2; justify-self: start; display: flex; margin: -11px 0 -12px; }
+.st-test { margin-left: -12px; }
+/* a line under a plate, on the wall */
+.st-foot { padding: 0 4px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--concrete); }
+
+/* disabled: 40%, no press. The parts dim, not the row, so the hairline above it keeps its weight. */
+.st-row:disabled > *, .st-row.is-off > * { opacity: 0.4; }
+.st-row:disabled { cursor: default; }
+
+/* the value that just changed is set down in place (only when it changes, never on arrival) */
+.st-swap { animation: st-swap var(--dur-fast) var(--ease-weight) both; }
+@keyframes st-swap { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------- two choices: the thumb slides, the ink words ride inside it ---------- */
+.seg.st-seg { position: relative; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 0; isolation: isolate; }
+.st-seg-item { position: relative; padding-inline: 10px; white-space: nowrap; }
+/* the thumb is the selection: the item under it stays as it was */
+.st-seg .seg-item[aria-checked='true'] { background: transparent; color: var(--concrete); }
+/* both slide on the compositor (Settings.tsx, Choice), from the click's own frame: their layers are ready before it */
+.st-seg-thumb { position: absolute; z-index: 1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); overflow: hidden;
+  border-radius: var(--r-s); background: var(--bone); pointer-events: none; will-change: transform; }
+.st-seg-ink { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% * var(--n, 2)); display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  align-items: center; justify-items: center; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; will-change: transform; }
+
+/* the line under Vibe: both lines stand in one place, one shown (Settings.tsx, VibeLine); the slide swaps them */
+.st-says { display: grid; }
+.st-says > .st-said { grid-area: 1 / 1; }
+
+/* ---------- the volume: concrete up to the thumb (amber is for the master switch above it) ---------- */
+.st-vol { grid-template-columns: 32px auto minmax(0, 1fr) 44px; }
+.st-vol > .st-label { grid-column: 2; }
+.st-range { grid-column: 3; grid-row: 1; width: 100%; height: 44px; margin: 0; }
+.st-vol-value { grid-column: 4; grid-row: 1; text-align: right; color: var(--concrete); }
+input.st-range[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--concrete) calc(14px + (100% - 28px) * var(--v, 0)), var(--iron) 0); }
+input.st-range[type='range']::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--concrete); }
+input.st-range[type='range']:focus-visible { outline: none; }
+input.st-range[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--pit), 0 0 0 6px var(--amber); }
+input.st-range[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--pit), 0 0 0 6px var(--amber); }
+
+/* ---------- the recovery code: two labelled blocks of four-character cells ---------- */
+/* ID over its five groups on one line, then Key over its eight, four to a line, all on the text column's left edge.
+   Every cell is 4ch and never breaks, so masking and showing never move a thing, and nothing wraps (the ID's line,
+   five groups, is 214 px: the text column is 244 at 360). No dash on screen (Settings.tsx, Code). */
+.st-code { display: grid; gap: 12px; justify-items: start; margin-top: 12px;
+  font-family: var(--mono); font-stretch: 80%; font-size: 14px; line-height: 22px; font-weight: 450; letter-spacing: 0; color: var(--bone);
+  cursor: text; user-select: all; -webkit-user-select: all; }
+.st-code-part { display: grid; grid-template-columns: repeat(5, 4ch); gap: 2px 10px; }
+.st-code-part.is-key { grid-template-columns: repeat(4, 4ch); }
+.st-code-part > span { white-space: nowrap; }
+/* each block's label, in the label style over its first group. Drawn by the stylesheet, so a code selected and copied
+   by hand is its groups alone, never the words */
+.st-code-part::before { content: attr(data-label); grid-column: 1 / -1; font-family: var(--sans); font-stretch: 100%; font-size: 13px; line-height: 17px;
+  font-weight: 500; color: var(--concrete); user-select: none; -webkit-user-select: none; }
+/* hidden: four dots a group, in concrete, and nothing to select */
+.st-code.is-masked { color: var(--concrete); cursor: default; user-select: none; -webkit-user-select: none; }
+/* the actions stand clear of the Key's last line, so the code is never read with the buttons */
+.st-code-actions { margin-top: 16px; }
+.st-copy { min-width: 112px; }
+.st-show { min-width: 64px; }
+.st-code-field { font-family: var(--mono); font-stretch: 80%; font-size: 15px; letter-spacing: 0.02em; }
+
+/* ---------- Day 1: the two ways to set it ---------- */
+.st-pair { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.st-pair > .btn-sm:not(.btn-quiet) { padding-inline: 14px; }
+.st-date { position: relative; cursor: pointer; }
+.st-date > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* ---------- credits: small print under the About plate, on the wall ---------- */
+.st-credits { display: grid; gap: 8px; padding: 4px 4px 0; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--concrete); }
+.st-version > .t-data { margin-left: 4px; color: var(--bone); }
+/* the link keeps the paragraph's line, and its own box is the 44 px target: 13 px of padding above and below the
+   18 px line, taken back by the margins, so the lines around it do not move (DESIGN.md section 3) */
+.st-link { display: inline-block; padding-block: 13px; margin-block: -13px; color: var(--bone); text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: 3px; text-decoration-color: rgb(238 233 222 / 0.5); }
+
+/* ---------- confirmations, said in place ---------- */
+.st-note { display: flex; align-items: flex-start; gap: 8px; padding-inline: 4px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--bone); }
+.st-note > svg { flex: none; margin-top: 2px; color: var(--amber-core); }
+/* the move just made, with its Undo: one line, the action at its end */
+.st-note.st-moved { align-items: center; min-height: 44px; margin-block: -6px; }
+.st-note.st-moved > svg { margin-top: 0; }
+.st-undo { margin-left: auto; margin-right: -12px; }
+.st-error { font-size: 14px; line-height: 1.4; color: var(--cut); }
+
+/* ---------- inside the sheets ---------- */
+.st-terms { display: grid; gap: 12px; }
+.st-terms > div { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; }
+.st-terms dt { font-size: 13px; line-height: 22px; font-weight: 500; color: var(--concrete); }
+.st-terms dd { margin: 0; font-size: 16px; line-height: 22px; color: var(--bone); }
+/* a wipe's choices, a row each as in a plate (the sheet's own gutter stands in for the row's padding) */
+.st-sheet-rows { display: grid; margin-top: 20px; box-shadow: inset 0 1px 0 var(--line); }
+.st-sheet-rows > .st-row { padding-inline: 0; }
+.st-sheet-rows > .st-row + .st-row::before { content: ''; position: absolute; top: 0; left: 44px; right: 0; height: 1px; background: var(--line);
+  pointer-events: none; }
+/* Day 1 and its two choices on one line, as Vibe on the page. The word never wraps beside the control (it has 45 px for
+   its 38 at 360); on a screen narrower than that, the choice goes under the word, across the text column. */
+.st-day1 > .st-label { white-space: nowrap; }
+@media (max-width: 349px) {
+  .st-day1 > .st-end { grid-column: 2 / span 2; grid-row: 2; justify-self: stretch; margin-top: 8px; }
+  .st-day1 .st-seg { width: 100%; }
+}
+.st-sheet-actions { display: grid; gap: 12px; margin-top: 24px; }
+.st-sheet-foot { margin-top: 12px; font-size: 13px; line-height: 1.35; font-weight: 500; color: var(--concrete); }
+/* the one thing to know before erasing, said at reading size */
+.st-sheet-foot.is-plain { margin-top: 16px; font-size: 15px; line-height: 1.4; color: var(--bone); text-wrap: pretty; }
+.st-sheet-foot.is-plain > span { display: block; }
+.st-export { margin-top: 20px; }
+/* erase asks for the word: a label, the field, then the button under it */
+.st-confirm { display: grid; gap: 8px; margin-top: 24px; padding-top: 20px; box-shadow: inset 0 1px 0 var(--line); }
+.st-confirm .st-word { font-family: var(--mono); font-stretch: 80%; font-weight: 500; color: var(--bone); }
+.st-confirm > .field { font-family: var(--mono); font-stretch: 80%; font-size: 16px; }
+/* the licences: each face, its copyright, its licence */
+.st-licences { display: grid; gap: 24px; }
+.st-licences ul { display: grid; margin-top: 4px; }
+.st-licences li { display: grid; gap: 2px; padding-block: 12px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--concrete); }
+.st-licences li + li { box-shadow: inset 0 1px 0 var(--line); }
+.st-licences .st-font { font-size: 16px; line-height: 22px; color: var(--bone); }
+
+/* A short screen (360 by 740 and the like): the wipe sheets keep their order and their groups on tighter steps of the
+   scale, so the button stands whole at rest with the sheet's foot under it, as Erase's does. The copies line keeps its
+   16 px above and sits 12 over Export, which it is about. From 800 px up the sheet has room for the open rhythm. */
+@media (max-height: 800px) {
+  .st-terms { gap: 8px; }
+  .st-sheet-rows { margin-top: 12px; }
+  .st-sheet-foot.is-plain { line-height: 20px; }
+  .st-export { margin-top: 12px; }
+  .st-confirm { margin-top: 16px; padding-top: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-swap { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The exercise page
+   --------------------------------------------------------------------------------------------------------------- */
+/* the browser's own scroll anchoring is off here, as on Today, Week and History: the frame's glide (ExerciseDetail.tsx)
+   moves the page under the frame itself, and a frame opened on request must open where it was asked for, not above
+   the screen */
+.ex-page { overflow-anchor: none; }
+/* positioned, so the page under the frame can measure where it stands (the glide in ExerciseDetail.tsx) */
+.ex-cols { position: relative; display: grid; gap: 32px; }
+.ex-side { display: grid; gap: 32px; align-content: start; }
+/* the TV's slot, the page's own from its first frame. The TV draws its own frame; this only holds it still. */
+.ex-frame { position: relative; min-width: 0; }
+/* a take finding its film: laid out over the frame at its full width (so it can see itself on screen), unseen and
+   untouchable (it is inert too) */
+.ex-tv.is-held { position: absolute; top: 0; left: 0; right: 0; opacity: 0; pointer-events: none; }
+/* the skeleton: the TV set's own blocks (src/demo, measured): 12 px in (10 at the foot), its label, its 16:9 screen,
+   its four keys, at its 14 px corner so nothing shifts when the TV takes its place. One level up from the wall, the
+   blocks one more, each with the sheen (DESIGN.md section 4). */
+.ex-wait { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 10px; border-radius: 14px; background: var(--pit); box-shadow: var(--edge); }
+.ex-wait .skeleton { flex: none; background: var(--iron); }
+.ex-wait-tag { width: 56%; height: 26px; border-radius: 4px; }
+.ex-wait-screen { width: 100%; aspect-ratio: 16 / 9; }
+.ex-wait-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.ex-wait-keys > .skeleton { height: 44px; border-radius: 4px; }
+/* no film: the same frame at rest. Its blocks keep the height and go unseen; the screen is dark, inset as the TV's
+   own, with the glyph, one line and Retry where a retry can work. While a retry tries, the sheen passes over the
+   screen and Retry reads Trying. */
+.ex-wait { position: relative; }
+.ex-wait.is-off > :not(.ex-off) { visibility: hidden; }
+.ex-off { position: absolute; inset: 12px 12px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px 24px; overflow: hidden; border-radius: var(--r-m); background: var(--soot); box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+.ex-off-glyph { flex: none; color: var(--concrete); }
+.ex-off-line { max-width: 18em; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--bone); text-wrap: balance; }
+.ex-off-retry { margin-bottom: -8px; }
+.ex-off.is-trying .ex-off-retry { opacity: 0.4; }
+.ex-off.is-trying::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); pointer-events: none;
+  background: linear-gradient(100deg, transparent 18%, rgb(238 233 222 / 0.07) 50%, transparent 82%); animation: sheen var(--sheen) linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ex-off.is-trying::after { display: none; }
+}
+@media (min-width: 1024px) {
+  .ex-cols { max-width: calc(42rem + 64px); }
+  .ex-cols.has-film { max-width: 64rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .ex-frame { position: sticky; top: 32px; }
+}
+
+.ex-sec { display: grid; gap: 12px; min-width: 0; }
+.ex-sec .t-heading { color: var(--bone); }
+.ex-head { position: relative; display: flex; align-items: baseline; min-height: 22px; }
+/* opened offline: no frame; the line where the frame would be says why, on the heading's baseline at the right, and
+   once the connection is back it offers the demo. That action is a 44 px quiet button whose box reaches into the
+   space around the 22 px heading (and its word to the column's edge), so the heading row never changes height. */
+.ex-head-end { display: flex; align-items: baseline; min-width: 0; margin-left: auto; padding-left: 16px; }
+.ex-away { color: var(--concrete); text-align: right; }
+.ex-show { margin-block: -11px; margin-right: -12px; }
+
+/* the form: tempo as a labelled row, then the cues, then the one rule that keeps the back safe */
+.ex-spec { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); }
+.ex-spec > .t-label { color: var(--concrete); }
+.ex-spec-value { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--bone); text-align: right; }
+.ex-cues { display: grid; gap: 12px; padding-top: 16px; }
+.ex-cues > li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; text-wrap: pretty; }
+.ex-cue-n { padding-top: 4px; color: var(--concrete); }
+.ex-spine { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; margin-top: 16px; padding-top: 16px; box-shadow: inset 0 1px 0 var(--line); color: var(--concrete); text-wrap: pretty; }
+.ex-spine > svg { margin-top: 1px; color: var(--concrete); }
+
+/* muscles: the ones that do the work on iron, the ones that help in outline */
+.ex-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-chips > .ex-chip { color: var(--bone); }
+.ex-chip.is-help { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--concrete); }
+
+/* history: the estimate with its trend (or, before a trend can show a change, the words for it), then one line a
+   session: its date, then its sets */
+.ex-max { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; min-height: 56px; padding-bottom: 8px;
+  box-shadow: inset 0 -1px 0 var(--line); }
+.ex-max > .t-label { color: var(--concrete); }
+.ex-max-fig { display: inline-flex; align-items: baseline; gap: 6px; color: var(--bone); }
+.ex-max-fig > .t-label { color: var(--concrete); }
+.ex-max > .spark { color: var(--concrete); }
+.ex-max-aside { white-space: nowrap; }
+.ex-best { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
+.ex-best > .t-label { color: var(--concrete); }
+.ex-log { display: grid; }
+.ex-log-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; align-items: start; min-height: 44px; padding-block: 12px;
+  box-shadow: inset 0 -1px 0 var(--line); }
+.ex-log-row > .ex-log-date { line-height: 20px; color: var(--concrete); white-space: nowrap; }
+/* The sets, in the one form (SetText: `37.5 lb × 11`, figures in the data face, the unit and the × in the label face).
+   A set is a grid of fixed columns and SetText's parts are laid straight into it:
+     [the seal's slot]  the figure (--w cells, right aligned)  lb (--u)  × (--x, centred)  the reps (--r cells)
+   so every unit and every × stands in one column down the list, and every cell in view is one width (--cell): two sit
+   to a line with a 16 px gutter, one when the line is too narrow for two. Sets never touch. A set with no load is its
+   reps, the figure in the load's place and "reps" across the unit's, the ×'s and the reps' places; when every set in
+   view is like that, the cells are only that wide. */
+.ex-sets { --u: 1em; --x: 1ch; --cell: calc(var(--seal-w, 0px) + (var(--w) + var(--r)) * 1ch + var(--u) + var(--x) + 12px);
+  display: grid; grid-template-columns: repeat(auto-fill, var(--cell)); gap: 4px 16px; max-width: calc(var(--cell) * 2 + 16px);
+  font-family: var(--mono); font-stretch: 80%; font-size: 13px; line-height: 20px; font-weight: 450; font-variant-numeric: tabular-nums; }
+.ex-sets.is-one { display: block; max-width: none; }
+.ex-hist.has-seal { --seal-w: 20px; }
+.ex-set { display: grid; grid-template-columns: calc(var(--w) * 1ch) var(--u) var(--x) calc(var(--r) * 1ch); column-gap: 4px; align-items: baseline;
+  white-space: nowrap; color: var(--bone); }
+.ex-hist.has-seal .ex-set { grid-template-columns: 16px calc(var(--w) * 1ch) var(--u) var(--x) calc(var(--r) * 1ch); }
+.ex-set > .set-text { display: contents; }
+.ex-set > .set-text > .set-fig:first-child { text-align: right; }
+/* the label face at its own width (the list is set in the condensed data face) */
+.ex-set > .set-text > .set-unit { font-stretch: 100%; font-size: 13px; }
+.ex-set > .set-text > .set-unit + .set-unit { text-align: center; }
+.ex-set[data-bw] > .set-text > .set-unit { grid-column: span 3; }
+.ex-set-seal { display: flex; align-self: center; width: 16px; height: 16px; color: var(--cut); }
+/* every set in view without a load: `12 reps` */
+.ex-hist.is-bw .ex-sets { --cell: calc(var(--seal-w, 0px) + var(--w) * 1ch + 2.4em + 4px); }
+.ex-hist.is-bw .ex-set { grid-template-columns: calc(var(--w) * 1ch) 2.4em; }
+.ex-hist.is-bw.has-seal .ex-set { grid-template-columns: 16px calc(var(--w) * 1ch) 2.4em; }
+.ex-hist.is-bw .ex-set > .set-text > .set-unit { grid-column: auto; }
+.ex-empty { color: var(--concrete); }

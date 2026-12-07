@@ -1,0 +1,39 @@
+/* Motion for the icon family (src/components/Icon.tsx). Transform, opacity and stroke-dashoffset only,
+   timed by the tokens in src/motion/motion.css (the fallbacks keep it right if that sheet is absent). */
+
+.ir-icon { flex: none; overflow: visible; }
+.ir-icon > g { transform-origin: 12px 12px; }
+
+/* draw: every stroke draws in along its length (pathLength is 1), one after another; a filled shape
+   comes up behind the blade's curve. The dash only exists while the animation runs, so joins stay mitred. */
+@keyframes ir-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes ir-fill { from { opacity: 0; } to { opacity: 1; } }
+.ir-fx-draw .ir-s {
+  animation: ir-draw var(--dur-base, 260ms) var(--ease-cut, cubic-bezier(0.83, 0, 0.17, 1)) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger, 40ms));
+}
+.ir-fx-draw .ir-f { animation: ir-fill var(--dur-base, 260ms) var(--ease-cut, cubic-bezier(0.83, 0, 0.17, 1)) backwards; }
+
+/* The lamp switches on: its light strokes only exist in the fill state and arrive after the shade. */
+@keyframes ir-light { from { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; } to { opacity: 1; stroke-dasharray: 1; stroke-dashoffset: 0; } }
+.ir-l {
+  animation: ir-light var(--dur-base, 260ms) var(--ease-weight, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+  animation-delay: calc(var(--dur-fast, 160ms) + var(--i, 0) * var(--stagger, 40ms));
+}
+
+/* stamp: a mark set down hard (check). */
+@keyframes ir-stamp { from { opacity: 0; transform: scale(1.6); } 55% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
+.ir-fx-stamp { animation: ir-stamp var(--dur-base, 260ms) var(--ease-weight, cubic-bezier(0.22, 1, 0.36, 1)) backwards; }
+
+/* swap: one glyph replaces another in place (play and pause). */
+@keyframes ir-swap { from { opacity: 0; transform: scale(0.72); } to { opacity: 1; transform: scale(1); } }
+.ir-fx-swap { animation: ir-swap var(--dur-fast, 160ms) var(--ease-weight, cubic-bezier(0.22, 1, 0.36, 1)) backwards; }
+
+/* retry turns once on press: it snaps a full turn back while held and unwinds on release. */
+.ir-icon[data-icon='retry'] > g { transform-origin: 11.5px 12.75px; transition: transform var(--dur-slow, 480ms) var(--ease-cut, cubic-bezier(0.83, 0, 0.17, 1)); }
+:is(button, a, [role='button']):active .ir-icon[data-icon='retry'] > g,
+.ir-icon[data-icon='retry']:active > g { transform: rotate(-360deg); transition-duration: 0s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ir-icon *, .ir-icon > g { animation: none !important; transition: none !important; }
+}

@@ -24,3 +24,26 @@ Public domain (CC0 1.0), from [polyhaven.com](https://polyhaven.com). Credit is 
 - `tools/assets/logo-b.webp` (app icon): original artwork generated with fal.ai (nano-banana-pro) for Tempo, no text, no real likeness; icons rendered by `scripts/icons.mjs`.
 - `tools/assets/logo-d.webp` (current app icon): original artwork generated with fal.ai (nano-banana-pro), Florida Keys palm sunset, no text, no real likeness.
 - `public/assets/art/sun-*` (room backdrops): original vintage-gym-at-sunset photos generated with fal.ai (nano-banana-pro), no people, no text.
+
+<!-- iron:start -->
+## Iron Room surface kit (`public/assets/iron/`)
+
+Made by `tools/gen-iron-assets.mjs`. Nothing here carries text, a logo or a likeness.
+
+- `concrete-fine.webp`: from [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) by Dimitrios Savva, Poly Haven, CC0 1.0 (public domain); flattened and graded to the plate colour.
+- `steel-brushed.webp`, `paper-bone.webp`, `dust.webp`, `leak-red.webp`, `loop-embers.*`, `loop-leak.*`: original, procedural (seeded noise drawn with sharp and ffmpeg). No third-party source.
+- `ink-1.webp`, `ink-2.webp`, `ink-3.webp`: original plates generated with fal.ai (`blackforestlabs/flux-3/text-to-image`), white ink in water on black, converted to alpha and graded to the blood palette.
+- `loop-lamp.*`: original still generated with fal.ai (`blackforestlabs/flux-3/text-to-image`), animated with fal.ai (`kling/v4/image-to-video`), looped and graded with ffmpeg. An empty room: no people.
+<!-- iron:end -->
+
+<!-- objects:start -->
+## Rendered objects (`public/assets/objects/`)
+
+Made by `tools/gen-objects.mjs` and photographed by `tools/render-objects.mjs` (three.js in headless Chromium).
+Nothing here carries text, a logo or a likeness.
+
+- `medal-iron.glb`, `medal-brass.glb`, `trophy.glb`, `blade.glb`: original. The meshes (turned, milled and ground parts) and their metal (grain, tool marks, wear) are built procedurally by the script. No third-party source.
+- `seal.glb`: original model generated with Tripo3D (`text_to_model`, v3.0), then optimised with glTF-Transform (draco, 1k WebP textures) and graded to the blood palette.
+- `env-room.webp` (the light every object is rendered under): from [Concrete Tunnel](https://polyhaven.com/a/concrete_tunnel) by Greg Zaal, Poly Haven, CC0 1.0 (public domain); graded to the room, a framed plate cloned out.
+- `renders/*.webp` (stills, `@512` copies and `-spin` turntable sheets): renders of the models above. No third-party source.
+<!-- objects:end -->

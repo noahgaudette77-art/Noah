@@ -1,0 +1,98 @@
+/* Charts (DESIGN.md sections 6 and 8; taste board 7, 18, 21, 22): report-style. No card of their own, no axis, few
+   rules: a baseline, faint labelled guides, values said beside their data in Martian Mono, one bone line, amber only
+   on the latest reading. Their data draws in once, after any cut (arrive.ts), and scrubs. */
+.chart { position: relative; width: 100%; --chart-surface: var(--pit); -webkit-user-select: none; user-select: none; }
+.chart-svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.chart-text { position: absolute; inset: 0; pointer-events: none; }
+
+.chart-rule { stroke: rgb(238 233 222 / 0.1); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-rule.is-base { stroke: var(--line-2); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-line { fill: none; stroke: var(--bone); stroke-width: 2; stroke-linejoin: round; stroke-linecap: butt; }
+.chart-compare { fill: none; stroke: var(--dim); stroke-width: 1; stroke-linejoin: round; }
+/* a guide: the start, the goal. Faint, dotted, its words at the left */
+.chart-guide { stroke: rgb(238 233 222 / 0.26); stroke-width: 1; stroke-dasharray: 2 4; shape-rendering: crispEdges; }
+.chart-ghost { stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.chart-now { fill: var(--amber); stroke: var(--chart-surface); stroke-width: 2.5; }
+.chart-pin { fill: var(--bone); stroke: var(--chart-surface); stroke-width: 2.5; }
+.chart-hair { stroke: rgb(238 233 222 / 0.34); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-hair, .chart-pin { opacity: 0; transition: opacity var(--dur-fast) var(--ease-lift); }
+.chart[data-scrub] .chart-hair, .chart[data-scrub] .chart-pin { opacity: 1; transition: none; }
+
+.chart-x { position: absolute; line-height: 15px; color: var(--dim); white-space: nowrap; }
+.chart-label { position: absolute; line-height: 15px; color: var(--concrete); white-space: nowrap; }
+.chart-label.is-dim { color: var(--dim); }
+/* the latest reading, said beside its dot; a finger on the chart says another one in the tag instead */
+.chart-last { position: absolute; line-height: 15px; color: var(--bone); white-space: nowrap; transition: opacity var(--dur-fast) var(--ease-weight); }
+.chart[data-scrub] .chart-last { opacity: 0; transition: none; }
+/* a range change (LineChart, data-moving): every word rides what it names on the line's own clock and stays. A word
+   only the frame left has goes in the move's first `fast` (lift); one only the frame reached has comes as the line
+   lands (fast, weight). One that meets another word in flight is hidden at once (.is-hit): text never crosses text. */
+.chart-label, .chart-x { transition: opacity var(--dur-fast) var(--ease-weight); }
+.chart-text > .is-going, .chart-text > .is-coming { opacity: 0; }
+.chart-text > .is-going { transition: opacity var(--dur-fast) var(--ease-lift); }
+.chart-text > .is-hit { visibility: hidden; }
+
+/* the tag: bone stock, ink figures. One tag: it rests on the latest reading and rides the finger. */
+.chart-tag { position: absolute; left: 0; top: 0; height: 22px; will-change: transform; opacity: 0; transition: opacity var(--dur-fast) var(--ease-lift); }
+.chart[data-scrub] .chart-tag { opacity: 1; transition: none; }
+.chart-tag-in { display: block; height: 22px; border-radius: 6px; background: var(--bone); color: var(--ink); line-height: 22px; text-align: center; white-space: nowrap; font-weight: 550; }
+.chart-tag-date { margin-right: 1ch; color: rgb(16 15 14 / 0.66); font-weight: 450; }
+
+.chart-hit { position: absolute; left: 0; top: 0; touch-action: pan-y; border-radius: var(--r-s); outline: none; cursor: crosshair; -webkit-tap-highlight-color: transparent; }
+.chart-hit:focus-visible::after { content: ''; position: absolute; inset: 24px -6px 22px -6px; border-radius: var(--r-s); box-shadow: 0 0 0 2px var(--amber); pointer-events: none; }
+
+@keyframes chart-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* arrival, once a session (arrive.ts). While a cut runs the frame stands (baseline, guides, words) and the data waits,
+   each part paused at its start; once the edge has passed (data-arrive="go") the line draws (slow, weight), the dot
+   lands at its end and the plan comes up behind it (fast), then the latest reading's word. The secondary series
+   never leads. */
+.chart[data-arrive] .chart-line { stroke-dasharray: 1; animation: chart-draw var(--dur-slow) var(--ease-weight) both paused; }
+.chart[data-arrive] .chart-now { transform-box: fill-box; transform-origin: center; animation: chart-stamp var(--dur-fast) var(--ease-weight) var(--dur-slow) both paused; }
+.chart[data-arrive] .chart-late { animation: chart-in var(--dur-fast) var(--ease-weight) var(--dur-slow) both paused; }
+.chart[data-arrive] .chart-last { animation: chart-in var(--dur-fast) var(--ease-weight) calc(var(--dur-slow) + var(--dur-fast)) both paused; }
+.chart[data-arrive='go'] :is(.chart-line, .chart-now, .chart-late, .chart-last) { animation-play-state: running; }
+@keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes chart-stamp { from { transform: scale(2.6); opacity: 0; } 62% { transform: scale(0.96); opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* bars: a week (or more) read without an axis */
+.bars { position: relative; width: 100%; -webkit-user-select: none; user-select: none; }
+.bars-plot { position: relative; display: flex; align-items: stretch; touch-action: pan-y; outline: none; -webkit-tap-highlight-color: transparent; }
+.bars-plot:focus-visible::after { content: ''; position: absolute; inset: 20px -6px -4px -6px; border-radius: var(--r-s); box-shadow: 0 0 0 2px var(--amber); pointer-events: none; }
+.bars-col { position: relative; flex: 1 1 0; min-width: 0; }
+/* today: a band of lamp light the full height of the column, behind an unchanged bar */
+.bars-band { position: absolute; top: 22px; bottom: 0; border-radius: 6px; background: rgb(255 154 46 / 0.1); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.18); pointer-events: none; }
+.bars-bar { position: absolute; left: 0; right: 0; bottom: 0; width: min(28px, 58%); margin: 0 auto; background: var(--bone); transform-origin: 50% 100%;
+  transition: transform var(--dur-base) var(--ease-weight), opacity var(--dur-fast) var(--ease-weight); }
+.bars-bar.is-zero { background: rgb(238 233 222 / 0.3); }
+.bars-val { position: absolute; left: -12px; right: -12px; bottom: 0; text-align: center; line-height: 15px; color: var(--bone); white-space: nowrap;
+  transition: transform var(--dur-base) var(--ease-weight), opacity var(--dur-fast) var(--ease-weight); }
+.bars-val.is-zero { color: var(--dim); }
+.bars-base { position: relative; height: 1px; background: var(--line-2); }
+.bars-axis { position: relative; display: flex; }
+.bars-day { flex: 1 1 0; min-width: 0; padding: 7px 0 6px; text-align: center; line-height: 15px; color: var(--dim); white-space: nowrap; }
+.bars-day.is-today { color: var(--bone); }
+.bars[data-scrub] .bars-col:not(.is-on) > .bars-bar, .bars[data-scrub] .bars-col:not(.is-on) > .bars-val { opacity: 0.38; }
+.bars[data-scrub] .bars-col.is-on > .bars-val { opacity: 0; transition: none; }
+.bars-hair { position: absolute; bottom: 0; left: 50%; width: 1px; margin-left: -0.5px; background: rgb(238 233 222 / 0.34); opacity: 0; transition: opacity var(--dur-fast) var(--ease-lift); }
+.bars-col.is-on > .bars-hair { opacity: 1; transition: none; }
+.bars-tag { position: absolute; left: 0; top: 0; height: 22px; padding: 0 7px; border-radius: 6px; background: var(--bone); color: var(--ink); line-height: 22px; white-space: nowrap;
+  font-weight: 550; pointer-events: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease-lift); will-change: transform; }
+.bars[data-scrub] .bars-tag { opacity: 1; transition: none; }
+/* arrival (arrive.ts): held at the baseline while a cut runs, then rising 40 ms apart once the edge has passed */
+.bars[data-arrive] .bars-bar { animation: bars-rise var(--dur-slow) var(--ease-weight) calc(var(--i) * var(--stagger)) both paused; }
+.bars[data-arrive] .bars-val { animation: chart-in var(--dur-base) var(--ease-weight) calc(var(--i) * var(--stagger) + var(--dur-base)) both paused; }
+.bars[data-arrive='go'] :is(.bars-bar, .bars-val) { animation-play-state: running; }
+@keyframes bars-rise { from { transform: scaleY(0); } }
+
+/* spark: a trend in a line of text */
+.spark { display: inline-block; vertical-align: middle; overflow: visible; }
+.spark-line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: butt; }
+.spark-dot { fill: var(--amber); }
+.spark[data-arrive] .spark-line { stroke-dasharray: 1; animation: chart-draw var(--dur-slow) var(--ease-weight) both paused; }
+.spark[data-arrive] .spark-dot { transform-box: fill-box; transform-origin: center; animation: chart-stamp var(--dur-fast) var(--ease-weight) var(--dur-slow) both paused; }
+.spark[data-arrive='go'] :is(.spark-line, .spark-dot) { animation-play-state: running; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chart *, .bars *, .spark * { animation: none !important; transition: none !important; }
+}

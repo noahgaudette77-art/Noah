@@ -1,0 +1,213 @@
+/* THE COLD OPEN (DESIGN.md section 8: "Black. The lamp comes on over the wall. The name, then today's session.
+   A blade cut opens the app."). Markup and clock: src/coldopen/CutOpen.tsx.
+
+   The gate is the room with the lamp off: the wall barely there, the pendant hanging dark from the top edge (Today's
+   own lamp, in Today's place), the name on the 40% line. It is the same picture index.html paints before any script
+   (tools/gen-boot.mjs): the first frame of the gate and of the short open is the launch picture, unchanged. Under it,
+   one iron thumb bar in Today's Start slot (Turn on the light) and Skip in the corner. The finger turns the lamp on.
+   Nothing changes shape: the room comes up around the name, then the day and the session rise under it, then the cut.
+
+   The cut is the app's own (src/motion/route.css, the session's blade): the overlay is one picture, and one edge
+   12 degrees off vertical sweeps it away left to right with the 2 px line riding it. The page under it is revealed
+   only behind the edge. The lamp and the session's title are not cut: they are drawn over the line (.co-top) and
+   carried to Today's own, which hangs and stands in the same place.
+
+   .co            the overlay; data-mode full | short, data-phase gate | play | cut, data-lit once the lamp is on,
+                  data-catch while the finger is down on the gate, data-dark once the dark wall has its picture,
+                  data-cut slow | fast, data-passed once the edge has passed (taps fall through to the app),
+                  data-landed once the title is on Today, data-cut-lamp / data-cut-title when one cannot be carried
+                  and goes with the picture, data-prime a moment before the cut (the picture has its own layer),
+                  data-dissolve while less motion's dissolve runs
+   [data-shell]   the app, marked data-veil while the gate waits (it is not drawn at all until the lamp comes on)
+   .co-cut        the clipper: at the cut, a box turned by the blade's angle whose left side is the edge
+   .co-pic        the picture the edge cuts away: the room, the name, the bill, the controls
+   .co-edge       the 2 px cut line riding the edge
+   .co-top        what the cut carries, over the line: the pendant (with its light) and the session's title
+   .co-dark       the wall with the lamp off; .co-room the light on the wall (the lit concrete, the dust in the cone)
+   .co-stack      the name (N/G12, Iron Room), then the day and the session
+   .co-lamp       the pendant: Today's drawing and geometry (src/screens/today.css, .td-lamp), off until the tap
+   .co-begin, .co-skip   the two controls: Turn on the light (the gate), Skip (the gate and the sequence)
+
+   Colours are DESIGN.md section 1 only. Durations and curves are the tokens of src/motion/motion.css; the onsets
+   (--co-at-*) and the geometry (--co-*, src/coldopen/sweep.ts) are set by CutOpen.tsx. Only transform and opacity
+   move. */
+
+.co { position: fixed; inset: 0; z-index: 90; overflow: hidden; color: var(--bone); touch-action: none; cursor: default;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.co:focus { outline: none; }
+/* the edge has passed: taps fall through to the app, while the title finishes its way */
+.co[data-passed] { pointer-events: none; }
+/* Settings > Replay intro: the dark comes down over the page that is open */
+.co[data-replay] { animation: co-fade var(--dur-fast) linear both; }
+
+/* ---------- the picture, and the clipper that cuts it ---------- */
+.co-cut, .co-pic, .co-scene { position: absolute; inset: 0; }
+.co-pic { background: var(--soot); isolation: isolate; }
+/* A moment before the cut the picture is given its own layer, so the cut's first frame has nothing to draw. */
+.co[data-prime] .co-cut, .co[data-prime] .co-pic { will-change: transform; }
+/* The cut. The clipper hangs from a pivot --co-m above the screen and is big enough to cover it at any point of the
+   sweep; it slides right by a, turned by the blade's angle, and keeps what lies right of its left side. The picture
+   inside slides back by the same amount about the same pivot, so on screen it never moves. One clock for both. */
+.co[data-cut] .co-cut { inset: auto; left: 0; top: calc(-1 * var(--co-m)); width: var(--co-big); height: var(--co-tall); overflow: hidden;
+  transform-origin: 0 0; will-change: transform; animation: co-clip var(--co-sweep) var(--ease-cut) both; }
+.co[data-cut] .co-pic { inset: auto; left: 0; top: var(--co-m); width: var(--co-w); height: var(--co-h);
+  transform-origin: 0 calc(-1 * var(--co-m)); will-change: transform; animation: co-hold var(--co-sweep) var(--ease-cut) both; }
+@keyframes co-clip {
+  from { transform: translateX(var(--co-a0)) rotate(var(--cut-angle)); }
+  to { transform: translateX(var(--co-a1)) rotate(var(--cut-angle)); }
+}
+@keyframes co-hold {
+  from { transform: rotate(calc(-1 * var(--cut-angle))) translateX(calc(-1 * var(--co-a0))); }
+  to { transform: rotate(calc(-1 * var(--cut-angle))) translateX(calc(-1 * var(--co-a1))); }
+}
+
+/* ---------- the line: the session's blade (route.css), centred on the edge at mid-height, on the edge's clock ---------- */
+.co-edge { position: absolute; z-index: 1; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.co-edge > i { display: none; position: absolute; left: -1px; top: calc(var(--co-h) * -0.25); width: 2px; height: calc(var(--co-h) * 1.5);
+  transform-origin: 50% 50%; background: var(--cut);
+  box-shadow: 0 0 3px rgb(255 42 47 / 0.9), 0 0 18px 2px rgb(255 42 47 / 0.42), 0 0 56px 8px rgb(179 18 27 / 0.3); }
+.co[data-cut] .co-edge > i { display: block; will-change: transform; animation: co-edge var(--co-sweep) var(--ease-cut) both; }
+@keyframes co-edge {
+  from { transform: translateX(var(--co-e0)) rotate(var(--cut-angle)); }
+  to { transform: translateX(var(--co-e1)) rotate(var(--cut-angle)); }
+}
+
+/* ---------- what the cut carries: drawn over the line, laid out exactly as in the picture ----------
+   The picture's own copies of the pendant (with its light) and the title are hidden; they stand in only when one
+   cannot be carried (no Today under the overlay, or not where it lands), and are then cut with the picture. Today's
+   own lamp is held back while this one stands in for it, so the light is never doubled. */
+.co-top { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.co-top .co-stack { visibility: hidden; }
+.co-top [data-co-carry='title'] { visibility: visible; }
+.co-pic [data-co-carry] { visibility: hidden; }
+.co[data-cut-lamp] .co-pic [data-co-carry='lamp'], .co[data-cut-title] .co-pic [data-co-carry='title'] { visibility: visible; }
+.co[data-cut-lamp] .co-top [data-co-carry='lamp'], .co[data-cut-title] .co-top [data-co-carry='title'],
+.co[data-landed] .co-top [data-co-carry='title'] { visibility: hidden; }
+/* carried, the title leaves its line box: it has risen by then (CutOpen.tsx moves it, transform only) */
+.co[data-cut] .co-top .co-clip { overflow: visible; }
+.co-carry { display: inline-block; transform-origin: 0 0; }
+
+/* ---------- the room ---------- */
+/* The wall with the lamp off: the same board-formed concrete, at a few percent, falling away to soot below the
+   name. Its picture is the launch picture's own (index.html), so it is there from the first frame; without one (a
+   replay) it comes up once the texture is decoded, the way eyes adjust. */
+.co-dark { position: absolute; inset: 0; opacity: 0; background-size: 440px 440px; background-position: 50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.78) 30%, rgb(0 0 0 / 0.32) 58%, transparent 84%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.78) 30%, rgb(0 0 0 / 0.32) 58%, transparent 84%);
+  transition: opacity var(--dur-cinematic) var(--ease-weight); }
+.co[data-dark] .co-dark { opacity: 0.06; }
+
+/* the lit room: it comes up behind the filament, and stays */
+.co-room { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.co[data-lit] .co-room { animation: co-pool var(--dur-cinematic) linear both; }
+@keyframes co-pool { 0% { opacity: 0; } 10% { opacity: 0.3; } 18% { opacity: 0.14; } 42% { opacity: 0.62; } 100% { opacity: 1; } }
+
+/* the wall in the pool: board-formed concrete (the wall's own texture) multiplied by the light that falls on it */
+.co-wall { position: absolute; inset: 0; isolation: isolate; background-size: 440px 440px; background-position: 50% 0;
+  -webkit-mask-image: radial-gradient(124% 72% at 50% 4%, #000 0%, rgb(0 0 0 / 0.9) 36%, rgb(0 0 0 / 0.5) 68%, transparent 100%);
+  mask-image: radial-gradient(124% 72% at 50% 4%, #000 0%, rgb(0 0 0 / 0.9) 36%, rgb(0 0 0 / 0.5) 68%, transparent 100%); }
+.co-wall::after { content: ''; position: absolute; inset: 0; mix-blend-mode: multiply;
+  background:
+    radial-gradient(64% 30% at 50% 15%, rgb(255 212 90 / 0.56) 0%, rgb(255 212 90 / 0) 100%),
+    radial-gradient(112% 68% at 50% 8%, rgb(255 154 46 / 0.86) 0%, rgb(255 154 46 / 0.54) 30%, rgb(154 61 20 / 0.42) 60%, rgb(154 61 20 / 0) 100%),
+    var(--soot); }
+/* dust in the cone: it hangs under the lamp's mouth, and sinks a few pixels while you watch */
+.co-air { position: absolute; left: 50%; top: calc(var(--safe-t) + 94px); width: 0; height: 0; }
+.co-dust { position: absolute; left: 0; top: 0; width: 420px; height: 420px; opacity: 0.55; background-size: 256px 256px;
+  transform: translate3d(-50%, -10px, 0);
+  -webkit-mask-image: radial-gradient(50% 78% at 50% 0%, #000 0%, rgb(0 0 0 / 0.6) 46%, transparent 100%);
+  mask-image: radial-gradient(50% 78% at 50% 0%, #000 0%, rgb(0 0 0 / 0.6) 46%, transparent 100%); }
+.co[data-lit] .co-dust { animation: co-dust calc(var(--dur-cinematic) * 4) linear both; }
+@keyframes co-dust { from { transform: translate3d(-50%, -10px, 0); } to { transform: translate3d(-50%, 14px, 0); } }
+
+/* ---------- the lamp: Today's pendant (src/screens/today.css, .td-lamp), same drawing, same place ---------- */
+.co-lamp { position: absolute; top: 0; left: 50%; width: 64px; margin-left: -32px; height: calc(var(--safe-t) + 104px);
+  display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.co-lamp-cord { flex: 1; width: 1.5px; background: rgb(238 233 222 / 0.2); }
+.co-lamp-shade { display: block; flex: none; width: 64px; height: 40px; overflow: visible; }
+.co-lamp-light { position: absolute; left: 50%; top: calc(100% - 10px); width: 0; height: 0; }
+.co-lamp-light > * { position: absolute; left: 0; top: 0; transform: translateX(-50%); }
+.co-lamp-halo { width: 220px; height: 150px; margin-top: -58px;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 212 90 / 0.3) 0%, rgb(255 154 46 / 0.13) 34%, rgb(255 154 46 / 0.04) 62%, rgb(255 154 46 / 0) 100%); }
+.co-lamp-cone { width: 520px; height: 420px;
+  background: radial-gradient(50% 100% at 50% 0%, rgb(255 180 70 / 0.16) 0%, rgb(255 154 46 / 0.07) 38%, rgb(255 154 46 / 0) 100%);
+  -webkit-mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg);
+  mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg); }
+/* off until the tap: its light, and the glow in its mouth. The shade, the cap and the cord are always there. */
+.co-lamp-light > *, .co-lamp-on { opacity: 0; }
+/* the finger lands on the gate: the filament catches at once, the first answer to the touch */
+.co[data-catch]:not([data-lit]) .co-lamp-halo, .co[data-catch]:not([data-lit]) .co-lamp-on { animation: co-catch var(--dur-instant) var(--ease-weight) both; }
+@keyframes co-catch { from { opacity: 0; } to { opacity: 0.86; } }
+/* the tap: the filament dips once and holds; the room comes up behind it. One dip, soft: never a strobe. Caught
+   by the finger already, it dips from where the finger left it. */
+.co[data-lit] .co-lamp-halo, .co[data-lit] .co-lamp-on { animation: co-bulb var(--dur-cinematic) linear both; }
+.co[data-lit][data-catch] .co-lamp-halo, .co[data-lit][data-catch] .co-lamp-on { animation-name: co-bulb-caught; }
+.co[data-lit] .co-lamp-cone { animation: co-pool var(--dur-cinematic) linear both; }
+@keyframes co-bulb { 0% { opacity: 0; } 9% { opacity: 0.86; } 17% { opacity: 0.4; } 30% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes co-bulb-caught { 0% { opacity: 0.86; } 9% { opacity: 0.4; } 22% { opacity: 1; } 100% { opacity: 1; } }
+/* a dark lamp that is carried (the short open, a skip from the gate) lights as the edge reaches it (CutOpen.tsx) */
+
+/* ---------- the words ---------- */
+/* The name stands on the 40% line from the first frame; the day and the session hang under it. The lockup is 68 px
+   tall (a 34 px name, 10, a 22 px line): its middle is on the line. It is the launch picture's lockup to the pixel
+   (tools/gen-boot.mjs places that one the same way): the line is a whole pixel, and the stack is an even number of
+   pixels wide, so its middle is a whole pixel on a screen of any width. */
+.co-stack { position: absolute; left: 0; right: 0; top: calc(40% - 34px); top: calc(round(down, 40%, 1px) - 34px);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding-inline: max(var(--gutter), var(--safe-l)) max(var(--gutter), var(--safe-r)); }
+@supports (width: round(down, 100%, 2px)) { .co-stack { right: auto; width: round(down, 100%, 2px); } }
+/* the name: N/G12 in the display face with the cut for its slash, Iron Room under it in the interface face */
+.co-name { font-feature-settings: 'lnum'; }
+.co-room-name { margin-top: 10px; font-size: 17px; line-height: 1.3; font-weight: 500; letter-spacing: -0.005em; color: var(--concrete); }
+.co-slash { position: relative; display: inline-block; width: 0.3em; height: 0.98em; margin-inline: 0.07em; vertical-align: -0.15em; }
+.co-slash > i { position: absolute; left: calc(50% - 1px); top: 0; width: 2px; height: 100%; transform: rotate(var(--cut-angle)); }
+.co-slash > i > i { position: absolute; inset: 0; background: var(--cut); }
+
+/* one clipped line box: what is inside rises out of it (transform only) */
+.co-clip { display: block; overflow: hidden; overflow: clip; padding-block: 0.1em 0.2em; margin-block: -0.1em -0.2em; }
+.co-rise { display: block; transform: translateY(118%); }
+.co[data-lit] .co-rise { animation: co-rise var(--dur-slow) var(--ease-weight) var(--co-at, 0ms) both; }
+@keyframes co-rise { from { transform: translateY(118%); } to { transform: none; } }
+/* the billing: the day, then the session in the hero face (the words Today opens on), a beat apart */
+.co-day { --co-at: var(--co-at-bill); margin-top: 40px; color: var(--concrete); }
+.co-title { --co-at: calc(var(--co-at-bill) + var(--beat)); margin-top: 6px; max-width: 100%; color: var(--bone); }
+
+/* ---------- the two controls (in the picture: the edge takes them with it) ---------- */
+.co-ui { position: absolute; inset: 0; pointer-events: none; }
+.co-ui > * { pointer-events: auto; animation: co-fade var(--dur-slow) var(--ease-weight) var(--dur-settle) both; }
+/* Turn on the light: the 64 px thumb bar in Today's Start slot (src/screens/today.css, .td-dock: on the gutters, its
+   bottom 36 px over the tab bar), so the finger that begins is already where Start will be. Iron: the lamp is the
+   only light in the room. */
+.co-begin { position: absolute; left: max(var(--gutter), var(--safe-l)); right: max(var(--gutter), var(--safe-r));
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + 36px); }
+@media (min-width: 640px) { .co-begin { left: max(32px, var(--safe-l)); right: max(32px, var(--safe-r)); } }
+@media (min-width: 1024px) { .co-begin { left: 50%; right: auto; width: 28rem; translate: -50% 0; } }
+/* Skip: 44 by 44 at the least, top right, its words on the gutter, on the line of Today's header row */
+.co-skip { position: absolute; right: max(8px, var(--safe-r)); top: calc(var(--safe-t) + 6px); min-width: 44px; }
+.co-skip.btn-quiet { color: var(--concrete); }
+/* Turn on the light goes with the tap. Skip stays through the sequence; at the cut both are the picture's. */
+.co[data-phase='play'] .co-begin { animation: co-out var(--dur-fast) var(--ease-lift) both; pointer-events: none; }
+.co[data-phase='cut'] .co-ui > * { pointer-events: none; }
+@keyframes co-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes co-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---------- less motion: the same gate; the light comes up, a still, then a dissolve (CutOpen.tsx fades the overlay) ---------- */
+.co[data-reduce] *, .co[data-reduce] { animation: none !important; transition: none !important; }
+.co[data-reduce][data-lit] .co-room, .co[data-reduce][data-lit] .co-lamp-light > *, .co[data-reduce][data-lit] .co-lamp-on,
+.co[data-reduce][data-catch] .co-lamp-halo, .co[data-reduce][data-catch] .co-lamp-on { opacity: 1; }
+.co[data-reduce][data-lit] .co-rise { transform: none; }
+/* the light never comes on in a single frame: the filament under the finger, the lamp, the wall and the words it falls
+   on come up over `fast`, opacity only (a catch carried into the lamp keeps its fade: the same animation goes on) */
+.co[data-reduce][data-lit] .co-room, .co[data-reduce][data-lit] .co-lamp-light > *, .co[data-reduce][data-lit] .co-lamp-on,
+.co[data-reduce][data-catch] .co-lamp-halo, .co[data-reduce][data-catch] .co-lamp-on, .co[data-reduce][data-lit] .co-rise {
+  animation: co-fade var(--dur-fast) linear both !important; }
+.co[data-reduce]:not([data-phase='gate']) .co-begin { opacity: 0; pointer-events: none; }
+/* the dissolve shows Today under the overlay: the session's title goes from its first frame, in both layers, so the
+   same words are never on screen twice (Today's own stands in its place) */
+.co[data-dissolve] .co-title, .co[data-dissolve] .co-title [data-co-carry] { visibility: hidden; }
+
+/* While the gate waits for its tap, the app behind it is neither laid out nor painted: the first screen costs only
+   the gate. It comes back once the filament has caught (or the cut is struck), well before the edge reveals it.
+   CutOpen.tsx marks the shell itself, before the document is first styled: a rule keyed on the shell's own attribute
+   costs nothing elsewhere, where a :has() on the html element would be checked again on every change to the page. */
+[data-shell][data-veil] { content-visibility: hidden; }

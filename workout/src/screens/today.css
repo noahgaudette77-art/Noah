@@ -1,0 +1,301 @@
+/* TODAY AND THE DAY PAGE (DESIGN.md sections 3, 4, 6 and 8).
+   One composition for "start a session": the hero on the wall, the lit bar in the slot above the tab bar, the week
+   as seven cells, and one plate whose rows open in place. Colours are DESIGN.md section 1 only; every duration and
+   curve is a token from src/motion/motion.css; only transform (translate, scale, rotate) and opacity move.
+
+   .td-page      the screen's root: scroll anchoring off, so a row that opens never drags the page
+   .td-top       Today's top edge: the page passes under a soot fade (Today has no title, so no collapsing bar)
+   .td-first     Today's first screen: the hero, the week 48 px under it, then the wall down to the plate, which stands
+                 whole 12 px clear of the bar, or shows its first row there, or (when the hero and the week need that
+                 room) falls behind the bar: never half under it (useFit in Today.tsx). On the week's last day the
+                 report's entry leads the plate only where the two stand whole; elsewhere it follows the plate.
+   .td-lamp      the pendant, drawn once, hanging from the top edge (Today's signature)
+   .td-pager     '<' and '>' at the top right: always the pair, each in its own slot, 12 px apart; the one that cannot
+                 act is dimmed
+   .td-hero      the date line, the name, one line
+   .td-dock      the slot: a 64 px bar pinned above the tab bar (52 px iron for a day still ahead; for a day gone by,
+                 the lit bar with the quiet way to log it under its own date 12 px beneath it)
+   .td-week      seven day cells and their letters; .td-say, the one label line under them
+   .dp           the day plate: rows that open in place (.dp-head, .dp-fold, .dp-body, .dp-foot)
+*/
+
+.td-page { overflow-anchor: none; overflow-x: clip; }
+
+/* ---------- the first screen ---------- */
+/* The dock takes 64 (bar) + 36 (the tab bar's own fade, which the bar must clear: it is drawn above the page). */
+.td-page { --dock-bar: 64px; --dock-gap: 36px; --dock-h: calc(var(--dock-bar) + var(--dock-gap)); }
+.td-page[data-dock='none'] { --dock-h: 0px; }
+/* a day still ahead: the slot holds a 52 px secondary, its bottom on the lit bar's line */
+.td-page[data-dock='ahead'] { --dock-bar: 52px; }
+/* a day gone by: the lit 64 px bar, 12 px (two targets never touch: DESIGN section 3), then the 44 px quiet
+   "Log it for ..." with its bottom on the bar's line */
+.td-page[data-dock='past'] { --dock-bar: 120px; }
+/* The first screen reads as one block: the week stands 48 px under the hero and the spare wall falls between the
+   week and the plate, under the lamp's pool. It is as tall as the room above the slot less --peek: the plate's rows
+   (closed; with the week's report entry and its 32 px when it leads) and 12 px clear, so the whole plate stands above
+   the bar with at least 32 px of wall under the week. Where that does not fit (a narrow phone), --peek is its first
+   row and 12 px: the plate's top edge and first row stand above the bar and show that the page goes on, and the rest
+   follows on scroll. Today sets --peek from the rows
+   themselves (useFit in src/screens/Today.tsx); 84 px (one 72 px row) is the first row's, before it has. With no bar
+   in the slot, the plate clears the tab bar's own fade. */
+.td-page { --peek: 84px; }
+.td-first { display: flex; flex-direction: column; padding-bottom: 32px;
+  min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)) - var(--peek));
+  min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)) - var(--peek)); }
+/* The probe is an empty box as tall as the room above the slot: Today measures the hero, the week and the plate's
+   rows against it whenever any of them changes size. */
+.td-probe { position: absolute; width: 0; visibility: hidden; pointer-events: none;
+  min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)));
+  min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap))); }
+/* When the hero and the week need more room than that (a banner on a short screen), the plate keeping 32 px under the
+   week would put its first row half under the bar. It is never cut: it falls behind the bar instead, its top 16 px
+   under the bar's top edge (clear of the bar's rounded corners), and the first screen ends in wall. With no bar in the
+   slot it falls behind the tab bar. Past that, it keeps its 32 px under the week. When the week's last line then
+   stands within 12 px of the bar's fade, the fade waits for the scroll (.td-dock::before), so that line is never dimmed
+   by it at rest. */
+.td-first[data-sink] {
+  min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) + 16px);
+  min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) + 16px); }
+.td-first > .td-low { padding-top: calc(48px - var(--under, 0px)); }
+/* the quiet "Do a different one" is a 44 px target whose words sit in its upper part: the 48 is measured from the
+   words, so the low block gives back the 12 px the target carries below them */
+.td-first > .td-low[data-after='swap'] { --under: 12px; }
+/* content never hides under the bar: the shell already pads for the tab bar plus 24 */
+.td-end { height: calc(var(--dock-h) + 8px); }
+/* A whole plate with nothing after it (useFit sets data-flush): the page ends where the first screen does, 12 px over the
+   bar, so there is no scroll that shows nothing new. An opened row ends there too: its body keeps 16 px under its last
+   line, so the words stand clear of the bar's fade. A note or the week's report after the plate keeps the usual end. */
+@media (max-width: 1023.98px) {
+  .td-page[data-flush] .td-end { height: max(0px, calc(var(--dock-h) - 12px)); }
+}
+@media (min-width: 1024px) {
+  /* desktop: the hero and the week on the left, the plate on the right */
+  .td-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+  .td-cols > .td-body { margin-top: calc(var(--safe-t) + 136px); }
+  .td-first, .td-first[data-sink] { display: block; min-height: 0; padding-bottom: 0; }
+  .td-probe { display: none; }
+  .td-first > .td-low { padding-top: 64px; }
+  .td-end { height: 0; }
+}
+
+/* ---------- the top edge ----------
+   Today has no page title, so no bar collapses at the top. The page passes under a fade instead: the safe area in
+   soot, then 24 px from soot to nothing, the tab bar's own fade turned over. It comes in over the first 24 px of
+   scroll, so at rest the wordmark and the pager stand clear of it; from there whatever rises meets a soft edge, never
+   a bar's hard one. It holds still (chrome); only its opacity follows the scroll, as the page bar's backing does. */
+.td-top { position: fixed; z-index: 20; top: 0; left: 0; right: 0; height: calc(var(--safe-t) + 24px); pointer-events: none;
+  background: linear-gradient(to bottom, var(--soot) 0, var(--soot) var(--safe-t), rgb(13 11 9 / 0.86) calc(var(--safe-t) + 6.72px),
+    rgb(13 11 9 / 0.5) calc(var(--safe-t) + 14.88px), rgb(13 11 9 / 0) 100%);
+  opacity: clamp(0, calc(var(--scroll-y, 0) / 24), 1); }
+@supports (animation-timeline: scroll()) {
+  .td-top { opacity: 0; animation: td-top linear both; animation-timeline: scroll(root block); animation-range: 0px 24px; }
+}
+/* a thousandth short of 1, as the page bar's backing (src/motion/scroll.css explains why) */
+@keyframes td-top { to { opacity: 0.999; } }
+@media (min-width: 1024px) { .td-top { left: 248px; } }
+
+/* ---------- the lamp ----------
+   A pendant seen from a little below: a cord, a cap, a dark enamel shade, its lit mouth, and the light it throws.
+   The light is two soft layers under the rim (a hot halo and a wide cone) laid over the wall's own pool. */
+.td-lamp { position: absolute; z-index: 0; top: 0; left: 50%; width: 64px; margin-left: -32px; pointer-events: none;
+  height: calc(var(--safe-t) + 104px); display: flex; flex-direction: column; align-items: center; --parallax: 0.25; }
+.td-lamp-cord { flex: 1; width: 1.5px; background: rgb(238 233 222 / 0.2); }
+.td-lamp-shade { display: block; flex: none; width: 64px; height: 40px; overflow: visible; }
+.td-lamp-light { position: absolute; left: 50%; top: calc(100% - 10px); width: 0; height: 0; }
+.td-lamp-light > * { position: absolute; left: 0; top: 0; transform: translateX(-50%); }
+/* the hot air just under the mouth */
+.td-lamp-halo { width: 220px; height: 150px; margin-top: -58px;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 212 90 / 0.3) 0%, rgb(255 154 46 / 0.13) 34%, rgb(255 154 46 / 0.04) 62%, rgb(255 154 46 / 0) 100%); }
+/* the cone: widest and faintest at the bottom, where it becomes the wall's pool */
+.td-lamp-cone { width: 520px; height: 420px;
+  background: radial-gradient(50% 100% at 50% 0%, rgb(255 180 70 / 0.16) 0%, rgb(255 154 46 / 0.07) 38%, rgb(255 154 46 / 0) 100%);
+  -webkit-mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg);
+  mask-image: conic-gradient(from 122deg at 50% -34px, transparent 0deg, #000 22deg, #000 94deg, transparent 116deg); }
+/* a session starts: the lamp comes up for `slow`, with the finger */
+.td-lamp-surge { width: 300px; height: 210px; margin-top: -82px; opacity: 0;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 250 240 / 0.34) 0%, rgb(255 212 90 / 0.22) 26%, rgb(255 154 46 / 0.08) 58%, rgb(255 154 46 / 0) 100%);
+  transition: opacity var(--dur-slow) var(--ease-weight); }
+.td-lamp[data-lit] .td-lamp-surge { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .td-lamp-surge { display: none; } }
+
+/* ---------- the hero ---------- */
+.td-hero { position: relative; }
+.td-dateline { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.td-dateline > :first-child { color: var(--bone); }
+/* concrete, not dim: this line stands in the lamp's pool, the brightest wall there is */
+.td-dateline > :nth-child(2) { color: var(--concrete); white-space: nowrap; }
+/* Bodoni's side bearing: the capital lands on the gutter, not 3 px inside it */
+.td-title { margin-left: -0.045em; }
+.td-line { color: var(--concrete); }
+/* a sentence moves to the next line whole */
+.td-line span { display: inline-block; }
+/* in session: two figures, set apart by space */
+.td-live { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--concrete); }
+.td-live b { font-weight: inherit; color: var(--bone); }
+.td-live .is-live { color: var(--amber); }
+/* the quiet control under the hero: 44 px, its words on the gutter */
+.td-swap { margin-left: -12px; }
+
+/* the pager: two 44 px iron rounds, always drawn as the pair (so it reads as paging through days, as Week's does),
+   12 px apart (two targets never closer: DESIGN section 3). The one that cannot act (next on today, previous on day
+   one) is disabled at 40% (DESIGN section 4). */
+.td-pager { display: flex; align-items: center; gap: 12px; }
+.td-pager-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--concrete); }
+.td-pager-btn:disabled { opacity: 0.4; }
+
+/* one line, iron: the day being logged is not today */
+.td-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px 4px 16px; border-radius: var(--r-s); }
+.td-banner > p { font-size: 14px; line-height: 1.3; font-weight: 500; }
+
+/* ---------- the dock: the one slot ---------- */
+/* Soot under the bar and up past its middle (measured from the bar's height), then, in the 40 px above the bar, the page
+   fades out (::before). */
+.td-dock { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); pointer-events: none;
+  padding: 40px 0 var(--dock-gap);
+  background: linear-gradient(to top, var(--soot) 0, var(--soot) calc(var(--dock-gap) + var(--dock-bar) * 0.625), rgb(13 11 9 / 0.86) calc(var(--dock-gap) + var(--dock-bar)),
+    rgb(13 11 9 / 0) calc(var(--dock-gap) + var(--dock-bar))); }
+.td-dock::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 40px; pointer-events: none;
+  background: linear-gradient(to top, rgb(13 11 9 / 0.86) 0, rgb(13 11 9 / 0.5) 18px, rgb(13 11 9 / 0) 100%); }
+/* A first screen whose week ends within 12 px of that fade (the plate sunk behind the bar: both banners on a small
+   phone): at rest nothing scrolls under the bar, so the fade waits, and comes in over the scroll that takes the week's
+   last line 12 px clear of it (--fade-in, in px, set by useFit in Today.tsx). Only its opacity follows the finger. */
+.td-page[data-fade-in] .td-dock::before { opacity: clamp(0, calc(var(--scroll-y, 0) / var(--fade-in, 1)), 1); }
+@supports (animation-timeline: scroll()) {
+  .td-page[data-fade-in] .td-dock::before { opacity: 0; animation: td-dock-fade linear both; animation-timeline: scroll(root block);
+    animation-range: 0px calc(var(--fade-in, 1) * 1px); }
+}
+/* a thousandth short of 1, as the page bar's backing (src/motion/scroll.css explains why) */
+@keyframes td-dock-fade { to { opacity: 0.999; } }
+.td-dock > div { display: grid; }
+/* Two targets in the slot (a day gone by) stand 12 px apart, so a low miss on the bar lands on nothing. The pair
+   stands on solid soot and its box takes every tap it covers: nothing passes through to a row hidden behind the
+   slot. The 12 px is an element of its own that answers a tap with nothing (`swallow` in DayView.tsx), so the
+   browser does not hand the tap to the nearer of the two. */
+.td-pair { pointer-events: auto; }
+.td-pair-gap { height: 12px; }
+.td-dock > div > * { pointer-events: auto; }
+.td-dock .btn { width: 100%; }
+.td-dock.is-static, .td-inline { position: static; padding: 0; background: none; }
+.td-dock.is-static::before, .td-inline::before { display: none; }
+@media (min-width: 1024px) {
+  .td-dock { position: static; padding: 24px 0 0; background: none; }
+  .td-dock::before { display: none; }
+  .td-dock > div { max-width: 28rem; margin: 0; padding: 0; }
+}
+/* done: the bar steps back to a quiet row with one way on */
+.td-done { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 16px; text-align: left; }
+.td-done-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
+.td-done-data { display: flex; gap: 12px; margin-top: 3px; color: var(--concrete); }
+.td-done-link { font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgb(238 233 222 / 0.5); }
+
+/* ---------- the week: seven cells ---------- */
+.td-week { display: flex; justify-content: space-between; }
+.td-day { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 36px; }
+.td-cell { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-s); color: var(--bone); }
+/* planned: a bone outline */
+.td-cell[data-state='planned'] { box-shadow: inset 0 0 0 1.5px rgb(238 233 222 / 0.34); }
+/* rest: a dim dot */
+.td-cell[data-state='rest']::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+/* done: iron that has been worked, with its mark */
+.td-cell[data-state='done'] { background: var(--steel); box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.1); }
+/* missed: a session day gone by with nothing logged. Its outline stays and one 1.5 px stroke in dim strikes it,
+   corner to corner, ending on the outline (never blood: blood is for records and destructive confirms) */
+.td-cell[data-state='missed'] { box-shadow: inset 0 0 0 1.5px rgb(238 233 222 / 0.34); }
+.td-cell[data-state='missed']::before { content: ''; position: absolute; left: 50%; top: 50%; width: 1.5px; height: 41px; margin: -20.5px 0 0 -0.75px;
+  background: var(--dim); transform: rotate(45deg); }
+/* today: the one under the lamp */
+.td-cell[data-today]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--amber); }
+.td-cell[data-today][data-state='planned'] { box-shadow: none; }
+/* the first time the row is shown, the checks are set down one after another */
+.td-cell .ir-fx-stamp { animation-delay: calc(var(--i, 0) * var(--stagger) + var(--dur-fast)); }
+.td-letter { color: var(--dim); line-height: 1; }
+.td-letter[data-today] { color: var(--amber); }
+/* the one line under the week: the streak and what is left, in the text face (the hero's name is the one serif) */
+.td-say { margin-top: 16px; text-wrap: pretty; }
+/* a sentence moves to the next line whole, so the line never ends on an orphan */
+.td-say > span { display: inline-block; }
+
+/* a note under the plate: a glyph and two lines, no surface */
+.td-note { display: flex; gap: 16px; padding: 0 20px; }
+.td-note > svg { flex: none; margin-top: 2px; color: var(--concrete); }
+/* one sentence: the glyph sits on its first line, and a wrap never leaves one word alone */
+.td-note.is-one > svg { margin-top: 0; }
+.td-note.is-one > p { text-wrap: pretty; }
+
+/* the weekly report's entry holds its place (one 64 px row) while its code arrives */
+.td-report-hold { height: 64px; }
+
+/* ---------- the day plate ----------
+   A plate whose rows open in place, with nothing but translate moving. The surface is drawn in pieces so that it
+   can grow without being resized: each piece paints from 16 px above its own top to 16 px short of its bottom,
+   the first piece carries the top corners and the foot (which paints the last 16 px) carries the bottom ones.
+   Opening a row mounts its body at full height at once; the body then slides out from behind its header while
+   everything after it slides down by the same amount, on one clock (useFold in src/components/DayView.tsx). */
+.dp { position: relative; isolation: isolate; }
+.dp-head, .dp-body, .dp-foot { position: relative; }
+.dp-head::before, .dp-body::before, .dp-foot::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -16px; bottom: 15px;
+  background: var(--pit); box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line); pointer-events: none; }
+.dp-head { z-index: 1; margin: 0; }
+/* The first piece and the foot each draw a whole rounded hairline and clip away the edge that meets the next piece.
+   The clip stands 2 px off that hairline, so it cuts through fill, never through the line: on a fractional y a line
+   clipped at its own edge leaves a sliver, a seam across the plate. Each shows 1 px into its neighbour, as the body
+   pieces do, and neither reaches outside the plate. */
+.dp > .dp-head:first-child::before { top: 0; bottom: 12px; border-radius: var(--r-m) var(--r-m) 0 0; box-shadow: inset 0 1px 0 rgb(255 212 90 / 0.07), inset 0 0 0 1px var(--line); clip-path: inset(0 0 3px 0); }
+.dp-foot { height: 0; }
+.dp-foot::before { top: -19px; bottom: 0; border-radius: 0 0 var(--r-m) var(--r-m); box-shadow: inset 0 0 0 1px var(--line); clip-path: inset(3px 0 0 0); }
+/* hairlines between rows, on the row's own padding */
+.dp-head:not(:first-child)::after, .dp-body::after { content: ''; position: absolute; left: 20px; right: 20px; top: 0; height: 1px; background: var(--line); pointer-events: none; }
+
+.dp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 20px; text-align: left; border-radius: var(--r-m); }
+.dp-row-title { display: block; }
+.dp-row-line { display: block; margin-top: 2px; color: var(--concrete); }
+.dp-chev { flex: none; color: var(--dim); transition: transform var(--dur-base) var(--ease-weight); }
+.dp-row[aria-expanded='true'] .dp-chev { transform: rotate(180deg); }
+
+/* the fold: clipped only while it moves. It reaches 16 px up under its header, where its surface begins. */
+.dp-fold { position: relative; margin-top: -16px; padding-top: 16px; pointer-events: none; }
+.dp-fold[data-moving] { overflow: hidden; overflow: clip; }
+.dp-body { pointer-events: auto; padding-bottom: 16px; }
+
+/* rows inside a body */
+.dp-list { padding: 4px 8px 0; }
+.dp-li { position: relative; }
+.dp-li + .dp-li::before { content: ''; position: absolute; left: 52px; right: 12px; top: 0; height: 1px; background: var(--line); }
+/* a superset's two rows are one unit: nothing between them */
+.dp-li.is-joined::before { display: none; }
+.dp-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 10px 12px; border-radius: var(--r-s); text-align: left; }
+.dp-item > svg:first-child { flex: none; width: 24px; margin-right: 4px; color: var(--concrete); }
+.dp-item-name { display: block; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; color: var(--bone); }
+.dp-item-name > .t-data-s { margin-right: 8px; color: var(--concrete); }
+.dp-item-data { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; color: var(--concrete); }
+.dp-item-more { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; color: var(--dim); }
+.dp-legend { padding: 12px 12px 0 60px; color: var(--dim); }
+/* an open list's place while its page arrives (DayView.tsx, ListHold): the same rows, quiet, at the list's height */
+.dp-hold { overflow: hidden; overflow: clip; }
+.dp-hold .dp-item { pointer-events: none; }
+.dp-hold-glyph { flex: none; width: 24px; height: 24px; margin-right: 4px; }
+.dp-hold-words { display: grid; flex: 1; gap: 10px; }
+.dp .skeleton { background: var(--iron); border-radius: var(--r-s); }
+.dp-hold-name { width: 62%; height: 14px; }
+.dp-hold-data { width: 44%; height: 11px; }
+
+/* a habit: the mark, the words, the target */
+.dp-check { position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 0; border-radius: 50%;
+  color: var(--ink); box-shadow: inset 0 0 0 1.5px rgb(238 233 222 / 0.34); }
+.dp-check > svg { opacity: 0; scale: 0.6; transition: opacity var(--dur-instant) linear, scale var(--dur-fast) var(--ease-weight); }
+[aria-checked='true'] > .dp-check { background: var(--bone); box-shadow: none; }
+[aria-checked='true'] > .dp-check > svg { opacity: 1; scale: 1; }
+/* the habits ring's place while its page arrives (Habits.tsx): the ring's own size, so nothing moves when it comes */
+.dp-ring-hold { flex: none; width: 40px; height: 40px; }
+.dp-habit-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; color: var(--concrete); }
+.dp-habit-side > :nth-child(2) { color: var(--dim); }
+
+/* ---------- the week's other sessions (in the sheet) ---------- */
+.td-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 16px; border-radius: var(--r-m); text-align: left; }
+.td-pick + .td-pick { margin-top: 8px; }
+.td-pick[aria-checked='true'] { background: var(--bone); color: var(--ink); box-shadow: none; }
+.td-pick[aria-checked='true'] .td-pick-line { color: rgb(var(--ink-faded-rgb)); }
+.td-pick:disabled { opacity: 0.4; }
+.td-pick-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
+.td-pick-line { display: block; margin-top: 2px; color: var(--concrete); }
+.td-pick-state { flex: none; display: inline-flex; align-items: center; gap: 6px; }

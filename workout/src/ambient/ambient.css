@@ -1,0 +1,9 @@
+/* The wall without WebGL (src/ambient/index.ts): a rendered still of each scene over the .backdrop gradient.
+   A route change cross-fades over the same 900 ms the live wall takes to ease; a rest dims it. */
+.wall-still { position: fixed; inset: 0; z-index: 0; pointer-events: none; transition: opacity var(--dur-cinematic) var(--ease-weight); }
+.wall-still > div { position: absolute; inset: 0; background-size: cover; background-position: 50% 0; background-repeat: no-repeat; }
+.wall-still > .is-in { animation: wall-still-in var(--dur-cinematic) var(--ease-weight) both; }
+@keyframes wall-still-in { from { opacity: 0; } }
+/* the stills are drawn for a phone held upright; a wide window keeps the plain pool of light */
+@media (min-aspect-ratio: 3/4) { .wall-still { display: none; } }
+@media (prefers-reduced-motion: reduce) { .wall-still { transition: none; } .wall-still > .is-in { animation: none; } }
