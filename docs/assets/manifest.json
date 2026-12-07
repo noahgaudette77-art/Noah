@@ -1310,6 +1310,517 @@
       "prompt": "An extremely slow, perfectly steady dolly push-in straight down the empty marble corridor toward the thin red light at the end. Smooth, no shake, no cuts. The fluorescent light hums and dims very slightly once, then holds. Faint haze drifts. No people appear. Nothing else moves.",
       "file": "assets/coldopen/push.mp4",
       "updated": "2026-12-03"
+    },
+    "snd-ui-tick": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single tiny machined steel ratchet tick, one precise click of a fine watch-grade mechanism, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.1,
+      "credits": 20,
+      "file": "assets/audio/ui-tick.mp3",
+      "updated": "2026-12-04",
+      "bytes": 1612,
+      "lufs": -70,
+      "truePeak": -5.7,
+      "pickedTake": 3,
+      "status": "done"
+    },
+    "snd-ui-press": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single soft low thud, a thumb pressing a dense rubber pad onto cast iron, muffled and heavy, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.13,
+      "credits": 20,
+      "file": "assets/audio/ui-press.mp3",
+      "updated": "2026-12-04",
+      "bytes": 1925,
+      "lufs": -70,
+      "truePeak": -4.4,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-toggle-on": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A small precision metal toggle switch flipped on, one crisp solid click-clack, slightly higher pitched, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.16,
+      "credits": 20,
+      "file": "assets/audio/ui-toggle-on.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2239,
+      "lufs": -70,
+      "truePeak": -6.3,
+      "pickedTake": 3,
+      "status": "done"
+    },
+    "snd-ui-toggle-off": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A small precision metal toggle switch flipped off, one crisp solid click-clack, slightly lower pitched and duller, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.16,
+      "credits": 20,
+      "file": "assets/audio/ui-toggle-off.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2239,
+      "lufs": -70,
+      "truePeak": -5.7,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-nav": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A very short dry blade whisper, a thin airy slice of a knife edge cutting once through the air, not a whoosh, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.16,
+      "credits": 20,
+      "file": "assets/audio/ui-nav.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2239,
+      "lufs": -70,
+      "truePeak": -6,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-sheet": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Heavy felt cloth sliding across a polished wooden table, one short soft dry rub, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.21,
+      "credits": 20,
+      "file": "assets/audio/ui-sheet.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2866,
+      "lufs": -70,
+      "truePeak": -6.1,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-error": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single dull knock of a knuckle on thick solid wood, muffled, one knock only, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.26,
+      "credits": 20,
+      "file": "assets/audio/ui-error.mp3",
+      "updated": "2026-12-04",
+      "bytes": 3493,
+      "lufs": -70,
+      "truePeak": -6.3,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-set-logged": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A rubber stamp landing hard on a thick stack of paper, one firm muffled thud with a faint short ring of an iron plate beneath it, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.29,
+      "credits": 20,
+      "file": "assets/audio/set-logged.mp3",
+      "updated": "2026-12-04",
+      "bytes": 3806,
+      "lufs": -70,
+      "truePeak": -4.3,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-rest-tick": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single quiet tick of a wooden mechanical metronome, a small hollow wood click, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.13,
+      "credits": 20,
+      "file": "assets/audio/rest-tick.mp3",
+      "updated": "2026-12-04",
+      "bytes": 1925,
+      "lufs": -70,
+      "truePeak": -6.3,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-rest-done": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "One low bell struck once on iron, a deep dark clang with a short natural decay, single strike, dry, close-miked, no reverb tail, no music, no voice",
+      "seconds": 0.63,
+      "credits": 40,
+      "file": "assets/audio/rest-done.mp3",
+      "updated": "2026-12-04",
+      "bytes": 7881,
+      "lufs": -18,
+      "truePeak": -2.4,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-pr-sting": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A restrained dark sting: one low soft piano note under a single struck anvil shimmer with fading metallic overtones, no melody, no reverb wash, understated, no voice",
+      "seconds": 1.23,
+      "credits": 60,
+      "file": "assets/audio/pr-sting.mp3",
+      "updated": "2026-12-04",
+      "bytes": 15091,
+      "lufs": -18,
+      "truePeak": -2.5,
+      "pickedTake": 3,
+      "status": "done"
+    },
+    "snd-session-start": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A heavy industrial lamp switch thrown with a solid clunk, then a low electrical hum rising in pitch and volume, dry, close-miked, no reverb, no music, no voice",
+      "seconds": 0.94,
+      "credits": 48,
+      "file": "assets/audio/session-start.mp3",
+      "updated": "2026-12-04",
+      "bytes": 11643,
+      "lufs": -23.7,
+      "truePeak": -1.9,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-session-complete": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Two low soft piano notes played one after the other, the second resolving downward, dark and restrained, dry, no reverb wash, no melody beyond the two notes, no voice",
+      "seconds": 1.54,
+      "credits": 80,
+      "file": "assets/audio/session-complete.mp3",
+      "updated": "2026-12-04",
+      "bytes": 18853,
+      "lufs": -18,
+      "truePeak": -2.4,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-lamp-on": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "An old tungsten filament lamp switching on: a small filament tick, then a quiet low electrical hum, dry, close-miked, no reverb, no music, no voice",
+      "seconds": 0.73,
+      "credits": 40,
+      "file": "assets/audio/lamp-on.mp3",
+      "updated": "2026-12-04",
+      "bytes": 9135,
+      "lufs": -22.1,
+      "truePeak": -1.8,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-room-tone": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Room tone of an empty sub-basement: soft steady ventilation airflow and a distant low machine hum, very quiet, perfectly steady, no discrete events, no taps, no clicks, no voices, no music",
+      "seconds": 20.24,
+      "credits": 1200,
+      "file": "assets/audio/room-tone.mp3",
+      "updated": "2026-12-04",
+      "bytes": 202798,
+      "lufs": -28,
+      "truePeak": -10.8,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "iron-steel-brushed": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/steel-brushed.webp",
+      "bytes": 19956,
+      "quality": 96,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-paper-bone": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/paper-bone.webp",
+      "bytes": 87986,
+      "quality": "lossless",
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-concrete-fine": {
+      "tool": "Poly Haven (CC0) + sharp",
+      "source": "https://polyhaven.com/a/hangar_concrete_floor",
+      "name": "Hangar Concrete Floor",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "license": "CC0",
+      "file": "assets/iron/concrete-fine.webp",
+      "bytes": 38874,
+      "quality": 96,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-dust": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/dust.webp",
+      "bytes": 5414,
+      "quality": 90,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-ink-1": {
+      "takes": 2,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "White ink sinking through still, clear water: a soft vertical plume in the centre of the frame, narrow at the top and billowing wider toward the bottom in layered rolling folds, with thin translucent veils and fine threads trailing off its sides. It stays clear of the left, right and bottom edges. High-speed macro studio photograph. Pure black background, the frame is mostly empty black. Dense white ink in the core thinning to translucent smoky veils and hair-fine wisps at the edges, real fluid turbulence, soft and silky, lit from the side. Abstract, irregular and asymmetrical: not a flower, not a creature, no ring, no disc, no sphere, no bubble, no splash. Monochrome: white ink on black only. No glass, no container, no pipette, no text.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50253/nOm2o_ddfj1t1ANiJWP0t_IihAuZZC.png",
+      "cost": 0.06,
+      "file": "assets/iron/ink-1.webp",
+      "bytes": 45306,
+      "quality": 82,
+      "post": "greyscale, luminance to alpha, blood ramp #4A0006 to #B3121B (sharp)"
+    },
+    "iron-ink-2": {
+      "takes": 1,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "A cloud of white ink spreading sideways through still, clear water: a low, wide, drifting bloom with layered folds and long thin wisps trailing to the right. High-speed macro studio photograph. Pure black background, the frame is mostly empty black. Dense white ink in the core thinning to translucent smoky veils and hair-fine wisps at the edges, real fluid turbulence, soft and silky, lit from the side. The ink sits in the centre and never touches the edges of the frame. Monochrome: white ink on black only. No glass, no container, no pipette, no bubbles, no text.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50248/TWsqJVSOe17NiYWlokasv_Gep2sZLi.png",
+      "cost": 0.048,
+      "file": "assets/iron/ink-2.webp",
+      "bytes": 54370,
+      "quality": 82,
+      "post": "greyscale, luminance to alpha, blood ramp #4A0006 to #B3121B (sharp)"
+    },
+    "iron-ink-3": {
+      "takes": 2,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "A soft, roughly round cloud of white ink hanging in still, clear water like a puff of smoke: billowing layered folds, edges dissolving into thin translucent veils and a few fine drifting threads. The cloud sits in the centre and never touches the edges of the frame. High-speed macro studio photograph. Pure black background, the frame is mostly empty black. Dense white ink in the core thinning to translucent smoky veils and hair-fine wisps at the edges, real fluid turbulence, soft and silky, lit from the side. Abstract, irregular and asymmetrical: not a flower, not a creature, no ring, no disc, no sphere, no bubble, no splash. Monochrome: white ink on black only. No glass, no container, no pipette, no text.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50256/FXQD59PogVm30k99XFTo-_PGH2IWbf.png",
+      "cost": 0.048,
+      "file": "assets/iron/ink-3.webp",
+      "bytes": 44646,
+      "quality": 82,
+      "post": "greyscale, luminance to alpha, blood ramp #4A0006 to #B3121B (sharp)"
+    },
+    "iron-leak-red": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/leak-red.webp",
+      "bytes": 56888,
+      "quality": 72,
+      "cost": "free",
+      "updated": "2026-12-05"
+    },
+    "iron-loop-embers": {
+      "tool": "procedural (node frames, ffmpeg)",
+      "files": [
+        "assets/iron/loop-embers.mp4",
+        "assets/iron/loop-embers.webm",
+        "assets/iron/loop-embers.webp"
+      ],
+      "mp4": 101032,
+      "webm": 49181,
+      "poster": 2108,
+      "frames": 180,
+      "fps": 30,
+      "secs": 6,
+      "size": "540x960",
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-loop-leak": {
+      "tool": "procedural (node frames, ffmpeg)",
+      "files": [
+        "assets/iron/loop-leak.mp4",
+        "assets/iron/loop-leak.webm",
+        "assets/iron/loop-leak.webp"
+      ],
+      "mp4": 489416,
+      "webm": 213834,
+      "poster": 2738,
+      "frames": 144,
+      "fps": 24,
+      "secs": 6,
+      "size": "540x960",
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-env-room": {
+      "tool": "Poly Haven (CC0), graded",
+      "source": "concrete_tunnel",
+      "name": "Concrete Tunnel",
+      "authors": [
+        "Greg Zaal"
+      ],
+      "url": "https://polyhaven.com/a/concrete_tunnel",
+      "license": "CC0",
+      "file": "assets/objects/env-room.webp",
+      "bytes": 68712,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-medal-iron": {
+      "takes": 2,
+      "tool": "built by tools/gen-objects.mjs: lathe-turned mesh, procedural PBR metal (no API)",
+      "prompt": "A blank cast-iron medallion shaped like a large coin: a flat round disc 80 mm in diameter and only 7 mm thick. Around the edge runs a broad, flat raised border ring 9 mm wide; inside it the centre is a smooth, flat, slightly sunken plain field. One crisp right-angled step between border and field, a small chamfer on the outer edge. Both sides the same. Completely blank: no emblem, no figure, no star, no wreath, no lettering, no numbers, no ribbon, no loop, no hole. Dark graphite-grey cast iron with a fine even sand-cast grain, slightly brighter worn metal on the border. Precision-machined, perfectly circular, sharp clean edges, single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 2,
+      "taskId": "4a3014da-c564-4549-b609-99deccbc3b9d",
+      "credits": 50,
+      "creditsTotal": 80,
+      "file": "assets/objects/medal-iron.glb",
+      "bytes": 155004,
+      "triangles": 17468,
+      "cost": "free"
+    },
+    "iron-lamp-still": {
+      "takes": 1,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "Cinematic 35mm film still, vertical frame, shot at night, very dark and low-key, deliberately underexposed. A bare cast-concrete sub-basement room. One black enamel industrial pendant lamp hangs on a plain black cord in the upper third of the frame, perfectly centred. It throws a single narrow cone of warm amber tungsten light straight down through faintly hazy air; fine dust motes hang in the cone; a small soft pool of amber light on the bare concrete floor. Everything outside the cone falls away into near-black warm shadow; the far concrete wall is only just visible. Locked-off symmetrical composition, eye level, deep blacks, fine film grain, no lens flare. Only amber light and black shadow, no other colours. Empty room: no people, no furniture, no equipment, no windows, no doors, no text, no signs, no logos.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50277/Lbp3dEWgIXlyZcjIHOcaw_9Xk1bYZY.png",
+      "cost": 0.06
+    },
+    "iron-loop-lamp": {
+      "takes": 1,
+      "tool": "fal.ai kling/v4/image-to-video",
+      "prompt": "Locked-off static camera on a tripod, no camera movement, no zoom. Fine dust motes drift very slowly through the cone of amber light. The lamp hangs perfectly still. The light stays steady. Nothing else moves. No people appear.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50288/OWiyVPjJU05KzL_216355_output.mp4",
+      "cost": 0.048,
+      "from": "iron-lamp-still",
+      "files": [
+        "assets/iron/loop-lamp.mp4",
+        "assets/iron/loop-lamp.webm",
+        "assets/iron/loop-lamp.webp"
+      ],
+      "mp4": 816345,
+      "webm": 637138,
+      "poster": 16012,
+      "secs": 5.04,
+      "post": "ffmpeg: 1 s tail-into-head dissolve, amber gradient map at 78%"
+    },
+    "obj-seal": {
+      "takes": 1,
+      "tool": "Tripo3D text_to_model",
+      "prompt": "A round pressed wax seal in deep blood-red sealing wax: a thick disc 50 mm wide with a soft, slightly irregular bulging outer lip where the molten wax squeezed out, and a crisp circular stamped centre made of one plain raised ring around a smooth flat blank middle. No emblem, no letter, no monogram, no figure, no pattern, no text. Glossy dark crimson wax, one colour, lying flat, single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 1,
+      "taskId": "dc0781aa-b5a8-4fbf-8bc5-b089ef890618",
+      "credits": 30,
+      "creditsTotal": 30,
+      "file": "assets/objects/seal.glb",
+      "bytes": 149168,
+      "triangles": 29403
+    },
+    "obj-render-dumbbell": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/props/prop-dumbbell.glb",
+      "files": [],
+      "cost": "free",
+      "updated": "2026-12-04",
+      "status": "rejected",
+      "note": "props/prop-dumbbell.glb does not pass as a product photograph (as textured: a molten orange rock; in plain cast iron: lumpy heads, a bent handle). Renders deleted."
+    },
+    "obj-render-medal-iron": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
+      "source": "assets/objects/medal-iron.glb",
+      "files": [
+        "assets/objects/renders/medal-iron.webp",
+        "assets/objects/renders/medal-iron@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-05",
+      "note": "lamp straight overhead, satin metal, a blood enamel ring; depitted, no grade; no turntable"
+    },
+    "obj-trophy": {
+      "takes": 2,
+      "tool": "built by tools/gen-objects.mjs: turned cup on a milled plinth, plain PBR steel; the two Tripo takes were rejected (no API)",
+      "prompt": "A squat brutalist trophy cup machined from solid blackened steel: a short, wide, straight-sided cylindrical cup with thick walls and a flat rim, no handles, on a short thick round stem, standing on a heavy square plinth block of two stacked steps. Monolithic, blocky, architectural. Perfectly flat smooth faces, crisp chamfered edges, exact right angles, CNC-milled precision, hard-surface model. Completely plain: no engraving, no plaque, no text, no emblem, no ornament, no rivets, no dents. Smooth satin dark graphite-grey metal. Single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 2,
+      "taskId": "b754c29e-296c-43b2-adee-31c4f7ef9967",
+      "credits": 30,
+      "creditsTotal": 60,
+      "file": "assets/objects/trophy.glb",
+      "bytes": 13892,
+      "triangles": 3958
+    },
+    "obj-render-seal": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/objects/seal.glb",
+      "files": [
+        "assets/objects/renders/seal.webp",
+        "assets/objects/renders/seal@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-04",
+      "note": "no turntable: a seal is pressed, not turned (the N/G12 slash is pressed into it by the app and the share cards)"
+    },
+    "obj-blade": {
+      "takes": 1,
+      "tool": "built by tools/gen-objects.mjs: ground bar, honed bevel and grip, plain PBR steel; the Tripo take was rejected (no API)",
+      "prompt": "A long straight-edged steel blade like the knife of a guillotine paper cutter or a straight razor: a flat rectangular bar of cold brushed steel 300 mm long and 40 mm wide, one long edge ground to a perfectly straight bevelled cutting edge, a square tip, and a short plain straight handle in matte black at one end. Minimal, exact, industrial, clinical. No curve, no serrations, no guard, no text, no logo, no engraving. Hard-surface precision, sharp flat planes, single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 1,
+      "taskId": "47718296-a0cb-4df3-9513-db7e1c6cb407",
+      "credits": 30,
+      "creditsTotal": 30,
+      "file": "assets/objects/blade.glb",
+      "bytes": 5224,
+      "triangles": 76
+    },
+    "obj-render-trophy": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/objects/trophy.glb",
+      "files": [
+        "assets/objects/renders/trophy.webp",
+        "assets/objects/renders/trophy@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-render-blade": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/objects/blade.glb",
+      "files": [
+        "assets/objects/renders/blade.webp",
+        "assets/objects/renders/blade@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-medal-brass": {
+      "status": "done",
+      "tool": "built by tools/gen-objects.mjs: lathe-turned mesh, procedural PBR metal (no API)",
+      "file": "assets/objects/medal-brass.glb",
+      "bytes": 157736,
+      "triangles": 17468,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-render-medal-brass": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
+      "source": "assets/objects/medal-brass.glb",
+      "files": [
+        "assets/objects/renders/medal-brass.webp",
+        "assets/objects/renders/medal-brass@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-05",
+      "note": "lamp straight overhead, satin metal, a blood enamel ring; graded to matte brass with the lamp's falloff, depitted; no turntable"
+    },
+    "obj-render-medal-iron-plain": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
+      "source": "assets/objects/medal-iron.glb",
+      "files": [
+        "assets/objects/renders/medal-iron-plain.webp",
+        "assets/objects/renders/medal-iron-plain@512.webp"
+      ],
+      "note": "the unearned medal: the iron blank with no enamel, lamp straight overhead, satin metal; depitted, graded unlit as a solid disc (55% of its light at the top, 30% down the lower rim, towards soot)",
+      "cost": "free",
+      "updated": "2026-12-07"
     }
   },
   "note": "Written by tools/*.mjs. Paths are relative to public/."
