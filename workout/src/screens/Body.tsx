@@ -5,8 +5,9 @@
 // measurements ledger, the lifts and the records wall.
 //
 // Each fact once, where it is read: the header line is the goal alone; the start is said where it is read against
-// (the change's label and the chart's guide). The chart's resting tag is off (progress.css). The ledger lists every
-// entry, the report's own reading marked Latest, so every weigh-in has its row and its Edit.
+// (the change's label and the chart's guide). The chart's tag shows only under a finger (progress.css), and the figure
+// holds today's reading meanwhile. The ledger lists every entry, the report's own reading marked Latest, so every
+// weigh-in has its row and its Edit.
 //
 // The first render is the report alone, because it is on the critical path of every tab tap. The sections under
 // it mount once the page is on stage, one at each idle moment, behind a block as tall as they last stood. A step
@@ -18,22 +19,23 @@
 // into that day's entry and never fills a measure from a default or another day. `remove` deletes one day.
 // Layout lives in ./progress.css.
 import { type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { WeightChart } from '../charts/WeightChart';
 import { Spark } from '../charts/Spark';
 import { Icon } from '../components/Icon';
 import { type Lift, RecordsWall, liftBook } from '../components/RecordsWall';
 import { ScaleDial } from '../components/ScaleDial';
 import { PageHeader } from '../components/Shell';
-import { Button, Sheet } from '../components/ui';
+import { Button, SetText, Sheet } from '../components/ui';
 import { META } from '../data/program';
 import type { BodyEntry, SessionLog } from '../data/types';
 import { navigate } from '../lib/router';
 import { sound } from '../lib/sound';
-import { setText } from '../lib/summaryCard';
 import { today } from '../lib/today';
 import { avg7 } from '../logic/body';
 import { diffDays, fmtLong, fmtShort, weekday } from '../logic/dates';
-import { e1rm } from '../logic/motivation';
+import { e1rm, planFor, weekLeft } from '../logic/motivation';
+import { featuredDay, strengthDays } from '../logic/schedule';
 import { setState, useStore } from '../logic/store';
 import { Odometer } from '../motion/Odometer';
 import { haptic } from '../motion/haptics';
@@ -127,33 +129,60 @@ function paceLine(r: WeightRead): ReactNode {
 /** an instruction is read whole: its words never part at the end of a line */
 const KEEP = (s: string) => s.replace(/ /g, '\u00a0');
 
+/** the plot's height as last read: a page built again (after a session takes the pages down) draws at once at it */
+let plotRead = 0;
+
 /**
- * The plot's height: what the first screen has left once everything above it, the range control and the action
- * have theirs, so the action never covers the chart's own controls. `under` is what stands between the plot and
- * the tab bar. Measured when the report is laid out (the sentence above wraps), on a resize, when the header grows
- * (the offline line) and when what stands above the plot changes (`key`); never on every render, so a scrub or a
- * rolling figure never forces a layout.
+ * The chart at the height the first screen leaves it: the room from the plot's top down to the tab bar (and the
+ * session bar while one runs), less what stands under the plot (`under`: the range control, then the action), so the
+ * action never covers the chart's own controls. The room is a probe (.pg-probe, progress.css): a fixed box as tall as
+ * the screen above those bars.
+ *
+ * It is read in a ResizeObserver's reports, which come after the browser's own layout and before the frame is painted,
+ * so the page is never laid out for it, and only when something that decides the height has changed size: the screen
+ * (the probe), the header (the offline line) and everything above the plot (`above`: the sentence wraps, a change
+ * appears). A page kept off screen is never laid out, so it is never reported and nothing is read there; a page
+ * prepared for its cut is laid out exactly where it will stand, and is read there, so the cut opens on the chart at
+ * its height. Until the first reading the plot keeps the height it was last read at (264 the first time). A reading
+ * that changes it is drawn in a task of its own while the page is still being prepared (unseen, before its cut), and
+ * in the same frame once it is on screen (flushSync), so the chart is never seen at the old height. Only the chart
+ * renders again: a scrub, a rolling figure or a range change never reads anything.
  */
-function usePlotHeight(at: RefObject<HTMLElement>, under: number, key: string) {
-  const [h, setH] = useState(264);
+function Plot({ above, under, body, today: t, days: span }: { above: RefObject<HTMLElement>; under: number; body: BodyEntry[]; today: string; days: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLElement>(null);
+  const [h, setH] = useState(() => plotRead || 264);
+  const drawn = useRef(h);
+  drawn.current = h;
+  const on = useOnStage();
+  const seen = useRef(on);
+  seen.current = on;
   useLayoutEffect(() => {
-    const pick = () => {
-      const el = at.current;
-      if (!el) return;
-      if (window.innerWidth >= 1024) { setH(320); return; }
-      // the tab bar's top edge (with the session bar on it, when one is running), or the screen's foot without one
-      const bar = document.querySelector('nav[data-cut-hold="tabbar"]')?.getBoundingClientRect();
-      const floor = bar && bar.height > 0 ? bar.top : window.innerHeight;
-      setH(Math.round(Math.max(160, Math.min(360, floor - el.getBoundingClientRect().top - under))));
-    };
-    pick();
-    window.addEventListener('resize', pick);
-    const head = at.current?.closest('.pg')?.querySelector('.page-header');
-    const ro = head && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(pick) : null;
-    if (head) ro?.observe(head);
-    return () => { window.removeEventListener('resize', pick); ro?.disconnect(); };
-  }, [under, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return h;
+    const el = box.current, room = probe.current, top = above.current;
+    if (!el || !room || !top || typeof ResizeObserver === 'undefined') return;
+    const head = el.closest('.pg')?.querySelector<HTMLElement>(':scope > .page-header');
+    const ro = new ResizeObserver(() => {
+      const floor = room.getBoundingClientRect().height;
+      // nothing to read against: the page has no box
+      if (!(floor > 0)) return;
+      // the plot's top as the first screen has it: scrolled to the top, whatever the page on screen is scrolled to
+      const v = window.innerWidth >= 1024 ? 320 : Math.round(Math.max(160, Math.min(360, floor - (el.getBoundingClientRect().top + window.scrollY) - under)));
+      plotRead = v;
+      if (v === drawn.current) return;
+      drawn.current = v;
+      if (seen.current) flushSync(() => setH(v)); else setH(v);
+    });
+    for (const n of [room, top, head]) if (n) ro.observe(n);
+    return () => ro.disconnect();
+  }, [under]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the chart is the one heavy thing here: it is built again only when its data, its range or its height change
+  const chart = useMemo(() => <WeightChart body={body} today={t} days={span} height={h} />, [body, t, span, h]);
+  return (
+    <div ref={box} className="pg-plot">
+      <i ref={probe} className="pg-probe" aria-hidden="true" />
+      {chart}
+    </div>
+  );
 }
 
 /** The segmented control (DESIGN.md section 4): an iron track, the choice on a bone thumb that slides. */
@@ -179,7 +208,8 @@ function Seg<K extends string>({ label, options, value, onChange, className = ''
 
 // ---------------------------------------------------------------------------------------------------------------
 // The report: the figure, what changed, one sentence, the chart and its range, and the page's one action.
-// A finger on the chart puts the reading under it in the figure's place; letting go puts the latest back.
+// The figure is today's reading and holds still while a finger scrubs the chart: the reading under the finger is
+// said once, in the chart's own tag above its point (taste board row 22), never by rolling the figure.
 // ---------------------------------------------------------------------------------------------------------------
 
 interface ReportProps {
@@ -196,8 +226,7 @@ const Report = memo(function Report({ body, today: t, live, inline, onOpen }: Re
   // the window opens on four weeks, with or without a reading, so the control never jumps when the first one lands;
   // a log older than that opens on twelve, so it reads as a line and not a smudge
   const [range, setRange] = useState<Range>(() => { const f = weighIns(body)[0]; return !f || diffDays(t, f.date) < 28 ? '4W' : '12W'; });
-  const [scrub, setScrub] = useState<BodyEntry | null>(null);
-  const plotAt = useRef<HTMLDivElement>(null);
+  const above = useRef<HTMLDivElement>(null);
 
   const span = RANGES.find((r) => r.k === range)!.days;
   // one reading of the log for the figure, the change and the sentence
@@ -205,55 +234,54 @@ const Report = memo(function Report({ body, today: t, live, inline, onOpen }: Re
   const latest = read?.latest;
   const change = read?.change ?? null;
   const toGoal = latest && latest.weight > META.goal.weightLb ? +(latest.weight - META.goal.weightLb).toFixed(1) : null;
-  const shown = scrub ?? latest;
   const doneToday = body.some((b) => b.date === t && b.weight != null);
-  // under the plot: the range control (62), then the pinned bar with its fade (140), or the action in the page (128)
-  const plot = usePlotHeight(plotAt, inline ? 190 : 200, `${!!read}|${change != null}|${toGoal != null}|${read?.perWeek}|${read?.verdict}|${read?.daysLeft}`);
-  // the chart is the one heavy thing here: a scrub (which moves the figure) must not build it again
-  const chart = useMemo(() => <WeightChart body={body} today={t} days={span} height={plot} onScrub={setScrub} />, [body, t, span, plot]);
   const direction = change == null || change === 0 ? '' : change < 0 ? 'Down ' : 'Up ';
 
   return (
     <section className="pg-first" aria-label="Weight">
-      {/* the number first */}
-      <div className="pg-now">
-        {shown ? (<>
-          <p className="pg-fig">
-            <Odometer className="t-numeral-2" value={shown.weight!} decimals={1} id="progress-weight-now" />
-            <span className="t-label">lb</span>
-          </p>
-          <p className="pg-date t-label">{shown.date === t ? 'Today' : fmtShort(shown.date)}</p>
-        </>) : (
-          // no reading yet: the one line stands in the figure's slot, at its height
-          <p className="pg-empty t-body">No weigh-ins yet. Log the first one.</p>
-        )}
-      </div>
-      {/* then what changed: only what can be worked out. The word says which way, the colour whether it is good. */}
-      {(change != null || toGoal != null) && (
-        <div className="pg-stats">
-          {change != null && (
-            <div className="pg-stat">
-              <p className="t-label">{direction}{direction ? 'since' : 'Since'} {fmtShort(read!.first.date)}</p>
-              <p className={`pg-stat-fig ${change < 0 ? 'is-good' : change > 0 ? 'is-bad' : ''}`}>
-                <Odometer className="t-numeral-3" value={Math.abs(change)} decimals={1} id="progress-since" delay={beat(1)} />
-                <span className="t-label">lb</span>
-              </p>
-            </div>
-          )}
-          {toGoal != null && (
-            <div className="pg-stat">
-              <p className="t-label">To goal</p>
-              <p className="pg-stat-fig">
-                <Odometer className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" delay={beat(2)} />
-                <span className="t-label">lb</span>
-              </p>
-            </div>
+      {/* everything above the plot, in one box: when it changes size, the plot's height is read again */}
+      <div ref={above}>
+        {/* the number first */}
+        <div className="pg-now">
+          {latest ? (<>
+            <p className="pg-fig">
+              <Odometer className="t-numeral-2" value={latest.weight} decimals={1} id="progress-weight-now" />
+              <span className="t-label">lb</span>
+            </p>
+            <p className="pg-date t-label">{latest.date === t ? 'Today' : fmtShort(latest.date)}</p>
+          </>) : (
+            // no reading yet: the one line stands in the figure's slot, at its height
+            <p className="pg-empty t-body">No weigh-ins yet. Log the first one.</p>
           )}
         </div>
-      )}
-      {/* one sentence, then the picture */}
-      {read && <p className="t-body pg-read">{paceLine(read)}</p>}
-      <div ref={plotAt} className="pg-plot">{chart}</div>
+        {/* then what changed: only what can be worked out. The word says which way, the colour whether it is good. */}
+        {(change != null || toGoal != null) && (
+          <div className="pg-stats">
+            {change != null && (
+              <div className="pg-stat">
+                <p className="t-label">{direction}{direction ? 'since' : 'Since'} {fmtShort(read!.first.date)}</p>
+                <p className={`pg-stat-fig ${change < 0 ? 'is-good' : change > 0 ? 'is-bad' : ''}`}>
+                  <Odometer className="t-numeral-3" value={Math.abs(change)} decimals={1} id="progress-since" delay={beat(1)} />
+                  <span className="t-label">lb</span>
+                </p>
+              </div>
+            )}
+            {toGoal != null && (
+              <div className="pg-stat">
+                <p className="t-label">To goal</p>
+                <p className="pg-stat-fig">
+                  <Odometer className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" delay={beat(2)} />
+                  <span className="t-label">lb</span>
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+        {/* one sentence, then the picture */}
+        {read && <p className="t-body pg-read">{paceLine(read)}</p>}
+      </div>
+      {/* under the plot: the range control (62), then the pinned bar with its fade (140), or the action in the page (128) */}
+      <Plot above={above} under={inline ? 190 : 200} body={body} today={t} days={span} />
       <Seg className="pg-range" label="Chart range" options={RANGES.map((r) => r.k)} value={range} onChange={setRange} />
       {/* the page's one action, in the slot */}
       <div className="pg-dock">
@@ -345,6 +373,25 @@ function Ledger({ body, lead, onEdit }: { body: BodyEntry[]; lead: string | null
 /** sessions before a trend says anything: under three, the slot stays empty */
 const TREND_FROM = 3;
 
+/**
+ * What stands in a lift's trend slot: the rule its own page puts beside the estimate (estimateAside in
+ * ExerciseDetail.tsx; kept to the same test so the row and the page never disagree). A line once it can show a
+ * change, three different values or more; before that it is said, in the label style: "Same as Nov 30" when the latest
+ * session matched the best, "Up 5 lb on Dec 14" when the latest session raised it, otherwise since when the best has
+ * stood. Values are compared as the figure reads them, in whole pounds (or reps), oldest first.
+ */
+export function trendAside(points: readonly { date: string; v: number }[], unit: 'lb' | 'reps'): { spark: true } | { spark: false; text: string } | null {
+  if (!points.length) return null;
+  const vals = points.map((p) => Math.round(p.v));
+  if (new Set(vals).size >= 3) return { spark: true };
+  const best = Math.max(...vals);
+  const first = vals.indexOf(best);
+  const last = vals.length - 1;
+  if (vals[last] === best && first < last) return { spark: false, text: `Same as ${fmtShort(points[first].date)}` };
+  if (first === last && last > 0) return { spark: false, text: `Up ${best - Math.max(...vals.slice(0, last))} ${unit} on ${fmtShort(points[last].date)}` };
+  return { spark: false, text: `Since ${fmtShort(points[first].date)}` };
+}
+
 function Strength({ lifts }: { lifts: Lift[] }) {
   const [all, setAll] = useState(false);
   const shown = all ? lifts : lifts.slice(0, FIRST_ROWS);
@@ -359,14 +406,20 @@ function Strength({ lifts }: { lifts: Lift[] }) {
           {shown.map((l) => {
             const to = `/exercise/${l.id}`;
             // a bodyweight lift's estimate is its reps, which its best set already says
-            const max = l.best.weight > 0 ? Math.round(e1rm(l.best)) : null;
+            const loaded = l.best.weight > 0;
+            const max = loaded ? Math.round(e1rm(l.best)) : null;
+            // a flat run draws no line: it is said, as the lift's page says it
+            const aside = l.trend.length >= TREND_FROM ? trendAside(l.trend, loaded ? 'lb' : 'reps') : null;
             return (
               <li key={l.id}>
                 <a href={`#${to}`} onClick={(e) => { e.preventDefault(); navigate(to); }} className="pg-lift press-row">
                   <span className="pg-lift-name"><span {...sharedFrom('title', to)}>{l.name}</span></span>
-                  <span className="pg-lift-best t-data"><span className="sr-only">Best set </span>{setText(l.best)}</span>
-                  <span className="pg-lift-trend">{l.trend.length >= TREND_FROM && <Spark values={thin(l.trend)} width={64} height={22} id={`progress-lift-${l.id}`} />}</span>
-                  <span className="pg-lift-max t-data">{max != null && <><span className="sr-only">Estimated max </span>{max} lb</>}</span>
+                  <span className="pg-lift-best"><span className="sr-only">Best set </span><SetText weight={l.best.weight} reps={l.best.reps} /></span>
+                  <span className="pg-lift-trend">
+                    {aside?.spark ? <Spark values={thin(l.trend.map((p) => p.v))} width={64} height={22} id={`progress-lift-${l.id}`} />
+                      : aside ? <span className="t-label">{aside.text}</span> : null}
+                  </span>
+                  <span className="pg-lift-max">{max != null && <><span className="sr-only">Estimated max </span><span className="t-data">{max}</span> <span className="t-label">lb</span></>}</span>
                   <Icon name="chevron-right" size={16} />
                 </a>
               </li>
@@ -417,9 +470,22 @@ function useSections(): number {
   return n;
 }
 
-const Below = memo(function Below({ body, sessions, lead, onEdit }: { body: BodyEntry[]; sessions: SessionLog[]; lead: string | null; onEdit: (date: string) => void }) {
+/**
+ * The lifts the plan has next, in its order: the session Today shows for `t` (day one's before the program starts),
+ * then the sessions still left this week, then every strength day. An empty records wall names its blanks from here
+ * when fewer than three lifts have been logged.
+ */
+function planLifts(sessions: SessionLog[], t: string): string[] {
+  const fd = featuredDay(t);
+  const days = fd.started ? [planFor(sessions, t), ...weekLeft(sessions, t)] : [fd.plan];
+  return [...new Set([...days, ...strengthDays()].flatMap((d) => d.slots.map((s) => s.exerciseId)))];
+}
+
+const Below = memo(function Below({ body, sessions, today: t, lead, onEdit }: { body: BodyEntry[]; sessions: SessionLog[]; today: string; lead: string | null; onEdit: (date: string) => void }) {
   const n = useSections();
   const lifts = useMemo(() => (n > 1 ? liftBook(sessions) : []), [sessions, n > 1]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the plan's lifts are only asked for by a wall with nothing struck and fewer than three lifts logged
+  const plan = useMemo(() => (n > 2 && lifts.length < 3 && !lifts.some((l) => l.record) ? planLifts(sessions, t) : []), [n > 2, lifts, sessions, t]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = useRef<HTMLDivElement>(null);
   // remember how tall the sections stand when they have all just mounted (lists folded), without asking for a layout
   useEffect(() => {
@@ -433,7 +499,7 @@ const Below = memo(function Below({ body, sessions, lead, onEdit }: { body: Body
     <div ref={box} className="pg-below" style={n < SECTIONS && belowHeight ? { minHeight: belowHeight } : undefined}>
       {n > 0 && <Ledger body={body} lead={lead} onEdit={onEdit} />}
       {n > 1 && <Strength lifts={lifts} />}
-      {n > 2 && <RecordsWall lifts={lifts} />}
+      {n > 2 && <RecordsWall lifts={lifts} plan={plan} />}
     </div>
   );
 });
@@ -643,13 +709,13 @@ export default function Body() {
   if (sheet) title.current = sheet.measure === 'waist' ? 'Waist' : 'Weigh-in';
 
   return (
-    <div className="pg" data-dock={inline ? 'inline' : undefined}>
+    <div className="pg" data-dock={inline ? 'inline' : undefined} data-live={live ? '' : undefined}>
       {/* the goal alone, in one wording with or without a reading: the start is said where it is read against, in the
           change's label and the chart's guide */}
       <PageHeader title="Progress" line={`Goal ${META.goal.weightLb} lb.`} />
       <div className="gutter mx-auto max-w-5xl pg-cols">
         <Report body={body} today={t} live={live} inline={inline} onOpen={open} />
-        <Below body={body} sessions={sessions} lead={lead} onEdit={edit} />
+        <Below body={body} sessions={sessions} today={t} lead={lead} onEdit={edit} />
       </div>
       <div className="pg-end" aria-hidden="true" />
 

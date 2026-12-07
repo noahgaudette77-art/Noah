@@ -26,19 +26,20 @@ export function WeightChart({ body, today, days, onScrub, height }: { body: Body
   // the words under the plot: where the range starts, and today (alone when the two are the same day)
   const xLabels = useMemo(() => (from === today ? [{ x: dayOf(today), label: 'Today' }] : [{ x: x0, label: fmtShort(from) }, { x: dayOf(today), label: 'Today' }]), [from, today, x0]);
 
-  // the plan's pace, laid from the first weigh-in to the goal: the plan's own curve, scaled to where this log began
+  // the plan's pace, laid from the first weigh-in to the goal: the plan's own curve, scaled to where this log began. It
+  // is the same line whatever the range (the frame clips it), so a change of range moves it and never redraws it
   const compare = useMemo(() => {
     if (!first || first.weight! <= goalLb || startLb <= goalLb) return undefined;
     const pts: { x: number; y: number }[] = [];
-    const f0 = dayOf(first.date), p0 = diffDays(first.date, META.startDate);
+    const f0 = dayOf(first.date), p0 = diffDays(first.date, META.startDate), end = dayOf(today) + 364 + 7;
     const at = (i: number) => goalLb + (first.weight! - goalLb) * Math.max(0, (projectedWeight(Math.max(0, p0) + i) - goalLb) / (startLb - goalLb));
-    for (let i = 0; f0 + i <= x1 + 7; i += 7) {
+    for (let i = 0; f0 + i <= end; i += 7) {
       const y = at(i);
       pts.push({ x: f0 + i, y });
       if (y <= goalLb + 0.01) break; // the plan ends where it meets the goal
     }
     return pts.length > 1 ? { points: pts, label: 'Plan' } : undefined;
-  }, [first, goalLb, startLb, x1]);
+  }, [first, goalLb, startLb, today]);
 
   // the two guides: where it started and where the plan ends
   const start = first ? first.weight! : startLb;

@@ -140,8 +140,9 @@ export function PageHeader({ eyebrow, line, title, right, back, barTitle, childr
   // a title that is an element (a shared-element span) is read, never copied: its tags must stay unique on the page
   useLayoutEffect(() => { setText(barTitle ?? (typeof title === 'string' ? title : textOf(h1.current))); }, [barTitle, title]);
   // the handoff to the bar is set from the title itself (scroll.css): the small title comes in once the large title's
-  // last line has risen above its place (15 to 37 px into the bar), so a title of two lines hands over later; the
-  // backing is whole before the first thing under the title reaches that place, so nothing shows through behind it
+  // last line has risen above its place (15 to 37 px into the bar), or, on a page with a Back, once it has half gone
+  // under the bar; so a title of two lines hands over later. The backing is whole before the first thing under the
+  // title reaches that place, so nothing shows through behind it
   useLayoutEffect(() => {
     const t = h1.current, hd = head.current, b = bar.current;
     if (!t || !hd || !b) return;
@@ -151,7 +152,9 @@ export function PageHeader({ eyebrow, line, title, right, back, barTitle, childr
       const y = window.scrollY;
       const lh = parseFloat(getComputedStyle(t).lineHeight) || 36;
       const safe = Math.max(0, b.offsetHeight - 52);
-      const c = Math.max(8, Math.round(r.bottom + y - safe - 0.2 * lh - 15));
+      // over the bar (no Back) the small title comes once the large title's last line has risen above its place; under
+      // it (a page with a Back: chrome stays on top), once half of that line has gone under the bar's foot
+      const c = back ? Math.max(8, Math.round(r.bottom + y - safe - 52 - lh / 2)) : Math.max(8, Math.round(r.bottom + y - safe - 0.2 * lh - 15));
       const l = c + 12, a = Math.max(0, l - 35);
       let u = hd.getBoundingClientRect().bottom;
       for (let n = t.parentElement?.nextElementSibling; n; n = n.nextElementSibling) {
@@ -170,7 +173,7 @@ export function PageHeader({ eyebrow, line, title, right, back, barTitle, childr
     ro.observe(t);
     ro.observe(hd);
     return () => ro.disconnect();
-  }, [title]);
+  }, [title, back]);
   const goBack = (e: React.MouseEvent) => { e.preventDefault(); if (back) { history.length > 1 ? history.back() : navigate(back); } };
   return (
     <>

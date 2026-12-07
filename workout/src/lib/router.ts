@@ -186,12 +186,40 @@ let move = 0;
 let early: { to: string; timer: number } | null = null;
 /** the longest a page prepared on pointerdown waits for its click */
 const EARLY_MS = 1200;
+// ---- a move that has been asked for and has not started its cut yet (its page is still being prepared). A finger
+// that comes down on another page meanwhile is changing its mind: the waiting move holds until that finger's click
+// (which replaces it: one cut, from the page on screen to the latest target) or until the press lapses (and the move
+// goes on as asked). So the screen never cuts to a page the tab bar has already stopped naming. ----
+let waiting: { to: string; go: () => void } | null = null;
+/** the page a finger is down on while a move waits: the move holds for it (never longer than a press may wait for its
+ *  click, EARLY_MS) */
+let holdFor: string | null = null;
+let holdTimer = 0;
+function holdOn(to: string) { holdFor = to; clearTimeout(holdTimer); holdTimer = window.setTimeout(release, EARLY_MS); }
+function release() {
+  clearTimeout(holdTimer);
+  if (holdFor === null) return;
+  holdFor = null;
+  const w = waiting;
+  // the press came to nothing: the waiting move goes on, its page asked for again (the press may have taken its place)
+  if (w && target === w.to) { if (stager) stager(w.to).then(w.go, w.go); else w.go(); window.setTimeout(w.go, STAGE_MS); }
+}
+/** after the frame that shows the press: the page is built behind a press that has already been seen */
+function afterPress(f: () => void) {
+  if (typeof requestAnimationFrame === 'undefined' || typeof MessageChannel === 'undefined') { f(); return; }
+  requestAnimationFrame(() => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); f(); }; ch.port2.postMessage(null); });
+}
 /**
  * Prepare the page at `to` for a move that has not been asked for yet: call it on pointerdown on a link to it (the
- * tab bar does). Safe to call for any path and any number of times; does nothing for the page on screen.
+ * tab bar does). Safe to call for any path and any number of times; does nothing for the page on screen. The page is
+ * built once the press has been drawn, so the finger sees its press first.
  */
 export function prepareMove(to: string) {
-  if (!web || !stager || to === target || to === path || prepares.length || document.hidden) return;
+  if (!web) return;
+  // a move still waiting for its page, and a finger on another page: the move holds until this press ends one way or
+  // the other (its click, or a lapse)
+  if (waiting && to !== waiting.to && waiting.to === target) holdOn(to);
+  if (!stager || to === target || to === path || prepares.length || document.hidden) return;
   if (early?.to === to) return;
   if (early) clearTimeout(early.timer);
   const timer = window.setTimeout(() => {
@@ -199,12 +227,13 @@ export function prepareMove(to: string) {
     early = null;
     // no move came: the page prepared for it goes again
     if (target !== to) unstager?.();
+    release();
   }, EARLY_MS);
   early = { to, timer };
   const start = () => { if (early?.timer === timer && target !== to) void stager?.(to).catch(() => { /* reported by React */ }); };
   // a page whose code is still on its way is prepared once it is in (the chunk is fetched either way)
   const wait = ready(to);
-  if (wait) wait.then(start, () => { /* the move, if it comes, asks again */ }); else start();
+  if (wait) wait.then(start, () => { /* the move, if it comes, asks again */ }); else afterPress(start);
 }
 
 // A finger down on a link in the page on screen (a day in the week, an exercise) prepares the page it leads to, as a
@@ -225,6 +254,7 @@ if (web) {
     const d = down;
     down = null;
     if (d && early?.to === d.to) { clearTimeout(early.timer); early = null; if (target !== d.to) unstager?.(); }
+    if (d) release();
   };
   window.addEventListener('pointermove', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > AXIS_SLOP) drop(); }, { capture: true, passive: true });
   // the browser took the touch for a scroll
@@ -233,15 +263,33 @@ if (web) {
 
 function go(from: string, cut: Cut, shared?: string) {
   const to = target, id = ++move;
+  // back to the page on screen before the waiting move had started its cut: nothing moves, and the page prepared for
+  // that move goes
+  if (to === path) {
+    waiting = null; holdFor = null; clearTimeout(holdTimer); unstager?.();
+    // a state change asked for with the move still belongs to it
+    for (const f of prepares.splice(0)) f();
+    return;
+  }
   // a newer move may have replaced this one while it waited: that move runs its own cut
   const mine = () => id === move && target === to && path !== to;
   const start = () => runCut(cut, commit, { from, to: target, shared, bar: !FOCUS(from) && !FOCUS(target), y: openAt });
   const once = (f: () => void) => { let done = false; return () => { if (!done) { done = true; f(); } }; };
+  // the cut, once: unless a finger is down on another page meanwhile (it holds until that press ends: release)
+  let started = false;
+  const run = () => {
+    if (started || !mine()) return;
+    if (holdFor !== null) return;
+    started = true;
+    if (waiting?.go === run) waiting = null;
+    start();
+  };
+  waiting = { to, go: run };
+  holdFor = null; clearTimeout(holdTimer);
   const prepare = once(() => {
     if (!mine()) return;
     // a move that changes state first (starting a session) cannot be drawn before that state exists
-    if (!stager || prepares.length || document.hidden) { start(); return; }
-    const run = once(() => { if (mine()) start(); });
+    if (!stager || prepares.length || document.hidden) { run(); return; }
     stager(to).then(run, run);
     setTimeout(run, STAGE_MS);
   });
@@ -255,7 +303,8 @@ export function navigate(to: string, opts: NavOptions = {}) {
   if (target === to && read() === to) { opts.before?.(); return; }
   if (early) { clearTimeout(early.timer); early = null; }
   if (opts.before) prepares.push(opts.before);
-  const from = target;
+  // the cut runs from the page on screen: a move that had not started its cut yet is replaced, not followed
+  const from = path;
   scrolls.set(idx, window.scrollY);
   // the entry being left keeps its scroll in history.state as well, for Back after a reload
   keep({ y: window.scrollY });
@@ -276,7 +325,7 @@ function onUrl(e: Event) {
   const to = read();
   if (to === target) { if (stateIdx() === null) stamp(); return; }
   if (early) { clearTimeout(early.timer); early = null; }
-  const from = target;
+  const from = path;
   scrolls.set(idx, window.scrollY);
   const at = stateIdx();
   const back = at !== null && at < idx;

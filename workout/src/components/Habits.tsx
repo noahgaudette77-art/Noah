@@ -1,11 +1,13 @@
 // The day's habits as a row of the day plate (src/components/DayView.tsx): the one Ring and a plain count on the
 // row, the six checks when it is opened. Checking one is stored exactly as before.
+import { useEffect, useState } from 'react';
 import { HABITS, calorieTarget } from '../data/program';
 import { currentWeight } from '../logic/motivation';
 import { habitStreak } from '../logic/habitStreak';
 import { setState, useStore } from '../logic/store';
 import { sound } from '../lib/sound';
 import { haptic } from '../motion/haptics';
+import { afterCut, cutting, useOnStage } from '../motion/route';
 import { Plate, PlateRow } from './DayView';
 import { Icon } from './Icon';
 import { Ring } from './ui';
@@ -16,6 +18,13 @@ const EMPTY = {};
 /** `today`: the real date, so a past day reads as one. `defaultOpen` shows the checks at once. */
 export function HabitsRow({ date, today, defaultOpen = false }: { date: string; today?: string; defaultOpen?: boolean }) {
   const past = !!today && date !== today;
+  // The ring draws itself in (ui.tsx, Ring): an arrival, so on a page that arrives by a cut it waits until the page is
+  // on screen and the edge has passed, its place held. Mounted with a page prepared off screen it would be drawn
+  // unseen, and its first frame reads the document's style mid-cut: a restyle of every page in the stack, about 50 ms
+  // at 4x, in the push into a day.
+  const on = useOnStage();
+  const [ring, setRing] = useState(() => !cutting());
+  useEffect(() => { if (ring || !on) return; return afterCut(() => setRing(true)); }, [ring, on]);
   const all = useStore((s) => s.habits);
   const body = useStore((s) => s.body);
   // the calorie target steps down with your weight, as the plan's table says
@@ -28,7 +37,7 @@ export function HabitsRow({ date, today, defaultOpen = false }: { date: string; 
   const count = full ? (past ? `All ${HABITS.length} done that day` : `All ${HABITS.length} done`) : `${done} of ${HABITS.length} done${past ? ' that day' : ''}`;
   return (
     <PlateRow title="Habits" defaultOpen={defaultOpen} line={count} lineClass={full ? '!text-amber-core' : ''}
-      trailing={<Ring value={done / HABITS.length} size={40} live={false} label={`${done} of ${HABITS.length} habits done`} />}>
+      trailing={ring ? <Ring value={done / HABITS.length} size={40} live={false} label={`${done} of ${HABITS.length} habits done`} /> : <i className="dp-ring-hold" aria-hidden="true" />}>
       <ul className="dp-list">
         {HABITS.map((h) => {
           const on = !!day[h.id];

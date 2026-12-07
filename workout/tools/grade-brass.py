@@ -14,7 +14,10 @@ Reads the ungraded stills medal-brass.webp, medal-iron.webp and medal-iron-plain
           object: the upper bevel is lit and the lower rim falls to soot. The field under the figure stays bright
           enough for the struck figure (ink) to read at 4.5:1 or better.
   iron    no grade: its metal is its own grey.
-  plain   the iron blank with no enamel (the medal not earned yet, Medal.tsx earned={false}): depitted as iron, no grade.
+  plain   the iron blank with no enamel (the medal not earned yet, Medal.tsx earned={false}): depitted as iron, then
+          graded unlit as a solid disc. Its light is taken down towards soot, a little over half of it at the top
+          and under a third down the lower rim (the lamp's falloff), its alpha kept whole, so the blank is one solid
+          object with its rim and nothing behind it shows through; its shadow on the wall is soot, not black.
 
 No turntable sheets: a medal is struck, not turned. It also updates the three renders' entries in
 public/assets/manifest.json. Grading a file twice darkens it, so always start from the ungraded renders.
@@ -191,6 +194,22 @@ def grade(rgba, brass):
     return out
 
 
+# the blank's light: the share of each pixel's distance from soot it keeps, from the top of the disc to its lower rim
+UNLIT = (0.55, 0.30)
+
+
+def unlit(rgba):
+    """The blank, not lit by the record yet: a solid iron disc taken down towards soot, the lamp's falloff kept."""
+    _, v = geometry(rgba.shape[0])
+    keep = UNLIT[0] - (UNLIT[0] - UNLIT[1]) * smoothstep(-0.6, 1.05, v)
+    out = rgba.copy()
+    soot = np.array(SOOT, dtype=np.float64)
+    out[..., :3] = soot + (rgba[..., :3] - soot) * keep[..., None]
+    # its shadow on the wall: soot, the darkest colour there is (the render casts it black)
+    out[(rgba[..., :3].sum(-1) < 12) & (rgba[..., 3] < 250), :3] = soot
+    return out
+
+
 def load(path):
     return np.asarray(Image.open(path).convert('RGBA'), dtype=np.float64)
 
@@ -228,6 +247,8 @@ for kind in KINDS:
         clean, n, m = depit(still, 11, 0.12, 0.12, 3, region=infield, max_side=14, max_area=120, cap=1.0, floor=0.025)
     print(f'{kind}: pits {n}, pixels replaced {m}')
     graded = grade(clean, kind == 'brass')
+    if kind == 'iron-plain':
+        graded = unlit(graded)
     if kind == 'brass':
         med, cr = contrast(graded)
         print(f'{kind}: field under the figure {tuple(int(x) for x in med)}, ink figure {cr:.2f}:1')
@@ -246,7 +267,7 @@ if os.path.basename(os.path.dirname(os.path.abspath(OUT.rstrip('/')))) == 'objec
     NOTES = {
         'brass': 'lamp straight overhead, satin metal, a blood enamel ring; graded to matte brass with the lamp\'s falloff, depitted; no turntable',
         'iron': 'lamp straight overhead, satin metal, a blood enamel ring; depitted, no grade; no turntable',
-        'iron-plain': 'the unearned medal: the iron blank with no enamel, lamp straight overhead, satin metal; depitted, no grade',
+        'iron-plain': 'the unearned medal: the iron blank with no enamel, lamp straight overhead, satin metal; depitted, graded unlit as a solid disc (55% of its light at the top, 30% down the lower rim, towards soot)',
     }
     for kind in KINDS:
         key = f'obj-render-medal-{kind}'

@@ -6,12 +6,13 @@
    .pg           the page: the report, then sections 48 px apart
    .pg-now       the figure, its unit and its date on one baseline
    .pg-stats     two labelled figures in one ruled row
-   .pg-plot      the chart, on the wall (no card)
+   .pg-plot      the chart, on the wall (no card); .pg-probe, the room its height is read against
    .pg-seg       the segmented control with a thumb that slides
    .pg-dock      the slot: a 64 px bar pinned above the tab bar (the same slot Today's Start bar uses)
    .pg-ledger    measurements: date left, figures right, 44 px pitch
    .pg-lift      one lift: the name, then its best set, trend and estimated max
-   .rw           the records wall: one medal silhouette, three columns, earned records only
+   .rw           the records wall: one medal silhouette, three columns, earned records; before the first, three
+                 captioned blanks
    .wi           the weigh-in sheet: the value is the hero, the dial is the input, Save sits where the bar does
    .sd           the scale dial: a disc that turns under a fixed needle
    .cal          the date control, inside the sheet
@@ -53,9 +54,16 @@
 .pg-read { margin-top: 16px; max-width: 40ch; color: var(--concrete); text-wrap: pretty; }
 .pg-read b { font-weight: inherit; color: var(--bone); }
 
-/* the chart stands on the wall, so the knockout round its dots is soot. At rest the hero figure already says the
-   latest reading: the chart's tag shows only under a finger. */
+/* the chart stands on the wall, so the knockout round its dots is soot. The hero figure says the latest reading and
+   holds it: the chart's tag shows only under a finger, and carries the reading there. */
 .pg-plot { margin-top: 6px; }
+/* the room the first screen has above the tab bar (and above the session bar, 52 px and the 8 px under it, while one
+   runs): a fixed box that tall, unseen. The plot's height is read against it (Plot in Body.tsx), and a change of the
+   screen's height reaches the plot through it. */
+.pg-probe { position: fixed; top: 0; left: 0; width: 0; visibility: hidden; pointer-events: none;
+  height: calc(100vh - var(--tabbar-h) - var(--safe-b) - var(--pg-session, 0px));
+  height: calc(100svh - var(--tabbar-h) - var(--safe-b) - var(--pg-session, 0px)); }
+.pg[data-live] { --pg-session: 60px; }
 .pg-plot .chart { --chart-surface: var(--soot); }
 .pg-plot .chart-y, .pg-plot .chart-x, .pg-plot .chart-label.is-dim { color: var(--wall-dim); }
 .pg-plot .chart-tag { opacity: 0; transition: opacity var(--dur-fast) var(--ease-lift); }
@@ -133,14 +141,18 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 @media (max-width: 359px) { .pg-row-mark { white-space: normal; } }
 
 /* ---------- strength: one row a lift ----------
-   A 72 px row (DESIGN section 4) that opens the lift: the name on its own line, and under it the best set, the
-   trend and the estimated max, which sits right, in the column the head's label stands over. */
+   A 72 px row (DESIGN section 4) that opens the lift: the name on its own line, and under it the best set (in the one
+   form, SetText), the trend and the estimated max, which sits right, in the column the head's label stands over. The
+   trend is a line once it can show a change; before that its slot says how the lift stands, in the label style, as
+   the lift's own page does ("Same as Nov 30"). Figures in the data face, units in the label style. */
 .pg-lifts { margin-top: 8px; }
-.pg-lift { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(48px, auto) 16px; grid-template-areas: 'name name name go' 'best trend max go';
+/* the set keeps its whole width; the trend's words take what is left, on a second line only if they must */
+.pg-lift { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(48px, auto) 16px; grid-template-areas: 'name name name go' 'best trend max go';
   column-gap: 12px; row-gap: 4px; align-items: center; width: 100%; min-height: 72px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--line); text-align: left; }
 .pg-lift-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; color: var(--bone); }
-.pg-lift-best { grid-area: best; min-width: 0; white-space: nowrap; color: var(--concrete); }
-.pg-lift-trend { grid-area: trend; display: flex; justify-content: flex-end; height: 22px; color: var(--concrete); }
+.pg-lift-best { grid-area: best; min-width: 0; font-size: 13px; line-height: 1.3; white-space: nowrap; color: var(--concrete); }
+.pg-lift-trend { grid-area: trend; display: flex; align-items: center; justify-content: flex-end; min-height: 22px; color: var(--concrete); }
+.pg-lift-trend > .t-label { text-align: right; text-wrap: balance; }
 .pg-lift-max { grid-area: max; text-align: right; white-space: nowrap; color: var(--bone); }
 /* amber is light, not paint: a trend in a list ends on a bone point, not a lit one */
 .pg-lift .spark-dot { fill: var(--bone); }
@@ -153,10 +165,13 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 /* a cell's four lines (medal, lift, set, day) share the row's tracks, so the figures line up across a row */
 .rw-cell { display: grid; grid-row: span 4; grid-template-rows: subgrid; justify-items: center; align-content: start; min-width: 0; margin-bottom: 20px; text-align: center; }
 .rw-name { margin-top: 2px; max-width: 100%; font-size: 13px; line-height: 1.25; font-weight: 600; letter-spacing: -0.005em; color: var(--bone); text-wrap: balance; }
-.rw-fig { margin-top: 4px; color: var(--concrete); white-space: nowrap; }
+/* the set, in the one form (SetText): figures in the data face, units and the × in the label style */
+.rw-fig { margin-top: 4px; max-width: 100%; font-size: 13px; line-height: 1.3; color: var(--concrete); }
 .rw-date { margin-top: 2px; color: var(--wall-dim); white-space: nowrap; }
-/* nothing struck yet: three bare outlines, closer together than a row of captioned medals */
-.rw-grid.is-bare > .rw-cell { margin-bottom: 0; }
+/* a blank: what it takes, said in the label style ("Beat", "Not lifted yet"); a narrow column takes the set to its own
+   line, whole, rather than run into the next caption */
+.rw-beat { font-family: var(--sans); font-weight: 500; }
+.rw-cell.is-blank > .rw-fig { text-wrap: balance; }
 
 /* ---------- the weigh-in sheet ---------- */
 .wi { display: flex; flex-direction: column; }

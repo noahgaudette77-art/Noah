@@ -20,8 +20,8 @@ export default function DayScreen({ date }: { date: string }) {
   const logged = sessions.find((x) => x.date === date && hasWork(x));
   const fallback = planFor(sessions, date);
   const pd = { ...planned, plan: logged ? dayForSession(logged) : fallback };
-  // the slot: lit to start today; a day still ahead holds the iron "Do this today instead"; a day gone by is done
-  // today, with the quiet "Log it for ..." under the bar (the page pads for whichever it holds)
+  // the slot: lit to start today; a day still ahead holds "Start Lower A now" on the iron bar; a day gone by is done
+  // today ("Start Lower A now", lit), with the quiet "Log it for ..." under the bar (the page pads for whichever it holds)
   const slot = useStartSlot(pd.plan, date, false);
   const back = '/week';
   const goBack = (e: React.MouseEvent) => { e.preventDefault(); history.length > 1 ? history.back() : navigate(back); };

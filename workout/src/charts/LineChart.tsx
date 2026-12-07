@@ -11,10 +11,12 @@
 //
 //   arrival      first reveal in a session only (arrive.ts): the frame stands through the cut; once the edge has
 //                passed the line draws (slow, weight), the dot lands at its end, then the plan comes up (fast)
-//   range change the frame holds; the line, the guides and the dot move (settle, weight). The words go as the move
-//                starts (instant, lift), riding what they name while they fade; a word that meets another in flight is
-//                hidden at once, so text never crosses text; once the line has settled they come back in their new
-//                places (fast, weight)
+//   range change the frame holds; the line, the guides and the dot move (settle, weight), and every word rides what
+//                it names on the line's own clock: where it stands relative to its point, its guide or its line goes
+//                from its place on the frame left to its place on the frame reached on that same clock, so no word
+//                moves before the line does and none is ever away. A word only one of the two frames has goes in the
+//                move's first `fast` (lift) or comes in as the line lands (fast, weight); a word that meets another in
+//                flight is hidden at once, so text never crosses text
 //   scrub        a finger, a pointer or the arrow keys: a hairline snaps to the nearest reading and a bone tag rides
 //                the lane above it with the date and the value; letting go, the tag fades and the latest is said again
 //   empty        the same frame and the same guides, with a dashed ghost from the start to the goal
@@ -62,7 +64,14 @@ export const LINE_ARRIVAL = ms.slow + ms.fast + ms.fast;
 const weight = bezier(ease.weight);
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-interface View { x0: number; x1: number; y0: number; y1: number }
+interface View { x0: number; x1: number; y0: number; y1: number; /** how far a range change has come, 0 to 1 (weight) */ e: number }
+/** Where a word stands relative to what it names: a guide's end and side, the latest reading's offset from its dot, the
+ *  comparison's place along its line, a date under the plot. Worked out on a frame the chart is headed for. */
+type Spot =
+  | { kind: 'guide'; x: number; dy: number }
+  | { kind: 'last'; dx: number; dy: number }
+  | { kind: 'cmp'; at: number; d: number; off: number }
+  | { kind: 'x'; at: number; text: string };
 
 export function LineChart({ id, label, points, window: win, xLabels = [], compare, guides = [], ghost, format, unit = '', height = 264, onScrub, className = '' }: LineChartProps) {
   const fmt = format ?? ((v: number) => v.toFixed(1));
@@ -74,7 +83,7 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
   const [x0, x1] = win;
   const vis = useMemo(() => { const a: number[] = []; points.forEach((p, i) => { if (p.x >= x0 && p.x <= x1) a.push(i); }); return a; }, [points, x0, x1]);
   const latest = vis.length ? vis[vis.length - 1] : -1;
-  const target = useMemo(() => {
+  const target = useMemo((): Omit<View, 'e'> => {
     let lo = Infinity, hi = -Infinity;
     for (const i of vis) { lo = Math.min(lo, points[i].y); hi = Math.max(hi, points[i].y); }
     for (const c of compare?.points ?? []) if (c.x >= x0 && c.x <= x1) { lo = Math.min(lo, c.y); hi = Math.max(hi, c.y); }
@@ -88,22 +97,29 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
   }, [vis, points, compare, ghost, guides, x0, x1]);
 
   // ---------- range change: the frame holds, the data layer travels (settle, weight) ----------
-  const [view, setView] = useState<View>(target);
-  const viewRef = useRef<View>(target);
-  // a range change in flight: the words are away (charts.css, data-moving) until the line has settled
+  const [view, setView] = useState<View>({ ...target, e: 1 });
+  const viewRef = useRef<View>({ ...target, e: 1 });
+  // a range change in flight: the words ride it (Spot), those only one frame has go or come (charts.css, data-moving)
   const [moving, setMoving] = useState(false);
+  // where the words stood on the frame the change left (as last drawn), to carry them from
+  const shown = useRef(new Map<string, Spot>());
+  const left = useRef(new Map<string, Spot>());
   useLayoutEffect(() => {
     const from = viewRef.current;
-    const to: View = { x0: target.x0, x1: target.x1, y0: target.y0, y1: target.y1 };
+    const to: View = { x0: target.x0, x1: target.x1, y0: target.y0, y1: target.y1, e: 1 };
     const same = from.x0 === to.x0 && from.x1 === to.x1 && from.y0 === to.y0 && from.y1 === to.y1;
     if (same) { setMoving(false); return; }
     if (reducedMotion() || typeof requestAnimationFrame === 'undefined') { viewRef.current = to; setView(to); setMoving(false); return; }
+    left.current = new Map(shown.current);
     setMoving(true);
+    // the frame left, as the move's start (e 0): in this same render the words still stand where they stood
+    const start = { ...from, e: 0 };
+    viewRef.current = start; setView(start);
     let raf = 0, t0 = 0;
     const tick = (t: number) => {
       if (!t0) t0 = t;
       const k = Math.min(1, (t - t0) / ms.settle), e = weight(k);
-      const v = k >= 1 ? to : { x0: from.x0 + (to.x0 - from.x0) * e, x1: from.x1 + (to.x1 - from.x1) * e, y0: from.y0 + (to.y0 - from.y0) * e, y1: from.y1 + (to.y1 - from.y1) * e };
+      const v = k >= 1 ? to : { x0: from.x0 + (to.x0 - from.x0) * e, x1: from.x1 + (to.x1 - from.x1) * e, y0: from.y0 + (to.y0 - from.y0) * e, y1: from.y1 + (to.y1 - from.y1) * e, e };
       viewRef.current = v; setView(v);
       if (k < 1) raf = requestAnimationFrame(tick); else setMoving(false);
     };
@@ -224,13 +240,6 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
       }
     }
   }
-  const cmpBox: Box | null = (() => {
-    if (!cmpAt) return null;
-    const along = alongOf(cmp);
-    if (!along) return null;
-    const [x, y] = along(cmpAt.k);
-    return { x: cmpAt.falls ? x + 6 : x - cmpW - 6, y: y - LABEL_H - 5 - cmpAt.d, w: cmpW, h: LABEL_H };
-  })();
 
   // under the plot: the first date at the left, "Today" under today, at least 24 px apart; closer than that and the
   // first date gives way. Which words stand is decided on the target; where, on the frame in flight, so each rides
@@ -249,17 +258,79 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
     return { x: clamp(main[cur][0] - w / 2, 0, pw - w), w, text, date };
   })();
 
-  // every word where it stands in this frame. In flight they ride what they name; one that meets another is hidden at
-  // once (it would draw text over text), the rest fade on the move's own clock (charts.css)
-  const words: { key: string; cls: string; x: number; y: number; w: number; text: string; hit?: boolean }[] = [];
-  for (const g of guideLabels) if (g.at) words.push({ key: `g:${g.text}`, cls: 'chart-label', x: g.at.left ? 0 : pw - g.w, y: g.at.above ? g.y - LABEL_H - 4 : g.y + 4, w: g.w, text: g.text });
-  if (cmpBox) words.push({ key: 'cmp', cls: 'chart-label is-dim chart-late', x: cmpBox.x, y: cmpBox.y, w: cmpW, text: compare!.label! });
-  if (last && main[latest]) words.push({ key: 'last', cls: 'chart-last', x: main[latest][0] + last.dx, y: main[latest][1] + last.dy, w: last.w, text: last.text });
-  for (const t of under) words.push({ key: `x:${t.label}`, cls: 'chart-x', x: t.left, y: base + 7, w: t.w, text: t.label });
-  if (moving) {
+  // where each word stands on the frame the chart is headed for, relative to what it names
+  const spots = new Map<string, Spot>();
+  for (const g of guideLabels) if (g.at) spots.set(`g:${g.text}`, { kind: 'guide', x: g.at.left ? 0 : pw - g.w, dy: g.at.above ? -LABEL_H - 4 : 4 });
+  // the comparison's word is kept on a day of its line (not a share of what the window shows of it), so it rides the
+  // line exactly while the window changes
+  if (cmpAt) {
+    const along = alongOf(cmpT);
+    if (along) {
+      const [x] = along(cmpAt.k);
+      spots.set('cmp', { kind: 'cmp', at: target.x0 + (x / (pw || 1)) * (target.x1 - target.x0), d: cmpAt.d, off: cmpAt.falls ? 6 : -cmpW - 6 });
+    }
+  }
+  if (last) spots.set('last', { kind: 'last', dx: last.dx, dy: last.dy });
+  for (const t of under) spots.set(`x:${t.label}`, { kind: 'x', at: t.x, text: t.label });
+  // a range change asked for in this render, before its move has started: the words still stand where they stood
+  const pending = !moving && (view.x0 !== target.x0 || view.x1 !== target.x1 || view.y0 !== target.y0 || view.y1 !== target.y1);
+  const flying = moving || pending;
+  const spotsNow = useRef(spots);
+  spotsNow.current = spots;
+  useLayoutEffect(() => { if (!flying) shown.current = spotsNow.current; });
+
+  // every word where it stands in this frame. In flight each rides what it names, and its place relative to it goes
+  // from where it stood on the frame left to where it stands on the frame reached, on the line's own clock (e). A word
+  // only the frame left has goes at once (charts.css, .is-going); one only the frame reached has comes as the line
+  // lands (.is-coming, until the line is nine tenths there). One that meets another word in flight is hidden at once.
+  const e = moving ? view.e : pending ? 0 : 1;
+  const was = moving ? left.current : pending ? shown.current : spots;
+  const mix = (a: number, b: number) => a + (b - a) * e;
+  type Word = { key: string; cls: string; x: number; y: number; w: number; text: string; hit?: boolean };
+  const words: Word[] = [];
+  /** the comparison line's value on a day (between its readings) */
+  const cmpAtDay = (d: number) => {
+    const c = cmpAll;
+    if (!c.length) return 0;
+    if (d <= c[0].x) return c[0].y;
+    for (let i = 1; i < c.length; i++) if (d <= c[i].x) return c[i - 1].y + ((c[i].y - c[i - 1].y) * (d - c[i - 1].x)) / (c[i].x - c[i - 1].x || 1);
+    return c[c.length - 1].y;
+  };
+  const state = (k: string) => (!spots.has(k) ? ' is-going' : !was.has(k) && e < 0.9 ? ' is-coming' : '');
+  // one order for every frame (the words of guides, the comparison, the latest reading, the dates; each by its text), so
+  // a word is never moved in the document, which would cut its fade short
+  const RANK: Record<Spot['kind'], number> = { guide: 0, cmp: 1, last: 2, x: 3 };
+  const keys = [...new Set([...spots.keys(), ...(flying ? was.keys() : [])])].sort((a, b) => {
+    const ka = (spots.get(a) ?? was.get(a))!.kind, kb = (spots.get(b) ?? was.get(b))!.kind;
+    return RANK[ka] - RANK[kb] || (a < b ? -1 : a > b ? 1 : 0);
+  });
+  for (const k of keys) {
+    const to = spots.get(k) ?? was.get(k)!, from = was.get(k) ?? to;
+    if (to.kind === 'guide' && from.kind === 'guide') {
+      const text = k.slice(2), g = guides.find((x) => x.label === text);
+      if (!g) continue;
+      words.push({ key: k, cls: `chart-label${state(k)}`, x: mix(from.x, to.x), y: sy(g.y) + mix(from.dy, to.dy), w: text.length * cw, text });
+    } else if (to.kind === 'last' && from.kind === 'last' && latest >= 0 && main[latest]) {
+      const text = fmt(points[latest].y);
+      words.push({ key: k, cls: `chart-last${state(k)}`, x: main[latest][0] + mix(from.dx, to.dx), y: main[latest][1] + mix(from.dy, to.dy), w: text.length * cw, text });
+    } else if (to.kind === 'cmp' && from.kind === 'cmp' && compare?.label) {
+      const day = mix(from.at, to.at);
+      words.push({ key: k, cls: `chart-label is-dim chart-late${state(k)}`, x: sx(day) + mix(from.off, to.off), y: sy(cmpAtDay(day)) - LABEL_H - 5 - mix(from.d, to.d), w: cmpW, text: compare.label });
+    } else if (to.kind === 'x') {
+      // a date rides its own day on the frame in flight
+      const w = to.text.length * cw;
+      words.push({ key: k, cls: `chart-x${state(k)}`, x: clamp(sx(to.at) - w / 2, 0, pw - w), y: base + 7, w, text: to.text });
+    }
+  }
+  if (flying) {
+    // a word that is going or coming gives way, as soon as another comes within the 24 px words keep between them (two
+    // words never read as one); only it is hidden, never the word that stays. Two that stay hide when they touch.
+    const passing = (w: { cls: string }) => /is-going|is-coming/.test(w.cls);
+    const near = (a: Word, b: Word, gap: number) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + LABEL_H && a.y + LABEL_H > b.y;
     for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {
       const a = words[i], b = words[j];
-      if (a.x < b.x + b.w + 2 && a.x + a.w + 2 > b.x && a.y < b.y + LABEL_H && a.y + LABEL_H > b.y) a.hit = b.hit = true;
+      if (passing(a) || passing(b)) { if (near(a, b, 24)) { if (passing(a)) a.hit = true; if (passing(b)) b.hit = true; } }
+      else if (near(a, b, 2)) a.hit = b.hit = true;
     }
   }
 

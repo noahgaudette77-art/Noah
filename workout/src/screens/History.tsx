@@ -7,23 +7,32 @@
 //                  session's glyph, its name in bone (with the seal beside it when a record fell in it, the one
 //                  record mark the set chip and the summary carry: taste board row 8), one line of figures in dim
 //                  and a chevron on one centre line.
-//   the fold       a row opens in place: each lift on the left, its sets on the right as `35 lb × 10` cells, the
-//                  record set in bone with the seal before it, and the way to the summary.
+//   the fold       a row opens in place: each lift on the left, its sets on the right in the one form (SetText,
+//                  `35 lb × 10`), two to a line in columns that meet at the ×: the load right-aligned before it, the
+//                  reps left-aligned after it. The record set in bone with the seal before it, and the way to the
+//                  summary.
 //   the end        weeks beyond the first eight wait behind "Show earlier"; the rail ends where the log began.
 //   nothing yet    the same page with the data missing: no ledger (no row of zeros), this week's head, one hollow
 //                  node on the rail with the drawn glyph beside it, one line and one action.
 //
 // Motion: the ledger's figures are stated with the page, on every visit; one turns only when its value has changed
-// (DESIGN.md section 6, as Progress's hero). The rows on screen arrive in a 40 ms stagger the first time History is shown in a session (decided on
-// stage, never while the page is being prepared off screen for its cut); rows below the fold are armed by the first
-// scroll and arrive as they enter the viewport, once. A ledger opens with translate alone (the rows after it give
-// way on the same clock). Revisits replay nothing. The first screen of rows is drawn with the page; the rest follow
-// once the cut is under way, behind a block of their height. Styles: week-history.css.
+// (DESIGN.md section 6, as Progress's hero). The rows on screen arrive in a 40 ms stagger the first time History is
+// opened directly in a session (decided on stage, never while the page is being prepared off screen for its cut), as
+// do the weeks "Show earlier" brings in; arriving by a cut, the cut is the arrival. Rows below the fold are armed by
+// the first scroll and arrive as they enter the viewport, once. A ledger opens with translate alone (the rows after it
+// give way on the same clock). Revisits replay nothing. The first screen of rows is drawn with the page; the rest
+// follow once the cut is under way, behind a block of their height.
+//
+// Cost (DESIGN.md section 6: a cut only swaps two pages): the page going on or off the stage renders again, so the
+// rows are memoised and that render is the list's frame alone. What the reveal has to read when the page arrives by a
+// cut (where each row stands) is read once the edge has passed and the page is idle, never inside the cut's update; and
+// a page that has left the stage ignores what its observers report while it is being taken away. Styles:
+// week-history.css.
 import { animate } from 'framer-motion';
-import { type RefObject, startTransition, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type RefObject, memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
-import { Button } from '../components/ui';
+import { Button, SetText } from '../components/ui';
 import { CARDIO, EXERCISES, META, dayForSession } from '../data/program';
 import type { DayPlan, SessionLog } from '../data/types';
 import { fmtVolume } from '../lib/format';
@@ -36,7 +45,7 @@ import { programDay } from '../logic/schedule';
 import { sessionMinutes } from '../logic/session';
 import { useStore } from '../logic/store';
 import { Odometer, firstReveal } from '../motion/Odometer';
-import { cutting, useAfterCut, useOnStage } from '../motion/route';
+import { afterCut, cutting, useAfterCut, useOnStage } from '../motion/route';
 import { beat, cssEase, ease, ms, reducedMotion } from '../motion/tokens';
 import './week-history.css';
 
@@ -62,8 +71,10 @@ function countOf(list: SessionLog[]): string {
   const cardio = list.filter((s) => !lifted(s) && hasWork(s)).length;
   return [lifts ? `${lifts} ${lifts === 1 ? 'session' : 'sessions'}` : '', cardio ? `${cardio} cardio` : ''].filter(Boolean).join(', ') || 'Nothing logged';
 }
-/** One form for a set everywhere: `35 lb × 10`; a bodyweight set is its reps. */
-const setText = (s: { weight: number; reps: number }) => (s.weight ? `${+s.weight.toFixed(1)} lb × ${s.reps}` : `${s.reps} reps`);
+/** how many figures SetText prints for a value (it keeps two decimals at most: 37.5, 22.25) */
+const figures = (v: number) => String(+v.toFixed(2)).length;
+/** A lift's name, never broken at a hyphen: "One-Arm Row" may break before "Row", never after "One-". */
+const unbroken = (name: string) => name.split(/(\S*-\S*)/).map((part, i) => (i % 2 ? <span key={i} className="hx-word">{part}</span> : part));
 /** a cardio block's name in sentence case: "Incline walk", "Bike intervals" */
 const cardioName = (c: string) => { const n = CARDIO[c]?.name ?? (c === 'inclineWalk' ? 'Incline walk' : 'Cardio'); return n.charAt(0) + n.slice(1).toLowerCase(); };
 const glyphFor = (s: SessionLog, e: Entry): IconName =>
@@ -80,18 +91,32 @@ const entryOf = (sessions: SessionLog[], s: SessionLog): Entry => ({
 /** rows that have been shown this session: a revisit replays nothing */
 const seen = new Set<string>();
 
+type Idle = Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+/** `f` once the page has nothing else to do (or in 300 ms where the browser cannot say); returns a cancel */
+function whenIdle(f: () => void): () => void {
+  const w = window as Idle;
+  if (w.requestIdleCallback && w.cancelIdleCallback) { const id = w.requestIdleCallback(f, { timeout: 1000 }); return () => w.cancelIdleCallback!(id); }
+  const t = window.setTimeout(f, 300);
+  return () => clearTimeout(t);
+}
+/** The page `el` is on is the one on screen: not one kept off screen, nor one being prepared for its cut. */
+const staged = (el: Element) => !el.closest('[data-route-kept], [data-route-ahead]');
+
 /**
- * The timeline's arrival, decided on stage: a page prepared off screen for its cut waits, so nothing is spent
- * unseen. Arriving by a cut, what is on screen comes with the cut. Opened directly, it arrives in a 40 ms stagger
- * the first time History is shown in a session (as do the weeks "Show earlier" brings in); after that it is simply
- * there. What is below the fold stays as it is until the
- * page first moves, so a capture of the whole page still shows every row; the first scroll arms those rows (out of
- * sight) and each arrives as it clears the tab bar, once. Still under reduced motion.
+ * The timeline's arrival, decided on stage: a page prepared off screen for its cut waits, so nothing is spent unseen.
+ * Opened directly, the rows on screen arrive in a 40 ms stagger the first time History is shown in a session, as do
+ * the weeks "Show earlier" brings in (the function this returns, called before the tap's update); that is decided
+ * before the first paint.
+ * Anything else only notes which rows are on screen, which changes nothing on it: that is read once any cut has passed
+ * and the page is idle, never inside the cut's update (arriving by a cut, the cut is the arrival). What is below the
+ * fold stays as it is until the page first moves, so a capture of the whole page still shows every row; the first
+ * scroll arms those rows (out of sight) and each arrives as it clears the tab bar, once. Every row's place is read
+ * before any row is marked, so a pass costs one layout, not one a row. Still under reduced motion.
  */
 function useTimelineReveal(root: RefObject<HTMLElement>, key: unknown) {
   const on = useOnStage();
-  const runs = useRef(0);
   const first = useRef<boolean | null>(null);
+  const earlier = useRef(false);
   useLayoutEffect(() => {
     const el = root.current;
     if (!on || !el) return;
@@ -100,17 +125,30 @@ function useTimelineReveal(root: RefObject<HTMLElement>, key: unknown) {
     const land = (x: HTMLElement, i: number) => { show(x); x.style.setProperty('--i', String(Math.min(i, 6))); x.setAttribute('data-in', ''); };
     if (reducedMotion() || typeof IntersectionObserver === 'undefined') { all().forEach(show); return; }
     if (first.current == null) first.current = firstReveal('history:timeline');
-    // arriving by a cut, the cut is the arrival: what it reveals is simply there
-    const stagger = (first.current && !cutting()) || runs.current > 0;
-    runs.current++;
-    let n = 0;
-    for (const x of all()) {
-      if (seen.has(x.dataset.reveal!) || x.getBoundingClientRect().top >= window.innerHeight - BAR) continue;
-      if (stagger) land(x, n++); else show(x);
-    }
+    const stagger = (first.current && !cutting()) || earlier.current;
+    first.current = false;
+    earlier.current = false;
     let io: IntersectionObserver | null = null;
+    let idle: (() => void) | null = null;
+    let off = () => {};
+    // the rows on screen that have not been shown yet: every place read first, then the rows marked (a row already
+    // scrolled past is simply there; only what is on screen arrives)
+    const settle = (arrive: boolean) => {
+      const fold = window.innerHeight - BAR;
+      const rows = all().filter((x) => !seen.has(x.dataset.reveal!));
+      const boxes = rows.map((x) => x.getBoundingClientRect());
+      let n = 0;
+      rows.forEach((x, i) => {
+        if (boxes[i].top >= fold) return;
+        if (arrive && boxes[i].bottom > 0) land(x, n++); else show(x);
+      });
+    };
     const arm = () => {
+      // a scroll on another page while this one is being taken away arms nothing here
+      if (!staged(el)) return;
       io = new IntersectionObserver((entries) => {
+        // a page leaving the stage reports every row it watches as gone: that is not a reveal
+        if (!staged(el)) return;
         let k = 0;
         for (const e of [...entries].sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)) {
           const x = e.target as HTMLElement;
@@ -121,14 +159,21 @@ function useTimelineReveal(root: RefObject<HTMLElement>, key: unknown) {
           if (passed) show(x); else land(x, k++);
         }
       }, { rootMargin: `0px 0px -${BAR}px 0px` });
-      for (const x of all()) {
-        if (seen.has(x.dataset.reveal!)) { x.removeAttribute('data-wait'); continue; }
-        if (x.getBoundingClientRect().top >= window.innerHeight - BAR) { x.setAttribute('data-wait', ''); io.observe(x); } else show(x);
-      }
+      const fold = window.innerHeight - BAR;
+      const rows = all();
+      const tops = rows.map((x) => (seen.has(x.dataset.reveal!) ? 0 : x.getBoundingClientRect().top));
+      rows.forEach((x, i) => {
+        if (seen.has(x.dataset.reveal!)) { x.removeAttribute('data-wait'); return; }
+        if (tops[i] >= fold) { x.setAttribute('data-wait', ''); io!.observe(x); } else show(x);
+      });
     };
     window.addEventListener('scroll', arm, { passive: true, once: true });
-    return () => { window.removeEventListener('scroll', arm); io?.disconnect(); };
+    if (stagger) settle(true);
+    else off = afterCut(() => { idle = whenIdle(() => settle(false)); });
+    return () => { off(); idle?.(); window.removeEventListener('scroll', arm); io?.disconnect(); };
   }, [key, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** the next pass lands what it finds on screen (the weeks "Show earlier" brings in) */
+  return useCallback(() => { earlier.current = true; }, []);
 }
 
 /**
@@ -145,13 +190,16 @@ function useLedgerFold(root: RefObject<HTMLElement>) {
   const [closing, setClosing] = useState<string | null>(null);
   const stood = useRef<Map<Element, number> | null>(null);
   const run = useRef<{ anims: Animation[]; scroll: { stop: () => void } | null } | null>(null);
+  const now = useRef(open);
+  now.current = open;
   const stop = () => {
     const r = run.current;
     run.current = null;
     r?.scroll?.stop();
     for (const a of r?.anims ?? []) a.cancel();
   };
-  const toggle = (id: string) => {
+  // one function for the page's life, so a row (memoised) never renders again for a new one
+  const toggle = useCallback((id: string) => {
     const el = root.current;
     if (el && !reducedMotion() && typeof el.animate === 'function') {
       const m = new Map<Element, number>();
@@ -159,9 +207,11 @@ function useLedgerFold(root: RefObject<HTMLElement>) {
       stood.current = m;
     }
     stop();
-    setClosing(open);
-    setOpen(open === id ? null : id);
-  };
+    const was = now.current;
+    now.current = was === id ? null : id;
+    setClosing(was);
+    setOpen(now.current);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = root.current, was = stood.current;
     stood.current = null;
@@ -261,7 +311,7 @@ export default function History() {
     return () => cancelAnimationFrame(id);
   }, [past, limit, total]);
 
-  useTimelineReveal(time, `${shown}:${groups.length}:${past}:${Math.min(limit, total)}`);
+  const landEarlier = useTimelineReveal(time, `${shown}:${groups.length}:${past}:${Math.min(limit, total)}`);
 
   // "Show earlier": the weeks it brings in are announced by focus landing on the first of them
   const firstNew = useRef<number | null>(null);
@@ -332,8 +382,10 @@ export default function History() {
               <div className="hx-later" style={{ height: later }} aria-hidden="true" />
             ) : hidden > 0 ? (
               <button type="button" className="hx-more press-row" data-flip="" onClick={() => {
-                // the first batch of the weeks it brings in comes with the tap, the rest a frame at a time
+                // the first batch of the weeks it brings in comes with the tap, the rest a frame at a time; what of it
+                // stands on screen lands in a stagger
                 firstNew.current = groups[shown]?.idx ?? null;
+                landEarlier();
                 setShown(shown + WEEKS); setLimit(total + BATCH);
               }}>
                 <span className="hx-node" aria-hidden="true" />
@@ -353,8 +405,11 @@ export default function History() {
   );
 }
 
-/** One session on the rail, and its ledger when open. Its figures are worked out here, once per session. */
-function Row({ s, sessions, open, closing, onToggle }: { s: SessionLog; sessions: SessionLog[]; open: boolean; closing: boolean; onToggle: (id: string) => void }) {
+/**
+ * One session on the rail, and its ledger when open. Its figures are worked out here, once per session. Memoised: the
+ * page renders again as it goes on and off the stage, and a row only for its own session or its own fold.
+ */
+const Row = memo(function Row({ s, sessions, open, closing, onToggle }: { s: SessionLog; sessions: SessionLog[]; open: boolean; closing: boolean; onToggle: (id: string) => void }) {
   const e = useMemo(() => entryOf(sessions, s), [sessions, s]);
   const { plan, sets, vol, mins, prs } = e;
   const fold = useId();
@@ -381,38 +436,72 @@ function Row({ s, sessions, open, closing, onToggle }: { s: SessionLog; sessions
       {(open || closing) && (
         <div className="hx-fold" id={fold} data-state={open ? 'open' : 'closing'}>
           <div className="hx-body">
-            <ul className="hx-ledger">
-              {done.map((x) => {
-                const pr = prs.find((p) => p.exerciseId === x.exerciseId);
-                return (
-                  <li key={x.exerciseId} className="hx-line">
-                    <span className="hx-line-name">{EXERCISES[x.exerciseId]?.short ?? x.exerciseId}</span>
-                    <span className="hx-sets t-data">
-                      {x.sets.filter((y) => y.done).map((y, i) => {
-                        const best = !!pr && pr.set === y;
-                        return (
-                          <span key={i} data-best={best ? '' : undefined} data-drop={y.drop ? '' : undefined}>
-                            {/* the record set carries the seal, as its chip did in the session */}
-                            {best && <Icon name="seal" size={16} weight="fill" className="hx-seal" aria-hidden={false} role="img" aria-label="Record" />}
-                            {setText(y)}{y.drop ? ' drop' : ''}
-                          </span>
-                        );
-                      })}
-                    </span>
-                  </li>
-                );
-              })}
-              {s.cardioDone.map((c) => (
-                <li key={c} className="hx-line">
-                  <span className="hx-line-name">{cardioName(c)}</span>
-                  <span className="t-data">Done</span>
-                </li>
-              ))}
-            </ul>
+            <Ledger s={s} done={done} prs={prs} />
             <Button variant="quiet" size="sm" className="hx-open" onClick={() => navigate(`/summary/${encodeURIComponent(s.id)}`)}>Open summary</Button>
           </div>
         </div>
       )}
     </li>
+  );
+});
+
+/**
+ * A session's ledger: each lift on the left, its sets on the right in the one form (SetText), two to a line in
+ * columns that meet at the ×. Every part of a set has one width for the whole session: the load on --w figures of the
+ * data face, right-aligned before the ×, and the reps on --r figures, left-aligned after it. A column that holds a
+ * record set anywhere in the ledger gives each of its sets the seal's slot. So every set in a column is one width,
+ * and the × stands in one line down it. A set with no load is its reps, the figure in the load's place; a drop set
+ * follows the others on a line of its own (week-history.css).
+ */
+function Ledger({ s, done, prs }: { s: SessionLog; done: SessionLog['exercises']; prs: PR[] }) {
+  let w = 1, r = 1;
+  const slots = new Set<number>();
+  for (const x of done) {
+    const sets = x.sets.filter((y) => y.done);
+    const pr = prs.find((p) => p.exerciseId === x.exerciseId);
+    const at = pr ? sets.indexOf(pr.set) : -1;
+    if (at >= 0) slots.add(sets[at].drop ? 0 : at % 2);
+    for (const y of sets) {
+      if (y.weight > 0) { w = Math.max(w, figures(y.weight)); r = Math.max(r, figures(y.reps)); } else w = Math.max(w, figures(y.reps));
+    }
+  }
+  return (
+    <ul className="hx-ledger" style={{ '--w': w, '--r': r } as CSSProperties}>
+      {done.map((x) => {
+        const pr = prs.find((p) => p.exerciseId === x.exerciseId);
+        return (
+          <li key={x.exerciseId} className="hx-line">
+            <span className="hx-line-name">{unbroken(EXERCISES[x.exerciseId]?.short ?? x.exerciseId)}</span>
+            <span className="hx-sets t-data">
+              {x.sets.filter((y) => y.done).map((y, i) => {
+                const best = !!pr && pr.set === y;
+                // a drop set stands on a line of its own, in the first column's places
+                const slot = slots.has(y.drop ? 0 : i % 2);
+                return (
+                  <span key={i} className="hx-set" data-best={best ? '' : undefined} data-drop={y.drop ? '' : undefined}
+                    data-bw={y.weight > 0 ? undefined : ''} data-slot={slot ? '' : undefined}>
+                    {/* the record set carries the seal, as its chip did in the session; its column keeps the slot, and
+                        the seal stands against its figure (moved on by the figures the load is short of --w) */}
+                    {slot && (
+                      <span className="hx-set-seal" style={best ? { '--pad': w - figures(y.weight > 0 ? y.weight : y.reps) } as CSSProperties : undefined}>
+                        {best && <Icon name="seal" size={16} weight="fill" className="hx-seal" aria-hidden={false} role="img" aria-label="Record" />}
+                      </span>
+                    )}
+                    <SetText weight={y.weight > 0 ? y.weight : null} reps={y.reps} />
+                    {y.drop && <span className="hx-set-drop">drop</span>}
+                  </span>
+                );
+              })}
+            </span>
+          </li>
+        );
+      })}
+      {s.cardioDone.map((c) => (
+        <li key={c} className="hx-line">
+          <span className="hx-line-name">{cardioName(c)}</span>
+          <span className="t-label">Done</span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -4,10 +4,13 @@
    curve is a token from src/motion/motion.css; only transform (translate, scale, rotate) and opacity move.
 
    .td-page      the screen's root: scroll anchoring off, so a row that opens never drags the page
-   .td-first     Today's first screen: the hero, the week 48 px under it, then the wall down to the plate's first row
-                 (or, when the hero and the week need that room, down behind the bar: never half under it)
+   .td-top       Today's top edge: the page passes under a soot fade (Today has no title, so no collapsing bar)
+   .td-first     Today's first screen: the hero, the week 48 px under it, then the wall down to the plate, which stands
+                 whole 12 px clear of the bar, or shows its first row there, or (when the hero and the week need that
+                 room) falls behind the bar: never half under it (useFit in Today.tsx)
    .td-lamp      the pendant, drawn once, hanging from the top edge (Today's signature)
-   .td-pager     '<' and '>' at the top right: always the pair, each in its own slot; the one that cannot act is dimmed
+   .td-pager     '<' and '>' at the top right: always the pair, each in its own slot, 12 px apart; the one that cannot
+                 act is dimmed
    .td-hero      the date line, the name, one line
    .td-dock      the slot: a 64 px bar pinned above the tab bar (52 px iron for a day still ahead; for a day gone by,
                  the lit bar with the quiet way to log it under its own date 12 px beneath it)
@@ -27,21 +30,27 @@
    "Log it for ..." with its bottom on the bar's line */
 .td-page[data-dock='past'] { --dock-bar: 120px; }
 /* The first screen reads as one block: the week stands 48 px under the hero and the spare wall falls between the
-   week and the plate, under the lamp's pool. It is as tall as the view less the slot and --peek (the plate's 72 px
-   head row and 12 px clear), so the plate's top edge and first row stand above the bar and show that the page goes
-   on; Habits follows on scroll. With no bar in the slot, the row clears the tab bar's own fade. */
+   week and the plate, under the lamp's pool. It is as tall as the room above the slot less --peek: the plate's rows
+   (closed) and 12 px clear, so the whole plate stands above the bar with at least 32 px of wall under the week. Where
+   that does not fit (a narrow phone), --peek is its first row and 12 px: the plate's top edge and first row stand
+   above the bar and show that the page goes on, and the rest follows on scroll. Today sets --peek from the rows
+   themselves (useFit in src/screens/Today.tsx); 84 px (one 72 px row) is the first row's, before it has. With no bar
+   in the slot, the plate clears the tab bar's own fade. */
 .td-page { --peek: 84px; }
-.td-first { display: flex; flex-direction: column; padding-bottom: 32px; }
-.td-first, .td-probe {
+.td-first { display: flex; flex-direction: column; padding-bottom: 32px;
   min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)) - var(--peek));
   min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)) - var(--peek)); }
-/* The probe is an empty box as tall as the first screen is meant to be: Today measures the hero and the week against
-   it whenever either changes size (useSink in src/screens/Today.tsx). */
-.td-probe { position: absolute; width: 0; visibility: hidden; pointer-events: none; }
-/* When they need more room than that (a banner on a short screen), the plate keeping 32 px under the week would put
-   its first row half under the bar. It is never cut: it falls behind the bar instead, its top 16 px under the bar's
-   top edge (clear of the bar's rounded corners), and the first screen ends in wall. With no bar in the slot it falls
-   behind the tab bar. Past that, it keeps its 32 px under the week. */
+/* The probe is an empty box as tall as the room above the slot: Today measures the hero, the week and the plate's
+   rows against it whenever any of them changes size. */
+.td-probe { position: absolute; width: 0; visibility: hidden; pointer-events: none;
+  min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap)));
+  min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - max(var(--dock-h), var(--dock-gap))); }
+/* When the hero and the week need more room than that (a banner on a short screen), the plate keeping 32 px under the
+   week would put its first row half under the bar. It is never cut: it falls behind the bar instead, its top 16 px
+   under the bar's top edge (clear of the bar's rounded corners), and the first screen ends in wall. With no bar in the
+   slot it falls behind the tab bar. Past that, it keeps its 32 px under the week. When the week's last line then
+   stands within 12 px of the bar's fade, the fade waits for the scroll (.td-dock::before), so that line is never dimmed
+   by it at rest. */
 .td-first[data-sink] {
   min-height: calc(100vh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) + 16px);
   min-height: calc(100svh - var(--tabbar-h) - var(--safe-b) - var(--dock-h) + 16px); }
@@ -60,6 +69,22 @@
   .td-first > .td-low { padding-top: 64px; }
   .td-end { height: 0; }
 }
+
+/* ---------- the top edge ----------
+   Today has no page title, so no bar collapses at the top. The page passes under a fade instead: the safe area in
+   soot, then 24 px from soot to nothing, the tab bar's own fade turned over. It comes in over the first 24 px of
+   scroll, so at rest the wordmark and the pager stand clear of it; from there whatever rises meets a soft edge, never
+   a bar's hard one. It holds still (chrome); only its opacity follows the scroll, as the page bar's backing does. */
+.td-top { position: fixed; z-index: 20; top: 0; left: 0; right: 0; height: calc(var(--safe-t) + 24px); pointer-events: none;
+  background: linear-gradient(to bottom, var(--soot) 0, var(--soot) var(--safe-t), rgb(13 11 9 / 0.86) calc(var(--safe-t) + 6.72px),
+    rgb(13 11 9 / 0.5) calc(var(--safe-t) + 14.88px), rgb(13 11 9 / 0) 100%);
+  opacity: clamp(0, calc(var(--scroll-y, 0) / 24), 1); }
+@supports (animation-timeline: scroll()) {
+  .td-top { opacity: 0; animation: td-top linear both; animation-timeline: scroll(root block); animation-range: 0px 24px; }
+}
+/* a thousandth short of 1, as the page bar's backing (src/motion/scroll.css explains why) */
+@keyframes td-top { to { opacity: 0.999; } }
+@media (min-width: 1024px) { .td-top { left: 248px; } }
 
 /* ---------- the lamp ----------
    A pendant seen from a little below: a cord, a cap, a dark enamel shade, its lit mouth, and the light it throws.
@@ -103,9 +128,10 @@
 /* the quiet control under the hero: 44 px, its words on the gutter */
 .td-swap { margin-left: -12px; }
 
-/* the pager: two 44 px iron rounds, always drawn as the pair (so it reads as paging through days, as Week's does).
-   The one that cannot act (next on today, previous on day one) is disabled at 40% (DESIGN section 4). */
-.td-pager { display: flex; align-items: center; gap: 8px; }
+/* the pager: two 44 px iron rounds, always drawn as the pair (so it reads as paging through days, as Week's does),
+   12 px apart (two targets never closer: DESIGN section 3). The one that cannot act (next on today, previous on day
+   one) is disabled at 40% (DESIGN section 4). */
+.td-pager { display: flex; align-items: center; gap: 12px; }
 .td-pager-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--concrete); }
 .td-pager-btn:disabled { opacity: 0.4; }
 
@@ -114,11 +140,24 @@
 .td-banner > p { font-size: 14px; line-height: 1.3; font-weight: 500; }
 
 /* ---------- the dock: the one slot ---------- */
+/* Soot under the bar and up past its middle (measured from the bar's height), then, in the 40 px above the bar, the page
+   fades out (::before). */
 .td-dock { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); pointer-events: none;
   padding: 40px 0 var(--dock-gap);
-  /* soot under the bar and up past its middle, then the page fades out above it (measured from the bar's height) */
   background: linear-gradient(to top, var(--soot) 0, var(--soot) calc(var(--dock-gap) + var(--dock-bar) * 0.625), rgb(13 11 9 / 0.86) calc(var(--dock-gap) + var(--dock-bar)),
-    rgb(13 11 9 / 0.5) calc(var(--dock-gap) + var(--dock-bar) + 18px), rgb(13 11 9 / 0) 100%); }
+    rgb(13 11 9 / 0) calc(var(--dock-gap) + var(--dock-bar))); }
+.td-dock::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 40px; pointer-events: none;
+  background: linear-gradient(to top, rgb(13 11 9 / 0.86) 0, rgb(13 11 9 / 0.5) 18px, rgb(13 11 9 / 0) 100%); }
+/* A first screen whose week ends within 12 px of that fade (the plate sunk behind the bar: both banners on a small
+   phone): at rest nothing scrolls under the bar, so the fade waits, and comes in over the scroll that takes the week's
+   last line 12 px clear of it (--fade-in, in px, set by useFit in Today.tsx). Only its opacity follows the finger. */
+.td-page[data-fade-in] .td-dock::before { opacity: clamp(0, calc(var(--scroll-y, 0) / var(--fade-in, 1)), 1); }
+@supports (animation-timeline: scroll()) {
+  .td-page[data-fade-in] .td-dock::before { opacity: 0; animation: td-dock-fade linear both; animation-timeline: scroll(root block);
+    animation-range: 0px calc(var(--fade-in, 1) * 1px); }
+}
+/* a thousandth short of 1, as the page bar's backing (src/motion/scroll.css explains why) */
+@keyframes td-dock-fade { to { opacity: 0.999; } }
 .td-dock > div { display: grid; }
 /* Two targets in the slot (a day gone by) stand 12 px apart, so a low miss on the bar lands on nothing. The pair
    stands on solid soot and its box takes every tap it covers: nothing passes through to a row hidden behind the
@@ -129,8 +168,10 @@
 .td-dock > div > * { pointer-events: auto; }
 .td-dock .btn { width: 100%; }
 .td-dock.is-static, .td-inline { position: static; padding: 0; background: none; }
+.td-dock.is-static::before, .td-inline::before { display: none; }
 @media (min-width: 1024px) {
   .td-dock { position: static; padding: 24px 0 0; background: none; }
+  .td-dock::before { display: none; }
   .td-dock > div { max-width: 28rem; margin: 0; padding: 0; }
 }
 /* done: the bar steps back to a quiet row with one way on */
@@ -221,6 +262,14 @@
 .dp-item-data { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; color: var(--concrete); }
 .dp-item-more { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 3px; color: var(--dim); }
 .dp-legend { padding: 12px 12px 0 60px; color: var(--dim); }
+/* an open list's place while its page arrives (DayView.tsx, ListHold): the same rows, quiet, at the list's height */
+.dp-hold { overflow: hidden; overflow: clip; }
+.dp-hold .dp-item { pointer-events: none; }
+.dp-hold-glyph { flex: none; width: 24px; height: 24px; margin-right: 4px; }
+.dp-hold-words { display: grid; flex: 1; gap: 10px; }
+.dp .skeleton { background: var(--iron); border-radius: var(--r-s); }
+.dp-hold-name { width: 62%; height: 14px; }
+.dp-hold-data { width: 44%; height: 11px; }
 
 /* a habit: the mark, the words, the target */
 .dp-check { position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 0; border-radius: 50%;
@@ -228,6 +277,8 @@
 .dp-check > svg { opacity: 0; scale: 0.6; transition: opacity var(--dur-instant) linear, scale var(--dur-fast) var(--ease-weight); }
 [aria-checked='true'] > .dp-check { background: var(--bone); box-shadow: none; }
 [aria-checked='true'] > .dp-check > svg { opacity: 1; scale: 1; }
+/* the habits ring's place while its page arrives (Habits.tsx): the ring's own size, so nothing moves when it comes */
+.dp-ring-hold { flex: none; width: 40px; height: 40px; }
 .dp-habit-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; color: var(--concrete); }
 .dp-habit-side > :nth-child(2) { color: var(--dim); }
 

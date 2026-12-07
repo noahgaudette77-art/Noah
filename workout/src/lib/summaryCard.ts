@@ -5,17 +5,24 @@
 //                           ruled row, a ledger (records, or the top sets when no record fell), one blood seal when a
 //                           record fell, a hairline footer with the day count
 //   drawRecordCard(data)    one record as the same document: the wordmark and the blood seal, the medal sitting on
-//                           the paper with its figure struck deep and the lift's name in its rim, then the record
+//                           the paper with its figure struck and the lift's name in its rim, then the record
 //                           screen's three lines (the sentence, the set, the proof), a hairline footer with the date
 //                           and the day count
-// The medal, its figure, its rim and the seal's pressed N/G12 slash are drawn as src/components/Medal.tsx draws them.
+// The medal is drawn by src/components/Medal.tsx's own drawMedalFace, so it is the one medal everywhere; the seal's
+// pressed N/G12 slash is drawn as Medal.tsx's stylesheet draws it.
 //   shareOrDownload(blob)   the system share sheet when files can be shared, otherwise a download
 //   recordWords(pr, ...)    one record as words: the sentence, its type, the set, the proof. The record moment, the
 //                           summary's lead line and ledger and both cards read from it, so a record is said one way
-//                           everywhere.
+//                           everywhere, and the best it beat is always "Was 35 lb × 10 on Nov 30."
+//   setRuns(set)            a set as runs of text, the figures marked: what SetText (src/components/ui.tsx) sets on
+//                           screen, figures in the data face and units and the × in label style, the cards draw the
+//                           same way (figures in Martian Mono, the rest in Instrument Sans)
 //
 // Both cards use DESIGN.md section 1 colours and the three families, and wait for the fonts and art before drawing.
-import bodoniUrl from '@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2?url';
+// The card's Bodoni is the kerned face the stylesheet serves (tools/kern-bodoni.py), so a launch never fetches a
+// second copy of it.
+import bodoniUrl from '../styles/fonts/bodoni-moda-latin-opsz-normal-kern.woff2?url';
+import { drawMedalFace, medalFonts } from '../components/Medal';
 import { EXERCISES } from '../data/program';
 import type { SessionLog, SetLog } from '../data/types';
 import { fmtShort } from '../logic/dates';
@@ -26,6 +33,15 @@ import { type PR, e1rm } from '../logic/motivation';
 const num = (n: number) => String(+n.toFixed(1));
 /** One form for a set everywhere: `35 lb × 10`; a bodyweight set is its reps. */
 export const setText = (s: { weight: number; reps: number }) => (s.weight ? `${num(s.weight)} lb × ${s.reps}` : `${s.reps} reps`);
+
+/** A run of text in a line that carries figures: `fig` runs are set in the data face, the rest in label style. */
+export interface Run { t: string; fig?: boolean }
+/** A set as runs, in the one form (SetText): `35` `lb ×` `10`, or `12` `reps`. */
+export const setRuns = (s: { weight: number; reps: number }): Run[] => (s.weight
+  ? [{ t: num(s.weight), fig: true }, { t: ' lb × ' }, { t: String(s.reps), fig: true }]
+  : [{ t: String(s.reps), fig: true }, { t: ' reps' }]);
+/** The text of runs, for what is read rather than seen. */
+export const runsText = (runs: Run[]) => runs.map((r) => r.t).join('');
 
 /** Words that keep their capital inside a sentence: the names of people and places some lifts carry. */
 const PROPER = new Set(['Arnold', 'Bulgarian', 'Copenhagen', 'Cossack', 'Jefferson', 'Kroc', 'Larsen', 'Meadows', 'Nordic', 'Pallof', 'Pendlay', 'Romanian', 'Russian', 'Scott', 'Spanish', 'Turkish', 'Zercher']);
@@ -44,6 +60,8 @@ export interface RecordWords {
   name: string;
   /** "Heaviest incline press yet." */
   sentence: string;
+  /** the sentence without its stop, to lead a line: "Heaviest incline press yet" */
+  head: string;
   /** the sentence with its figure, for a line of text: "Heaviest incline press yet: 40 lb × 10." */
   line: string;
   /** "Heaviest yet" */
@@ -52,13 +70,23 @@ export interface RecordWords {
   value: string;
   /** "35 lb × 10" */
   previous: string;
+  /** the record set, and the best it beat */
+  set: { weight: number; reps: number };
+  prev: { weight: number; reps: number };
+  /** the best it beat, said one way everywhere: "Was 35 lb × 10 on Nov 30." (the day left out when it is not in the
+   *  log), as text and as runs */
+  was: string;
+  wasRuns: Run[];
   /** the day the previous best was set (YYYY-MM-DD), when it is in the log */
   previousDate: string | null;
   /** "Estimated max 47 to 53 lb." (weighted sets only) */
   estimate: string | null;
   /** One line of proof, by type. Heaviest and reps: the set it beat and when ("Was 35 lb × 10 on Dec 7.").
-   *  Strongest: the estimate it moved ("Estimated max 47 to 53 lb."). */
+   *  Strongest: the estimate it moved ("Estimated max 47 to 53 lb."). As text and as runs. */
   proof: string;
+  proofRuns: Run[];
+  /** the line's figure, after the head: the set, or the reps alone for a reps record (its weight is in the head) */
+  lineRuns: Run[];
 }
 
 /** The day a set was logged: the session that holds that very set, else the first one with the same set. */
@@ -94,17 +122,21 @@ export function recordWords(pr: PR, sessions: SessionLog[], excludeId?: string):
   // a reps record already names its weight: its line gives the reps alone
   const line = `${said}: ${type === 'reps' ? set.reps : setText(set)}.`;
   const label = type === 'heaviest' ? 'Heaviest yet' : type === 'reps' ? (at ? `Most reps${at}` : 'Most reps yet') : 'Strongest set yet';
-  let estimate: string | null = null;
+  let estimate: Run[] | null = null;
   if (set.weight) {
     const a = e1rm(previous), b = e1rm(set);
     const whole = Math.round(a) !== Math.round(b);
-    estimate = `Estimated max ${whole ? Math.round(a) : a.toFixed(1)} to ${whole ? Math.round(b) : b.toFixed(1)} lb.`;
+    estimate = [{ t: 'Estimated max ' }, { t: whole ? String(Math.round(a)) : a.toFixed(1), fig: true }, { t: ' to ' }, { t: whole ? String(Math.round(b)) : b.toFixed(1), fig: true }, { t: ' lb.' }];
   }
   const previousDate = dayOf(previous, pr.exerciseId, sessions, excludeId);
-  const proof = type === 'strongest' && estimate ? estimate : `Was ${setText(previous)}${previousDate ? ` on ${fmtShort(previousDate)}` : ''}.`;
+  const wasRuns: Run[] = [{ t: 'Was ' }, ...setRuns(previous), { t: previousDate ? ` on ${fmtShort(previousDate)}.` : '.' }];
+  const proofRuns = type === 'strongest' && estimate ? estimate : wasRuns;
   return {
     type, medal: type === 'heaviest' ? 'brass' : 'iron', figure: set.weight ? num(set.weight) : String(set.reps), name: ex.name,
-    sentence: `${said}.`, line, label, value: setText(set), previous: setText(previous), previousDate, estimate, proof,
+    sentence: `${said}.`, head: said, line, label, value: setText(set), previous: setText(previous), previousDate,
+    set: { weight: set.weight, reps: set.reps }, prev: { weight: previous.weight, reps: previous.reps },
+    was: runsText(wasRuns), wasRuns, estimate: estimate ? runsText(estimate) : null, proof: runsText(proofRuns), proofRuns,
+    lineRuns: type === 'reps' ? [{ t: String(set.reps), fig: true }] : setRuns(set),
   };
 }
 
@@ -121,10 +153,11 @@ export interface CardData {
   /** one line per record (older callers); `records` is the ledger */
   prs: string[];
   streak: number;
-  /** records as a ledger: the lift and the record type on the left, value and change on the right */
-  records?: { name: string; type: string; value: string; change: string }[];
+  /** records as a ledger: the lift and the record type on the left, the set and the best it beat on the right. A set
+   *  given as `runs` is drawn in the one form (figures in Martian Mono); `value` and `change` are its text. */
+  records?: { name: string; type: string; value: string; change: string; runs?: Run[]; changeRuns?: Run[] }[];
   /** the work done, shown as the ledger when no record fell */
-  lifts?: { name: string; value: string }[];
+  lifts?: { name: string; value: string; runs?: Run[] }[];
   /** what that ledger is called: "Top sets" unless said otherwise */
   liftsTitle?: string;
 }
@@ -139,6 +172,8 @@ export interface RecordCardData {
   set: { weight: number; reps: number };
   /** the proof line, by type (`RecordWords.proof`): "Was 35 lb × 10 on Dec 7." */
   proof: string;
+  /** the same as runs (`RecordWords.proofRuns`), so its figures are set in the data face */
+  proofRuns?: Run[];
   date: string;
   dayLine: string;
 }
@@ -161,12 +196,10 @@ function loadCardFace() {
 const SANS = '"Instrument Sans Variable", system-ui, sans-serif';
 const MONO = '"Martian Mono Variable", ui-monospace, Menlo, monospace';
 // DESIGN.md section 1
-const BONE = '#EEE9DE', BONE_HI = '#FFFAF0', CONCRETE = '#B5AEA2', INK = '#100F0E', INK_FADED = '#575551';
-const BLOOD_DARK = '#4A0006', CUT = '#FF2A2F', BLOOD = '#B3121B', AMBER_CORE = '#FFD45A', RUST = '#9C4A22';
+const BONE = '#EEE9DE', BONE_HI = '#FFFAF0', INK = '#100F0E', INK_FADED = '#575551';
+const BLOOD_DARK = '#4A0006', CUT = '#FF2A2F', BLOOD = '#B3121B';
 const rgb3 = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const rgba = (hex: string, a: number) => `rgba(${rgb3(hex).join(',')},${a})`;
-/** color-mix(in srgb, a t, b): what Medal.tsx's stylesheet mixes, mixed the same way */
-const mixHex = (a: string, b: string, t: number) => { const x = rgb3(a), y = rgb3(b); return `rgb(${x.map((v, i) => Math.round(v * t + y[i] * (1 - t))).join(',')})`; };
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
 
 type G = CanvasRenderingContext2D;
@@ -174,10 +207,10 @@ type G = CanvasRenderingContext2D;
 async function fontsReady() {
   const f = document.fonts;
   if (!f) return;
-  await loadCardFace();
+  await Promise.all([loadCardFace(), medalFonts()]);
   await Promise.all([
     f.load(`560 120px ${SERIF}`), f.load(`500 120px ${SERIF}`), f.load(`600 120px ${SERIF}`),
-    f.load(`500 32px ${SANS}`), f.load(`600 32px ${SANS}`), f.load(`500 28px ${MONO}`),
+    f.load(`500 32px ${SANS}`), f.load(`600 32px ${SANS}`), f.load(`450 28px ${MONO}`),
   ]).catch(() => undefined);
   await f.ready.catch(() => undefined);
 }
@@ -206,6 +239,33 @@ const mono = (g: G, on: boolean) => {
     x.wordSpacing = on ? '-7px' : '0px';
   } catch { /* older canvas */ }
 };
+
+/**
+ * A line of runs in the one form for a set (SetText): figures in Martian Mono (the data face, condensed), the rest in
+ * Instrument Sans, on one baseline at one size. `fig` and `text` are their colours. Returns its width.
+ */
+function runs(g: G, line: Run[], x: number, y: number, px: number, align: 'left' | 'center' | 'right', fig: string, text: string, dry = false) {
+  const font = (r: Run) => (r.fig ? `450 ${px}px ${MONO}` : `500 ${px}px ${SANS}`);
+  g.save();
+  g.textAlign = 'left';
+  const widths = line.map((r) => { mono(g, !!r.fig); g.font = font(r); return g.measureText(r.t).width; });
+  const total = widths.reduce((a, b) => a + b, 0);
+  if (!dry) {
+    let at = align === 'left' ? x : align === 'right' ? x - total : x - total / 2;
+    line.forEach((r, i) => { mono(g, !!r.fig); g.font = font(r); g.fillStyle = r.fig ? fig : text; g.fillText(r.t, at, y); at += widths[i]; });
+  }
+  mono(g, false);
+  g.restore();
+  return total;
+}
+/** The largest size from `size` down to `min` at which the runs fit `max`. */
+function fitRuns(g: G, line: Run[], max: number, size: number, min: number) {
+  let px = size;
+  while (px > min && runs(g, line, 0, 0, px, 'left', '', '', true) > max) px -= 2;
+  return px;
+}
+/** A ledger's figures: the runs where there are runs, else the text in the data face (older callers). */
+const asRuns = (text: string, given?: Run[]): Run[] => given ?? [{ t: text, fig: true }];
 
 /** Shrink a line until it fits: from `size` down to `min`. Returns the size used. */
 function fit(g: G, t: string, max: number, size: number, min: number, font: (px: number) => string) {
@@ -259,70 +319,6 @@ function wordmark(g: G, x: number, y: number, text: string, quiet: string) {
   g.fillText('Iron Room', x + mw + 18, y);
 }
 
-/**
- * What a figure is struck in, by material (Medal.tsx's stylesheet): the recess, and its lower bevel, which faces the
- * lamp above and catches it. Brass is cut to ink; iron, whose field is dark, is cut bright; wax is pressed in.
- */
-const STRUCK = {
-  brass: { cut: INK, lit: mixHex(AMBER_CORE, RUST, 0.58) },
-  iron: { cut: CONCRETE, lit: BONE_HI },
-  seal: { cut: BLOOD_DARK, lit: mixHex(BLOOD, BONE_HI, 0.62) },
-} as const;
-
-/**
- * A figure struck deep into a medal's field, the way src/components/Medal.tsx strikes it: the same figure twice, the
- * lit bevel below and the recess over it, raised by the depth of the strike, so a lit lip shows along the foot of
- * every stroke.
- */
-function stamp(g: G, text: string, cx: number, cy: number, field: number, kind: 'iron' | 'brass' | 'seal') {
-  const len = Math.min(5, Math.max(1, text.length));
-  const k = [0, 0.62, 0.56, 0.42, 0.34, 0.27][len];
-  const px = field * k;
-  const tone = STRUCK[kind];
-  g.save();
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.font = `600 ${px}px ${SERIF}`;
-  try { (g as G & { letterSpacing?: string }).letterSpacing = `${(-0.025 * px).toFixed(2)}px`; } catch { /* older canvas */ }
-  const m = g.measureText(text);
-  // the app sets the figure 3% of its size below the field's centre (translate(-50%, -47%))
-  const y = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 + px * 0.03;
-  g.fillStyle = tone.lit; g.fillText(text, cx, y);
-  g.fillStyle = tone.cut; g.fillText(text, cx, y - Math.max(1, px * 0.016));
-  g.restore();
-}
-
-/**
- * The lift's name stamped into the top of a medal's rim (Medal.tsx's Rim): Martian Mono along the arc of the border,
- * centred on the top, a recess whose lower lip is lit. `box` is the medal's box, as in the app.
- */
-function rimName(g: G, name: string, cx: number, cy: number, box: number, kind: 'iron' | 'brass') {
-  const size = Math.min(0.037, 0.88 / Math.max(1, name.length * 0.55)) * box;
-  const r = 0.361 * box - size * 0.36;
-  g.save();
-  mono(g, true);
-  try { (g as G & { wordSpacing?: string }).wordSpacing = '0px'; } catch { /* older canvas */ }
-  g.font = `560 ${size}px ${MONO}`;
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  const chars = [...name], widths = chars.map((ch) => g.measureText(ch).width);
-  const total = widths.reduce((a, b) => a + b, 0);
-  const tone = kind === 'brass' ? { lit: mixHex(AMBER_CORE, RUST, 0.7), cut: rgba(INK, 0.86) } : { lit: rgba(BONE_HI, 0.7), cut: rgba(INK, 0.8) };
-  for (const [fill, dy] of [[tone.lit, 0], [tone.cut, -Math.max(1, size * 0.06)]] as const) {
-    g.fillStyle = fill;
-    let at = -Math.PI / 2 - total / 2 / r;
-    chars.forEach((ch, i) => {
-      const mid = at + widths[i] / 2 / r;
-      g.save();
-      g.translate(cx + r * Math.cos(mid), cy + r * Math.sin(mid) + dy);
-      g.rotate(mid + Math.PI / 2);
-      g.fillText(ch, -widths[i] / 2, 0);
-      g.restore();
-      at += widths[i] / r;
-    });
-  }
-  mono(g, false);
-  g.restore();
-}
-
 /** The N/G12 slash pressed into the wax (Medal.tsx's mark): the wordmark's cut, 12 degrees off vertical on the page
  *  whatever the seal's own `turn` (degrees, taken back), in a seal of `size` px drawn at the origin. Its right wall
  *  turns towards the lamp and catches it. */
@@ -366,7 +362,7 @@ function footer(g: G, left: string, right: string) {
 }
 
 export async function drawSummaryCard(d: CardData): Promise<Blob> {
-  const records = d.records ?? d.prs.map((p) => ({ name: p, type: '', value: '', change: '' }));
+  const records: NonNullable<CardData['records']> = d.records ?? d.prs.map((p) => ({ name: p, type: '', value: '', change: '' }));
   const [, paper, seal] = await Promise.all([fontsReady(), art('iron/paper-bone.webp'), records.length ? art('objects/renders/seal.webp') : null]);
   const [c, g] = canvas();
 
@@ -422,27 +418,29 @@ export async function drawSummaryCard(d: CardData): Promise<Blob> {
     top += rowH;
   }
 
-  // the ledger: records, or the top sets when no record fell
+  // the ledger: records, or the top sets when no record fell. A set is drawn in the one form: figures in the data
+  // face, units and the × in Instrument Sans; the best a record beat is said as the record screen says it.
   const foot = H - PAD - 58;
-  const rows = records.length ? records.map((r) => ({ a: r.name, b: r.type, c: r.value, d: r.change })) : (d.lifts ?? []).map((l) => ({ a: l.name, b: '', c: l.value, d: '' }));
+  const rows = records.length
+    ? records.map((r) => ({ a: r.name, b: r.type, c: r.value ? asRuns(r.value, r.runs) : [], d: r.change ? asRuns(r.change, r.changeRuns) : [] }))
+    : (d.lifts ?? []).map((l) => ({ a: l.name, b: '', c: asRuns(l.value, l.runs), d: [] as Run[] }));
   y = top + 70;
   if (rows.length) {
     g.fillStyle = records.length ? BLOOD : INK_FADED; g.font = `600 30px ${SANS}`;
     g.fillText(records.length ? (records.length === 1 ? 'Record' : 'Records') : d.liftsTitle ?? 'Top sets', PAD, y);
     y += 26;
-    const deep = rows.some((r) => r.b || r.d), rh = deep ? 94 : 60;
+    const deep = rows.some((r) => r.b || r.d.length), rh = deep ? 94 : 60;
     // every row when they all fit; otherwise as many as fit above one line that says how many more there are
     const room = foot - 20 - y;
     const shown = rows.length <= Math.floor(room / rh) ? rows : rows.slice(0, Math.max(1, Math.floor((room - 50) / rh)));
     for (const r of shown) {
       g.fillStyle = rule; g.fillRect(PAD, y, inner, 2);
-      mono(g, true); g.font = `500 30px ${MONO}`; g.textAlign = 'right';
-      const vw = g.measureText(r.c).width;
-      g.fillStyle = INK; g.fillText(r.c, W - PAD, y + (deep ? 44 : 41));
-      if (r.d) { g.fillStyle = INK_FADED; g.font = `500 24px ${MONO}`; g.fillText(r.d, W - PAD, y + 78); }
-      mono(g, false); g.textAlign = 'left';
+      // the right column: the set on the first line, the best it beat under it, both right-aligned
+      const vw = r.c.length ? runs(g, r.c, W - PAD, y + (deep ? 44 : 41), 30, 'right', INK, INK_FADED) : 0;
+      const dw = r.d.length ? runs(g, r.d, W - PAD, y + 78, fitRuns(g, r.d, inner * 0.6, 24, 18), 'right', INK_FADED, INK_FADED) : 0;
+      g.textAlign = 'left';
       g.fillStyle = INK; g.font = `600 34px ${SANS}`; g.fillText(clip(g, r.a, inner - vw - 40), PAD, y + (deep ? 46 : 42));
-      if (r.b) { g.fillStyle = INK_FADED; g.font = `500 26px ${SANS}`; g.fillText(clip(g, r.b, inner - vw - 40), PAD, y + 80); }
+      if (r.b) { g.fillStyle = INK_FADED; g.font = `500 26px ${SANS}`; g.fillText(clip(g, r.b, inner - dw - 40), PAD, y + 80); }
       y += rh;
     }
     if (shown.length < rows.length) { g.fillStyle = rule; g.fillRect(PAD, y, inner, 2); }
@@ -471,7 +469,8 @@ export async function drawRecordCard(d: RecordCardData): Promise<Blob> {
   if (seal) pressSeal(g, seal);
 
   // the medal, the one object, lying on the paper: its own shadow cast down by the lamp above it. The render's
-  // halo is for soot, so the object is cut out at its rim and the paper gets a shadow of its own.
+  // halo is for soot, so the object is cut out at its rim and the paper gets a shadow of its own. What is struck
+  // into it is drawn as the app draws it (Medal.tsx), at the scale of the record screen's medal.
   if (medal) {
     const r = box * 0.405;
     g.save();
@@ -481,42 +480,22 @@ export async function drawRecordCard(d: RecordCardData): Promise<Blob> {
     g.save();
     g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
     g.drawImage(medal, cx - box / 2, cy - box / 2, box, box);
+    drawMedalFace(g, { kind: d.medal, figure: d.figure, name: d.name, cx, cy, box, unit: box / 292, still: { img: medal, x: cx - box / 2, y: cy - box / 2, size: box } });
     g.restore();
-    stamp(g, d.figure, cx, cy, box * (d.medal === 'seal' ? 0.45 : 0.58), d.medal);
-    if (d.name && d.medal !== 'seal') rimName(g, d.name, cx, cy, box, d.medal);
   }
 
-  // the sentence, in ink
+  // the sentence, in ink: the only display type on the certificate
   g.textAlign = 'center'; g.fillStyle = INK; g.font = serif(head.px);
   let y = cy + box / 2 + (two ? 62 : 84);
   for (const l of head.lines) { g.fillText(l, cx, y); y += Math.round(head.px * 1.1); }
 
-  // the set: figures in the display face, the units at about 55% of them in the text face
-  const fig = two ? 100 : 112, unit = Math.round(fig * 0.55);
-  const parts: { t: string; font: string; fill: string; gap: number }[] = d.set.weight
-    ? [
-      { t: num(d.set.weight), font: `500 ${fig}px ${SERIF}`, fill: INK, gap: 14 },
-      { t: 'lb', font: `500 ${unit}px ${SANS}`, fill: INK_FADED, gap: 24 },
-      { t: '×', font: `400 ${unit}px ${SANS}`, fill: INK_FADED, gap: 24 },
-      { t: String(d.set.reps), font: `500 ${fig}px ${SERIF}`, fill: INK, gap: 0 },
-    ]
-    : [
-      { t: String(d.set.reps), font: `500 ${fig}px ${SERIF}`, fill: INK, gap: 14 },
-      { t: 'reps', font: `500 ${unit}px ${SANS}`, fill: INK_FADED, gap: 0 },
-    ];
-  let tw = 0;
-  for (const p of parts) { g.font = p.font; tw += g.measureText(p.t).width + p.gap; }
-  g.textAlign = 'left';
-  let x = cx - tw / 2;
-  const fy = y - head.px * 1.1 + (two ? 126 : 136);
-  for (const p of parts) { g.font = p.font; g.fillStyle = p.fill; g.fillText(p.t, x, fy); x += g.measureText(p.t).width + p.gap; }
+  // the set, in the one form (SetText): figures in the data face, units and the × in label style
+  const fy = y - head.px * 1.1 + (two ? 96 : 104);
+  runs(g, setRuns(d.set), cx, fy, two ? 52 : 56, 'center', INK, INK_FADED);
 
-  // the proof, by type: the set it beat and when, or the estimate it moved
-  mono(g, true);
-  g.textAlign = 'center'; g.fillStyle = INK_FADED;
-  fit(g, d.proof, inner, 30, 20, (px) => `500 ${px}px ${MONO}`);
-  g.fillText(d.proof, cx, fy + 70);
-  mono(g, false);
+  // the proof, by type: the set it beat and when, or the estimate it moved, its figures in the data face
+  const proof = d.proofRuns ?? [{ t: d.proof }];
+  runs(g, proof, cx, fy + 66, fitRuns(g, proof, inner, 32, 22), 'center', INK_FADED, INK_FADED);
 
   footer(g, d.date, d.dayLine);
   return toBlob(c);

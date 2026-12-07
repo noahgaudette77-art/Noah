@@ -1,31 +1,37 @@
 // THE SESSION (DESIGN.md section 8: the numerals; logging a set stamps the chip and cuts to rest).
 // One screen that does not scroll on a phone: a header (name, set, the running clock, one segment per exercise),
-// the form frame (the TV, in whatever room is left, or folded to its strip), the coach line, the set chips, two
-// numerals, the quiet way out, and one lit bar in one slot: Log set, Next exercise, I'm ready. Layout and states
-// live in ./session.css. The logging calls, their order and their timers are the ones this screen has always had.
+// the form frame (the TV, where the room the dock leaves shows it whole, or folded to its strip), the coach line, the
+// set chips, two numerals, the quiet way out, and one lit bar in one slot: Log set, Next exercise, I'm ready. Layout
+// and states live in ./session.css. The logging calls, their order and their timers are the ones this screen has
+// always had.
 //
 // Logging a set, from the finger down (DESIGN.md section 6: confirm in place, then move):
-//   pointer down   the chip fills (bone for one frame, then iron with its figures); the bar takes no other tap
-//   the tap        the set is stored, the chip is stamped (spring.stamp, and a 2 px --cut strike over its corner),
-//                  one tap in the hand. Nothing else runs in that task. The whole card holds the logged set for `fast`.
+//   pointer down   the chip fills (bone for one frame, then iron with its figures) and the blade's 2 px --cut strike is
+//                  drawn over its corner (`instant`), whole from then until the move; the bar takes no other tap
+//   the tap        the set is stored, the chip is stamped (spring.stamp), one tap in the hand. Nothing else runs in
+//                  that task. The whole card holds the logged set for `fast`, the bar held down under it.
 //   the next task  the set-logged sound, the lamp, the record check; the rest (standing unseen in the page since the
 //                  session opened) takes this rest's words while the card holds
 //   `fast` later   one move: the blade cuts into rest (the clock counting from the tap; the cut only shows the rest,
-//                  and is asked for a frame or two early so that its edge leaves on time), or the record takes the
-//                  screen, or a superset moves to its partner in one motion (the numerals roll, the thumb slides, the
-//                  partner's TV is shown).
-//   then           the bottom slot takes its next tap `settle` after that move has ended (the rule for sheets).
+//                  and is asked for a frame or two early so that its edge leaves on time, never before the strike is
+//                  whole), or the record takes the screen over the rest, or a superset moves to its partner in one
+//                  motion on one clock (the thumb slides; the name, the chips, the figures and their units are the
+//                  partner's from that frame, stated, never rolled).
+//   then           the bottom slot takes its next tap as soon as the next state has arrived: the rest once the cut's
+//                  edge has passed, the partner once its move has ended (`fast` and `base` from the tap). Until then
+//                  the bar stays pressed, so it never reads as armed while it takes no tap.
 // Nothing on that path adds or removes elements in the frames that must be quick (one added anywhere restyles the
 // whole document in this app): the chips keep one set of elements whatever they show, a pair keeps a TV for each of
 // its exercises, and the rest is shown and hidden, never mounted under a cut.
-import { AnimatePresence, type Transition, motion, useReducedMotion } from 'framer-motion';
 import { type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { Transition } from 'framer-motion';
 import { createPortal, flushSync } from 'react-dom';
 import { ambient } from '../ambient';
 import { Icon } from '../components/Icon';
-import { Button, Label, Sheet, Stepper } from '../components/ui';
+import { Button, Label, SetText, Sheet } from '../components/ui';
 import { EXERCISES, dayForSession } from '../data/program';
 import type { ExerciseLog, SessionLog, SetLog, Tempo } from '../data/types';
+import { fmtShort, fmtWeekday } from '../logic/dates';
 import { type PR, e1rm, prFor } from '../logic/motivation';
 import { STAGE_LABEL, tempoForStage } from '../logic/progression';
 import {
@@ -40,15 +46,15 @@ import { say } from '../lib/audio';
 import { sound } from '../lib/sound';
 import { recordWords } from '../lib/summaryCard';
 import { CardioPanel } from '../workout/CardioPanel';
-import { Keypad } from '../workout/Keypad';
+import { Keypad, Pad } from '../workout/Keypad';
 import { type StrengthBlock, beatLine, firstOpen, nextSet, tempoText } from '../workout/plan';
 import { PRMoment, warmMedals } from '../workout/PRMoment';
-import { NO_REST, RestScreen, type RestState, type RestView } from '../workout/RestScreen';
+import { NO_REST, RestScreen, type RestState, type RestView, type SetSpec } from '../workout/RestScreen';
 import { haptic } from '../motion/haptics';
 import { Odometer } from '../motion/Odometer';
 import { axisLock, createVelocity, rubberBand, swipeStep } from '../motion/physics';
-import { type CutKind, afterCut, runCut, sharedTo, useAfterCut } from '../motion/route';
-import { CUT_ANGLE, cssEase, duration, ms, reducedMotion, spring, tween } from '../motion/tokens';
+import { type CutKind, afterCut, cutRemaining, cutRunning, runCut, sharedTo, useAfterCut } from '../motion/route';
+import { CUT_ANGLE, cssEase, ms, reducedMotion, spring } from '../motion/tokens';
 import { vibeOf } from '../logic/storage';
 import { narrate, prefetch } from '../lib/vibe';
 import './session.css';
@@ -58,6 +64,17 @@ const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–
 const blockName = (b: Block) => (b.kind === 'cardio' ? b.cardio.name : b.kind === 'superset' ? `Superset ${b.group}` : EXERCISES[b.slots[0].exerciseId].short);
 const logsOf = (b: StrengthBlock, s: SessionLog) => b.slots.map((x) => s.exercises.find((e) => e.exerciseId === x.exerciseId)!);
 const num = (n: number) => String(+n.toFixed(2));
+/** A set or a prescription for an exercise, in the one form (SetText, DESIGN.md section 2): its load (per dumbbell
+ *  where it takes a pair, none at bodyweight), the reps (per side where it goes one side at a time), the sets. */
+const specFor = (exerciseId: string, weight: number, reps: number | string, sets?: number): SetSpec => {
+  const ex = EXERCISES[exerciseId];
+  return { weight: ex.load === 'bodyweight' ? null : weight, each: ex.load === 'pair', side: !!ex.perSide, reps, sets };
+};
+/** The same in words, in the same order (load, then reps, then sets), for what is read rather than seen. */
+const specWords = ({ weight, each, side, reps, sets }: SetSpec) =>
+  `${weight ? `${num(weight)} lb${each ? ' each' : ''} × ${reps}` : sets ? `Bodyweight × ${reps}` : `${reps} reps`}${side ? ' each side' : ''}${sets ? `, ${sets} ${sets === 1 ? 'set' : 'sets'}` : ''}`;
+/** A day logged after the fact says so where the running clock would stand: "Logging for Mon, Nov 30". */
+const loggingFor = (date: string) => `Logging for ${fmtWeekday(date)}, ${fmtShort(date)}`;
 
 function useNow(every: number, on: boolean) {
   const [now, setNow] = useState(Date.now());
@@ -98,12 +115,14 @@ const STAMP = (() => {
   const s = sampleSpring(spring.stamp, STAMP_FROM - 1, 0, 2e-4);
   return { frames: s.values.map((x): Keyframe => ({ transform: `scale(${(1 + x).toFixed(4)})` })), duration: Math.round(s.duration) };
 })();
-/** The strike: the blade's 2 px line drawn across the chip's corner (cut, `fast`), then gone (lift, `fast`). */
-const STRIKE: Keyframe[] = [
-  { transform: `rotate(${CUT_ANGLE}deg) scaleY(0)`, opacity: 1, easing: cssEase('cut') },
-  { transform: `rotate(${CUT_ANGLE}deg) scaleY(1)`, opacity: 1, offset: 0.5, easing: cssEase('lift') },
-  { transform: `rotate(${CUT_ANGLE}deg) scaleY(1)`, opacity: 0 },
+/** The strike: the blade's 2 px line drawn across the chip's corner as the finger lands on Log set (cut, `instant`),
+ *  held whole until the move, then lifted (lift, `fast`). A cut into rest pictures the page only once it is whole. */
+const STRIKE_DRAW: Keyframe[] = [
+  { transform: `rotate(${CUT_ANGLE}deg) scaleY(0)`, opacity: 1 },
+  { transform: `rotate(${CUT_ANGLE}deg) scaleY(1)`, opacity: 1 },
 ];
+/** a frame's margin on the strike's draw: an animation starts in the frame after it is asked for */
+const FRAME = 17;
 
 /**
  * A value a few small parts watch, without the screen drawing again when it changes: the bottom slot's state is read
@@ -176,10 +195,11 @@ const unpace = (p: Pace) => { cancelAnimationFrame(p.raf); clearTimeout(p.timer)
 /**
  * Run `f` at `due` (Date.now() time), paced by frames rather than a timer (a timer fires late whenever the page is
  * busy, and a change made in a frame is drawn in that frame). With `cut`, `f` asks for a cut, and is run that much
- * earlier, so that the edge itself leaves at `due`: until it does, the page stands as it was. A hidden page has no
- * frames; a timer stands in.
+ * earlier, so that the edge itself leaves at `due`: until it does, the page stands as it was. A cut is never asked for
+ * before `whole` (a frame time, performance.now()): the page it pictures must have finished drawing what it shows (the
+ * chip's strike). A hidden page has no frames; a timer stands in.
  */
-function pace(p: Pace, due: number, f: () => void, cut = false) {
+function pace(p: Pace, due: number, f: () => void, cut = false, whole = 0) {
   unpace(p);
   let last = 0;
   const run = () => { unpace(p); f(); };
@@ -187,12 +207,25 @@ function pace(p: Pace, due: number, f: () => void, cut = false) {
     if (last) learnFrame(t - last);
     last = t;
     const lead = cut ? Math.max(cutFrames(), cutLag) : 0;
-    // the frame whose successor would be late is the one to act in
-    if (Date.now() + lead + frameMs / 2 >= due) { run(); return; }
+    // the frame whose successor would be late is the one to act in (and, for a cut, one whose picture is whole)
+    if (Date.now() + lead + frameMs / 2 >= due && t >= whole) { run(); return; }
     p.raf = requestAnimationFrame(step);
   };
   p.raf = requestAnimationFrame(step);
   p.timer = window.setTimeout(run, Math.max(0, due - Date.now()) + 100);
+}
+/**
+ * Run `f` in the first frame in which the running cut's edge has passed (at once when none is running): the cut's own
+ * end (afterCut) comes a frame or more later, once the browser has taken the cut down, and stands in where no frames
+ * run. Returns a cancel.
+ */
+function edgeGone(f: () => void) {
+  let done = false, raf = 0;
+  const go = () => { if (done) return; done = true; cancelAnimationFrame(raf); f(); };
+  const stop = afterCut(go);
+  const tick = () => { if (!cutRunning() || cutRemaining() <= 0) { stop(); go(); } else raf = requestAnimationFrame(tick); };
+  tick();
+  return () => { done = true; cancelAnimationFrame(raf); stop(); };
 }
 /** Ask for a cut at `asked` (performance.now()) and learn, inside its change, how long it took to get there. */
 function learnCut(asked: number) {
@@ -277,8 +310,8 @@ const SetChips = memo(function SetChips({ log, cols, current, touching, stamped,
     if (reducedMotion()) return;
     const li = row.current?.querySelector<HTMLElement>(`[data-set="${stamped.s}"]`);
     if (!li || typeof li.animate !== 'function') return;
+    // the seal hitting paper; the strike over its corner was drawn as the finger landed (StrengthPanel)
     li.animate(STAMP.frames, { duration: STAMP.duration, easing: 'linear' });
-    li.querySelector<HTMLElement>('.ses-strike')?.animate(STRIKE, { duration: 2 * ms.fast, easing: 'linear' });
   }, [stamped?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ol ref={row} className="ses-chips" aria-label="Sets" style={{ ['--cols' as string]: cols }}>
@@ -310,24 +343,53 @@ const SetChips = memo(function SetChips({ log, cols, current, touching, stamped,
   );
 });
 
+/** What a figure's keypad says when a key would pass the most a set can hold (50, as the steppers stop there too). */
+const LIMIT = { weight: 'Heaviest dumbbell is 50 lb', reps: '50 reps at most' } as const;
+
 /**
  * A logged set, opened from its chip. It edits a draft: Done stores what changed (the same updateSet calls as ever);
- * the close button, a drag down and Escape leave the set as it was. Minus and plus are 56 px (DESIGN.md section 4).
+ * the close button, a drag down and Escape leave the set as it was. The draft's weight and reps are the session's own
+ * numeral plates (a figure over its unit, minus and plus at 56 px, DESIGN.md section 4); a tap on a figure brings the
+ * keypad in place of the editor's body, and its confirm comes back here with the value. Never the stock keyboard.
+ * Undo is destructive, so it asks twice (as Discard does): the first tap arms it, and the armed button takes no tap
+ * for ARM_HOLD; it sits 24 px clear of Done.
  */
 function EditSet({ log, idx, onClose }: { log: ExerciseLog; idx: number; onClose: () => void }) {
   const s = log.sets[idx];
-  const bw = EXERCISES[log.exerciseId].load === 'bodyweight';
+  const ex = EXERCISES[log.exerciseId];
+  const bw = ex.load === 'bodyweight';
   const [draft, setDraft] = useState(() => ({ weight: s.weight, reps: s.reps, rir: s.rir }));
+  const [pad, setPad] = useState<'weight' | 'reps' | null>(null);
+  const [armed, setArmed] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const hold = useRef(0);
+  useEffect(() => () => clearTimeout(hold.current), []);
   const done = () => {
     if (draft.weight !== s.weight) updateSet(log.exerciseId, idx, { weight: draft.weight });
     if (draft.reps !== s.reps) updateSet(log.exerciseId, idx, { reps: draft.reps });
     if (draft.rir !== s.rir) updateSet(log.exerciseId, idx, { rir: draft.rir });
     onClose();
   };
+  const arm = () => {
+    setArmed(true); setHolding(true);
+    clearTimeout(hold.current);
+    hold.current = window.setTimeout(() => setHolding(false), ARM_HOLD);
+  };
+  const onWeight = useCallback((v: number) => setDraft((d) => ({ ...d, weight: v })), []);
+  const onReps = useCallback((v: number) => setDraft((d) => ({ ...d, reps: Math.round(v) })), []);
+  const unit = { weight: ex.load === 'pair' ? 'lb each' : 'lb', reps: ex.perSide ? 'reps each side' : 'reps' };
+  if (pad) {
+    return (
+      <Pad title={pad === 'weight' ? 'Weight' : 'Reps'} unit={unit[pad]} value={draft[pad]} step={pad === 'weight' ? 5 : 1} max={50} decimal={pad === 'weight'}
+        limit={LIMIT[pad]} onCommit={pad === 'weight' ? onWeight : onReps} onClose={() => setPad(null)} />
+    );
+  }
   return (
     <div className="ses-edit">
-      {!bw && <div><Label>Weight</Label><Stepper size="xl" value={draft.weight} onChange={(v) => setDraft((d) => ({ ...d, weight: v }))} step={5} max={50} unit="lb" label="Weight" /></div>}
-      <div><Label>Reps</Label><Stepper size="xl" value={draft.reps} onChange={(v) => setDraft((d) => ({ ...d, reps: Math.round(v) }))} step={1} max={50} unit="reps" label="Reps" /></div>
+      <div className="ses-nums" data-solo={bw ? '' : undefined}>
+        {!bw && <NumPlate kind="weight" label="Weight" of={log.exerciseId} value={draft.weight} unit={unit.weight} step={5} onChange={onWeight} onOpen={setPad} />}
+        <NumPlate kind="reps" label="Reps" of={log.exerciseId} value={draft.reps} unit={unit.reps} step={1} onChange={onReps} onOpen={setPad} />
+      </div>
       <div>
         <Label>Reps left in the tank</Label>
         <div className="rest-rir-row mt-2" role="radiogroup" aria-label="Reps in reserve">
@@ -336,9 +398,14 @@ function EditSet({ log, idx, onClose }: { log: ExerciseLog; idx: number; onClose
           ))}
         </div>
       </div>
-      {/* Done stores the draft, so it is the sheet's lit action, in the slot Log set has; Undo is quiet, above it */}
+      {/* Done stores the draft, so it is the sheet's lit action, in the slot Log set has; Undo asks twice, above it */}
       <div className="ses-edit-actions">
-        <Button variant="quiet" size="sm" onClick={() => { updateSet(log.exerciseId, idx, { done: false }); onClose(); }}>Undo set</Button>
+        <div className="ses-edit-undo">
+          {armed
+            ? <Button key="confirm" variant="destructive" confirm autoFocus aria-disabled={holding || undefined} data-hold={holding ? '' : undefined} data-haptic="heavy"
+                onClick={() => { if (!holding) { updateSet(log.exerciseId, idx, { done: false }); onClose(); } }}>Undo set {idx + 1}. Tap again</Button>
+            : <Button key="ask" variant="quiet" size="sm" data-haptic="warning" onClick={arm}>Undo set</Button>}
+        </div>
         <Button variant="primary" size="lg" onClick={done}>Done</Button>
       </div>
     </div>
@@ -369,10 +436,15 @@ const clamp50 = (v: number) => Math.max(0, Math.min(50, v));
 /**
  * A figure over its one unit line, and minus and plus under it at 56 px (DESIGN.md section 4, the stepper). A tap on
  * the figure opens the keypad. The figure's box ends 12 px above the steppers, so a high tap on minus is still minus.
- * The figure rolls whenever its value changes on screen: your own steps, and a superset moving to its partner.
+ * The figure steps when its value changes under your thumb (the steppers, the keypad). A move to another exercise
+ * (`of`, a superset's partner) is not a change of value: the partner's figure is stated, never rolled (DESIGN.md
+ * section 6), in the same frame as its name and its units.
  */
-const NumPlate = memo(function NumPlate({ kind, label, value, unit, step, onChange, onOpen }: {
-  kind: 'weight' | 'reps'; label: string; value: number;
+const NumPlate = memo(function NumPlate({ kind, label, of, value, unit, step, onChange, onOpen }: {
+  kind: 'weight' | 'reps'; label: string;
+  /** the exercise the figure belongs to */
+  of: string;
+  value: number;
   /** the whole unit line: "lb each", "reps each side" */
   unit: string; step: number;
   onChange: (v: number) => void; onOpen: (kind: 'weight' | 'reps') => void;
@@ -380,10 +452,19 @@ const NumPlate = memo(function NumPlate({ kind, label, value, unit, step, onChan
   const decimals = Number.isInteger(value) ? 0 : Number.isInteger(value * 10) ? 1 : 2;
   const chars = value.toFixed(decimals).length;
   const fit = chars <= 2 ? 1 : chars === 3 ? 0.78 : chars === 4 ? 0.6 : 0.48;
+  // after the odometer's own effect (a child's runs first): a step it set going for another exercise's figure is
+  // taken back before anything is drawn, so the figure is simply the partner's
+  const line = useRef<HTMLSpanElement>(null);
+  const was = useRef(of);
+  useLayoutEffect(() => {
+    if (was.current === of) return;
+    was.current = of;
+    line.current?.querySelectorAll<HTMLElement>('.odo-step').forEach((el) => el.getAnimations?.().forEach((a) => a.cancel()));
+  }, [of]);
   return (
     <div className="plate ses-num" role="group" aria-label={label}>
       <button type="button" className="ses-num-fig" data-numeral={kind} style={{ ['--fit' as string]: fit }} onClick={() => onOpen(kind)} aria-label={`${label}, ${value} ${unit}. Type a value`}>
-        <span className="ses-fig-line"><Figure value={value} decimals={decimals} /></span>
+        <span ref={line} className="ses-fig-line"><Figure value={value} decimals={decimals} /></span>
         <span className="ses-unit">{unit}</span>
       </button>
       <div className="ses-keys">
@@ -400,24 +481,33 @@ const FORM_KEY = 'tempo.session.form';
 const handOf = (id: string): 'open' | 'shut' | null => {
   try { const v = sessionStorage.getItem(FORM_KEY); return v === id ? 'shut' : v === `${id}:open` ? 'open' : null; } catch { return null; }
 };
-/** A screen under 800 px has no room for a readable TV above the numerals: there the frame starts folded. */
-const shortScreen = () => typeof window !== 'undefined' && window.innerHeight < 800;
-/** The least window the TV is read in (its label, its picture and most of its keys); less room makes an open by hand
- *  a panel over the dock. */
-const PANEL_MIN = 240;
+/** The TV's window hangs this far under the stage's top (the 56 px strip and 8) and keeps 8 clear of its foot: the
+ *  room the dock leaves the TV is the stage's height less the two. */
+const WIN_TOP = 64;
+const WIN_FOOT = 8;
+/** A dock row the window comes within this of steps aside, whole; one that clears its foot by this stays, live. */
+const CLEAR = 12;
+/** Where the window stands: not laid out (`shut`), laid out unseen and clipped to nothing while the TV is measured
+ *  (`measure`: no part of it is on screen, so the TV asks for nothing), shown (`open`), or fading out (`leaving`). */
+type Win = 'shut' | 'measure' | 'open' | 'leaving';
+
 /**
- * The TV in a frame that folds to its 56 px strip. On a screen 800 px or taller it is open until the session's first
- * set is logged and folded after it, in whatever room the numerals leave; on a shorter one it starts folded. A fold or
- * an open by hand wins, and is kept for this session (sessionStorage). Folded, the strip carries the tempo; open, the
- * TV's own ring does.
+ * The TV in a frame that folds to its 56 px strip. The TV opens by itself (at the session's start, until its first set
+ * is logged; and on a move to a superset's partner) only where the room the dock leaves shows the whole TV, its cue
+ * card or its film print: it is laid out unseen in its window after the cut that brought the session in, measured by
+ * the observer the frame already has (no forced layout), and then shown, or folded on its strip with the tempo
+ * ("3 s down, 1 s up"), before anyone sees it. One rule at every size; never a scrolling window inside the session.
+ * A fold or an open by hand wins, and is kept for this session (sessionStorage); folded, the strip carries the tempo,
+ * open, the TV's own ring does. The first logged set folds it, unseen, under the rest or the record that follows.
  *
- * Where the room left over cannot show the TV whole (under 240 px: a short screen, a pair's extra lines), an open by
- * hand is a panel instead: the dock (the pair, the coach line, the chips and the numerals) steps aside at `fast`, then
- * the TV opens over it down to the dock's foot at `base`. It folds back to the strip by the strip (the TV out at
- * `fast`, then the dock back at `base`), at once for a finger on Log set (so the chip it fills is seen in that frame),
- * and unseen under the rest that follows a logged set. It is a look, not a setting: it is not kept for the next set.
+ * Opened by hand where the room is short, the window is the TV's own height (capped at the dock's foot) and lies over
+ * the dock: only the rows it comes within 12 px of step aside, each whole (at `fast`, before the TV comes in at
+ * `base`); the rows that clear it stay where they are, visible and live. While the numeral plates are stepped aside
+ * the bar says what it will write (`plates`). It folds back by the strip (the TV out at `fast`, then the rows back at
+ * `base`), at once for a finger on Log set (so the chip it fills is seen in that frame), and unseen under the rest that
+ * follows a logged set. That open is a look, not a setting: it is not kept for the next exercise.
  */
-const FormFrame = memo(function FormFrame({ sessionId, line, logged, covered, rest, reel, exerciseId, suspended, dock, touching }: {
+const FormFrame = memo(function FormFrame({ sessionId, line, logged, covered, rest, reel, exerciseId, suspended, dock, touching, plates }: {
   sessionId: string; line: string;
   /** the session has a logged set */
   logged: boolean;
@@ -430,94 +520,173 @@ const FormFrame = memo(function FormFrame({ sessionId, line, logged, covered, re
   reel: { id: string; tempo: Tempo }[];
   /** the exercise on screen, and whether its TV may play */
   exerciseId: string; suspended: boolean;
-  /** the dock the panel opens over (a short screen) */
+  /** the dock the TV's window can lie over (its rows step aside under it) */
   dock: RefObject<HTMLDivElement>;
   /** the set under the finger on Log set */
   touching: Cell<Touch | null>;
+  /** set while the numeral plates are stepped aside under the TV: the bar then says what it will write */
+  plates: Cell<boolean>;
 }) {
-  const reduce = useReducedMotion();
-  // the panel is a look: on a short screen an open kept from before is not opened again over the numerals
-  const [hand, setHand] = useState(() => { const h = handOf(sessionId); return h === 'open' && shortScreen() ? null : h; });
+  const [hand, setHand] = useState(() => handOf(sessionId));
   // the fold can happen unseen: under the rest or the record that covers the page
   const settled = useCellIs(rest, 'in') || covered;
-  // open until the first set (on a tall screen), and the fold never happens in view: under the rest or the record
-  // (which only ever follow a logged set), once the edge that brought it in has passed
-  const [auto, setAuto] = useState(() => !logged && !shortScreen());
+  // open until the first set, and the fold never happens in view: under the rest or the record (which only ever
+  // follow a logged set), once the edge that brought it in has passed
+  const [auto, setAuto] = useState(() => !logged);
   useEffect(() => { if (settled) return afterCut(() => setAuto(false)); }, [settled]);
   // a session whose only set was taken back opens it again
-  useEffect(() => { if (!logged && !shortScreen()) setAuto(true); }, [logged]);
-  const open = hand ? hand === 'open' : auto;
-  // opened by hand where the room the numerals leave cannot show the TV whole: a panel over the dock (decided at the
-  // tap, from the room measured then)
-  const [over, setOver] = useState(false);
+  useEffect(() => { if (!logged) setAuto(true); }, [logged]);
+  const want = hand ? hand === 'open' : auto;
+  // opened by a tap, for the TV of the exercise then on screen: shown whatever room it has
+  const [tapped, setTapped] = useState<string | null>(null);
+  // the TV measured for the exercise on screen: whether the room the dock leaves shows it whole
+  const [fit, setFit] = useState<{ id: string; fits: boolean } | null>(null);
+  const byHand = tapped === exerciseId;
+  const known = fit !== null && fit.id === exerciseId;
+  const open = want && (byHand || (known && fit.fits));
+  // wanted and not measured yet (the session's start, a move to the partner): laid out unseen until the measure decides
+  const measuring = want && !byHand && !known;
   // a fold for a finger on Log set is made at once, so the chip it fills is seen in the same frame (the dock keeps no
   // transition until the frame is opened again)
   const [snap, setSnap] = useState(false);
-  const fold = useCallback((now: boolean) => { setSnap(now); setOver(false); setHand('shut'); }, []);
-  // folded away it is not laid out at all, so the TV asks for nothing
-  const [gone, setGone] = useState(!open);
-  useEffect(() => { if (open) setGone(false); }, [open]);
-  // the panel's window stays as tall as it was while the TV fades out of it
-  const [panel, setPanel] = useState(false);
-  if (over && !panel) setPanel(true);
-  const stage = useRef<HTMLDivElement>(null);
-  // the panel: the dock steps aside under it, and comes back as the panel folds (at once for a finger on Log set) ...
-  useLayoutEffect(() => {
-    const d = dock.current;
-    if (!d) return;
-    if (over) d.setAttribute('data-under', ''); else d.removeAttribute('data-under');
-    if (snap) d.setAttribute('data-snap', ''); else d.removeAttribute('data-snap');
-  }, [over, snap, dock]);
-  // ... and the window reaches the dock's foot: the dock's height, measured by the browser after layout, never read
-  // from here
-  useLayoutEffect(() => {
-    const d = dock.current, s = stage.current;
-    if (!panel || !d || !s || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => {
-      const h = e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height;
-      s.style.setProperty('--dock-h', `${Math.round(h)}px`);
-    });
-    ro.observe(d, { box: 'border-box' });
-    return () => ro.disconnect();
-  }, [panel, dock]);
-  // it folds back for a finger on Log set, and unseen under the rest or the record
-  useEffect(() => {
-    if (!over) return;
-    if (settled) return afterCut(() => fold(true));
-    return touching.sub(() => { if (touching.get()) fold(true); });
-  }, [over, settled, touching, fold]);
-  // the strip's glyphs, the TV and the window's measuring wait until the cut that brought the session in has started
+  const [leaving, setLeaving] = useState(false);
+  // the strip's glyphs, the TV and its measuring wait until the cut that brought the session in has started
   const past = useAfterCut();
-  // a short window shows the top of the TV; it scrolls inside and its foot fades while there is more below. It is
-  // read only where layout is already done (a scroll, a resize), never forced from here.
-  const win = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
+  const win: Win = !past ? 'shut' : open ? 'open' : leaving ? 'leaving' : measuring ? 'measure' : 'shut';
+  const stage = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const watch = useRef<ResizeObserver | null>(null);
+  // what the observer reads between renders: this render's state
+  const now = useRef({ exerciseId, win });
+  now.current = { exerciseId, win };
+  // the dock has rows stepped aside under the window; the timer that gives the bar its words back; an open by a tap
+  // waiting for its entrance
+  const under = useRef(false);
+  const back = useRef(0);
+  const entering = useRef(false);
+  useEffect(() => () => clearTimeout(back.current), []);
+  const giveBack = useCallback((after: number) => {
+    clearTimeout(back.current);
+    back.current = 0;
+    if (!plates.get()) return;
+    if (after <= 0) { plates.set(false); return; }
+    back.current = window.setTimeout(() => { back.current = 0; plates.set(false); }, after);
+  }, [plates]);
+
+  const fold = useCallback((at: boolean) => {
+    // it fades out only from where it is seen
+    setLeaving(!at && !reducedMotion() && now.current.win === 'open');
+    setSnap(at); setTapped(null); setHand('shut');
+  }, []);
+
+  // the dock takes no transition after a fold for a finger on Log set, until the frame is opened again
+  useLayoutEffect(() => { dock.current?.toggleAttribute('data-snap', snap); }, [snap, dock]);
+  // not open (shut, measuring, fading out): every row comes back where it was (at once for a finger on Log set; else
+  // at `base`, `fast` after the TV has begun to go, session.css), and the bar keeps the set's words until the plates
+  // are whole again
+  useLayoutEffect(() => {
+    if (win === 'open') return;
+    const d = dock.current;
+    under.current = false;
+    if (d) for (const row of d.children) row.removeAttribute('data-under');
+    giveBack(snap || reducedMotion() ? 0 : ms.fast + ms.base);
+  }, [win, snap, dock, giveBack]);
+  // fading out by the strip: the TV goes at `fast` (lift); then it is not laid out at all
+  useLayoutEffect(() => {
+    if (win !== 'leaving') return;
+    const w = box.current;
+    if (!w || typeof w.animate !== 'function') { setLeaving(false); return; }
+    w.getAnimations().forEach((a) => a.cancel());
+    const a = w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: ms.fast, easing: cssEase('lift'), fill: 'forwards' });
+    a.onfinish = () => setLeaving(false);
+    return () => a.cancel();
+  }, [win]);
+  // opened by a tap from where its size does not change (caught as it faded out): the observer is asked to look again
+  useLayoutEffect(() => {
+    if (win !== 'open' || !entering.current) return;
+    const on = box.current?.querySelector(':scope > .ses-reel[data-on]');
+    if (on && watch.current) { watch.current.unobserve(on); watch.current.observe(on); }
+  }, [win, tapped]);
+
+  // The measure and the window's place, read by the observer after layout (never forced from here). Measuring: the
+  // TV's height against the room the dock leaves decides open or folded before anything is drawn. Open: the window is
+  // the TV's own height, capped at the dock's foot, and every dock row it comes within CLEAR of steps aside, whole.
+  // Nothing it watches (the stage, the dock, the reels) changes size in its own callback: rows step aside by opacity
+  // and visibility, the window itself is not watched.
+  useLayoutEffect(() => {
+    const s = stage.current, w = box.current, d = dock.current;
+    if (!past || !s || !w || !d || typeof ResizeObserver === 'undefined') return;
+    const read = () => {
+      const st = now.current;
+      if (st.win !== 'measure' && st.win !== 'open') return;
+      const on = w.querySelector<HTMLElement>(':scope > .ses-reel[data-on]');
+      const tv = on?.offsetHeight ?? 0;
+      if (!tv) return;
+      const sr = s.getBoundingClientRect();
+      if (st.win === 'measure') {
+        const fits = tv <= sr.height - WIN_TOP - WIN_FOOT;
+        // shown before this frame is drawn; folded on the page's next turn (until then it stands as it is, laid out
+        // unseen: nothing the observer watches changes size inside its own callback, and nothing is drawn twice)
+        if (fits) flushSync(() => setFit({ id: st.exerciseId, fits })); else setFit({ id: st.exerciseId, fits });
+        return;
+      }
+      // all reads first, then the writes
+      const wr = w.getBoundingClientRect();
+      const dr = d.getBoundingClientRect();
+      const top = sr.top + WIN_TOP;
+      // a wide screen sets the dock beside the TV: nothing there is under it
+      const beside = dr.left >= wr.right || dr.right <= wr.left;
+      const cap = beside ? Infinity : dr.bottom - top;
+      const foot = top + Math.min(tv, cap);
+      const rows = [...d.children].map((row) => {
+        const r = row.getBoundingClientRect();
+        return { row, out: !beside && r.height > 0 && r.top < foot + CLEAR };
+      });
+      if (Number.isFinite(cap)) w.style.setProperty('--win-max', `${Math.max(0, Math.floor(cap))}px`); else w.style.removeProperty('--win-max');
+      w.toggleAttribute('data-more', tv > cap + 1);
+      let any = false, plateOut = false;
+      for (const { row, out } of rows) {
+        if (out !== row.hasAttribute('data-under')) row.toggleAttribute('data-under', out);
+        any ||= out;
+        if (out && row.classList.contains('ses-nums')) plateOut = true;
+      }
+      under.current = any;
+      if (plateOut) { clearTimeout(back.current); back.current = 0; plates.set(true); }
+      else if (plates.get() && !back.current) giveBack(ms.fast + ms.base);
+      if (entering.current) {
+        entering.current = false;
+        // opened by a tap: the rows it reaches step aside at `fast`, then the TV comes in at `base`
+        if (!reducedMotion() && typeof w.animate === 'function') {
+          w.getAnimations().forEach((a) => a.cancel());
+          w.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }],
+            { duration: ms.base, delay: any ? ms.fast : 0, easing: cssEase('weight'), fill: 'backwards' });
+        }
+        // an open that covers nothing is kept for the session; one over the dock is a look, not a setting
+        if (!any) { try { sessionStorage.setItem(FORM_KEY, `${sessionId}:open`); } catch { /* private mode */ } }
+      }
+    };
+    const ro = new ResizeObserver(read);
+    watch.current = ro;
+    ro.observe(s); ro.observe(d);
+    for (const r of w.children) ro.observe(r);
+    return () => { ro.disconnect(); watch.current = null; };
+  }, [past, dock, plates, sessionId, giveBack]);
+
+  // over the dock, it folds back for a finger on Log set, and unseen under the rest or the record
   useEffect(() => {
-    const el = win.current;
-    if (!el || gone || !past) return;
-    const read = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
-    el.addEventListener('scroll', read, { passive: true });
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
-    ro?.observe(el);
-    for (const tv of el.children) ro?.observe(tv);
-    return () => { el.removeEventListener('scroll', read); ro?.disconnect(); };
-  }, [gone, past]);
+    if (!open) return;
+    if (settled) return afterCut(() => { if (under.current) fold(true); });
+    return touching.sub(() => { if (touching.get() && under.current) fold(true); });
+  }, [open, settled, touching, fold]);
+
   const toggle = () => {
-    const next = !open;
-    if (!next) { fold(false); try { sessionStorage.setItem(FORM_KEY, sessionId); } catch { /* private mode */ } return; }
-    // the room the numerals leave the TV, read at the tap (the window's insets are 64 above and 8 below)
-    const room = (stage.current?.clientHeight ?? 0) - 72;
-    const asPanel = room < PANEL_MIN;
-    setGone(false);
-    setSnap(false);
-    setOver(asPanel);
-    setHand('open');
-    // the panel is not kept: every set starts on its numerals
-    if (asPanel) return;
-    try { sessionStorage.setItem(FORM_KEY, `${sessionId}:open`); } catch { /* private mode */ }
+    if (open) { fold(false); try { sessionStorage.setItem(FORM_KEY, sessionId); } catch { /* private mode */ } return; }
+    // by hand it opens whatever room it has: measured as it is laid out, it lies over the rows it reaches
+    entering.current = true;
+    setSnap(false); setLeaving(false); setTapped(exerciseId); setHand('open');
   };
   return (
-    <div ref={stage} className="ses-stage" data-over={panel ? '' : undefined}>
+    <div ref={stage} className="ses-stage">
       <button type="button" className="plate ses-strip" aria-expanded={open} aria-controls="ses-tv" aria-label={past ? undefined : 'Form'} data-tv-toggle onClick={toggle}>
         {past && (
           <>
@@ -532,17 +701,13 @@ const FormFrame = memo(function FormFrame({ sessionId, line, logged, covered, re
         )}
       </button>
       {past && (
-        <motion.div ref={win} id="ses-tv" className="ses-tv" data-more={more ? '' : undefined} initial={false} aria-hidden={!open}
-          animate={open ? { opacity: 1, y: 0 } : { opacity: 0, y: reduce ? 0 : -8 }}
-          transition={open ? tween('base', 'weight', over ? duration.fast : 0) : snap ? { duration: 0 } : tween('fast', 'lift')}
-          onAnimationComplete={() => { if (!open) { setGone(true); setPanel(false); } }}
-          style={{ display: gone && !open ? 'none' : undefined, pointerEvents: open ? undefined : 'none' }}>
+        <div ref={box} id="ses-tv" className="ses-tv" data-win={win} aria-hidden={!open}>
           {reel.map((r) => (
             <div key={r.id} className="ses-reel" data-on={r.id === exerciseId ? '' : undefined}>
               <VideoPrint id={r.id} tempo={r.tempo} suspended={suspended || !open || r.id !== exerciseId} compact />
             </div>
           ))}
-        </motion.div>
+        </div>
       )}
     </div>
   );
@@ -564,22 +729,39 @@ const SessionHead = memo(function SessionHead({ name, label, clock }: { name: st
 });
 
 // ---------------------------------------------------------------- strength block
-/** What the bottom slot takes: any tap (`open`), the tap already under the finger (`armed`), or none (`locked`). */
-type Slot = 'open' | 'armed' | 'locked';
-/** The bar's action, which reads the slot: aria-disabled from the press on, and deaf to the finger once locked (session.css). */
+/** What the bottom slot takes: any tap (`open`), the tap already under the finger (`armed`), or none: `held` after a
+ *  Log set (the bar keeps its pressed look until the next state has arrived), `locked` otherwise. */
+type Slot = 'open' | 'armed' | 'held' | 'locked';
+const shut = (s: Slot) => s === 'held' || s === 'locked';
+/** The bar's action, which reads the slot: aria-disabled from the press on, deaf to the finger while the slot takes no
+ *  tap, and held down (scale 0.97, one level darker, DESIGN.md section 4) from a Log set's click until the next state
+ *  has arrived, so it never reads as armed while it takes no tap (session.css). */
 function SlotButton({ gate, ...rest }: ComponentProps<typeof Button> & { gate: Cell<Slot> }) {
   const s = useCell(gate);
   return <Button {...rest} aria-disabled={s !== 'open' || undefined} data-slot={s} />;
 }
-/** While the slot is locked, a tap there lands on this, on nothing, whatever stands in the slot (the record's Continue
- *  too). It is always in the page and only switched on (session.css): adding it would restyle the whole document in the
- *  tap's own frame. */
+/** While the slot takes no tap, a tap there lands on this, on nothing, whatever stands in the slot (the record's
+ *  Continue too). It is always in the page and only switched on (session.css): adding it would restyle the whole
+ *  document in the tap's own frame. */
 function SlotGuard({ slot }: { slot: Cell<Slot> }) {
-  return <div className="ses-guard" data-on={useCellIs(slot, 'locked') ? '' : undefined} aria-hidden="true" />;
+  const s = useCell(slot);
+  return <div className="ses-guard" data-on={shut(s) ? '' : undefined} aria-hidden="true" />;
+}
+/** Log set's words. While the numeral plates are stepped aside under the TV, it says what it will write, in the one
+ *  form ("Log 35 lb each × 8"); with the plates in view, "Log set 1". */
+function LogLabel({ away, n, set }: { away: Cell<boolean>; n: number; set: SetSpec | null }) {
+  const hidden = useCell(away);
+  return <span className="btn-label">{hidden && set ? <>Log <SetText {...set} /></> : `Log set ${n}`}</span>;
 }
 /** The set just logged, which the card holds for `fast` before it moves (Workout owns it: the move is a cut). */
 type Held = { cursor: number; i: number; s: number; set: SetLog };
-type Logged = { i: number; s: number; set: SetLog; blockDone: boolean; roundDone: boolean };
+type Logged = {
+  i: number; s: number; set: SetLog; blockDone: boolean; roundDone: boolean;
+  /** when the chip's strike is whole (performance.now()): a cut never pictures the page before it */
+  whole: number;
+  /** lift the strike: the move has been made */
+  lift: () => void;
+};
 
 function StrengthPanel({ block, session, index, total, onLogged, onAdvance, covered, rest, head, clock, exit, held, slot, locked, onArm, onDisarm }: {
   block: StrengthBlock; session: SessionLog; index: number; total: number;
@@ -614,6 +796,8 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   const [phase, setPhase] = useState<'idle' | 'countdown' | 'set'>('idle');
   const [edit, setEdit] = useState<{ id: string; idx: number } | null>(null);
   const [pad, setPad] = useState<'weight' | 'reps' | null>(null);
+  // the numeral plates are stepped aside under the TV (FormFrame): the bar then says what it will write
+  const [plates] = useState(() => cell(false));
 
   // the card holds the logged set for `fast` (title, set line, numerals, chips, the bar's label), then moves
   const hold = held && held.cursor === index ? held : null;
@@ -631,6 +815,8 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   const rec = useMemo(() => recommendationFor(slotPlan, session.id), [slotPlan, session.id]);
   const bw = ex.load === 'bodyweight';
   const working = log.sets.filter((x) => !x.drop).length;
+  // the load the exercise ended on, for its close ("35 lb × 8–12, 4 sets")
+  const worked = [...log.sets].reverse().find((x) => x.done && !x.drop);
   const allDone = !hold && !ns;
   // what is not the header, the chips, the numerals or the bar is drawn a frame after the session arrives under its cut
   const past = useAfterCut();
@@ -641,15 +827,39 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
   // a press let go off the button, with no click to follow, puts the chip back
   const unpress = useRef(0);
   useEffect(() => () => clearTimeout(unpress.current), []);
+  // The strike over the chip being logged: drawn as the finger lands on Log set (cut, `instant`), whole from then
+  // until the move, then lifted (lift, `fast`); taken back at once with the chip when the finger lets go elsewhere.
+  type Strike = { el: HTMLElement; draw: Animation; whole: number };
+  const strike = useRef<Strike | null>(null);
+  const dropStrike = useCallback(() => { const k = strike.current; strike.current = null; k?.draw.cancel(); }, []);
+  const drawStrike = useCallback((s: number) => {
+    dropStrike();
+    const el = dock.current?.querySelector<HTMLElement>(`.ses-chips > li[data-set="${s}"] .ses-strike`);
+    if (!el || reducedMotion() || typeof el.animate !== 'function') return;
+    strike.current = { el, draw: el.animate(STRIKE_DRAW, { duration: ms.instant, easing: cssEase('cut'), fill: 'forwards' }), whole: performance.now() + ms.instant + FRAME };
+  }, [dropStrike]);
+  const liftStrike = useCallback((k: Strike | null) => {
+    if (!k) return;
+    if (strike.current === k) strike.current = null;
+    // gone already (a move to the partner takes the row's animations with it), or nothing to see it go
+    if (k.draw.playState === 'idle' || !k.el.isConnected || reducedMotion()) { k.draw.cancel(); return; }
+    const out = k.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms.fast, easing: cssEase('lift'), fill: 'forwards' });
+    out.onfinish = () => { k.draw.cancel(); out.cancel(); };
+  }, []);
   const logSet = useCallback(() => {
     if (setIdx < 0 || !cur || hold || locked()) return;
     clearTimeout(unpress.current);
     updateSet(ex.id, setIdx, { done: true });
-    // in the tap's own task: the store, one tap in the hand, the chip set down (the stamp's first frame)
+    // in the tap's own task: the store, one tap in the hand, the chip set down (the stamp's first frame), and its
+    // strike, drawn as the finger landed (or now, from the keyboard)
     haptic('medium');
     touching.set(null);
     setStamp({ i: vi, s: setIdx, at: Date.now() });
     setPhase('idle');
+    if (!strike.current) drawStrike(setIdx);
+    const k = strike.current;
+    // whatever happens to the move, the strike does not stay
+    window.setTimeout(() => liftStrike(k), LOCK_MAX);
     // and in the next one: the sound, the lamp's surge, the narrator now and then (never more than every 25 s)
     window.setTimeout(() => {
       sound('set-logged');
@@ -660,9 +870,9 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     const blockDone = !nextSet(block, after);
     // a round ends after the last exercise of a superset round, or any single-exercise set not followed by its drop set
     const roundDone = block.kind === 'single' ? !after[vi].sets[setIdx + 1]?.drop : vi === block.slots.length - 1 || !after[vi + 1]?.sets[setIdx];
-    onLogged({ i: vi, s: setIdx, set: { ...cur, done: true }, blockDone, roundDone });
+    onLogged({ i: vi, s: setIdx, set: { ...cur, done: true }, blockDone, roundDone, whole: k?.whole ?? 0, lift: () => liftStrike(k) });
     if (!roundDone || (block.kind === 'single' && after[vi].sets[setIdx + 1]?.drop)) setReplay((r) => r + 1);
-  }, [setIdx, cur, hold, locked, ex.id, block, vi, onLogged, cold, touching]);
+  }, [setIdx, cur, hold, locked, ex.id, block, vi, onLogged, cold, touching, drawStrike, liftStrike]);
   // the finger is down on Log set: the chip fills at once, bone for one frame and then iron with its figures
   // the button's box, read as the finger lands (before anything changes under it), so letting go reads nothing
   const box = useRef<DOMRect | null>(null);
@@ -673,9 +883,10 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     onArm();
     const t: Touch = { id: ex.id, s: setIdx, fill: 'bone' };
     touching.set(t);
+    drawStrike(setIdx);
     requestAnimationFrame(() => requestAnimationFrame(() => { if (touching.get() === t) touching.set({ ...t, fill: 'iron' }); }));
   };
-  const unfill = () => { clearTimeout(unpress.current); touching.set(null); onDisarm(); };
+  const unfill = () => { clearTimeout(unpress.current); touching.set(null); dropStrike(); onDisarm(); };
   const lift = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const r = box.current ?? e.currentTarget.getBoundingClientRect();
     const off = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
@@ -710,9 +921,10 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
     <>
       {head && createPortal(<SessionHead name={ex.name} label={setLabel} clock={clock} />, head)}
 
-      {/* the first logged set folds the frame, under the rest or the record that follows it; a move to the partner keeps it as it is */}
+      {/* the first logged set folds the frame, under the rest or the record that follows it; a move to the partner
+          shows the partner's TV only where it fits whole */}
       <FormFrame sessionId={session.id} line={tempoText(tempo)} logged={logged} covered={!!covered} rest={rest} reel={reel} exerciseId={slotPlan.exerciseId}
-        suspended={!!covered || phase !== 'idle'} dock={dock} touching={touching} />
+        suspended={!!covered || phase !== 'idle'} dock={dock} touching={touching} plates={plates} />
 
       <div ref={dock} className="ses-dock">
         {past && block.kind === 'superset' && (
@@ -741,13 +953,13 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
             <span className="ses-done-mark"><Icon name="check" size={24} stamp /></span>
             <div className="min-w-0">
               <p className="t-display-3">{block.kind === 'superset' ? 'Superset done' : 'Exercise done'}</p>
-              <p className="ses-facts t-data mt-1.5 text-concrete"><span>{working} × {repStr(slotPlan.reps)}{ex.perSide ? ' each side' : ''}</span><span>rest {slotPlan.rest} s</span></p>
+              <p className="ses-facts t-data mt-1.5 text-concrete"><span><SetText {...specFor(ex.id, worked?.weight ?? 0, repStr(slotPlan.reps), working)} /></span><span>rest {slotPlan.rest} s</span></p>
             </div>
           </div>
         ) : cur && (
           <div className="ses-nums" data-solo={bw ? '' : undefined}>
-            {!bw && <NumPlate kind="weight" label="Weight" value={cur.weight} unit={ex.load === 'pair' ? 'lb each' : 'lb'} step={5} onChange={changeWeight} onOpen={onOpen} />}
-            <NumPlate kind="reps" label="Reps" value={cur.reps} unit={ex.perSide ? 'reps each side' : 'reps'} step={1} onChange={changeReps} onOpen={onOpen} />
+            {!bw && <NumPlate kind="weight" label="Weight" of={ex.id} value={cur.weight} unit={ex.load === 'pair' ? 'lb each' : 'lb'} step={5} onChange={changeWeight} onOpen={onOpen} />}
+            <NumPlate kind="reps" label="Reps" of={ex.id} value={cur.reps} unit={ex.perSide ? 'reps each side' : 'reps'} step={1} onChange={changeReps} onOpen={onOpen} />
           </div>
         )}
       </div>
@@ -761,16 +973,18 @@ function StrengthPanel({ block, session, index, total, onLogged, onAdvance, cove
         {allDone
           ? <SlotButton gate={slot} variant="primary" size="lg" breathe {...sharedTo('start')} onClick={() => { if (!locked()) onAdvance(); }}>{last ? 'Finish session' : 'Next exercise'}</SlotButton>
           : <SlotButton gate={slot} variant="primary" size="lg" icon="check" breathe {...sharedTo('start')} data-quiet=""
-              onPointerDown={press} onPointerUp={lift} onPointerCancel={unfill} onClick={logSet}>Log set {setIdx + 1}</SlotButton>}
+              onPointerDown={press} onPointerUp={lift} onPointerCancel={unfill} onClick={logSet}>
+              <LogLabel away={plates} n={setIdx + 1} set={cur ? specFor(ex.id, cur.weight, cur.reps) : null} />
+            </SlotButton>}
       </div>
 
       {/* closed until asked for: none of it is in the cut that brings the session in */}
       <Later>
         <EditSheet edit={edit} log={editLog} onClose={closeEdit} />
         <Keypad open={pad === 'weight' && !!cur && !bw} title="Weight" unit={ex.load === 'pair' ? 'lb each' : 'lb'} value={cur?.weight ?? 0} step={5} max={50} decimal
-          onCommit={(v) => updateWeight(ex.id, setIdx, v)} onClose={() => setPad(null)} />
+          limit={LIMIT.weight} onCommit={(v) => updateWeight(ex.id, setIdx, v)} onClose={() => setPad(null)} />
         <Keypad open={pad === 'reps' && !!cur} title="Reps" unit={ex.perSide ? 'reps each side' : 'reps'} value={cur?.reps ?? 0} step={1} max={50}
-          onCommit={(v) => updateSet(ex.id, setIdx, { reps: Math.round(v) })} onClose={() => setPad(null)} />
+          limit={LIMIT.reps} onCommit={(v) => updateSet(ex.id, setIdx, { reps: Math.round(v) })} onClose={() => setPad(null)} />
       </Later>
     </>
   );
@@ -960,9 +1174,11 @@ const RestSlot = memo(function RestSlot({ slot, view, onMount, ...rest }: Omit<C
   const action = useMemo(() => <ReadyButton slot={slot} onEnd={end} />, [slot, end]);
   return <RestScreen {...rest} view={v} action={action} />;
 });
-/** The rest's one action, in the box Log set had. It takes no tap until the rest has arrived and settled. */
+/** The rest's one action, in the box Log set had. It takes no tap until the edge of the cut that brought the rest in
+ *  has passed (the second tap of a double tap on Log set must never end the rest it started), and answers from then on.
+ *  It never wears the held look: it is not the control that was pressed. */
 function ReadyButton({ slot, onEnd }: { slot: Cell<Slot>; onEnd: () => void }) {
-  const locked = useCellIs(slot, 'locked');
+  const locked = shut(useCell(slot));
   return <Button variant="primary" size="lg" aria-disabled={locked || undefined} data-slot={locked ? 'locked' : 'open'} onClick={() => { if (!locked) onEnd(); }}>I’m ready</Button>;
 }
 /** The page under the rest. While the rest is on screen it steps aside, so the wall shows behind the clock. Only this
@@ -971,7 +1187,17 @@ function Page({ rest, children }: { rest: Cell<RestView>; children: ReactNode })
   return <div className="ses-page" data-away={useCellIs(rest, 'in') ? '' : undefined}>{children}</div>;
 }
 function CardioSlot({ slot, ...rest }: Omit<ComponentProps<typeof CardioPanel>, 'locked'> & { slot: Cell<Slot> }) {
-  return <CardioPanel {...rest} locked={useCell(slot) === 'locked'} />;
+  return <CardioPanel {...rest} locked={shut(useCell(slot))} />;
+}
+/** The record, plainly in the page: it has no exit of its own (the session's blade wipes it into the rest, `onDone`).
+ *  The rest it covers is shown under it once its dim has finished (`onDim`, `fast` after it is first drawn), and only
+ *  then is its clock handed in, so the room goes down over the session before anything of the rest can show through. */
+function RecordSlot({ pr, endsAt, view, onDim, onDone }: { pr: PR; endsAt: number | null; view: Cell<RestView>; onDim: () => void; onDone: () => void }) {
+  const under = useCellIs(view, 'in');
+  const dim = useRef(onDim);
+  dim.current = onDim;
+  useEffect(() => { const t = window.setTimeout(() => dim.current(), ms.fast); return () => clearTimeout(t); }, []);
+  return <PRMoment pr={pr} onDone={onDone} restEndsAt={under ? endsAt : null} />;
 }
 
 // ---------------------------------------------------------------- screen
@@ -1034,30 +1260,35 @@ export default function Workout() {
   const [head] = useState(() => (typeof document === 'undefined' ? null : Object.assign(document.createElement('div'), { className: 'ses-head-text' })));
   const seat = useCallback((row: HTMLDivElement | null) => { if (row && head && head.parentNode !== row) row.appendChild(head); }, [head]);
   const startedAt = session?.startedAt ?? 0;
-  const clock = useMemo(() => <Elapsed since={startedAt} />, [startedAt]);
+  // a day logged after the fact names its day where the running clock would stand (the stored date is the session's)
+  const backdated = !!session && session.date !== today() ? session.date : null;
+  const clock = useMemo(() => (backdated ? <span className="t-label ses-for">{loggingFor(backdated)}</span> : <Elapsed since={startedAt} />), [startedAt, backdated]);
 
   // ---- the bottom slot: from the Log set press until the next state has arrived, it takes no tap ----
   // (a cell, not state: arming and locking it draws the bar, the guard and I'm ready, never the whole screen)
   const [slot] = useState(() => cell<Slot>('open'));
   const lockRef = useRef<{ timer: number; safety: number }>({ timer: 0, safety: 0 });
   const toSlot = useCallback((s: Slot) => slot.set(s), [slot]);
-  const isLocked = useCallback(() => slot.get() === 'locked', [slot]);
+  const isLocked = useCallback(() => shut(slot.get()), [slot]);
   const arm = useCallback(() => { if (slot.get() === 'open') toSlot('armed'); }, [slot, toSlot]);
   const disarm = useCallback(() => { if (slot.get() === 'armed') toSlot('open'); }, [slot, toSlot]);
-  const lock = useCallback(() => {
+  /** No tap from now; `held` keeps the bar pressed under it (a Log set), so it never reads as armed meanwhile. */
+  const lock = useCallback((held = false) => {
     const l = lockRef.current;
     clearTimeout(l.timer); clearTimeout(l.safety);
-    toSlot('locked');
+    toSlot(held ? 'held' : 'locked');
     l.safety = window.setTimeout(() => toSlot('open'), LOCK_MAX);
   }, [toSlot]);
-  /** open the slot again `after` ms from now */
+  /** open the slot again `after` ms from now (at once for 0) */
   const release = useCallback((after: number) => {
     const l = lockRef.current;
     clearTimeout(l.timer);
-    l.timer = window.setTimeout(() => { clearTimeout(l.safety); toSlot('open'); }, after);
+    const go = () => { clearTimeout(l.safety); toSlot('open'); };
+    if (after <= 0) go(); else l.timer = window.setTimeout(go, after);
   }, [toSlot]);
-  /** open it `settle` after the running cut has passed (at once plus `settle` when the change was made without one) */
-  const releaseAfterCut = useCallback(() => { afterCut(() => release(ms.settle)); }, [release]);
+  /** open it in the frame the running cut's edge has passed (at once when the change was made without one): the next
+   *  state has arrived, and the lock has covered the whole cut, so the second tap of a double tap meets nothing */
+  const releaseAfterCut = useCallback(() => { edgeGone(() => release(0)); }, [release]);
   // the set the card holds until its move, and the move's timer
   const [held, setHeld] = useState<Held | null>(null);
   const moveTimer = useRef<Pace>({ raf: 0, timer: 0 });
@@ -1090,63 +1321,88 @@ export default function Workout() {
     return () => window.removeEventListener('keydown', k);
   }, [cursor, go]);
 
+  // A record set before more lifting at once (a pair's partner, a drop set) does not take the screen there, where no
+  // rest is counting: the chip's seal marks it, and it takes the screen over the rest that ends the round (still once a
+  // block, and only if its set still stands).
+  const owed = useRef<{ cursor: number; p: PR; s: number } | null>(null);
+  // what follows the record's dim: the rest it covers shown under it, the page under that moved on
+  const afterDim = useRef<(() => void) | null>(null);
+  const dimmed = useCallback(() => { const f = afterDim.current; afterDim.current = null; f?.(); }, []);
   const onLogged = useCallback((info: Logged) => {
     if (!session || !block || block.kind === 'cardio') return;
-    lock();
+    // no tap until the next state has arrived; the bar stays pressed meanwhile
+    lock(true);
     // the card holds the logged set for `fast` from the tap, in the same frame as the stamp; then one move
     setHeld({ cursor, i: info.i, s: info.s, set: info.set });
     unpace(moveTimer.current);
     const at = Date.now();
     // the tap's own task ends here: the record check and the rest (and its building) follow in the next one
     window.setTimeout(() => {
-      // the move, `fast` after the tap; a cut is asked for early enough that its edge leaves then
-      // (under reduced motion there is no edge: the change is made at the moment itself)
-      const later = (f: () => void, cut = false) => pace(moveTimer.current, at + ms.fast, f, cut && !reducedMotion());
+      // the move, `fast` after the tap; a cut is asked for early enough that its edge leaves then, and never before the
+      // chip's strike is whole, so its first picture holds the strike whole (under reduced motion there is no edge and
+      // no strike: the change is made at the moment itself)
+      const later = (f: () => void, cut = false) => pace(moveTimer.current, at + ms.fast, f, cut && !reducedMotion(), cut ? info.whole : 0);
       const slotPlan = block.slots[info.i];
       const ex = EXERCISES[slotPlan.exerciseId];
       const sessions = getState().sessions;
+      const live = getState().active!;
       // a record beats every earlier session and every set of this exercise logged before it today
       const p = prFor(sessions, ex.id, info.set);
-      const before = logsOf(block, getState().active!)[info.i].sets.filter((x, j) => j !== info.s && x.done && !x.drop);
+      const before = logsOf(block, live)[info.i].sets.filter((x, j) => j !== info.s && x.done && !x.drop);
       const best = before.reduce<SetLog | null>((a, x) => (!a || e1rm(x) > e1rm(a) ? x : a), null);
       const record = !!p && (!best || e1rm(info.set) > e1rm(best) + 1e-9);
       // the screen is the record's once per exercise and once per block at most, and only for more weight or a stronger set
-      const takeover = record && !celebrated.has(ex.id) && !tookOver.has(cursor) && recordWords(p!, sessions).type !== 'reps';
-      if (takeover) { celebrated.add(ex.id); tookOver.add(cursor); }
-      // no rest: the partner of a pair, a drop set, or the session's last set. The page moves in place.
+      const worthy = (r: PR) => !celebrated.has(r.exerciseId) && !tookOver.has(cursor) && recordWords(r, sessions).type !== 'reps';
+      const isDropNext = block.kind === 'single' && logsOf(block, live)[0].sets[info.s + 1]?.drop;
+      // more lifting follows at once (the partner of a pair, a drop set): no rest is counting there
+      const goesOn = !info.roundDone || !!isDropNext;
+      if (owed.current && owed.current.cursor !== cursor) owed.current = null;
+      let take: PR | null = null;
+      if (goesOn) {
+        if (record && worthy(p!) && !owed.current) owed.current = { cursor, p: p!, s: info.s };
+      } else {
+        // the round ends: a record owed from earlier in it first, if its set still stands; else this set's own
+        const o = owed.current;
+        owed.current = null;
+        const stands = o ? logsOf(block, live).find((l) => l.exerciseId === o.p.exerciseId)?.sets[o.s] : undefined;
+        take = o && stands?.done && stands.weight === o.p.set.weight && stands.reps === o.p.set.reps && worthy(o.p) ? o.p : record && worthy(p!) ? p! : null;
+      }
+      if (take) { celebrated.add(take.exerciseId); tookOver.add(cursor); }
+      // no rest: the partner of a pair, a drop set, or the session's last set. The page moves in place, in one move on
+      // one clock, and the slot answers once that move has ended (`fast` and `base` from the tap).
       const stay = () => later(() => {
-        if (takeover) {
-          // the record first; the page under it moves on a moment later, in slices
-          setPr(p);
+        info.lift();
+        if (take) {
+          // the session's last set: the record over the page; the page under it moves on a moment later, in slices
+          afterDim.current = null;
+          setPr(take);
           window.setTimeout(() => startTransition(() => setHeld(null)), 0);
           release(2 * ms.settle);
           return;
         }
         setHeld(null);
-        release(ms.base + ms.settle);
+        release(at + ms.fast + ms.base - Date.now());
       });
-      const isDropNext = block.kind === 'single' && logsOf(block, getState().active!)[0].sets[info.s + 1]?.drop;
-      if (!info.roundDone || isDropNext) { stay(); return; }
-      // rest, with a preview of what comes next
-      const live = getState().active!;
+      if (goesOn) { stay(); return; }
+      // rest, with a preview of what comes next: where it stands, then the set or the prescription in the one form
       let next: RestState['next'] = null;
       let done: string | undefined, to: number | undefined;
-      const upNext = (id: string, name: string, facts: string[], beat: string): RestState['next'] => ({ id, name, facts, line: facts.join(', '), beat });
+      const upNext = (id: string, name: string, beat: string, place?: string, set?: SetSpec, facts?: string[]): RestState['next'] =>
+        ({ id, name, beat, place, set, facts, line: [place, set && specWords(set), ...(facts ?? [])].filter(Boolean).join(', ') });
       const after = nextSet(block, logsOf(block, live));
       if (after) {
         const ns = block.slots[after.i], nl = logsOf(block, live)[after.i];
-        next = upNext(ns.exerciseId, EXERCISES[ns.exerciseId].name,
-          [nl.sets[after.s].drop ? 'Drop set' : `Set ${after.s + 1} of ${nl.sets.filter((x) => !x.drop).length}`, ...(EXERCISES[ns.exerciseId].load === 'bodyweight' ? [] : [`${nl.sets[after.s].weight} lb`]), `${repStr(ns.reps)} reps`],
-          beatLine(ns, slotHistory(ns, live.id)[0], after.s, nl.sets[after.s], today()));
+        next = upNext(ns.exerciseId, EXERCISES[ns.exerciseId].name, beatLine(ns, slotHistory(ns, live.id)[0], after.s, nl.sets[after.s], today()),
+          nl.sets[after.s].drop ? 'Drop set' : `Set ${after.s + 1} of ${nl.sets.filter((x) => !x.drop).length}`,
+          specFor(ns.exerciseId, nl.sets[after.s].weight, repStr(ns.reps)));
       } else {
         const nb = blocks[cursor + 1];
         if (nb && nb.kind !== 'cardio') {
           const ns = nb.slots[0], nl = logsOf(nb, live)[0];
-          next = upNext(ns.exerciseId, EXERCISES[ns.exerciseId].name,
-            [`${nl.sets.filter((x) => !x.drop).length} × ${repStr(ns.reps)}`, EXERCISES[ns.exerciseId].load === 'bodyweight' ? 'bodyweight' : `${nl.sets[0].weight} lb`],
-            beatLine(ns, slotHistory(ns, live.id)[0], 0, nl.sets[0], today()));
+          next = upNext(ns.exerciseId, EXERCISES[ns.exerciseId].name, beatLine(ns, slotHistory(ns, live.id)[0], 0, nl.sets[0], today()), undefined,
+            specFor(ns.exerciseId, nl.sets[0].weight, repStr(ns.reps), nl.sets.filter((x) => !x.drop).length));
         } else if (nb && nb.kind === 'cardio') {
-          next = upNext(nb.cardio.demo, nb.cardio.name, [`${nb.cardio.minutes} min`], nb.cardio.details[0]);
+          next = upNext(nb.cardio.demo, nb.cardio.name, nb.cardio.details[0], undefined, undefined, [`${nb.cardio.minutes} min`]);
         }
         if (!nb) { stay(); return; } // last set of the session: no rest needed
         // the block is over: the rest says so, and its end goes straight on to what it announced
@@ -1161,23 +1417,29 @@ export default function Workout() {
       // the cut to rest: the clock is already running behind the edge. A record that takes the screen covers it instead.
       later(() => {
         ending.current = false;
-        if (takeover) {
-          // the record first; the rest it covers (standing ready) and the page under that a moment later, in slices
-          setPr(p);
-          window.setTimeout(() => { restView.set('in'); startTransition(() => setHeld(null)); }, 0);
+        if (take) {
+          info.lift();
+          // the record first, over the session; the rest it covers (standing ready) is shown under it once the record's
+          // dim has finished (RecordSlot), and the page under that moves on then, in slices
+          afterDim.current = () => { restView.set('in'); startTransition(() => setHeld(null)); };
+          setPr(take);
           release(2 * ms.settle);
           return;
         }
         // the cut changes one thing, the rest arriving: it only shows the rest that stands ready (it is built here only
         // for a set logged before the rest has been added to the page). The page under it moves on to the next set
-        // once the edge has passed, unseen and in slices.
+        // once the edge has passed, unseen and in slices; the slot answers in that frame.
         const asked = performance.now();
-        cutTo(() => { if (!reducedMotion()) learnCut(asked); if (restMounted.current !== state) setRest(state); restView.set('in'); });
+        cutTo(() => { if (!reducedMotion()) learnCut(asked); if (restMounted.current !== state) setRest(state); restView.set('in'); info.lift(); });
         afterCut(() => startTransition(() => setHeld(null)));
         releaseAfterCut();
-      }, !takeover);
+      }, !take);
     }, 0);
   }, [session, block, blocks, cursor, celebrated, tookOver, lock, release, releaseAfterCut, restView]);
+  // The record leaves by the session's own blade (settle, ease.cut, the 2 px --cut line, forward: the cut into rest),
+  // which wipes it into the rest already counting under it (or the page, after the session's last set). The slot takes
+  // no tap until that edge has passed; the record swallows the taps that follow its Continue as it goes (PRMoment).
+  const closeRecord = useCallback(() => { lock(); cutTo(() => { dimmed(); setPr(null); }); releaseAfterCut(); }, [lock, releaseAfterCut, dimmed]);
   // the rest is over: back to the set, the same edge the other way; or, after a block, on to the next one in the same
   // cut. The cut hides the rest, it does not unmount it: it only shows the page that stands under it, and the rest
   // waits, unseen, for the next one (it is no longer the rest running once that edge has passed).
@@ -1262,8 +1524,8 @@ export default function Workout() {
         <RestSlot slot={slot} view={restView} onMount={onRestMount} rest={rest ?? lastRest.current ?? NO_REST} done={(rest ?? lastRest.current)?.done}
           onChange={changeRest} onEnd={endRest} onRir={rirRest} />
       )}
-      {/* the record can show the rest that is already running under it */}
-      <AnimatePresence>{pr && <PRMoment pr={pr} onDone={() => setPr(null)} restEndsAt={rest?.endsAt ?? null} />}</AnimatePresence>
+      {/* the record, over the rest that is already running under it; the session's blade takes it away */}
+      {pr && <RecordSlot pr={pr} endsAt={rest?.endsAt ?? null} view={restView} onDim={dimmed} onDone={closeRecord} />}
       {/* a tap in the bottom slot while it is locked lands here, on nothing, whatever stands in the slot (the record's
           Continue included): the second tap of a double tap never reaches the next state's action */}
       <SlotGuard slot={slot} />
@@ -1274,6 +1536,7 @@ export default function Workout() {
       <Later>
         <WhileShut open={finishOpen}>
         <Sheet open={finishOpen} onClose={closeFinish} title={day.title}>
+          {backdated && <p className="t-label fin-for">{loggingFor(backdated)}</p>}
           <div className="fin-ledger">
             <div><span className="t-label">Sets logged</span><span><span className="t-numeral-3">{done}</span><span className="t-label"> of {total}</span></span></div>
             <div><span className="t-label">Time</span><span><span className="t-numeral-3"><Minutes since={session.startedAt} /></span><span className="t-label"> min</span></span></div>

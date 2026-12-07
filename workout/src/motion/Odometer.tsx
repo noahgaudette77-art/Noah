@@ -22,10 +22,15 @@
 // (never a zero-padded wheel); then each digit rises into its cell from one row below, least significant first, at
 // `slow`, or turns once from the digit it had last time when the caller passes `from` (last session's figure).
 // Nothing moves under a cut: a figure that arrives with its page waits, empty, until the edge has passed (afterCut in
-// route.tsx), then turns in on a still page. A one-row move is clipped to the figure's own line box (numbers.css), so
+// route.tsx), then turns in on a still page.
+//
+// A step that changes how many places the figure has (9 to 10, 10 to 9, 47.5 to 50) is still one move: the place that
+// goes rolls out and the place that comes rolls in, in the same move as the digits that change, and the figure slides
+// to its new place (centred, it re-centres) inside that move by transform. No place is added or taken away before it:
+// every frame reads the old value or the new one, never a part of either. A one-row move is clipped to the figure's own line box (numbers.css), so
 // no piece of another glyph shows above or below it; a turning wheel has a window 1.4 lines tall instead, so Bodoni's
 // ascenders and descenders are never clipped.
-import { useLayoutEffect, useRef } from 'react';
+import { Component, type MutableRefObject, type RefObject, useLayoutEffect, useRef } from 'react';
 import { STAGGER_MAX, STAGGER_STEP, cssEase, ease, ms, reducedMotion } from './tokens';
 import { afterCut, cutRunning, useOnStage } from './route';
 import './numbers.css';
@@ -133,12 +138,16 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
   const ps = parts(text, minDigits);
   const root = useRef<HTMLSpanElement>(null);
   const prev = useRef<{ text: string; digits: Map<string, number> } | null>(null);
+  /** the figure as it stood before a change of its places (Before), read once by the step that follows */
+  const before = useRef<Layout | null>(null);
   const key = id ?? `${routeKey()}#${prefix ?? ''}${text}${suffix ?? ''}`;
   // on a page still being prepared for its cut, the figure waits as plain cells: its arrival is decided on stage
   const onStage = useOnStage();
 
   useLayoutEffect(() => {
     const el = root.current;
+    const shape = before.current;
+    before.current = null;
     if (!el || !onStage) return;
     const now = digitsOf(ps);
     const was = prev.current;
@@ -170,6 +179,9 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
     // ---- one row a digit: an arrival, and a step under the thumb ----
     if (arriving || speed === 'step') {
       const made: Animation[] = [];
+      // a step that changes the figure's places: what goes rolls out where it stood, and the figure slides to its new
+      // place, all inside this one move
+      if (!arriving && shape) made.push(...(reshape(el, shape, rose, { duration: ms.fast, delay: wait * 1000 }) ?? []));
       const cells = [...el.querySelectorAll<HTMLElement>('.odo-cell:not(.is-blank)')];
       cells.forEach((cell, i) => {
         const k = cell.querySelector<HTMLElement>(':scope > .odo-col')?.dataset.k;
@@ -246,13 +258,94 @@ export function Odometer({ value, decimals = 0, prefix, suffix, className = '', 
   return (
     <span ref={root} className={`odo ${className}`} role="img" aria-label={label}>
       <span className="odo-text">{label}</span>
-      {prefix && <span className="odo-sym" aria-hidden="true" data-c={prefix} />}
+      {prefix && <span className="odo-sym" aria-hidden="true" data-c={prefix} data-k="pre" />}
       {ps.map((p) => p.digit == null
-        ? <span key={p.key} className="odo-sym" aria-hidden="true" data-c={p.ch} />
-        : <span key={p.key} className={`odo-cell${p.blank ? ' is-blank' : ''}`} aria-hidden="true"><span className="odo-col" data-k={p.key} style={{ transform: rowY(p.digit) }} /><span className="odo-step" /></span>)}
-      {suffix && <span className="odo-sym" aria-hidden="true" data-c={suffix} />}
+        ? <span key={p.key} className="odo-sym" aria-hidden="true" data-c={p.ch} data-k={p.key} />
+        : <span key={p.key} className={`odo-cell${p.blank ? ' is-blank' : ''}`} aria-hidden="true" data-k={p.key}><span className="odo-col" data-k={p.key} style={{ transform: rowY(p.digit) }} /><span className="odo-step" /></span>)}
+      {suffix && <span className="odo-sym" aria-hidden="true" data-c={suffix} data-k="suf" />}
+      <Before sig={ps.map((p) => p.key).join(' ')} root={root} out={before} />
     </span>
   );
+}
+
+// ---------- a change of the number of places ----------
+type Place = { k: string; x: number; y: number; w: number; h: number; ch: string; sym: boolean };
+type Layout = { x: number; y: number; places: Map<string, Place> };
+/** where each place of a figure stands on screen now (the places only: never a place that is on its way out) */
+function layoutOf(root: HTMLElement): Layout {
+  const r = root.getBoundingClientRect();
+  const places = new Map<string, Place>();
+  for (const el of root.querySelectorAll<HTMLElement>(':scope > [data-k]')) {
+    const b = el.getBoundingClientRect();
+    const col = el.querySelector<HTMLElement>(':scope > .odo-col');
+    const ch = el.classList.contains('odo-sym') ? el.dataset.c ?? '' : el.classList.contains('is-blank') || !col ? '' : String(digitAt(col));
+    places.set(el.dataset.k!, { k: el.dataset.k!, x: b.left, y: b.top - r.top, w: b.width, h: b.height, ch, sym: el.classList.contains('odo-sym') });
+  }
+  return { x: r.left, y: r.top, places };
+}
+/** the digit a wheel shows (its resting row) */
+const digitAt = (col: HTMLElement) => { const m = /translateY\((-?[\d.]+)%\)/.exec(col.style.transform); return m ? Math.round((-parseFloat(m[1]) * ROWS) / 100) % 10 : 0; };
+/**
+ * Reads the figure as it stands just before React changes its places (getSnapshotBeforeUpdate runs before any change
+ * to the document), and only when the places themselves change: a figure that keeps its places is never measured.
+ */
+class Before extends Component<{ sig: string; root: RefObject<HTMLElement>; out: MutableRefObject<Layout | null> }> {
+  getSnapshotBeforeUpdate(prev: Readonly<{ sig: string }>) {
+    if (prev.sig !== this.props.sig && this.props.root.current) this.props.out.current = layoutOf(this.props.root.current);
+    return null;
+  }
+  componentDidUpdate() { /* the snapshot is read by the figure's own effect */ }
+  render() { return null; }
+}
+
+/**
+ * The places a step takes away roll out where they stood, and the figure goes from where (and how big) its places
+ * stood to where they stand now: both inside the step's own move (`timing`). A figure set to fit its box (the session's
+ * numerals take a smaller size for more characters) changes its size in the same move, by scale, so it is never seen at
+ * a size its value is not drawn in. `was`: the figure before the change (Before). Returns the animations, or null when
+ * there is nothing to carry (no place in common to go by).
+ */
+function reshape(root: HTMLElement, was: Layout, up: boolean, timing: KeyframeAnimationOptions): Animation[] | null {
+  for (const el of root.querySelectorAll(':scope > .odo-gone')) el.remove();
+  for (const a of root.getAnimations()) a.cancel();
+  const now = layoutOf(root);
+  // the place both figures share that decides where the figure stands: the units (or the first one in common)
+  const anchor = now.places.has('i0') && was.places.has('i0') ? 'i0' : [...now.places.keys()].find((k) => was.places.has(k));
+  if (!anchor) return null;
+  const o = was.places.get(anchor)!, n = now.places.get(anchor)!;
+  // the new figure drawn over the old one: scaled by the change of size, from its own top left corner
+  const k = n.w > 0 && o.w > 0 ? o.w / n.w : 1;
+  const tx = o.x - now.x - k * (n.x - now.x), ty = was.y + o.y - now.y - k * n.y;
+  const made: Animation[] = [];
+  if (Math.abs(tx) > 0.25 || Math.abs(ty) > 0.25 || Math.abs(k - 1) > 0.002) {
+    made.push(root.animate([
+      { transformOrigin: '0 0', transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(4)})` },
+      { transformOrigin: '0 0', transform: 'none' },
+    ], { easing: cssEase('weight'), fill: 'backwards', ...timing }));
+  }
+  // what goes: drawn where it stood (it moves with the figure), rolling out, old glyph to nothing
+  for (const p of was.places.values()) {
+    if (now.places.has(p.k) || !p.ch) continue;
+    const cell = document.createElement('span');
+    cell.className = 'odo-cell odo-gone';
+    cell.setAttribute('aria-hidden', 'true');
+    // a separator's box is its line; a cell's is its line with a pad above and below, so a separator's window starts
+    // that pad higher
+    const pad = p.sym && !o.sym ? (o.h - p.h) / 2 : 0;
+    const left = (p.x - now.x - tx) / k, top = (was.y + p.y - pad - now.y - ty) / k;
+    cell.style.cssText = `position:absolute;left:${left.toFixed(2)}px;top:${top.toFixed(2)}px;width:${(p.w / k).toFixed(2)}px;margin:0`;
+    const strip = document.createElement('span');
+    strip.className = 'odo-step';
+    cell.appendChild(strip);
+    root.appendChild(cell);
+    const a = stepCell(cell, p.ch, ' ', up, timing);
+    if (a) { made.push(a); const off = () => cell.remove(); a.finished.then(off, off); }
+  }
+  // a separator or a sign that comes (50 to 47.5: the point) comes in with the digit beside it
+  for (const el of root.querySelectorAll<HTMLElement>(':scope > .odo-sym[data-k]')) {
+    if (!was.places.has(el.dataset.k!)) made.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { easing: cssEase('weight'), fill: 'backwards', ...timing }));
+  }
+  return made;
 }
 
 /** Tabular cells that swap: the rest clock and anything else that ticks. It never rolls. */

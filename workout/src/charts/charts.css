@@ -24,11 +24,12 @@
 /* the latest reading, said beside its dot; a finger on the chart says another one in the tag instead */
 .chart-last { position: absolute; line-height: 15px; color: var(--bone); white-space: nowrap; transition: opacity var(--dur-fast) var(--ease-weight); }
 .chart[data-scrub] .chart-last { opacity: 0; transition: none; }
-/* a range change (LineChart, data-moving): the words go as the line starts to move (instant, lift), riding what they
-   name while they fade, and come back in their new places once it has settled (fast, weight). One that meets another
-   word in flight is hidden at once (.is-hit): text never crosses text. */
+/* a range change (LineChart, data-moving): every word rides what it names on the line's own clock and stays. A word
+   only the frame left has goes in the move's first `fast` (lift); one only the frame reached has comes as the line
+   lands (fast, weight). One that meets another word in flight is hidden at once (.is-hit): text never crosses text. */
 .chart-label, .chart-x { transition: opacity var(--dur-fast) var(--ease-weight); }
-.chart[data-moving] :is(.chart-label, .chart-x, .chart-last) { opacity: 0; transition: opacity var(--dur-instant) var(--ease-lift); }
+.chart-text > .is-going, .chart-text > .is-coming { opacity: 0; }
+.chart-text > .is-going { transition: opacity var(--dur-fast) var(--ease-lift); }
 .chart-text > .is-hit { visibility: hidden; }
 
 /* the tag: bone stock, ink figures. One tag: it rests on the latest reading and rides the finger. */

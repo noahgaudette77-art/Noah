@@ -51,6 +51,17 @@ export const SCENES = {
 
 export type SceneName = keyof typeof SCENES;
 
+/** A bare bulb (no shade) from this half-angle up. */
+export const OPEN_CONE = 165;
+/**
+ * Does a change of scene relight the room rather than swing the lamp? A lamp that moves to another part of the room
+ * (by more than a third of the screen's height, or between a bare bulb and a shade: into or out of the session) goes
+ * down where it hangs and comes up where it hangs next. Carried through the page instead, its pool would pass under the
+ * content, and with a shade the place under the new lamp would stay darker than its sides until the very end.
+ */
+export const relights = (a: Pick<Scene, 'y' | 'cone'>, b: Pick<Scene, 'y' | 'cone'>) =>
+  Math.abs(b.y - a.y) > 0.3 || (a.cone >= OPEN_CONE) !== (b.cone >= OPEN_CONE);
+
 /** Which scene a route gets. Unknown routes get the exercise wall: concrete, medium. */
 export function sceneNameForPath(path: string): SceneName {
   const p = path.split('?')[0];

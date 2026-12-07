@@ -27,7 +27,8 @@
 .wk-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .wk-now { font-weight: 600; color: var(--bone); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
   text-decoration-color: rgb(238 233 222 / 0.5); white-space: nowrap; }
-.wk-pager { display: flex; gap: 8px; }
+/* two 44 px round buttons, 12 px apart (DESIGN.md section 3) */
+.wk-pager { display: flex; gap: 12px; }
 
 /* the week before's report: leading the page in the first three days of a week, under the rail after that */
 .wk-lead { margin-bottom: 24px; }
@@ -76,7 +77,9 @@
 .wk-day::before { top: 0; }
 .wk-rail::after { bottom: 0; }
 .wk-day[data-today]::before, .wk-day[data-today] + .wk-day::before { display: none; }
-.wk-rail:has(> .wk-day[data-today]:last-child)::after { display: none; }
+/* today is the week's last day: its band is the rail's foot too (a class from Week.tsx, not a :has(), which would
+   restyle the whole document on every change to it) */
+.wk-rail.is-lit-end::after { display: none; }
 /* today: the row under the lamp. Edge to edge, lit from above. The light is a layer of its own, under the row, so
    it can come on: the first time Week is shown in a session it does, with one dip (Week.tsx sets data-lamp). */
 .wk-day[data-today]::after { content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -86,7 +89,7 @@
 @keyframes wk-lamp { 0% { opacity: 0; } 30% { opacity: 0.85; } 44% { opacity: 0.25; } 70%, 100% { opacity: 1; } }
 
 .wk-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px var(--gr) 12px var(--gl); }
-.wk-date { flex: none; display: flex; flex-direction: column; gap: 4px; width: 40px; line-height: 1.2; color: var(--concrete); }
+.wk-row > .wk-date { flex: none; display: flex; flex-direction: column; gap: 4px; width: 40px; line-height: 1.2; color: var(--concrete); }
 .wk-date > :first-child { color: var(--dim); }
 .wk-what { flex: 1; min-width: 0; }
 .wk-name { display: block; color: var(--bone); }
@@ -106,7 +109,7 @@
 .wk-grid { display: grid; gap: 8px; margin-top: 16px; }
 .wk-q { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; }
 /* the row's first week, in a cell of its own */
-.wk-q-label { line-height: 14px; color: var(--dim); white-space: nowrap; }
+.wk-q > .wk-q-label { line-height: 14px; color: var(--dim); white-space: nowrap; }
 .wk-q-cells { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
 /* a week is a laid course: 14 px high, as wide as the row allows (never under 8) */
 .wk-cell { position: relative; height: 14px; min-width: 8px; border-radius: 2px; background: rgb(238 233 222 / 0.07); overflow: hidden; }
@@ -128,54 +131,68 @@
    THE WEEKLY REPORT
    ===================================================================================================== */
 
-/* the row that opens it: 64 px, a plate, with a small page of bone stock carrying the answer */
+/* the row that opens it: 64 px, a plate, with a small blank page of bone stock (the answer is the line beside it). The
+   page's top corner is turned down, its back in the stock's shade: a sheet of paper, never a picture still to load. */
 .wr-link { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; text-align: left; }
-.wr-link-page { flex: none; display: grid; place-items: center; width: 34px; height: 42px; border-radius: 3px; background: var(--bone); color: var(--ink);
+.wr-link-page { position: relative; flex: none; width: 34px; height: 42px; border-radius: 3px; background: var(--bone);
   box-shadow: inset 0 1px 0 var(--bone-hi), inset 0 -1px 0 var(--bone-2);
-  font-family: var(--display); font-size: 24px; line-height: 1; font-weight: 500; font-variant-numeric: lining-nums; }
+  -webkit-clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+.wr-link-page::after { content: ''; position: absolute; top: 0; right: 0; width: 9px; height: 9px; border-bottom-left-radius: 2px; background: var(--bone-2);
+  -webkit-clip-path: polygon(0 0, 100% 100%, 0 100%); clip-path: polygon(0 0, 100% 100%, 0 100%); }
 .wr-link-text { flex: 1; min-width: 0; }
 .wr-link-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; color: var(--bone); }
 .wr-link-line { display: block; margin-top: 2px; }
 .wr-link-chev { flex: none; color: var(--concrete); }
 
-/* ---------- the sheet it opens: the shared sheet, full height, on bone stock (WeekReport.tsx lays the paper) ---------- */
-[data-sheet-panel]:has(.wr-doc) { height: calc(100% - max(12px, var(--safe-t) + 8px)); max-height: none;
+/* ---------- the sheet it opens: the shared sheet as a document (stock="doc"), full height, on bone stock (WeekReport.tsx
+   lays the paper). Every rule keys on the panel's own data-stock, never on a :has(), which would restyle the whole
+   document on every insertion and every focus change anywhere in it. ---------- */
+[data-sheet-panel][data-stock='doc'] { height: calc(100% - max(12px, var(--safe-t) + 8px)); max-height: none;
   background-color: var(--bone); background-size: 256px 256px; color: var(--ink); box-shadow: inset 0 1px 0 var(--bone-hi); }
-@media (min-width: 640px) { [data-sheet-panel]:has(.wr-doc) { height: min(880px, calc(100% - 48px)); } }
+@media (min-width: 640px) { [data-sheet-panel][data-stock='doc'] { height: min(880px, calc(100% - 48px)); } }
 /* pulled up past its resting place, the paper runs on under its foot */
-[data-sheet-panel]:has(.wr-doc)::after { background: var(--bone); box-shadow: none; }
+[data-sheet-panel][data-stock='doc']::after { background: var(--bone); box-shadow: none; }
 /* the grip: handle and close in ink; the title in the text face, so each page's answer is its one display figure */
-[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] > div:first-child { background: rgb(var(--ink-rgb) / 0.22); }
-[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] h2 { font-family: var(--sans); font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em;
+[data-sheet-panel][data-stock='doc'] [data-sheet-grip] > div:first-child { background: rgb(var(--ink-rgb) / 0.22); }
+[data-sheet-panel][data-stock='doc'] [data-sheet-grip] h2 { font-family: var(--sans); font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em;
   font-variation-settings: normal; padding-top: 6px; }
-[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] button { color: var(--ink); }
-[data-sheet-panel]:has(.wr-doc) [data-sheet-grip] button > span { background: rgb(var(--ink-rgb) / 0.07); box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.1); }
-[data-sheet-panel]:has(.wr-doc) :focus-visible { outline-color: var(--ink); }
-/* one finding per screenful: each page is the height of the sheet's window, less a strip where the next page's
-   rule and name show (the last page is the whole window, so it can be read from its top) */
-[data-sheet-panel]:has(.wr-doc) [data-sheet-body] { container-type: size; scroll-snap-type: y proximity; }
+[data-sheet-panel][data-stock='doc'] [data-sheet-grip] button { color: var(--ink); }
+[data-sheet-panel][data-stock='doc'] [data-sheet-grip] button > span { background: rgb(var(--ink-rgb) / 0.07); box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.1); }
+[data-sheet-panel][data-stock='doc'] :focus-visible { outline-color: var(--ink); }
+/* one finding per screenful: the body is the window the pages are measured against, and each page snaps to its top */
+[data-sheet-panel][data-stock='doc'] [data-sheet-body] { container-type: size; scroll-snap-type: y proximity; }
 
 .wr-doc { color: var(--ink); }
 .wr-doc .t-label { color: rgb(var(--ink-faded-rgb)); }
-/* (100cqh is the window less the sheet's bottom padding of 24 px and the safe area: the strip left is 44 px) */
-.wr-page { position: relative; display: flex; flex-direction: column; min-height: calc(100cqh + 24px + var(--safe-b) - 44px); padding-bottom: 40px; scroll-snap-align: start; }
+/* Each page is the sheet's whole window (100cqh is the window less the body's bottom padding of 24 px and the safe
+   area), so the next page starts exactly at the fold: never cut by it, wholly below it. The last page is the window
+   less that padding, so it can be read from its top. */
+.wr-page { position: relative; display: flex; flex-direction: column; min-height: calc(100cqh + 24px + var(--safe-b)); padding-bottom: 40px; scroll-snap-align: start; }
 .wr-page:last-child { min-height: 100cqh; }
 .wr-page + .wr-page { padding-top: 20px; box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.14); }
 .wr-range { color: rgb(var(--ink-faded-rgb)); }
 
-/* 1. the answer, a little above the middle of its page: the figure in Bodoni, its "of 4" and unit beside it, one
-   sentence */
-.wr-answer { padding-bottom: calc(40px + 8cqh); }
-.wr-lead { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+/* 1. the answer: one finding, as one block a little above the middle of the window: the range just over the figure,
+   the figure in Bodoni with its "of 4" and unit beside it (the seal pressed in beside them), and one sentence. The
+   space over the block is a quarter of what the block leaves and the space under it three quarters, which puts the
+   figure at about 40% of the screen at every size. */
+.wr-answer { padding-bottom: 0; }
+.wr-answer::before { content: ''; flex: 1 1 0; }
+.wr-answer::after { content: ''; flex: 3 1 0; }
+.wr-finding { flex: none; display: flex; flex-direction: column; }
+.wr-answer .wr-range { margin-bottom: 14px; }
+.wr-lead { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wr-fig { display: flex; align-items: flex-end; gap: 14px; min-width: 0; white-space: nowrap; }
-.wr-big { margin-left: -0.05em; font-size: clamp(136px, 40vw, 176px); line-height: 0.78; }
+/* (two classes: .t-numeral-1, in the app's sheet, is linked after this one in a build and would otherwise win) */
+.wr-fig > .wr-big { margin-left: -0.05em; font-size: clamp(136px, 40vw, 176px); line-height: 0.78; }
 .wr-of { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
 .wr-of > .t-numeral-3 { color: rgb(var(--ink-faded-rgb)); }
-.wr-vol { font-size: clamp(56px, 17vw, 72px); }
-/* the seal: pressed into the page beside the figure, a little askew, as on the record's certificate */
-.wr-seal { flex: none; margin: -16px -10px -16px 0; transform: rotate(-9deg); }
+.wr-fig > .wr-vol { font-size: clamp(56px, 17vw, 72px); }
+/* the seal: pressed into the page beside the figure, a little askew, as on the record's certificate; its mark (the
+   wordmark's cut) still stands at the blade's angle on the page (moments.css, --seal-turn), never upright like a 1 */
+.wr-seal { flex: none; margin: -16px -10px -16px 0; transform: rotate(-9deg); --seal-turn: -9deg; }
 /* the page's one sentence, balanced like a headline: "Every session done, / and a record fell." at 360, never a lone "a" */
-.wr-say { margin-top: 28px; margin-bottom: auto; max-width: 22em; font-size: 20px; line-height: 1.35; font-weight: 500; letter-spacing: -0.014em; text-wrap: balance; }
+.wr-say { margin-top: 28px; max-width: 22em; font-size: 20px; line-height: 1.35; font-weight: 500; letter-spacing: -0.014em; text-wrap: balance; }
 
 /* 2. the week: the sentence, the bars, the ledger */
 .wr-say-2 { margin-top: 8px; margin-bottom: 0; font-size: 18px; }
@@ -221,22 +238,8 @@
 .wr-doc .btn-quiet > .btn-label { text-decoration-color: rgb(var(--ink-rgb) / 0.45); }
 .wr-said { color: rgb(var(--ink-faded-rgb)); }
 
-/* ---------- opening it (WeekReport.tsx): the room goes down, then the document comes up into it ----------
-   The dim is the sheet's own scrim (soot, press.css) coming down over the page in `fast`, before the sheet exists,
-   above the tab bar as the sheet is. When the sheet mounts, the dim goes in the same commit and the sheet's scrim
-   stands in its place at full for its first `fast` (it would otherwise fade in from nothing under a sheet already
-   rising); after that the sheet drives it again (a drag thins it, closing lifts it). Both fades run on the Web
-   Animations API (dimIn, holdScrim), so the dim keeps its `fast` with less motion too: it is light, not travel. */
-.wr-dim { position: fixed; inset: 0; z-index: 60; }
-
-/* The first time a report is opened in a session (data-arrive), its findings are printed once the sheet has landed
-   (`settle` after it starts to rise), a beat apart: the answer (a hero figure, `slow`), its sentence, then the seal is
-   pressed. Ink arriving on paper, as on the record's certificate: a short rise and the ink coming up, nothing else. */
-.wr-doc[data-arrive] .wr-fig { animation: wr-print var(--dur-slow) var(--ease-weight) var(--dur-settle) both; }
-.wr-doc[data-arrive] .wr-answer > .wr-say { animation: wr-print var(--dur-base) var(--ease-weight) calc(var(--dur-settle) + var(--beat)) both; }
-.wr-doc[data-arrive] .wr-seal { animation: wr-stamp var(--dur-settle) var(--ease-weight) calc(var(--dur-settle) + 2 * var(--beat)) both; }
-@keyframes wr-print { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes wr-stamp { from { opacity: 0; transform: rotate(-19deg) scale(1.3); } 35% { opacity: 1; } to { opacity: 1; transform: rotate(-9deg); } }
+/* Opening it (WeekReport.tsx): the sheet opens on the tap, its own soot scrim the dim, and the document rises complete:
+   nothing on it is printed late. Only the bars arrive, once their page is reached (src/charts). */
 
 /* =====================================================================================================
    HISTORY
@@ -284,17 +287,37 @@
 .hx-fold[data-state='closing'] { position: absolute; left: 0; right: 0; top: 100%; pointer-events: none; }
 .hx-body { padding: 0 var(--gr) 16px var(--name); }
 
-/* the ledger: the lift on the left, its sets on the right as cells */
+/* the ledger: the lift on the left, its sets on the right */
 .hx-ledger { box-shadow: inset 0 -1px 0 var(--line); }
-.hx-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 12px 0 11px; box-shadow: inset 0 1px 0 var(--line); }
-.hx-line-name { min-width: 0; font-size: 14px; line-height: 1.35; font-weight: 600; letter-spacing: -0.006em; color: var(--bone); }
-.hx-sets { flex: none; display: grid; grid-template-columns: repeat(2, max-content); justify-content: end; gap: 6px 14px; color: var(--concrete); word-spacing: -0.28em; }
-.hx-sets > span { text-align: right; white-space: nowrap; }
-/* the record set: bone, the seal before it (its disc on the figures' middle); the figures keep their right edge */
-.hx-sets > [data-best] { color: var(--bone); }
-.hx-sets > [data-best] > .hx-seal { display: inline-block; margin-right: 5px; vertical-align: -4px; }
-.hx-sets > [data-drop] { color: var(--dim); }
-.hx-line > .t-data { flex: none; color: var(--concrete); }
+/* A lift's name takes at least 88 px (and never less than its longest word); when the sets leave it less, they go
+   under it, still flush right. */
+.hx-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; min-height: 44px; padding: 12px 0 11px; box-shadow: inset 0 1px 0 var(--line); }
+.hx-line-name { flex: 1 1 88px; font-size: 14px; line-height: 1.35; font-weight: 600; letter-spacing: -0.006em; color: var(--bone); }
+/* a hyphenated word in a lift's name is one unit: it never breaks after its hyphen */
+.hx-word { white-space: nowrap; }
+/* The sets, in the one form (SetText: figures in the data face, the unit and the × in the label face), two to a line,
+   in columns that meet at the ×. A set is a grid of its own parts, SetText's spans laid straight into it:
+     [the seal's slot]  the load (--w figures, right-aligned)  lb  ×  the reps (--r figures, left-aligned)
+   History.tsx sets --w and --r for the whole session and gives a column the seal's slot when a record stands in it,
+   and the unit's and the ×'s places are never narrower than "lb" and "×" (0.71em and 0.53em of the label face), so
+   every set in a column is one width and its × stands in one line down the ledger. */
+.hx-sets { flex: none; margin-left: auto; display: grid; grid-template-columns: repeat(2, max-content); justify-content: end; gap: 6px 12px; color: var(--concrete); }
+.hx-set { --u: minmax(0.71em, max-content); --x: minmax(0.53em, max-content);
+  display: grid; grid-template-columns: calc(var(--w) * 1ch) var(--u) var(--x) calc(var(--r) * 1ch);
+  grid-auto-flow: column; grid-auto-columns: max-content; align-items: baseline; column-gap: 4px; white-space: nowrap; }
+.hx-set[data-slot] { grid-template-columns: 16px calc(var(--w) * 1ch) var(--u) var(--x) calc(var(--r) * 1ch); }
+.hx-set > .set-text { display: contents; }
+.hx-set > .set-text > .set-fig:first-child { text-align: right; }
+/* a set with no load is its reps: the figure in the load's place, "reps" across the unit's, the ×'s and the reps' */
+.hx-set[data-bw] > .set-text > .set-unit { grid-column: span 3; }
+/* a drop set follows the sets on a line of its own, its parts in the first column's places, "drop" after them */
+.hx-set[data-drop] { grid-column: 1 / -1; }
+/* the seal's slot; the record set itself in bone (the seal is the one record mark: the cut's red, DESIGN.md rule 2) */
+.hx-set-seal { display: flex; align-self: center; width: 16px; height: 16px; transform: translateX(calc(var(--pad, 0) * 1ch)); }
+.hx-set[data-best] { color: var(--bone); }
+.hx-set[data-drop], .hx-set[data-drop] .set-unit { color: var(--dim); }
+.hx-set-drop { font-family: var(--sans); font-stretch: 100%; font-weight: 500; color: var(--dim); }
+.hx-line > .t-label { flex: none; }
 .hx-open { margin: 4px 0 0 -12px; }
 
 /* the end of the rail: where it started, or the way to older weeks */
@@ -329,9 +352,8 @@
 @keyframes hx-set { from { transform: scale(0.2); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  /* the report with no travel: the room still dims first, then the paper fades up over `base` (WeekReport.tsx,
-     fadeUp: both on the Web Animations API, so they keep their time here); nothing printed late */
-  .wr-doc[data-arrive] :is(.wr-fig, .wr-say, .wr-seal),
+  /* (the report with no travel: the paper fades up into the sheet's dim over `base`, WeekReport.tsx, fadeUp, on the
+     Web Animations API, so it keeps its time here) */
   .wk-turn-in[data-from], .hx-time [data-reveal][data-in],
   .hx-time [data-reveal][data-in] .hx-node, .wk-rail[data-lamp] .wk-day[data-today]::after { animation: none; }
   .hx-time [data-reveal][data-wait] { opacity: 1; }

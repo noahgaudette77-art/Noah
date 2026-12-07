@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { type RefObject, Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Wordmark } from '../components/Brand';
-import { DayBar, DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
+import { DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
 import { HabitsRow } from '../components/Habits';
 import { Icon } from '../components/Icon';
 import { FirstWeek, Momentum } from '../components/Motivation';
@@ -89,24 +89,61 @@ function Lamp({ at }: { at: RefObject<HTMLDivElement> }) {
 }
 
 /**
- * The first screen ends where the plate's first row stands 12 px clear of the bar (.td-first, today.css). The probe is
- * an empty box that tall; the hero and the week are measured against it whenever either changes size (a banner, the
- * fonts arriving, a turned phone). When they need more room, keeping the plate 32 px under the week would put its
- * first row half under the bar, so it falls behind the bar instead (`data-sink`). A ResizeObserver reports after
- * layout and before paint, so the plate is never seen cut, not even for a frame, and it reads a layout the browser
- * has just made: the move into Today forces none.
+ * Where the plate stands on the first screen (.td-first, today.css). The probe is an empty box as tall as the room
+ * above the slot; the hero, the week and the plate's rows (closed) are measured against it whenever any of them
+ * changes size (a banner, the fonts arriving, a turned phone), and the first screen takes the first of these that fits:
+ *   whole  the whole plate (and the week's report when it leads) stands 12 px clear of the bar, with at least 32 px of
+ *          wall under the week: every row is seen, and nothing waits under the bar
+ *   row    its first row does, and the rest goes on behind the bar (a narrow phone)
+ *   sink   neither: keeping the plate 32 px under the week would put its first row half under the bar, so it falls
+ *          behind the bar instead (`data-sink`) and the first screen ends in wall. When the week's last line then
+ *          stands within 12 px of the bar's fade (both banners on a small phone), nothing scrolls under the bar at
+ *          rest, so the fade waits for the scroll (`data-fade-in`, `--fade-in`: the px it takes to bring that line 12 px
+ *          clear) and the line is never dimmed by it.
+ * A ResizeObserver reports after layout and before paint, so the plate is never seen cut, not even for a frame, and it
+ * reads a layout the browser has just made: the move into Today forces none.
  */
-function useSink(first: RefObject<HTMLDivElement>, probe: RefObject<HTMLElement>) {
+const FADE = 40;
+function useFit(page: RefObject<HTMLDivElement>, first: RefObject<HTMLDivElement>, probe: RefObject<HTMLElement>, body: RefObject<HTMLDivElement>) {
   useLayoutEffect(() => {
-    const el = first.current, room = probe.current;
+    const root = page.current, el = first.current, room = probe.current, rest = body.current;
     const low = el?.querySelector<HTMLElement>(':scope > .td-low');
-    if (!el || !room || !low || typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(() => {
-      const box = el.getBoundingClientRect(), peek = room.getBoundingClientRect().height;
-      const need = low.getBoundingClientRect().bottom - box.top + parseFloat(getComputedStyle(el).paddingBottom || '0');
-      el.toggleAttribute('data-sink', peek > 0 && need > peek + 0.5);
-    });
+    if (!root || !el || !room || !rest || !low || typeof ResizeObserver !== 'function') return;
+    let was = '';
+    const fit = () => {
+      const peek = room.getBoundingClientRect().height;
+      // a desktop (the plate stands beside the hero), or a page kept off screen: nothing to fit
+      if (!(peek > 0)) return;
+      const week = low.getBoundingClientRect().bottom;
+      const need = week - el.getBoundingClientRect().top + 32;
+      const plate = rest.querySelector<HTMLElement>(':scope > .dp');
+      const heads = plate ? [...plate.querySelectorAll<HTMLElement>(':scope > .dp-head')] : [];
+      // what leads the plate (the week's report on its last day) and its gap; the first row is the report's then
+      const lead = plate ? plate.getBoundingClientRect().top - rest.getBoundingClientRect().top : 0;
+      const one = lead > 0 ? (rest.firstElementChild?.getBoundingClientRect().height ?? lead) : (heads[0]?.getBoundingClientRect().height ?? 0);
+      const whole = lead + heads.reduce((a, h) => a + h.getBoundingClientRect().height, 0);
+      const tier = need + whole + 12 <= peek + 0.5 ? 'whole' : need + one + 12 <= peek + 0.5 ? 'row' : 'sink';
+      // sunk: how far the week's last line, as the first screen has it (scrolled to the top), reaches into the 12 px
+      // clear of the bar's fade. The fade waits that much scroll before it is whole.
+      let wait = 0;
+      if (tier === 'sink') {
+        const bar = root.querySelector<HTMLElement>('[data-start-dock] :is(.btn, .td-done)')?.getBoundingClientRect().top;
+        if (bar !== undefined) wait = Math.round(Math.max(0, Math.min(FADE + 12, week + window.scrollY + 12 - (bar - FADE))));
+      }
+      const next = `${tier}|${tier === 'whole' ? whole : one}|${wait}`;
+      if (next === was) return;
+      was = next;
+      el.toggleAttribute('data-sink', tier === 'sink');
+      el.dataset.fit = tier;
+      if (tier === 'sink') el.style.removeProperty('--peek');
+      else el.style.setProperty('--peek', `${(tier === 'whole' ? whole : one) + 12}px`);
+      root.toggleAttribute('data-fade-in', wait > 0);
+      if (wait > 0) root.style.setProperty('--fade-in', String(wait)); else root.style.removeProperty('--fade-in');
+    };
+    const ro = new ResizeObserver(fit);
     for (const n of el.children) ro.observe(n, { box: 'border-box' });
+    // the plate's rows and what leads it (the report's entry arrives a moment later): their own sizes, not a fold's
+    ro.observe(rest, { box: 'border-box' });
     return () => ro.disconnect();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
@@ -164,14 +201,18 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
   };
   useEffect(() => () => clearTimeout(dim.current), []);
 
-  // the plate's first row stands clear of the bar, or falls behind it: never half under it
+  // the whole plate stands clear of the bar, or its first row does, or it falls behind the bar: never half under it
+  const page = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLElement>(null);
-  useSink(first, probe);
+  const body = useRef<HTMLDivElement>(null);
+  useFit(page, first, probe, body);
 
   return (
-    <div className="td-page" data-dock={slot === 'none' ? 'none' : undefined}>
-      <DayBar title={past ? fmtLong(date) : 'Today'} />
+    <div className="td-page" ref={page} data-dock={slot === 'none' ? 'none' : undefined}>
+      {/* Today has no page title, so no bar collapses here: the page passes under a soot fade at the top edge, which
+          comes in with the scroll (today.css, .td-top). Nothing is cut by a bar's edge, and no second title appears. */}
+      <i className="td-top" aria-hidden="true" data-fold-skip="" />
       <div className="td-cols mx-auto max-w-5xl">
         <div className="td-first" ref={first}>
           <i className="td-probe" ref={probe} aria-hidden="true" />
@@ -223,8 +264,8 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
           </div>
         </div>
 
-        {/* the first screen ends where the plate's first row stands clear of the bar (.td-first, today.css) */}
-        <div className="td-body gutter space-y-8" data-fold-root="">
+        {/* the first screen ends where the whole plate, or its first row, stands clear of the bar (useFit, today.css) */}
+        <div className="td-body gutter space-y-8" ref={body} data-fold-root="">
           {report && <Suspense fallback={<div className="td-report-hold" aria-hidden="true" />}><WeekReportLink date={date} /></Suspense>}
           <Plate label="The session and the day’s habits">
             <ExercisesRow plan={plan} />

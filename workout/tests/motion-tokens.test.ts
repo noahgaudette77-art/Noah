@@ -19,10 +19,12 @@ describe('motion tokens', () => {
     expect(v('cut-angle')).toBe(`${CUT_ANGLE}deg`);
   });
   it('a tab cut leaves at once; push, pop and the blade keep the cut', () => {
-    // DESIGN.md section 6: the tab curve starts moving sooner than the blade's (its first handle is lower and
-    // earlier) and lands as hard (the same last handle)
-    expect(ease.tab).toEqual([0.5, 0, 0.2, 1]);
-    expect(ease.tab[0]).toBeLessThan(ease.cut[0]);
+    // DESIGN.md section 6: the tab curve is already moving in its first frame (its first handle rises: a start speed
+    // of y1 / x1, three times the average, where the blade starts at rest) and lands as hard (the same last handle)
+    expect(ease.tab).toEqual([0.2, 0.6, 0.2, 1]);
+    expect(ease.tab[1]).toBeGreaterThan(0);
+    expect(ease.tab[1] / ease.tab[0]).toBeGreaterThanOrEqual(2);
+    expect(ease.cut[1]).toBe(0);
     expect(ease.tab[3]).toBe(ease.cut[3]);
   });
   it('the scale only gets slower', () => {

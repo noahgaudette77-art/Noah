@@ -36,6 +36,10 @@ html[data-cut='pop']::view-transition, html[data-cut='pop']::view-transition-gro
 .route-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .route-stack > * { grid-area: 1 / 1; min-width: 0; align-self: start; }
 .route-ahead { position: relative; clip-path: inset(100%); }
+/* a page built for its cut arrives by the cut: its own arrivals never play, neither while it is prepared nor once it is
+   on stage (route.tsx, Page). Nothing has to be finished before the cut, and the page's title stands in its place when
+   the cut reads where a traveller lands. */
+[data-cut-arrived] :is(.arrive, .stagger > *, .title-in > :not(.sr-only)) { animation: none; }
 /* a page kept mounted off screen (a tab visited before, or a page on its way out): the browser skips its style, layout
    and paint altogether, and it takes no height, so the document is as tall as the page on stage. When a move asks for
    it, it becomes .route-ahead again and is laid out before its cut starts (route.tsx, Ready). */
@@ -219,7 +223,7 @@ html[data-cut-lone='media']::view-transition-old(shared-media) {
   from { transform: var(--cut-carry, translate(0, 0) scale(1, 1)); }
   to { transform: translate(0, 0) scale(1, 1); }
 }
-@keyframes cut-face-old { 0% { opacity: 1; } 40%, 100% { opacity: 0; } }
+@keyframes cut-face-old { 0% { opacity: var(--cut-old-a, 1); } 40%, 100% { opacity: 0; } }
 @keyframes cut-face-new { 0%, 40% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes cut-swap-old { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes cut-swap-new { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }

@@ -106,7 +106,10 @@ prescription is `35 lb × 8–12, 4 sets`; a load per dumbbell keeps `each`. Fig
   collapses to a 52 px bar with a 17 px title as the page scrolls: the large title rises over the bar's backing and
   fades as it goes, and the small title comes in once the large title's last line has passed its place (measured per
   title, so a title of two lines hands over later), so the bar is never empty and never shows two titles on one line.
-  A page with a Back row keeps a Back in the bar for the thumb; the header's Back is the one screen readers hear.
+  A page with a Back row keeps a Back in the bar for the thumb, and is never without one: the bar's Back and its
+  backing come in together over the 24 px of scroll before the page's own Back row has left (46 px), whole and
+  tappable from there; the small title keeps its own handover, and the large title passes under the bar there (chrome
+  on top). The header's Back is the one screen readers hear.
 - **Tab bar.** Docked, opaque soot with a fade above it so content never shows through; five labelled tabs; the
   active tab is lit (amber icon and a 2 px amber bar that slides between tabs).
 - **Sheet.** Radius 28 on top, drag to dismiss with rubber-banding. **Banner.** One line, iron, for offline.
@@ -134,19 +137,23 @@ Tokens live in `src/motion/tokens.ts` and are the only source of durations and c
 | `slow` | 480 ms | a hero number or medal landing, count-ups |
 | `cinematic` | 900 ms and up | the Cold Open and the record's hold; always skippable, never in front of logging |
 | `ease.cut` | `cubic-bezier(0.83, 0, 0.17, 1)` | the blade: wipes, anything that divides |
-| `ease.tab` | `cubic-bezier(0.5, 0, 0.2, 1)` | the tab cut: the same blade, leaving at once, so the edge answers the tap |
+| `ease.tab` | `cubic-bezier(0.2, 0.6, 0.2, 1)` | the tab cut and the tab bar's lit bar: moving from its first frame, landing as hard as the blade, so the edge answers the tap |
 | `ease.weight` | `cubic-bezier(0.22, 1, 0.36, 1)` | iron set down: things arriving |
 | `spring.press` / `sheet` / `heavy` / `stamp` | see file | press release; sheets and swipes; needles and medals; seals |
 | stagger | 40 ms a step, 6 steps at most, above the fold only | lists and rows |
 | beat | 100 ms a step, 3 at most | hero items: a headline figure, three totals, a medal |
 
 - **The cut.** Every route change is a hard diagonal wipe (12 degrees off vertical) on the View Transitions API;
-  the new page is revealed behind the edge. Forward moves cut left to right, back moves right to left. Tab changes
+  the new page is revealed behind the edge, which is whole on screen from the cut's first frame (a wedge of the new
+  page already showing) and crosses the page's width. Forward moves cut left to right, back moves right to left. Tab changes
   use the plain edge at `base` on `ease.tab`; push and pop use `settle` on `ease.cut`. Decisive changes (start a
   session, finish, a record, the Cold Open) add the 2 px `--cut` line riding the edge. The page is built and laid out
-  before its cut (from the finger's pointerdown on a tab or a link), and a tab visited before stays mounted off screen,
-  skipped by style and layout until it is asked for again, so the edge starts within a frame or two of the finger
-  lifting and the cut's update only swaps two pages; going into the session takes the other pages down. A tap during
+  before its cut (every tab once while the app is idle after launch, any page from the finger's pointerdown on a tab
+  or a link, after the press has been drawn), and a tab stays mounted off screen, skipped by style and layout until it
+  is asked for again, so the edge starts within a frame or two of the finger lifting and the cut's update only swaps
+  two pages; going into the session takes the other pages down. A page built off screen never plays its own arrivals:
+  the cut is its arrival. A move asked for before the cut it replaces has started takes its place (one cut, from the
+  page on screen to the latest page), and a finger held on the page being left reaches nothing on the page reached. A tap during
   a cut is never lost: it finishes that cut and starts its own. Shared elements morph across the cut (a
   day's title, an exercise's name, the Start button into the session). A title is carried on `ease.weight` (nine
   tenths of the way by 40% of the move) and keeps one baseline and one cap height in both its faces; the face it
@@ -173,7 +180,9 @@ Tokens live in `src/motion/tokens.ts` and are the only source of durations and c
   shifts. Logging a set is optimistic: the chip fills on touch.
 - **Ambient.** One cast-concrete wall behind every screen, lit in real time by the lamp: a slow breath, dust in the
   cone, a rare flicker (never more than three dips a second), and a red light leak on the Cold Open and the record.
-  A page change moves only the lamp (where it hangs, how far it reaches), after the edge. It pauses when the tab is
+  A page change moves only the lamp (where it hangs, how far it reaches), after the edge; a lamp that changes rooms
+  (into or out of the session, whose bare bulb hangs low behind the numerals) is never carried through the page: it
+  goes down where it hung and comes up where it hangs next, so the light under it rises from its centre. It pauses when the tab is
   hidden and drops to a still on reduced motion, Save-Data or a slow device.
 - **Rules.** Animate transform and opacity only (the wipe's clip-path on view-transition snapshots is the one
   exception). No layout properties, no `font-stretch`, no `height`. Lazy-load 3D. Everything has a reduced-motion

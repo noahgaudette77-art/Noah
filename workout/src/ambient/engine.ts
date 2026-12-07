@@ -6,7 +6,7 @@
 // index.ts takes over there, so a phone without a usable graphics chip never pays for a full-screen shader.
 import { ease, ms } from '../motion/tokens';
 import { attach, onGyro } from './gyro';
-import { type Dip, type Scene, SCENE_KEYS, SCENES, dipAllowed, nextFlickerIn, planFlicker, sceneForPath } from './scenes';
+import { type Dip, type Scene, OPEN_CONE, SCENE_KEYS, SCENES, dipAllowed, nextFlickerIn, planFlicker, relights, sceneForPath } from './scenes';
 import { FRAG, VERT } from './shader';
 
 export type Pulse = 'flicker' | 'surge' | 'dim' | 'restore' | 'leak';
@@ -38,6 +38,7 @@ const bezier = ([x1, y1, x2, y2]: readonly number[]) => (x: number) => {
   return 3 * y1 * t * u * u + 3 * y2 * t * t * u + t * t * t;
 };
 const weight = bezier(ease.weight);
+const lift = bezier(ease.lift);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const now = () => performance.now();
 
@@ -47,6 +48,12 @@ let over: Partial<Scene> = {};
 /** the scene being eased: from -> to over `span` ms starting at `t0`; the material (concrete or brick) over `matSpan` */
 const cur = SCENE_KEYS.map((k) => SCENES.today[k]);
 let from = cur.slice(), to = cur.slice(), t0 = -1e9, span = 1, matSpan = 1;
+/** the change moves the lamp to another part of the room: it goes down where it hangs and comes up where it hangs next
+ *  (relit), rather than swinging through the page */
+let relit = false;
+const Y = SCENE_KEYS.indexOf('y'), CONE = SCENE_KEYS.indexOf('cone'), LEVEL = SCENE_KEYS.indexOf('level');
+/** the share of a relight spent going down (on lift, quick); the rest is the lamp coming up (on weight) */
+const DOWN = 0.25;
 let dimFrom = 1, dimTo = 1, dimT0 = -1e9, dimSpan = 1;
 let surgeAt = -1e9, leakAt = -1e9, lastDip = -1e9, nextFlicker = 0;
 let dips: Dip[] = [];
@@ -91,6 +98,11 @@ function aim(msSpan: number) {
   // the light eases over msSpan; the wall's own material changes as a quick fade of its texture layers (base), so a
   // new page's wall reads as the light changing on it, never as a second picture dissolving in
   t0 = t; span = msSpan; matSpan = Math.min(msSpan, ms.base);
+  // A lamp that moves to another part of the room (into or out of the session, whose bare bulb hangs low behind the
+  // numerals) is not swung through the page: carried through it, the pool would pass under the content and, with a
+  // shade, leave the place under the new lamp darker than its sides until the very end, the inverse of a lamp coming
+  // up. It goes down where it hangs and comes up where it hangs next, so the light under it rises from its centre.
+  relit = relights({ y: from[Y], cone: from[CONE] }, { y: to[Y], cone: to[CONE] });
   live?.wake();
 }
 
@@ -246,8 +258,16 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
   function draw(t: number, hold: boolean) {
     if (dirty) size();
     // the scene (index 0 is the material, on its own shorter clock)
-    const e = hold ? 1 : weight((t - t0) / span), em = hold ? 1 : weight((t - t0) / matSpan);
-    for (let i = 0; i < cur.length; i++) cur[i] = from[i] + (to[i] - from[i]) * (i === 0 ? em : e);
+    const u = (t - t0) / span;
+    if (relit && !hold && u < 1) {
+      // down where it hangs (lift), then up where it hangs next (weight): never carried through the page
+      const down = u < DOWN;
+      for (let i = 0; i < cur.length; i++) cur[i] = down ? from[i] : to[i];
+      cur[LEVEL] = down ? from[LEVEL] * (1 - lift(u / DOWN)) : to[LEVEL] * weight((u - DOWN) / (1 - DOWN));
+    } else {
+      const e = hold ? 1 : weight(u), em = hold ? 1 : weight((t - t0) / matSpan);
+      for (let i = 0; i < cur.length; i++) cur[i] = from[i] + (to[i] - from[i]) * (i === 0 ? em : e);
+    }
     const [mat, x, y, reach, coneDeg, level, core, leak] = cur;
     // life
     const sec = hold ? 20 : (t - born) / 1000;
@@ -259,7 +279,7 @@ export function start(canvas: HTMLCanvasElement, fail: () => void): () => void {
     gx += ((tilt ? tiltX : 0) - gx) * 0.1; gy += ((tilt ? tiltY : 0) - gy) * 0.1;
     const lx = x * w + gx * 2.5, ly = y * h - Math.min(scroll * 0.18, h * 0.1) + gy * 2;
     const r = reach * h;
-    const open = coneDeg >= 165, ang = coneDeg * (Math.PI / 180), soft = 15 * (Math.PI / 180);
+    const open = coneDeg >= OPEN_CONE, ang = coneDeg * (Math.PI / 180), soft = 15 * (Math.PI / 180);
     // a slow device gets the material in one frame, not eased over a dozen it cannot afford
     const fade = (m: number) => (slow ? (t >= fadeAt[m] ? 1 : 0) : weight((t - fadeAt[m]) / ms.slow));
     gl.uniform2f(uRes, canvas.width, canvas.height);

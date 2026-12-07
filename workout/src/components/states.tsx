@@ -45,8 +45,8 @@ const CHUNK = /dynamically imported module|Importing a module script failed|Load
  */
 export class ErrorBoundary extends Component<{ children: ReactNode; title?: string; back?: string }, { error: Error | null; tries: number; gen: number }> {
   state: { error: Error | null; tries: number; gen: number } = { error: null, tries: 0, gen: 0 };
+  // React reports the error itself (once); the boundary only shows the panel
   static getDerivedStateFromError(error: Error) { return { error }; }
-  componentDidCatch(error: Error) { console.error('[page]', error); }
   retry = () => {
     const chunk = CHUNK.test(String(this.state.error?.message));
     if (chunk && this.state.tries >= 1) { location.reload(); return; }

@@ -2,7 +2,9 @@
    src/motion/Odometer.tsx drives these; timings come from src/motion/tokens.ts through the Web Animations API. */
 
 /* A figure. It lays out exactly like the text it replaces: same baseline, same line box, same width as tabular type. */
-.odo { display: inline-flex; align-items: baseline; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.odo { position: relative; display: inline-flex; align-items: baseline; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+/* a place a step takes away, rolling out where it stood (Odometer.tsx, reshape): it takes no room */
+.odo-gone { pointer-events: none; }
 
 /* One digit: a window one row high onto a column of 0 to 9. The column is as wide as its widest digit, so the cell
    has one width whatever it shows, in a proportional face as in a monospace one. A row is the line height plus a

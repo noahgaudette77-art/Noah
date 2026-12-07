@@ -21,6 +21,8 @@
 .ses-meta > .t-data { color: var(--concrete); }
 /* the elapsed clock runs: it is live, so it is lit */
 .ses-meta > .t-data-s { color: var(--amber); }
+/* a day logged after the fact names its day where the clock would stand ("Logging for Mon, Nov 30"): a label, still */
+.ses-meta > .ses-for { overflow: hidden; text-overflow: ellipsis; }
 
 /* one segment per exercise: done is full, the current one fills as its sets are logged. Each is a 44 px target
    with its 4 px track in the middle, 12 px clear of the header row and 12 px from the next, so no target reaches
@@ -51,24 +53,31 @@
 .ses-strip-text > .t-body-2 { color: var(--bone); font-weight: 500; }
 .ses-strip-chev { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--concrete); transition: transform var(--dur-base) var(--ease-weight); }
 .ses-strip[aria-expanded='true'] .ses-strip-chev { transform: rotate(180deg); }
-/* the TV keeps its own look; the frame only gives it a window. If the window is shorter than the set, it scrolls inside. */
-.ses-tv { position: absolute; inset: 64px 0 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-m); scrollbar-width: none; }
+/* The TV keeps its own look; the frame only gives it a window, 8 px under the strip, as tall as the TV itself (never
+   stretched, never a scroller: it opens by itself only where the room the dock leaves shows it whole). Opened by hand
+   where the room is short, the window lies over the dock, capped at the dock's foot (--win-max, Workout.tsx), and only
+   past that cap (a phone on its side) does it scroll inside, its foot fading while there is more below. */
+.ses-tv { position: absolute; top: 64px; left: 0; right: 0; z-index: 2; max-height: var(--win-max, none); overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain; border-radius: var(--r-m); scrollbar-width: none; }
 .ses-tv::-webkit-scrollbar { display: none; }
 .ses-tv[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+/* folded: not laid out at all, so the TV asks for nothing */
+.ses-tv[data-win='shut'] { display: none; }
+/* measured: laid out, unseen, and clipped to nothing, so no part of it is on screen and the TV still asks for nothing */
+.ses-tv[data-win='measure'] { max-height: 0; overflow: hidden; visibility: hidden; }
+.ses-tv[data-win='leaving'] { pointer-events: none; }
 /* a pair's two TVs: the one for the exercise on screen is shown; the other is not laid out and asks for nothing */
 .ses-reel:not([data-on]) { display: none; }
-/* Opened by hand where the room the numerals leave cannot show the TV whole (a short screen): the TV opens as a panel
-   over the dock instead, its window reaching the dock's foot (--dock-h, measured by Workout.tsx), above the dock, and
-   the dock steps aside under it: out at `fast` before the panel comes in, back at `base` once it has gone (at once
-   when a finger on Log set folds it). Nothing below the dock moves. */
-.ses-stage[data-over] > .ses-tv { z-index: 2; bottom: calc(-1 * var(--dock-h, 0px)); }
-.ses-dock[data-under] { opacity: 0; visibility: hidden; pointer-events: none;
-  transition: opacity var(--dur-fast) var(--ease-lift), visibility 0s linear var(--dur-fast); }
-.ses-dock[data-snap] { transition: none; }
 
 /* ---------- the dock: coach line, set chips, the numerals ---------- */
-/* (it comes back from under the form panel once the panel has gone: base, after fast) */
-.ses-dock { flex: none; display: grid; gap: 12px; padding-top: 4px; transition: opacity var(--dur-base) var(--ease-weight) var(--dur-fast); }
+.ses-dock { flex: none; display: grid; gap: 12px; padding-top: 4px; }
+/* Under the TV's window (opened by hand where the room is short), each row it comes within 12 px of steps aside,
+   whole: out at `fast` before the TV comes in, back at `base` once it has begun to go (at once when a finger on Log set
+   folds it). The rows that clear it stay where they are, visible and live; nothing moves. */
+.ses-dock > * { transition: opacity var(--dur-base) var(--ease-weight) var(--dur-fast); }
+.ses-dock > [data-under] { opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-lift), visibility 0s linear var(--dur-fast); }
+.ses-dock[data-snap] > * { transition: none; }
 .ses-coach { font-family: var(--sans); font-size: 16px; line-height: 1.35; font-weight: 500; letter-spacing: -0.008em; color: var(--bone); text-wrap: balance; }
 .ses-coach + .t-label { margin-top: -8px; }
 
@@ -139,16 +148,22 @@
 .ses-bar { position: sticky; bottom: 0; z-index: 30; flex: none; display: flex; gap: 12px; padding: 12px 0 calc(16px + var(--safe-b)); }
 .ses-bar > .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 .ses-bar > .ses-bar-side { flex: 0 0 auto; padding-inline: 20px; }
-/* from the Log set press until the next state has arrived and settled, the slot takes no tap (Workout.tsx). The
-   action stays as it was, lit: it is a guard, not a state to read. */
-.ses-bar > .btn[data-slot='locked'] { pointer-events: none; }
+/* from the Log set press until the next state has arrived, the slot takes no tap (Workout.tsx) */
+.ses-bar > .btn:is([data-slot='locked'], [data-slot='held']) { pointer-events: none; }
+/* and Log set stays down under it from its click (the pressed look, src/motion/press.css: scale 0.97 and one level
+   darker), until the edge takes it or the partner's state arrives: never re-armed while it takes no tap */
+html[data-press-ready] .ses-bar > .lamp[data-slot='held'] { scale: 0.97; box-shadow: inset 0 0 0 999px rgb(154 61 20 / 0.28), var(--halo); }
+/* what it will write, in the one form, while the numeral plates are stepped aside: ink on the light, like its words */
+.ses-bar > .lamp .set-unit { color: inherit; }
 /* and whatever stands in the slot meanwhile (the rest's I'm ready, the record's Continue) is covered by nothing */
 .ses-guard { position: fixed; left: 0; right: 0; bottom: 0; z-index: 82; height: calc(96px + var(--safe-b)); display: none; }
 .ses-guard[data-on] { display: block; }
 
 /* ---------- a superset's two exercises: an iron track, the bone thumb slides between them (base, weight) and
-   carries their words in ink; the words ride the other way by the same amount. Two transforms, nothing else. ---------- */
+   carries their words in ink; the words ride the other way by the same amount. Two transforms, nothing else.
+   Used mid-set, so its targets and its thumb are 56 px tall (DESIGN.md section 3). ---------- */
 .seg.ses-pair { position: relative; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 0; isolation: isolate; }
+.ses-pair .seg-item { min-height: 56px; }
 .ses-pair .seg-item, .ses-pair .seg-item[aria-selected='true'] { background: transparent; color: var(--concrete); }
 html[data-press-ready] .ses-pair .seg-item[aria-selected='true'][data-pressed] { background: transparent; }
 .ses-pair-thumb { position: absolute; z-index: 1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); overflow: hidden;
@@ -232,21 +247,25 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
 /* ---------- the keypad sheet: the value is the hero, the keys are type ---------- */
 .pad { display: grid; gap: 8px; }
 .pad-value { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 88px; }
-.pad-value > .t-numeral-1 { font-variant-numeric: lining-nums tabular-nums; }
+/* the hero swaps as it is typed: it never rolls and never fades (Keypad.tsx shakes it, by transform, on a refusal) */
+.pad-value > .t-numeral-1 { font-variant-numeric: lining-nums tabular-nums; transition: none; }
 /* nothing typed: the current value stands in, dim, at the same size */
 .pad-value > [data-placeholder] { color: var(--dim); }
 .pad-value > .t-label { font-size: 19px; line-height: 1; }
+/* why a key was refused ("Heaviest dumbbell is 50 lb"): one label line under the hero, its place always kept */
+.pad-limit { min-height: 17px; margin-top: -2px; text-align: center; }
 .pad-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pad-quick > button { height: 48px; border-radius: var(--r-s); }
 .pad-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* the point is the keys' own full stop (Martian Mono 24 px, 450), on the digits' baseline */
 .pad-keys > button { display: grid; place-items: center; height: 64px; border-radius: var(--r-s); font-family: var(--mono); font-stretch: 80%; font-size: 24px; font-weight: 450; color: var(--bone); }
 .pad-keys > button:disabled { opacity: 0; pointer-events: none; }
-/* the point, drawn at a digit's weight and centred on its key (the type's own full stop sits on the baseline) */
-.pad-point { display: block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 /* the confirm sits where Log set does: 16 px above the safe area (the sheet's own foot is 24) */
 .pad-confirm { margin-bottom: -8px; }
 
 /* ---------- the finish sheet ---------- */
+/* a day logged after the fact: its day, under the sheet's title */
+.fin-for { margin: -4px 0 8px; }
 .fin-ledger { display: grid; }
 .fin-ledger > div { display: flex; align-items: baseline; justify-content: space-between; min-height: 44px; box-shadow: inset 0 -1px 0 var(--line); }
 .fin-ledger .t-numeral-3 { color: var(--bone); }
@@ -271,7 +290,11 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
 /* ---------- a logged set, opened from its chip ---------- */
 .ses-edit { display: grid; gap: 20px; }
 .ses-edit-actions { display: grid; gap: 12px; }
-.ses-edit-actions > .btn-quiet { justify-self: center; }
+/* Undo asks twice, in a 52 px row of its own, 24 px clear of Done (12 here and the row gap). Armed, its confirm fills
+   the row, at 40% and deaf to taps for 700 ms, then up in `fast` (as Discard does). */
+.ses-edit-undo { display: grid; align-items: center; justify-items: center; height: 52px; margin-bottom: 12px; }
+.ses-edit-undo > .btn-destructive { width: 100%; transition: opacity var(--dur-fast) var(--ease-weight); }
+.ses-edit-undo > [data-hold] { opacity: 0.4; }
 /* Done sits where Log set does: 16 px above the safe area (the sheet's own foot is 24) */
 .ses-edit-actions > :last-child { margin-bottom: -8px; }
 
@@ -280,5 +303,5 @@ html[data-cut-inpage]::view-transition { pointer-events: none; }
   /* The app's rule (index.css) gives every property of every element a 0.01 ms transition here, visibility included,
      and a transition lasts at least a frame: the page would show through the rest for one, the rest would linger over
      the page for one, and the dock would wait out the panel's delays. None of them transitions. */
-  .ses-page[data-away] *, .rest, .rest *, .ses-dock, .ses-dock[data-under] { transition: none !important; }
+  .ses-page[data-away] *, .rest, .rest *, .ses-dock > *, .ses-dock > [data-under] { transition: none !important; }
 }

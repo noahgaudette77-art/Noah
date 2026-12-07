@@ -62,6 +62,8 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:
 const OWN_GESTURE = 'input, textarea, select, [contenteditable="true"], [data-no-drag]';
 /** past the bottom edge, so the spring is still moving when the sheet is gone */
 const OVERSHOOT = 48;
+/** one frame, in ms: how far in an arrival starts, so the first frame drawn already shows it moving */
+const FRAME = 1000 / 60;
 
 type Run = { stop: () => void };
 
@@ -104,14 +106,15 @@ function Panel({ onClose, title, stock, children }: Omit<SheetProps, 'open'>) {
   };
   const stop = () => { runs.current.y?.stop(); runs.current.scrim?.stop(); runs.current = { y: null, scrim: null }; };
 
-  // arrive: the sheet on spring.sheet, the scrim with it in `fast`
+  // arrive: the sheet on spring.sheet, and the scrim with it, from the click's own frame. Both start one frame in (a
+  // spring's first frame is its start), so the first frame drawn after the tap already shows the sheet rising and the
+  // room dimming; the scrim follows the sheet's own travel, so the two are one move. Focus moves in a frame later:
+  // finding and focusing it costs a style pass the first frame does not wait for.
   useLayoutEffect(() => {
-    // whatever opened it: the focused control, or (a touch does not always focus) the control under the last tap
+    // whatever opened it: the focused control (read now, before anything moves focus), or the control under the last tap
     const at = document.activeElement as HTMLElement | null;
     const layer = panel.current?.parentElement;
-    opener.current ??= at && at !== document.body && !layer?.contains(at) ? at
-      : document.elementsFromPoint(lastTap.x, lastTap.y).find((n) => !layer?.contains(n))?.closest<HTMLElement>('button, a[href], [role="button"], [tabindex]') ?? null;
-    panel.current?.focus({ preventScroll: true });
+    if (at && at !== document.body && !layer?.contains(at)) opener.current ??= at;
     sound('ui-sheet');
     // inert while it arrives (set before the first paint, so not one frame can take a tap)
     const el = body.current;
@@ -119,15 +122,20 @@ function Panel({ onClose, title, stock, children }: Omit<SheetProps, 'open'>) {
     const floor = window.setTimeout(() => { arrival.current.floor = true; arm(); }, ms.settle);
     // a spring that never reports rest (stopped by a finger that is still down) cannot keep the content shut for good
     const cap = window.setTimeout(() => { arrival.current = { floor: true, rest: true }; arm(); }, ms.cinematic);
+    const focus = requestAnimationFrame(() => {
+      opener.current ??= document.elementsFromPoint(lastTap.x, lastTap.y).find((n) => !layer?.contains(n))?.closest<HTMLElement>('button, a[href], [role="button"], [tabindex]') ?? null;
+      if (here.current) panel.current?.focus({ preventScroll: true });
+    });
     if (reduce) {
       runs.current.y = animate(alpha, 1, tween('instant'));
       runs.current.scrim = animate(scrim, 1, tween('instant'));
     } else {
-      y.set(measure().travel);
-      runs.current.y = animate(y, 0, { ...spring.sheet, onComplete: rested });
-      runs.current.scrim = animate(scrim, 1, tween('fast'));
+      const { travel, size } = measure();
+      const reach = Math.max(1, Math.min(size, travel));
+      y.set(travel);
+      runs.current.y = animate(y, 0, { ...spring.sheet, elapsed: FRAME, onComplete: rested, onUpdate: (v: number) => scrim.set(1 - clamp(v / reach, 0, 1)) });
     }
-    return () => { clearTimeout(floor); clearTimeout(cap); stop(); };
+    return () => { clearTimeout(floor); clearTimeout(cap); cancelAnimationFrame(focus); stop(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // leave

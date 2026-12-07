@@ -12,7 +12,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ambient } from '../ambient';
 import { Icon } from '../components/Icon';
-import { Button, Ring } from '../components/ui';
+import { Button, Ring, SetText } from '../components/ui';
 import { say } from '../lib/audio';
 import { sound } from '../lib/sound';
 import { narrate } from '../lib/vibe';
@@ -22,11 +22,16 @@ import { haptic } from '../motion/haptics';
 import { Digits } from '../motion/Odometer';
 import { afterCut } from '../motion/route';
 
+/** A set or a prescription, as SetText writes it (DESIGN.md section 2): load first, then reps, then sets. */
+export type SetSpec = { weight?: number | null; reps: number | string; sets?: number; each?: boolean; side?: boolean };
+
 export interface RestState {
   endsAt: number;
   total: number;
-  /** what comes after the rest. `facts` are the target's parts, laid out by the screen ("Set 4 of 4", "35 lb", "8–12 reps"). */
-  next: { id: string; name: string; line: string; beat: string; facts?: string[] } | null;
+  /** what comes after the rest: where it stands (`place`: "Set 2 of 4", "Drop set"), the set or the prescription in
+   *  the one form (`set`: "35 lb × 8–12", "35 lb × 8–12, 4 sets"), any other fact ("20 min"), and all of it in words
+   *  (`line`), in that order */
+  next: { id: string; name: string; line: string; beat: string; place?: string; set?: SetSpec; facts?: string[] } | null;
   logged: { exerciseId: string; idx: number; rir: number; label: string };
 }
 
@@ -34,8 +39,6 @@ const RIR = [0, 1, 2, 3];
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 /** the last seconds: the ring and the clock burn hotter and a tick marks each one */
 const LATE = 3;
-/** the facts of what comes next ("Set 4 of 4", "35 lb", "8–12 reps"): this many places are always there */
-const FACTS = 3;
 
 /** The ring is at least 240 px and grows with the screen; the clock stays inside 62% of it. */
 function useRingSize() {
@@ -55,10 +58,10 @@ export type RestView = 'off' | 'staged' | 'in';
 /** A line with nothing to say keeps one space: its text is then rewritten in place, never added to the page. */
 const BLANK = '\u00a0';
 /** What the rest shows before the session's first rest: nothing anyone sees (it is never shown), in every line a
- *  rest has, so the first rest only rewrites them. */
+ *  rest has (a loaded set's among them), so the first rest only rewrites them. */
 export const NO_REST: RestState = {
   endsAt: 0, total: 1,
-  next: { id: '', name: BLANK, line: BLANK, beat: '', facts: [BLANK, BLANK, BLANK] },
+  next: { id: '', name: BLANK, line: BLANK, beat: '', place: BLANK, set: { weight: 1, reps: BLANK }, facts: [BLANK] },
   logged: { exerciseId: '', idx: -1, rir: 2, label: BLANK },
 };
 
@@ -143,7 +146,9 @@ export function RestScreen({ rest, onChange, onEnd, onRir, done, locked = false,
 
   const size = useRingSize();
   const shown = Math.max(0, left);
-  const facts = rest.next ? rest.next.facts ?? [rest.next.line] : [];
+  const place = rest.next?.place;
+  const set = rest.next?.set;
+  const fact = rest.next?.facts?.[0];
   const f = Math.max(0, Math.min(1, (rest.endsAt - now) / 1000 / Math.max(1, rest.total)));
   return (
     <div role="dialog" aria-modal="true" aria-label="Rest" className="rest gutter" data-view={view}>
@@ -154,8 +159,12 @@ export function RestScreen({ rest, onChange, onEnd, onRir, done, locked = false,
           <p className="rest-done" data-on={done ? '' : undefined}><Icon name="check" size={16} weight="bold" /><span>{done || BLANK}</span></p>
           <p className="t-label">Up next</p>
           <p className="t-heading">{rest.next?.name || BLANK}</p>
+          {/* where it stands, then the set in the one form ("Set 2 of 4", "35 lb × 8–12"); a block ahead is its
+              prescription ("35 lb × 8–12, 4 sets"); a machine its minutes. Three places, always there. */}
           <p className="ses-facts t-data text-concrete">
-            {Array.from({ length: Math.max(FACTS, facts.length) }, (_, i) => <span key={i} hidden={!facts[i]}>{facts[i] || BLANK}</span>)}
+            <span hidden={!place}>{place || BLANK}</span>
+            <span hidden={!set}>{set ? <SetText {...set} /> : BLANK}</span>
+            <span hidden={!fact}>{fact || BLANK}</span>
           </p>
         </div>
 

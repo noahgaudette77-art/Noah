@@ -223,9 +223,10 @@ body {
   /* a tab's two faces, outline and lit, stacked in one cell (Shell.tsx, TabGlyph) */
   .tab-glyph { display: grid; flex: none; }
   .tab-glyph > * { grid-area: 1 / 1; }
-  /* the lit tab's 2 px amber bar: one per bar, one slot wide, moved to slot --at by transform alone (base, weight).
-     Nothing is measured: a slot is a fifth of the bar inside its 4 px padding, a rail row is 48 px and a 4 px gap. */
-  .tab-lamp, .rail-lamp { position: absolute; pointer-events: none; list-style: none; transition: transform var(--dur-base) var(--ease-weight); }
+  /* the lit tab's 2 px amber bar: one per bar, one slot wide, moved to slot --at by transform alone, at base on ease.tab
+     (the tab cut's own curve: moving from its first frame), so the bar and the tab's lit glyph change together on the
+     tap. Nothing is measured: a slot is a fifth of the bar inside its 4 px padding, a rail row is 48 px and a 4 px gap. */
+  .tab-lamp, .rail-lamp { position: absolute; pointer-events: none; list-style: none; transition: transform var(--dur-base) var(--ease-tab); }
   .tab-lamp { top: 0; left: 4px; width: calc((100% - 8px) / 5); height: 2px; transform: translateX(calc(100% * var(--at, 0))); }
   .tab-lamp::before { content: ''; position: absolute; top: 0; left: calc(50% - 16px); width: 32px; height: 2px; background: var(--amber); }
   .rail-lamp { top: 12px; left: -16px; width: 2px; height: 24px; background: var(--amber); transform: translateY(calc(52px * var(--at, 0))); }

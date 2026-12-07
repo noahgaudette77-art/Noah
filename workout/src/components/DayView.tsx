@@ -2,11 +2,12 @@
 //
 //   <DayHero>      the date line, the session's name once in display-1, one supporting line. No card: it sits on the wall.
 //   <StartBar>     the one slot: a 64 px lit bar pinned above the tab bar. Its label changes with the state; when the
-//                  day is done it steps back to a quiet row that leads to the summary. A day still ahead is never
-//                  lit and never logged under its own date: its slot holds a 52 px iron "Do this today instead".
-//                  A day gone by is done today ("Do it today", lit); logging it under its own date is the quiet
-//                  44 px "Log it for Tue, Dec 15" 12 px under the bar, so a low miss on the bar lands on nothing.
-//                  Today stepped back (`backfill`) logs its own date.
+//                  day is done it steps back to a quiet row that leads to the summary. A day opened from the week
+//                  that is not today says what its bar does, the same on both sides of today: "Start Lower A now"
+//                  ("Walk today" for a rest day's walk). A day still ahead is never lit and never logged under its
+//                  own date: its slot holds that label on the 52 px iron bar. A day gone by is done today on the lit
+//                  bar; logging it under its own date is the quiet 44 px "Log it for Tue, Dec 15" 12 px under the
+//                  bar, so a low miss on the bar lands on nothing. Today stepped back (`backfill`) logs its own date.
 //   <Plate>        one plate whose rows open in place: <PlateRow> (the primitive), <ExercisesRow> (the session list).
 //                  Habits.tsx adds <HabitsRow> on the same grid.
 //   <DayNotes>     the sauna, and on a rest day the next session, said once.
@@ -30,10 +31,10 @@ import { navigate, useEntryState } from '../lib/router';
 import { sound } from '../lib/sound';
 import { ambient } from '../ambient';
 import { haptic } from '../motion/haptics';
-import { sharedFrom } from '../motion/route';
+import { sharedFrom, useAfterCut } from '../motion/route';
 import { cssEase, ease, ms, reducedMotion } from '../motion/tokens';
 import { Icon, type IconName } from './Icon';
-import { Button } from './ui';
+import { Button, SetText, Skeleton } from './ui';
 import '../screens/today.css';
 
 const repStr = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
@@ -43,16 +44,17 @@ const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 export const RECOVERY = ['No lifting.', 'Eat the protein, sleep 7 to 9 hours.'] as const;
 
 /**
- * The hero's one line, as its sentences: the focus, then the count and the estimate. "Chest, back, shoulders."
- * "Six exercises, about 60 min." A rest day says what to do with it, and only that: "No lifting." "Eat the protein,
- * sleep 7 to 9 hours." Its walk is the plate's first row (name, pace, minutes), so the hero does not say it twice.
+ * The hero's one line, as its sentences: the focus, then the count. "Chest, back, shoulders." "Six exercises." The
+ * time is the plate's to say ("40 min lifting, then 20 min walking"), so the hero does not say it twice; a plan with
+ * no exercises has no such row, and keeps "About 30 min." A rest day says what to do with it, and only that: "No
+ * lifting." "Eat the protein, sleep 7 to 9 hours." Its walk is the plate's first row (name, pace, minutes).
  */
 export function daySentences(plan: DayPlan): string[] {
   if (plan.kind === 'rest') return [...RECOVERY];
-  const est = estimateDay(plan);
   const n = plan.slots.length;
   const focus = `${plan.subtitle}${plan.sauna ? `, then ${plan.sauna} min of sauna` : ''}.`;
-  if (n) return [focus, `${WORDS[n] ?? n} exercise${n === 1 ? '' : 's'}, about ${est.totalMin} min.`];
+  if (n) return [focus, `${WORDS[n] ?? n} exercise${n === 1 ? '' : 's'}.`];
+  const est = estimateDay(plan);
   return est.totalMin ? [focus, `About ${est.totalMin} min.`] : [focus];
 }
 /** The same line as an element: each sentence wraps as a whole, so a line never ends on an orphan. */
@@ -80,8 +82,10 @@ export function DayHero({ date, aside, title, label, children }: { date: ReactNo
 }
 
 /**
- * The collapsed header for these two pages (the same bar PageHeader gives the other tabs: src/motion/scroll.css):
- * 52 px, the title at 17 px, a soot backing, revealed by the scroll. With `back` it keeps a 44 px Back control.
+ * The collapsed header for the day page (the same bar PageHeader gives the other tabs: src/motion/scroll.css): 52 px,
+ * the title at 17 px, a soot backing, revealed by the scroll. With `back` it keeps a 44 px Back control for the thumb;
+ * the page's own Back row is the one screen readers hear, so the bar's is hidden from them and from the tab order, as
+ * PageHeader's is. (Today has no page title, so no bar: it passes under a fade, src/screens/Today.tsx.)
  */
 export function DayBar({ title, back }: { title: string; back?: string }) {
   const goBack = (e: React.MouseEvent) => { e.preventDefault(); if (back) { history.length > 1 ? history.back() : navigate(back); } };
@@ -89,7 +93,7 @@ export function DayBar({ title, back }: { title: string; back?: string }) {
     <div className={`page-bar ${back ? 'has-back' : ''}`} data-page-bar data-fold-skip="">
       <div className="page-bar-back" aria-hidden="true" />
       <div className="page-bar-row gutter mx-auto max-w-5xl">
-        {back && <a href={`#${back}`} onClick={goBack} className="press page-bar-btn" aria-label="Back"><Icon name="chevron-left" size={20} weight="bold" /></a>}
+        {back && <a href={`#${back}`} onClick={goBack} className="press page-bar-btn" aria-hidden="true" tabIndex={-1}><Icon name="chevron-left" size={20} weight="bold" /></a>}
         <p className="page-bar-title" aria-hidden="true">{title}</p>
       </div>
     </div>
@@ -160,6 +164,17 @@ function useFinished(plan: DayPlan, date: string) {
 const nothing = () => {};
 const swallow = (el: HTMLElement | null) => el?.addEventListener('click', nothing);
 
+/**
+ * `f` in a task of its own, as soon as the one running is over: a message, not a timer, so it is not queued behind the
+ * cut's first frame (a timer can be), and the cue still lands with the finger.
+ */
+function nextTask(f: () => void) {
+  if (typeof MessageChannel === 'undefined') { window.setTimeout(f, 0); return; }
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => { ch.port1.close(); f(); };
+  ch.port2.postMessage(null);
+}
+
 /** Start (or resume) the day's session; strength and conditioning days both run in workout mode. */
 export function StartBar({ plan, date, early = false, resume = true, backfill = false, onPress }: StartBarProps) {
   const active = useStore((s) => s.active);
@@ -203,25 +218,42 @@ export function StartBar({ plan, date, early = false, resume = true, backfill = 
   // flashes. `on` is the date it is stored under (startSession is unchanged). A day done on another date than its
   // own (a day ahead, or one gone by, done today) is made that date's pick on Today (the key Today.tsx keeps:
   // tempo-pick-<date>), so Today names what was done.
+  // The tap's own task holds the press (press.ts has drawn it on pointerdown), the haptic and the move, nothing else:
+  // the lamp, the cue and the wall's surge follow in a task of their own, so the cut is not held back by them (the
+  // cue's first play fetches and decodes its file). The haptic stays with the tap: it costs nothing, it is felt late
+  // once a frame has gone by (18 to 60 ms), and an iPhone plays it only inside the gesture (src/motion/haptics.ts).
+  // A bar that starts a session is quiet to press.ts (`quiet`): what it says is the session's own cue, never a tick
+  // and then the cue.
+  const starting = !active;
+  // A finger (or a mouse) never leaves focus on the bar: the bar goes with its page inside the cut, and a focused
+  // element taken out of the document has the browser move focus and restyle for it there, the costliest part of
+  // taking the page down (8 to 15 ms at 4x). The keyboard still focuses it, and Enter and Space still press it.
+  const quiet = { onMouseDown: (e: React.MouseEvent) => e.preventDefault(), ...(starting ? { 'data-quiet': '' } : {}) };
   const begin = (on: string, pick: boolean) => () => {
-    onPress?.(true);
-    if (!active) { sound('session-start'); haptic('medium'); ambient.pulse('surge'); }
-    navigate('/workout', active ? undefined : {
+    if (starting) haptic('medium');
+    navigate('/workout', starting ? {
       before: () => {
         if (pick) { try { sessionStorage.setItem(`tempo-pick-${on}`, plan.key); } catch { /* private mode */ } }
         startSession(plan.key, on);
       },
+    } : undefined);
+    nextTask(() => {
+      onPress?.(true);
+      if (starting) { sound('session-start'); ambient.pulse('surge'); }
     });
   };
   // the lamp answers the finger on a lit bar (Today)
   const finger = { onPointerDown: () => onPress?.(true), onPointerUp: () => onPress?.(false), onPointerCancel: () => onPress?.(false), onPointerLeave: () => onPress?.(false) };
+  // A day opened from the week that is not today: one label on both sides of today, saying what the bar does (it
+  // starts a session now, timer running; Today's "Do a different one" only swaps the plan)
+  const startNow = plan.kind === 'rest' ? 'Walk today' : `Start ${plan.title} now`;
   if (ahead) {
     // not lit: amber is for today. Iron, 52 high, in the same slot, bottom on the same line as the lit bar
     return (
       <div className="td-dock" data-start-dock="" data-fold-skip="">
         <div className="gutter mx-auto max-w-5xl">
-          <Button variant="secondary" onClick={begin(startDateFor(date, now, early), true)} {...sharedFrom('start', '/workout')}>
-            {plan.kind === 'rest' ? 'Walk today instead' : 'Do this today instead'}
+          <Button variant="secondary" onClick={begin(startDateFor(date, now, early), true)} {...sharedFrom('start', '/workout')} {...quiet}>
+            {startNow}
           </Button>
         </div>
       </div>
@@ -237,12 +269,12 @@ export function StartBar({ plan, date, early = false, resume = true, backfill = 
     return (
       <div className="td-dock" data-start-dock="" data-fold-skip="">
         <div className="td-pair gutter mx-auto max-w-5xl">
-          <Button variant="primary" size="lg" breathe onClick={begin(todayFor(now), true)} {...sharedFrom('start', '/workout')} {...finger}>
-            {plan.kind === 'rest' ? 'Walk today' : 'Do it today'}
+          <Button variant="primary" size="lg" breathe onClick={begin(todayFor(now), true)} {...sharedFrom('start', '/workout')} {...finger} {...quiet}>
+            {startNow}
           </Button>
           {own && <i className="td-pair-gap" aria-hidden="true" ref={swallow} />}
           {own && (
-            <Button variant="quiet" size="sm" onClick={begin(date, false)} {...sharedFrom('start', '/workout')}>
+            <Button variant="quiet" size="sm" onClick={begin(date, false)} {...sharedFrom('start', '/workout')} {...quiet}>
               {`Log it for ${fmtWeekday(date)}, ${fmtShort(date)}`}
             </Button>
           )}
@@ -256,7 +288,7 @@ export function StartBar({ plan, date, early = false, resume = true, backfill = 
   return (
     <div className="td-dock" data-start-dock="" data-fold-skip="">
       <div className="gutter mx-auto max-w-5xl">
-        <Button variant="primary" size="lg" breathe onClick={begin(date, false)} {...sharedFrom('start', '/workout')} {...finger}>
+        <Button variant="primary" size="lg" breathe onClick={begin(date, false)} {...sharedFrom('start', '/workout')} {...finger} {...quiet}>
           {label}
         </Button>
       </div>
@@ -347,8 +379,11 @@ function useFold(open: boolean) {
 
 /** Bring an opened body into view above the pinned bar: the page moves up on the fold's own clock, never past its header. */
 function reveal(fold: HTMLElement, bottom: number, duration: number): { stop: () => void } | null {
-  const dock = document.querySelector('[data-start-dock]');
-  const floor = dock ? dock.getBoundingClientRect().top + 24 : window.innerHeight - 84;
+  // the slot of this fold's own page: a tab kept off screen has a slot too, and reading its box would lay it out
+  const page = fold.closest('[data-route-stage], [data-route-ahead], [data-route-kept]') ?? fold.ownerDocument;
+  // 16 px over the bar itself
+  const bar = page.querySelector('[data-start-dock] :is(.btn, .td-done)');
+  const floor = bar ? bar.getBoundingClientRect().top - 16 : window.innerHeight - 84;
   const head = fold.previousElementSibling?.getBoundingClientRect();
   if (!head) return null;
   const need = bottom - floor;
@@ -414,22 +449,68 @@ const CATS: [RegExp, IconName][] = [
 ];
 const catIcon = (ex: Exercise): IconName => CATS.find(([r]) => r.test(ex.muscles.primary[0] ?? ''))?.[1] ?? 'dumbbell';
 
+/**
+ * The open list's height as last drawn, per plan and width. A list open when its page arrives is drawn a frame after
+ * the page (useAfterCut), and holds its place until then at this height (exact from the second visit on; before
+ * that, a row's own height).
+ */
+const drawn = new Map<string, number>();
+const ROW = 72;
+
+/** The open list's place while the page arrives: one quiet row per exercise, the plate's own hairlines between them. */
+function ListHold({ rows, sig }: { rows: { joined: boolean }[]; sig: string }) {
+  const h = drawn.get(sig) ?? 4 + rows.length * ROW;
+  return (
+    <ol className="dp-list dp-hold" style={{ height: h }} aria-hidden="true">
+      {rows.map((r, i) => (
+        <li key={i} className={`dp-li ${r.joined ? 'is-joined' : ''}`}>
+          <div className="dp-item"><i className="dp-hold-glyph" /><span className="dp-hold-words"><Skeleton className="dp-hold-name" /><Skeleton className="dp-hold-data" /></span></div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** The session as a row of the plate: its split in one line, and the exercises when opened. A day that is only a walk states it. */
 export function ExercisesRow({ plan, defaultOpen = false }: { plan: DayPlan; defaultOpen?: boolean }) {
   // kept with the history entry: Back from an exercise finds the list as it was left (src/lib/router.ts)
   const [open, setOpen] = useEntryState('day:exercises', defaultOpen);
+  // a list open as its page arrives is drawn once the cut is under way: the page the cut waits for stays light
+  const later = useAfterCut();
+  const list = useRef<HTMLOListElement>(null);
   const blocks = blocksFor(plan);
   const est = estimateDay(plan);
+  const sig = `${plan.key}|${typeof window === 'undefined' ? 0 : window.innerWidth}`;
+  const held = open && !later;
+  // the drawn list's height, for the next time it holds its place: read after layout, never forcing one
+  useEffect(() => {
+    const el = list.current;
+    if (held || !el || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(([e]) => { const h = e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height; if (h > 0) drawn.set(sig, h); });
+    ro.observe(el, { box: 'border-box' });
+    return () => ro.disconnect();
+  }, [held, sig, open]);
   if (!plan.slots.length && !plan.cardio.length) return null;
   if (!plan.slots.length) {
     const c = plan.cardio[0];
     return <PlateRow title={c.name} line={c.details[0]} trailing={<span className="t-data text-concrete">{c.range ? `${c.range[0]}–${c.range[1]}` : c.minutes} min</span>} />;
   }
   const supersets = plan.slots.some((s) => s.superset);
+  const legend = supersets && <p className="dp-legend t-body-2">A1 and A2 are a superset: one set of each, back to back, then rest.</p>;
+  if (held) {
+    const rows = blocks.flatMap((b) => (b.kind === 'cardio' ? [{ joined: false }] : b.slots.map((_, si) => ({ joined: b.kind === 'superset' && si > 0 }))));
+    return (
+      <PlateRow title="Exercises" open={open} onToggle={setOpen}
+        line={est.cardioMin ? `${est.liftMin} min lifting, then ${est.cardioMin} min walking` : `${est.liftMin} min lifting`}>
+        <ListHold rows={rows} sig={sig} />
+        {legend}
+      </PlateRow>
+    );
+  }
   return (
     <PlateRow title="Exercises" open={open} onToggle={setOpen}
       line={est.cardioMin ? `${est.liftMin} min lifting, then ${est.cardioMin} min walking` : `${est.liftMin} min lifting`}>
-      <ol className="dp-list">
+      <ol className="dp-list" ref={list}>
         {blocks.map((b, bi) => {
           if (b.kind === 'cardio') {
             return (
@@ -449,7 +530,9 @@ export function ExercisesRow({ plan, defaultOpen = false }: { plan: DayPlan; def
             const rec = recommendationFor(s);
             const t = tempoForStage(s.tempo, rec.stage);
             const to = `/exercise/${s.exerciseId}`;
-            const more = [ex.perSide ? 'each side' : '', t.down !== 3 ? `${t.down} s down` : '', t.bottom ? `${t.bottom} s pause` : '', s.dropSetOnLast ? 'drop set' : '', rec.stage !== 'load' ? STAGE_LABEL[rec.stage] : ''].filter(Boolean);
+            // the prescription in the one form (SetText, DESIGN.md section 2): the load (per dumbbell where it takes a
+            // pair), the reps (per side where it goes one side at a time), then the sets: "35 lb each × 8–12, 4 sets"
+            const more = [t.down !== 3 ? `${t.down} s down` : '', t.bottom ? `${t.bottom} s pause` : '', s.dropSetOnLast ? 'drop set' : '', rec.stage !== 'load' ? STAGE_LABEL[rec.stage] : ''].filter(Boolean);
             return (
               <li key={s.exerciseId} className={`dp-li ${b.kind === 'superset' && si > 0 ? 'is-joined' : ''}`}>
                 <a href={`#${to}`} onClick={(e) => { e.preventDefault(); navigate(to); }} className="dp-item press-row">
@@ -460,8 +543,7 @@ export function ExercisesRow({ plan, defaultOpen = false }: { plan: DayPlan; def
                       <span {...sharedFrom('title', to)}>{ex.name}</span>
                     </span>
                     <span className="dp-item-data t-data">
-                      <span>{rec.sets} {rec.sets === 1 ? 'set' : 'sets'}</span>
-                      <span>{ex.load === 'bodyweight' ? 'Bodyweight' : `${rec.weight} lb`} × {repStr(s.reps)}</span>
+                      <SetText weight={ex.load === 'bodyweight' ? null : rec.weight} each={ex.load === 'pair'} side={!!ex.perSide} reps={repStr(s.reps)} sets={rec.sets} />
                     </span>
                     {more.length > 0 && <span className="dp-item-more t-data-s">{more.map((m) => <span key={m}>{m}</span>)}</span>}
                   </span>
@@ -472,7 +554,7 @@ export function ExercisesRow({ plan, defaultOpen = false }: { plan: DayPlan; def
           });
         })}
       </ol>
-      {supersets && <p className="dp-legend t-body-2">A1 and A2 are a superset: one set of each, back to back, then rest.</p>}
+      {legend}
     </PlateRow>
   );
 }

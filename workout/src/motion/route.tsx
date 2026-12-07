@@ -131,36 +131,44 @@ const bare = (el: HTMLElement) => { el.style.removeProperty('view-transition-nam
 
 const stage = () => document.querySelector<HTMLElement>('[data-route-stage]');
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
-const onScreen = (el: Element) => {
+/** on screen once the page has been scrolled by `dy` more (a page prepared for its cut is read at the scroll of the page
+ *  on screen, and opens at its own) */
+const onScreen = (el: Element, dy = 0) => {
   const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  return r.width > 0 && r.height > 0 && r.bottom + dy > 0 && r.top + dy < innerHeight && r.right > 0 && r.left < innerWidth;
 };
 const nearTap = (el: Element) => {
   const r = el.getBoundingClientRect();
   return Math.hypot(Math.max(r.left - lastTap.x, 0, lastTap.x - r.right), Math.max(r.top - lastTap.y, 0, lastTap.y - r.bottom));
 };
-/** the tagged sources on the page on stage that lead to `to`, nearest the tap first (pages kept off stage are never
- *  searched: their layout is skipped, and measuring them would force it) */
-function sources(slot: SharedSlot, to: string) {
-  const root = stage();
+/** the tagged sources on a page (the one on stage unless told) that lead to `to`, nearest the tap first (pages kept off
+ *  stage are never searched: their layout is skipped, and measuring them would force it) */
+function sources(slot: SharedSlot, to: string, root: HTMLElement | null = stage(), dy = 0) {
   if (!root) return [];
   return [...root.querySelectorAll<HTMLElement>('[data-shared-src]')]
-    .filter((el) => el.dataset.sharedSrc === `${slot}|${to}` && onScreen(el))
+    .filter((el) => el.dataset.sharedSrc === `${slot}|${to}` && onScreen(el, dy))
     .sort((a, b) => nearTap(a) - nearTap(b));
 }
-function landing(slot: SharedSlot) {
-  const root = stage();
+function landing(slot: SharedSlot, root: HTMLElement | null = stage(), dy = 0) {
   if (!root) return null;
   for (const sel of [`[data-shared="${slot}"]`, ...(LANDING[slot] ?? [])]) {
-    const el = [...root.querySelectorAll<HTMLElement>(sel)].find(onScreen);
+    const el = [...root.querySelectorAll<HTMLElement>(sel)].find((n) => onScreen(n, dy));
     if (el) return el;
   }
   return null;
 }
+/** a box `dy` px further down the screen */
+const moved = (r: DOMRect, dy: number) => (dy ? new DOMRect(r.left, r.top + dy, r.width, r.height) : r);
 
 /** a line of type's cap height and the distance from its box's top to its baseline, in px */
 type Face = { cap: number; base: number };
-type Carry = { slot: SharedSlot; el: HTMLElement; box: DOMRect; face: Face | null };
+type Carry = { slot: SharedSlot; el: HTMLElement; box: DOMRect; face: Face | null; /** the opacity it is seen at: a row being pressed is one level darker */ alpha: number };
+/** the opacity `el` is seen at on its page: its own times every element's around it (a row being pressed dims) */
+function seenAt(el: HTMLElement) {
+  let a = 1;
+  for (let n: Element | null = el; n && !n.hasAttribute('data-route-stage'); n = n.parentElement) a *= Number(getComputedStyle(n).opacity) || 0;
+  return a;
+}
 let pen: CanvasRenderingContext2D | null | undefined;
 /**
  * The face a traveller wears: its cap height and its first baseline, from the font's own metrics. Nothing is added to
@@ -197,41 +205,87 @@ function faceOf(el: HTMLElement): Face | null {
 function lift(cut: Cut, nav: CutNav): Carry | null {
   let out: Carry | null = null;
   const want = (s: SharedSlot) => !nav.shared || nav.shared === s;
+  const carry = (slot: SharedSlot, el: HTMLElement): Carry => {
+    if (slot === 'title') letUp(el);
+    return { slot, el, box: el.getBoundingClientRect(), face: slot === 'title' ? faceOf(el) : null, alpha: slot === 'title' ? seenAt(el) : 1 };
+  };
   if (nav.shared !== 'none' && cut.kind !== 'tab' && cut.kind !== 'none') {
     if (cut.dir > 0) {
       for (const slot of SLOTS) {
         const el = want(slot) ? pending.get(slot) ?? sources(slot, nav.to)[0] : null;
-        if (el && el.isConnected) { out = { slot, el, box: el.getBoundingClientRect(), face: slot === 'title' ? faceOf(el) : null }; break; }
+        if (el && el.isConnected) { out = carry(slot, el); break; }
       }
     } else if (memory && memory.detail === nav.from && memory.list === nav.to && want(memory.slot)) {
       const el = landing(memory.slot);
-      if (el) out = { slot: memory.slot, el, box: el.getBoundingClientRect(), face: memory.slot === 'title' ? faceOf(el) : null };
+      if (el) out = carry(memory.slot, el);
     }
   }
   pending.clear();
   if (out) wear(out.el, sharedName(out.slot));
   return out;
 }
+/**
+ * The row a title leaves from has done its confirming (pressed, it is a little smaller and one level darker) and
+ * comes back up as the cut takes it: its press is let go and its transitions finished before its box is read, so the
+ * title is captured, and starts, exactly where its row shows it. (A title captured inside a row still scaled by its
+ * press is drawn off its box by that scale's offset.)
+ */
+function letUp(el: HTMLElement) {
+  if (typeof el.getAnimations !== 'function') return;
+  for (let n: Element | null = el; n && !n.hasAttribute('data-route-stage'); n = n.parentElement) {
+    if (n.hasAttribute('data-pressed')) n.removeAttribute('data-pressed');
+    for (const a of n.getAnimations()) if (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) done(a);
+  }
+}
+/** Where a traveller lands: the element, its box on screen once the new page is in, and the face it wears there. */
+type Landing = { el: HTMLElement; box: DOMRect; face: Face | null };
+/**
+ * Where the one thing that travels will land, read before the cut on the page prepared for it (RouteStack: laid out
+ * unseen, exactly where it will stand), so the cut's update reads no layout. `dy`: how far the page will scroll by when
+ * it opens (the box is moved by it in the update, once the scroll it opens at is known). Null when the page reached is
+ * not standing yet (a move that mounts its page in the update: the session, the summary, a page whose code was late):
+ * the update then finds and reads it itself.
+ */
+function aim(cut: Cut, nav: CutNav, c: Carry | null, dy: number): (Landing & { page: HTMLElement }) | null {
+  if (!c) return null;
+  const page = document.querySelector<HTMLElement>('[data-route-ahead]');
+  if (!page || page.dataset.routePath !== nav.to || !standing.has(page)) return null;
+  const el = cut.dir > 0 ? landing(c.slot, page, dy) : sources(c.slot, nav.from, page, dy)[0];
+  if (!el) return null;
+  // an arrival still running on it (one that started after the page was declared standing) would put it below its place
+  finishOn(el);
+  return { el, box: el.getBoundingClientRect(), face: c.face ? faceOf(el) : null, page };
+}
 /** After the new page is in: hand the name to its counterpart, so the two are one element across the cut. `page` and
- *  `next` are the boxes of the page left and the page reached (each picture's own frame). */
-function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, next: DOMRect | null) {
+ *  `next` are the boxes of the page left and the page reached (each picture's own frame). `at`: where it lands, read
+ *  before the cut (aim), or null to find it on the page now on stage and read it here. Every rectangle the carry and
+ *  both holes are made of is one of two: where it leaves (lift) and where it lands. */
+function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, next: DOMRect | null, at: Landing | null) {
   let matched: SharedSlot | null = null;
   if (c) {
     bare(c.el);
-    const el = cut.dir > 0 ? landing(c.slot) : sources(c.slot, nav.from)[0];
-    if (!el) {
+    let here = at;
+    if (!here) {
+      const el = cut.dir > 0 ? landing(c.slot) : sources(c.slot, nav.from)[0];
+      // measured where it will stand: an arrival on it (a page mounted in this update) is finished first
+      if (el) { finishOn(el); here = { el, box: el.getBoundingClientRect(), face: c.face ? faceOf(el) : null }; }
+    }
+    if (!here) {
       // nowhere to land: it stays where it was and is cut away with the page it belongs to
       document.documentElement.dataset.cutLone = c.slot;
       setClip('lone', c.box, cut.dir < 0, f);
     } else {
+      const { el, box: b, face: to } = here;
       // the Start button lands where it stands: the bar it becomes waits in the Start bar's slot, and settles after
-      if (c.slot === 'start') raise(el, c.box);
+      if (c.slot === 'start') raise(el, b.top - c.box.top);
       wear(el, sharedName(c.slot));
       matched = c.slot;
-      // where it starts, measured from where it lands (transform only)
-      const b = el.getBoundingClientRect();
-      const to = c.face ? faceOf(el) : null;
-      let tx = c.box.left - b.left, ty = c.box.top - b.top, sx = c.box.width / b.width, sy = c.box.height / b.height;
+      // where it starts, measured from where it lands (transform only). The browser stands the group on whole device
+      // pixels, so the start is measured from there: the face it leaves then starts on its own pixels, not a fraction off
+      const dpr = window.devicePixelRatio || 1;
+      const snap = (v: number) => Math.round(v * dpr) / dpr;
+      const gx = snap(b.left), gy = snap(b.top), ox = Math.floor(c.box.left * dpr + 0.001) / dpr, oy = snap(c.box.top);
+      let tx = ox - gx, ty = oy - gy, sx = c.box.width / b.width, sy = c.box.height / b.height;
       if (c.face && to && to.cap > 0) {
         // one baseline, one cap height: the group is scaled so the two faces' capitals match, and the face it leaves
         // is drawn at its own size inside it (its box divided by that scale), its baseline on the other's
@@ -239,7 +293,10 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, n
         setVar('--cut-old-w', px(c.box.width / k));
         setVar('--cut-old-h', px(c.box.height / k));
         setVar('--cut-old-top', px(to.base - c.face.base / k));
-        ty = c.box.top - b.top - k * to.base + c.face.base; sx = sy = k;
+        // the face it leaves starts as it was seen in its row (pressed, it is one level darker), so the first frame is
+        // the row exactly
+        if (c.alpha < 0.999) setVar('--cut-old-a', c.alpha.toFixed(3));
+        ty = oy - gy - k * to.base + c.face.base; sx = sy = k;
         document.documentElement.dataset.cutText = '';
       }
       setVar('--cut-carry', `translate(${px(tx)}, ${px(ty)}) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`);
@@ -248,7 +305,8 @@ function land(cut: Cut, nav: CutNav, c: Carry | null, f: Frame, page: DOMRect, n
         setVar('--cut-tx', px(tx)); setVar('--cut-ty', px(ty)); setVar('--cut-sx', sx.toFixed(4)); setVar('--cut-sy', sy.toFixed(4));
         document.documentElement.dataset.cutCarry = '';
       }
-      // both pages open a soft hole under it as it goes, so it never flies over figures or rows
+      // both pages open a soft hole under it as it goes, so it never flies over figures or rows: from the slot it leaves
+      // to the slot it lands in, on the title's own clock, each in its own picture's frame
       if (c.slot === 'title' && next) holes(c.box, b, page, next);
     }
   }
@@ -280,29 +338,75 @@ function holes(from: DOMRect, to: DOMRect, left: DOMRect, reached: DOMRect) {
  * The session's bar (the closest [data-cut-raise] around the Start button's counterpart, or the counterpart itself)
  * waits raised in the slot the Start button stands in, so the button never travels over the tab bar; once the cut
  * is over it settles down to its own slot on the weight curve (base). route.css draws both states.
+ *
+ * Until it has settled it is the Start button landing, not yet the session's bar: it takes no tap. Its controls are
+ * inert and say they are disabled, so a quick second tap on Start (in the gym, a habit) lands on the bar's own box and
+ * does nothing, instead of logging a set that was never lifted. It keeps its lit look: nothing about it is disabled
+ * but the tap. Both come off in the callback that takes `data-arrive` away. `dy`: how far below the Start button's
+ * slot its own slot is (worked out by whoever measured the two).
  */
-function raise(el: HTMLElement, from: DOMRect) {
+function raise(el: HTMLElement, dy: number) {
   const bar = el.closest<HTMLElement>('[data-cut-raise], .ses-bar') ?? el;
-  const dy = el.getBoundingClientRect().top - from.top;
   if (!(dy > 0.5)) return;
   bar.style.setProperty('--cut-raise', px(dy));
   bar.setAttribute('data-arrive', 'raised');
+  const open = shut(bar);
   afterCut(() => {
     if (!bar.isConnected) return;
     bar.setAttribute('data-arrive', 'settle');
-    window.setTimeout(() => { if (bar.getAttribute('data-arrive') === 'settle') { bar.removeAttribute('data-arrive'); bar.style.removeProperty('--cut-raise'); } }, ms.base + ms.instant);
+    window.setTimeout(() => {
+      if (bar.getAttribute('data-arrive') !== 'settle') return;
+      bar.removeAttribute('data-arrive');
+      bar.style.removeProperty('--cut-raise');
+      open();
+    }, ms.base + ms.instant);
   });
 }
+/** what each control shut by `shut` said about itself before (its aria-disabled), so it can be given back */
+const shutters = new WeakMap<HTMLElement, () => void>();
+/** The controls in `bar` take no tap (inert) and say so (aria-disabled), until the returned function is called. A bar
+ *  that is shut already stays shut under the one opener. */
+function shut(bar: HTMLElement): () => void {
+  const was = shutters.get(bar);
+  if (was) return was;
+  const ctrls = bar.matches(PRESSABLE) ? [bar] : [...bar.querySelectorAll<HTMLElement>(PRESSABLE)];
+  const before = ctrls.map((c) => [c, c.getAttribute('aria-disabled')] as const);
+  for (const c of ctrls) { c.inert = true; c.setAttribute('aria-disabled', 'true'); }
+  const open = () => {
+    if (shutters.get(bar) !== open) return;
+    shutters.delete(bar);
+    for (const [c, a] of before) {
+      c.inert = false;
+      // given back as it was, unless the page has said something else about it since
+      if (c.getAttribute('aria-disabled') === 'true') { if (a === null) c.removeAttribute('aria-disabled'); else c.setAttribute('aria-disabled', a); }
+    }
+  };
+  shutters.set(bar, open);
+  return open;
+}
+/** a control landing from a cut: the Start button becoming the session's bar (raise) */
+const LANDING_NOW = "[data-arrive='raised'], [data-arrive='settle']";
 
-/** Arrival animations finish on the spot: the page is complete behind the edge. Only the page reached is asked (the
- *  pages kept off stage hold animations of their own that are not this cut's business), and only once everything
- *  else in the cut's update has been done, so the one style pass it needs is the frame's own. */
+const isArrival = (a: Animation) => typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation && ARRIVALS.has(a.animationName);
+const done = (a: Animation) => { try { a.finish(); } catch { /* an endless one */ } };
+/** Arrival animations finish on the spot: the page is complete behind the edge. A page built off screen plays none
+ *  (route.css, [data-cut-arrived]), so its cut never sweeps it; this sweep is for a page mounted inside the cut's
+ *  update (the session, the summary, a page whose code was late), once everything else in it has been done, so the one
+ *  style pass it needs is the frame's own. */
 function settle(root: Element | null) {
   if (!root || typeof root.getAnimations !== 'function') return;
-  for (const a of root.getAnimations({ subtree: true })) {
-    if (typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation && ARRIVALS.has(a.animationName)) { try { a.finish(); } catch { /* an endless one */ } }
+  for (const a of root.getAnimations({ subtree: true })) if (isArrival(a)) done(a);
+}
+/** What decides where an element stands, finished: the arrivals and transitions (a row letting go of its press) on it
+ *  and on the elements around it, up to its page. */
+function finishOn(el: Element) {
+  if (typeof el.getAnimations !== 'function') return;
+  for (let n: Element | null = el; n && !n.hasAttribute('data-route-stage') && !n.hasAttribute('data-route-ahead'); n = n.parentElement) {
+    for (const a of n.getAnimations()) if (isArrival(a) || (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)) done(a);
   }
 }
+/** the pages prepared for a cut that stand (laid out where they will stand): Ready adds them */
+const standing = new WeakSet<Element>();
 
 // ---- what a running cut leaves on <html>, and takes away again ----
 // The geometry is read by the snapshots, which are pseudo-elements of <html>. It is not written to <html>'s own
@@ -352,9 +456,17 @@ function overlay() {
 const NOT_DRAWN = new Set(['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'TEMPLATE', 'META'])
 
 // ---- geometry. The edge is the line through (X, 0) and (X - D, H): it leans CUT_ANGLE off vertical, top to the
-// right, and X runs from the left of the wipe to its right plus the lean, so it enters and leaves by a corner. ----
+// right. The whole edge is on screen from the first frame: a forward cut starts with its foot on the column's left side
+// (X = x0 + D: a wedge of the new page, D wide at the top, is already showing) and ends with its foot on the right side;
+// a back cut starts with its head on the right side and ends with it on the left. So the first frame of every cut shows
+// the edge and the wedge behind it, and the edge travels the column's width. ----
 const TAN = Math.tan((CUT_ANGLE * Math.PI) / 180);
 const lean = () => innerHeight * TAN;
+/** where X starts and ends for a cut across the column `box` (the page's own: the whole screen on a phone) */
+function sweep(cut: Cut, box: DOMRect): [number, number] {
+  const x0 = Math.max(0, box.left), w = Math.min(innerWidth, box.right) - x0, D = lean();
+  return cut.dir > 0 ? [x0 + D, x0 + w + D] : [x0 + w, x0];
+}
 type Frame = { M: number; BIG: number; TALL: number };
 /** A clipper hangs from a pivot M above the screen and is big enough to cover it at any point of the sweep. */
 const frame = (): Frame => ({ M: innerWidth + innerHeight, BIG: 2 * (innerWidth + innerHeight), TALL: 3 * innerHeight + 2 * innerWidth });
@@ -410,8 +522,8 @@ function stillOf(page: HTMLElement | null): HTMLElement | null {
 function ghostCut(cut: Cut, commit: () => void, page: HTMLElement) {
   const which = page.hasAttribute('data-shell') ? shell : stage;
   const box = page.getBoundingClientRect();
-  const x0 = Math.max(0, box.left), w = Math.min(innerWidth, box.right) - x0, D = lean();
-  const [from, to] = cut.dir > 0 ? [x0, x0 + w + D] : [x0 + w + D, x0];
+  const [from, to] = sweep(cut, box);
+  const D = lean();
   // the still: a copy of the page where it stands, out of reach of React, the store and the scroll
   const ghost = document.createElement('div');
   ghost.className = 'cut-ghost';
@@ -458,8 +570,12 @@ function ghostCut(cut: Cut, commit: () => void, page: HTMLElement) {
 const TAP_SLOP = 10;
 let tapOn: { el: HTMLElement; x: number; y: number; id: number } | null = null;
 let tapsReady = false;
+const within = (r: DOMRect, x: number, y: number) => r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 /** The control under (x, y) on the live page: the tab bar and the rail first, then the page being revealed. */
 function controlAt(x: number, y: number): HTMLElement | null {
+  // a control still landing from the cut (the Start button becoming the session's bar) takes no tap, and neither does
+  // anything it stands over: the tap goes nowhere
+  for (const el of document.querySelectorAll<HTMLElement>(LANDING_NOW)) if (within(el.getBoundingClientRect(), x, y)) return null;
   // the tab bar and the rail first, then the page being revealed; pages kept off stage are never searched (measuring
   // them would force the layout the browser skips for them)
   const roots = [...document.querySelectorAll<HTMLElement>('[data-cut-hold]'), stage()];
@@ -468,7 +584,7 @@ function controlAt(x: number, y: number): HTMLElement | null {
     let best: HTMLElement | null = null, area = Infinity;
     for (const el of root.querySelectorAll<HTMLElement>(PRESSABLE)) {
       const r = el.getBoundingClientRect();
-      if (!(r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) continue;
+      if (!within(r, x, y) || el.closest(`[inert], ${LANDING_NOW}`)) continue;
       // the innermost wins (a button inside a row)
       if (r.width * r.height <= area) { best = el; area = r.width * r.height; }
     }
@@ -476,10 +592,26 @@ function controlAt(x: number, y: number): HTMLElement | null {
   }
   return null;
 }
+
+// ---- a finger already down when the page changes under it. A press that began on the page being left (Hold to
+// finish, which finishes with the finger still down; a Start held) must not end on the page reached: its pointerup and
+// the click after it would land on whatever stands there (Done, in the slot Hold to finish was in). Every pointer down
+// when a cut starts is noted; its pointerup and the click that follows are swallowed once, wherever they land, so the
+// page reached takes taps only from a fresh pointerdown. ----
+const downs = new Set<number>();
+const swallowed = new Set<number>();
+/** until when (performance.now) the click that follows a swallowed pointerup is swallowed too */
+let eatClick = 0;
+function holdPointers() { for (const id of downs) swallowed.add(id); }
+
 function installTaps() {
   if (tapsReady || typeof window === 'undefined') return;
   tapsReady = true;
   window.addEventListener('pointerdown', (e) => {
+    downs.add(e.pointerId);
+    swallowed.delete(e.pointerId);
+    // a fresh press: whatever click comes now is its own
+    eatClick = 0;
     if (!live || e.target !== document.documentElement || e.button > 0) return;
     const el = controlAt(e.clientX, e.clientY);
     if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
@@ -492,13 +624,34 @@ function installTaps() {
     } catch { el.setAttribute('data-pressed', ''); }
   }, { capture: true, passive: true });
   window.addEventListener('pointerup', (e) => {
+    downs.delete(e.pointerId);
+    if (swallowed.delete(e.pointerId)) {
+      // it began on a page that is gone: it reaches nothing on this one (the listeners on window still hear it, so the
+      // press it began is let go), and neither does its click
+      e.stopPropagation();
+      eatClick = nowMs() + 1000;
+      if (tapOn?.id === e.pointerId) tapOn = null;
+      return;
+    }
     const t = tapOn;
     tapOn = null;
     if (!t || e.pointerId !== t.id) return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) <= TAP_SLOP && t.el.isConnected) t.el.click();
-  }, { capture: true, passive: true });
-  window.addEventListener('pointercancel', () => { tapOn = null; }, { capture: true, passive: true });
+  }, { capture: true });
+  window.addEventListener('pointercancel', (e) => { downs.delete(e.pointerId); swallowed.delete(e.pointerId); if (tapOn?.id === e.pointerId) tapOn = null; }, { capture: true, passive: true });
+  // a click from a finger or a mouse (detail > 0; never a key, never a click() this file makes) after a swallowed
+  // pointerup. Registered before any other click listener in the app (this module loads first), so nothing hears it.
+  window.addEventListener('click', (e) => {
+    if (!eatClick) return;
+    const fresh = nowMs() > eatClick;
+    if (fresh || e.detail === 0) { if (fresh) eatClick = 0; return; }
+    eatClick = 0;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, { capture: true });
 }
+// from the start, so a finger already down before the first move is known
+installTaps();
 
 /**
  * Run one route change. `commit` swaps the page (synchronously) and sets the scroll; it is called once for the
@@ -508,6 +661,8 @@ function installTaps() {
 export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
   installTaps();
   const id = ++seq;
+  // a finger already down began on the page being left: it reaches nothing on the page reached
+  holdPointers();
   if (live) { try { live.skipTransition(); } catch { /* already over */ } live = null; }
   clear();
   // the Cold Open covers the app: whatever changes under it changes unseen
@@ -540,9 +695,10 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
   const root = document.documentElement;
   const f = frame();
   const box = page.getBoundingClientRect();
-  // the wipe crosses the page's own column: the whole screen on a phone, the part beside the rail on a desktop
-  const x0 = Math.max(0, box.left), w = Math.min(innerWidth, box.right) - x0, D = lean();
-  const [from, to] = cut.dir > 0 ? [x0, x0 + w + D] : [x0 + w + D, x0];
+  // the wipe crosses the page's own column (the whole screen on a phone, the part beside the rail on a desktop), with
+  // the whole edge on screen from the first frame
+  const [from, to] = sweep(cut, box);
+  const D = lean();
   setVar('--cut-h', px(innerHeight));
   setVar('--cut-big', px(f.BIG));
   setVar('--cut-tall', px(f.TALL));
@@ -561,7 +717,14 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
   root.dataset.cutEdge = cut.blade ? 'blade' : 'bone';
   root.dataset.cutPage = page.hasAttribute('data-shell') ? 'shell' : 'stage';
   if (nav.bar) root.dataset.cutBar = '';
+  // The page reached, when it was prepared for this cut: laid out unseen in the page's own place, its arrivals done.
+  // Everything the cut needs from it is read now, before the cut, at the scroll the page left stands at; the update
+  // then only swaps the two and moves what it read by the scroll the new page opens at.
+  const ahead = document.querySelector<HTMLElement>('[data-route-ahead]');
+  const prepared = ahead && ahead.dataset.routePath === nav.to && standing.has(ahead) ? ahead : null;
+  const y0 = window.scrollY;
   const carried = lift(cut, nav);
+  const aimed = prepared ? aim(cut, nav, carried, y0 - (nav.y ?? 0)) : null;
 
   const update = () => {
     // a newer move has taken over: it commits (to the latest target), this one has nothing left to do
@@ -571,12 +734,24 @@ export function runCut(cut: Cut, commit: () => void, nav: CutNav) {
       commit();
       // the name passes from the page you left to the page you reached
       root.dataset.cutPhase = 'in';
-      const next = root.dataset.cutPage === 'shell' ? shell() : stage();
-      const nb = next?.getBoundingClientRect() ?? null;
-      if (nb) setClip('in', nb, cut.dir > 0, f);
       if (over?.isConnected) root.dataset.cutOver = 'held';
-      land(cut, nav, carried, f, box, nb);
-      settle(next);
+      if (prepared && prepared === stage()) {
+        // the page it was prepared for is the one now on stage. Its box is the page left's (one grid cell), moved by
+        // the scroll it opens at (a scroll to anywhere but the top has laid the page out to clamp it, so reading it
+        // costs nothing; the top needs no read)
+        const dy = y0 - (nav.y ? window.scrollY : 0);
+        const nb = moved(box, dy);
+        setClip('in', nb, cut.dir > 0, f);
+        land(cut, nav, carried, f, box, nb, aimed && aimed.el.isConnected ? { el: aimed.el, face: aimed.face, box: moved(aimed.box, dy) } : null);
+      } else {
+        // a page mounted in this update (the session, the summary, a page whose code was late): read it here, and
+        // finish its arrivals so it is whole behind the edge
+        const next = root.dataset.cutPage === 'shell' ? shell() : stage();
+        const nb = next?.getBoundingClientRect() ?? null;
+        if (nb) setClip('in', nb, cut.dir > 0, f);
+        land(cut, nav, carried, f, box, nb, null);
+        settle(next);
+      }
     } finally { committing = false; }
   };
   let vt: ViewTransition;
@@ -628,7 +803,7 @@ export const useOnStageNow = () => useContext(OnStageNow);
  * is never measured; when a move asks for it, it is made `ahead` (laid out again where it will stand, unseen) and the
  * cut only swaps it in.
  */
-export type StackPage = { id: string; node: ReactNode; role: 'stage' | 'ahead' | 'kept'; onReady?: () => void };
+export type StackPage = { id: string; /** the path it stands for */ path: string; node: ReactNode; role: 'stage' | 'ahead' | 'kept'; onReady?: () => void };
 
 const ROLE = {
   stage: { 'data-route-stage': '', className: 'relative' },
@@ -639,12 +814,14 @@ const ROLE = {
 /**
  * Tells whoever is waiting that the page above it is standing: in the document, styled and laid out where it will
  * stand. That is done in a task of its own right after the commit (a read of the layout does it), so the cut that
- * follows starts on a page whose own work is done and its first frames carry nothing but the swap. The task is posted
- * on a message channel, not a timer or a frame: a browser holds timers back for the first 100 ms of a touch (in case
- * it becomes a scroll), and may draw no frame then either, and that is exactly when a finger on a tab is preparing
- * the page. A page prepared ahead of its click has said so long before the finger lifts.
+ * follows starts on a page whose own work is done and its first frames carry nothing but the swap. (A page prepared for
+ * a cut plays no arrivals at all, route.css, [data-cut-arrived]: its title already stands in its own place when the cut
+ * reads where a traveller lands.) The task is posted on a message channel, not a timer or a frame: a browser holds
+ * timers back for the first 100 ms of a touch (in case it becomes a scroll), and may draw no frame then either, and
+ * that is exactly when a finger on a tab is preparing the page. A page prepared ahead of its click has said so long
+ * before the finger lifts.
  */
-function Ready({ then }: { then: () => void }) {
+function Ready({ page, then }: { page: { current: HTMLElement | null }; then: () => void }) {
   const cb = useRef(then);
   cb.current = then;
   useLayoutEffect(() => {
@@ -653,13 +830,20 @@ function Ready({ then }: { then: () => void }) {
     // two tasks: the first lays the page out, the second says so (and the cut that may follow starts in a task of its own)
     ch.port1.onmessage = () => {
       if (!live) return;
-      if (!laid) { laid = true; void document.body.offsetWidth; ch.port2.postMessage(null); return; }
+      const el = page.current;
+      if (!laid) {
+        laid = true;
+        void document.body.offsetWidth;
+        if (el) standing.add(el);
+        ch.port2.postMessage(null);
+        return;
+      }
       ch.port1.close();
       cb.current();
     };
     ch.port2.postMessage(null);
     return () => { live = false; ch.port1.close(); };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -679,6 +863,11 @@ export function RouteStack({ pages }: { pages: StackPage[] }) {
 
 function Page({ page: p }: { page: StackPage }) {
   const stage = p.role === 'stage';
+  const el = useRef<HTMLDivElement>(null);
+  // a page built off screen (for a cut, or ahead of its first visit) arrives by the cut: its own arrivals (a title
+  // rising, a plate setting down) never play, there or once it is on stage (route.css). Set from the first render, so
+  // marking it costs no style pass of its own.
+  const [prepared] = useState(p.role !== 'stage');
   // On stage at once; off stage once the cut that takes the page away is over. Whatever the page left has to say about
   // leaving (a figure's state, an arrival given up) is said on a still screen: nothing is rendered between the cut's
   // update and the picture the browser takes of the new page, which would hold that picture back by a frame.
@@ -687,15 +876,17 @@ function Page({ page: p }: { page: StackPage }) {
     if (stage === told) return;
     return afterCut(() => startTransition(() => setTold(stage)));
   }, [stage, told]);
+  // a page stands for one cut: made ahead again later, it says so again (Ready)
+  useLayoutEffect(() => { if (p.role !== 'ahead' && el.current) standing.delete(el.current); }, [p.role]);
   return (
-    <div {...ROLE[p.role]}>
+    <div ref={el} {...ROLE[p.role]} data-route-path={p.path} data-cut-arrived={prepared ? '' : undefined}>
       {/* every page has its slot from the start, so making a page the stage adds nothing to the document (an element
           added there would restyle the page inside the cut); only the stage's slot is ever named (route.css) */}
       <i data-cut-slot aria-hidden="true" />
       <OnStageNow.Provider value={stage}>
         <OnStage.Provider value={stage || told}>{p.node}</OnStage.Provider>
       </OnStageNow.Provider>
-      {p.role === 'ahead' && p.onReady ? <Ready then={p.onReady} /> : null}
+      {p.role === 'ahead' && p.onReady ? <Ready page={el} then={p.onReady} /> : null}
     </div>
   );
 }

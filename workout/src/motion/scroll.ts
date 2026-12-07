@@ -14,9 +14,10 @@
 // scroll listener, coalesced to one write per frame, sets on <html>:
 //   --scroll          0..1 over the first 96 px (the parallax)
 //   --scroll-y        the scroll in px, up to 320 (the bar)
-//   data-scrolled     "1" from 40 px, "2" from 72 px: when a bar with the stock handoff may be reached
-// and on each bar PageHeader measured (data-measured), data-shown from its own handoff (--bar-c), so its Back is
-// never an invisible target. The same stylesheet reads those instead.
+//   data-scrolled     "1" from 40 px, "2" from 72 px
+// and on each page bar, data-back from 24 px before its --bar-k (a bar with a Back: its Back is reachable as soon as
+// it starts to show, never an invisible target) and data-shown from its own handoff (--bar-c). The same stylesheet
+// reads those instead.
 import './scroll.css';
 
 /** px of scroll over which the parallax runs (and a one-line header without a Back row collapses) */
@@ -51,10 +52,13 @@ export function installScroll() {
     if (py !== lastY) { lastY = py; root.style.setProperty('--scroll-y', String(py)); }
     const m = y >= 72 ? '2' : y >= 40 ? '1' : '';
     if (m !== mark) { mark = m; if (m) root.dataset.scrolled = m; else delete root.dataset.scrolled; }
-    for (const bar of document.querySelectorAll<HTMLElement>('[data-page-bar][data-measured]')) {
-      const c = parseFloat(bar.style.getPropertyValue('--bar-c'));
-      const on = y > (Number.isFinite(c) ? c : bar.classList.contains('has-back') ? 72 : 40);
+    for (const bar of document.querySelectorAll<HTMLElement>('[data-page-bar]')) {
+      const back = bar.classList.contains('has-back');
+      const read = (k: string, d: number) => { const v = parseFloat(bar.style.getPropertyValue(k)); return Number.isFinite(v) ? v : d; };
+      const on = y > read('--bar-c', back ? 72 : 40);
       if (on !== ('shown' in bar.dataset)) { if (on) bar.dataset.shown = ''; else delete bar.dataset.shown; }
+      const reach = back && y > read('--bar-k', 46) - 24;
+      if (reach !== ('back' in bar.dataset)) { if (reach) bar.dataset.back = ''; else delete bar.dataset.back; }
     }
   };
   const run = write;

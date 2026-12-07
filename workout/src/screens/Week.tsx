@@ -178,7 +178,7 @@ export default function Week() {
 
           {/* the rail turns with the week (a swipe on it, or the pager); the chart's frame holds and only its bars move */}
           <WeekTurn key={week} from={from} onPrev={week > 1 ? () => goWeek(week - 1, true) : null} onNext={week < META.weeks ? () => goWeek(week + 1, true) : null}>
-            <ol ref={rail} className="wk-rail" aria-label={`Week ${week}, day by day`}>
+            <ol ref={rail} className={`wk-rail${days[days.length - 1]?.isToday ? ' is-lit-end' : ''}`} aria-label={`Week ${week}, day by day`}>
               {days.map((x) => {
                 const to = `/day/${x.d}`;
                 return (
