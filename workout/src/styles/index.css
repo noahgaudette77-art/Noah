@@ -264,8 +264,9 @@ body {
   .sk-pg-plot > .sk-frame-x { position: absolute; left: 0; bottom: 2px; }
   .sk-seg { margin-top: 12px; border-radius: 13px; }
   .sk-dock { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); padding-bottom: 36px; pointer-events: none; }
-  .sk-pg[data-dock='inline'] .sk-dock { position: static; padding: 24px 0 0; }
-  .sk-pg[data-dock='inline'] .sk-dock > div { max-width: none; margin: 0; padding: 0; }
+  .sk-pg[data-dock='inline'] .sk-dock, .sk-pg[data-dock='below'] .sk-dock { position: static; padding: 24px 0 0; }
+  .sk-pg[data-dock='below'] .sk-dock { padding-top: 48px; }
+  .sk-pg[data-dock='inline'] .sk-dock > div, .sk-pg[data-dock='below'] .sk-dock > div { max-width: none; margin: 0; padding: 0; }
   @media (min-width: 1024px) { .sk-dock { position: static; padding: 24px 0 0; } .sk-dock > div { max-width: 28rem; margin: 0; padding: 0; } }
   /* Week and History (week-history.css) */
   .sk-pager { display: flex; gap: 8px; }

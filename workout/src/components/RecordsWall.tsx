@@ -141,7 +141,7 @@ export function RecordsWall({ lifts, plan = NO_PLAN }: { lifts: Lift[]; plan?: r
         {shown.map((l, i) => (
           // the medal is the picture of the record; its words are the caption, read in order: what, which lift, the set, the day
           <li key={l.id} className="rw-cell">
-            <Medal kind={l.record!.words.medal} figure={l.record!.words.figure} size={SIZE} sweep={lit && i < BEAT_MAX} sweepDelay={i * BEAT_STEP * 1000} />
+            <Medal kind={l.record!.words.medal} figure={l.record!.words.figure} name={l.record!.words.name} size={SIZE} sweep={lit && i < BEAT_MAX} sweepDelay={i * BEAT_STEP * 1000} />
             <span className="rw-name"><span className="sr-only">{l.record!.words.label}: </span>{l.short}</span>
             <span className="rw-fig"><SetText weight={l.record!.set.weight} reps={l.record!.set.reps} /></span>
             <span className="rw-date t-data-s">{fmtShort(l.record!.date)}</span>

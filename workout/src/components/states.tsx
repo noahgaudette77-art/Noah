@@ -12,6 +12,7 @@ import { STAGGER_MAX } from '../motion/tokens';
 import type { IconName } from './Icon';
 import { PageHeader } from './Shell';
 import { Button, Empty } from './ui';
+import { firstScreen } from '../screens/progressFit';
 
 /**
  * A page failed inside the shell: what happened, Retry, Back to Today. Under a page's own header (`under`, the usual
@@ -135,16 +136,16 @@ export function PageSkeleton({ path }: { path: string }) {
 }
 
 /** Progress: the figure and its date, two figures in a ruled row, a two-line sentence, the chart's frame, the range
- *  control and the weigh-in slot (pinned above the tab bar, or under the chart while a session runs or before the
- *  first reading), as Body.tsx and progress.css lay them out. */
+ *  control and the weigh-in slot (pinned above the tab bar; under the chart while a session runs or before the first
+ *  reading; below the first screen on a short phone), as Body.tsx and progress.css lay them out. */
 function ProgressSkeleton() {
   const live = useStore((s) => !!s.active);
   const first = useStore((s) => [...s.body].filter((b) => b.weight != null).sort((a, b) => (a.date < b.date ? -1 : 1))[0]);
   const reading = !!first;
   const inline = live || !reading;
-  const plot = usePlotHeight(inline ? 190 : 200);
+  const { plot, below } = useFirstScreen(inline ? 'inline' : 'bar', reading);
   return (
-    <div className="sk-pg" data-dock={inline ? 'inline' : undefined}>
+    <div className="sk-pg" data-dock={below ? 'below' : inline ? 'inline' : undefined}>
       <PageHeader title="Progress" line={`Goal ${META.goal.weightLb} lb.`} />
       <div className="gutter mx-auto max-w-5xl">
         {reading ? (
@@ -174,23 +175,25 @@ function ProgressSkeleton() {
     </div>
   );
 }
-/** The plot fills what the first screen has left above the range control and the slot (Body.tsx, usePlotHeight). */
-function usePlotHeight(under: number) {
-  const [h, setH] = useState(264);
+/** The first screen as the page lays it out (progressFit.ts, the same rule Body.tsx reads): the chart fills what is
+ *  left above the range control and the slot, and on a short phone the slot goes below the first screen. */
+function useFirstScreen(dock: 'bar' | 'inline', mayGoBelow: boolean) {
+  const [fit, setFit] = useState({ plot: 264, below: false });
   useLayoutEffect(() => {
     const pick = () => {
       const el = document.querySelector('.sk-pg [data-plot]');
       if (!el) return;
-      if (window.innerWidth >= 1024) { setH(320); return; }
+      if (window.innerWidth >= 1024) { setFit({ plot: 320, below: false }); return; }
       const bar = document.querySelector('nav[data-cut-hold="tabbar"]')?.getBoundingClientRect();
       const floor = bar && bar.height > 0 ? bar.top : window.innerHeight;
-      setH(Math.round(Math.max(160, Math.min(360, floor - el.getBoundingClientRect().top - under))));
+      const next = firstScreen(floor - el.getBoundingClientRect().top, dock, mayGoBelow);
+      setFit((f) => (f.plot === next.plot && f.below === next.below ? f : next));
     };
     pick();
     window.addEventListener('resize', pick);
     return () => window.removeEventListener('resize', pick);
-  }, [under]);
-  return h;
+  }, [dock, mayGoBelow]);
+  return fit;
 }
 
 /** Week: the week's title, its pager and range, the report link when the page leads with one, the 148 px chart with
