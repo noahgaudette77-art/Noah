@@ -31,8 +31,8 @@ Locked palette (no other colours; alphas and mixes of these only):
 **Credentials present (names only):** `FAL_KEY`, `TRIPO_API_KEY`, `BLOCKADE_API_KEY`, `ELEVENLABS_API_KEY`,
 `MUSCLEWIKI_API_KEY`, `CLOUDFLARE_API_TOKEN`. Poly Haven needs none. All are used at build time only.
 
-**Connectors:** Adobe, Figma, Canva, ElevenLabs, Mobbin (needs a paid plan, so unused), Google Workspace, and
-others unrelated to this work. **Skills used:** frontend-design, design-critique, workflow authoring.
+**Connectors:** Adobe, Figma, Canva, ElevenLabs, Mobbin (not connected at Phase 0; once connected it supplied the 25
+references in `design-notes/taste-board.md`), Google Workspace, and others unrelated to this work. **Skills used:** frontend-design, design-critique, workflow authoring.
 
 **Already in the repo:** generator scripts in `tools/` for fal.ai, Tripo3D, Blockade, ElevenLabs and Poly Haven;
 19 MB of committed assets (room skyboxes, Poly Haven brick and concrete with normal maps, 4 glb props, 74 mp3
@@ -56,60 +56,60 @@ Sources: my own pass over every capture, an independent craft review (26 finding
 
 ### 5: the first thing anyone notices
 
-- [ ] **1. Wrong world.** Indigo and orange, a CSS gradient for a sky. None of the locked identity is on screen:
+- [x] **1. Wrong world.** Indigo and orange, a CSS gradient for a sky. None of the locked identity is on screen:
   no concrete, no brick, no lamp, no blood, no bone. Fix: locked tokens, three surface levels, one lamp-lit wall
   behind every screen.
-- [ ] **2. One typeface shouting.** Expanded Black sets the title, the tempo, the exercise, the set label and both
+- [x] **2. One typeface shouting.** Expanded Black sets the title, the tempo, the exercise, the set label and both
   numerals on one screen; at least nine display sizes are in use and 31 ad-hoc pixel sizes in source.
   Fix: three families with roles (display serif, grotesk, mono numerals) on one fluid scale.
-- [ ] **3. The session hides its inputs.** At 360 px the weight and reps start at 80% of the screen height and the
+- [x] **3. The session hides its inputs.** At 360 px the weight and reps start at 80% of the screen height and the
   plus and minus buttons are off screen. Progress is stated three ways in the header.
   Fix: compact header, load and reps directly above the Log bar. Logging logic is untouched.
-- [ ] **4. The tab bar slices content.** A translucent capsule with no scrim cuts a line of text in half on every
+- [x] **4. The tab bar slices content.** A translucent capsule with no scrim cuts a line of text in half on every
   tab; four of five tabs are unlabelled; its colour changes per tab.
   Fix: opaque bar with a fade above it, five labels, one fixed active state.
-- [ ] **5. A failed load is a blank screen.** There is no error boundary anywhere.
+- [x] **5. A failed load is a blank screen.** There is no error boundary anywhere.
   Fix: a designed failure panel inside the shell with Retry.
-- [ ] **6. Transitions are default.** Pages fade and slide; nothing is shared between screens; the intro is a CSS
+- [x] **6. Transitions are default.** Pages fade and slide; nothing is shared between screens; the intro is a CSS
   sun, not the Cold Open. Fix: blade-cut wipes on the View Transitions API, shared elements, the Cold Open back.
 
 ### 4: obvious within a few seconds
 
-- [ ] **7. Today's hero floats.** 100 px of empty gradient above the date; the one action sits in the top half;
+- [x] **7. Today's hero floats.** 100 px of empty gradient above the date; the one action sits in the top half;
   the week strip is seven 8 px bars at 1.1:1 contrast and reads as a loading skeleton.
-- [ ] **8. Moments don't land.** Logging a set draws a thin slanted line that reads as a rendering fault. The
+- [x] **8. Moments don't land.** Logging a set draws a thin slanted line that reads as a rendering fault. The
   record screen is a stock trophy icon. Rest loses its main button at 360 px. Workout complete buries Done at the
   bottom of a 1,240 px scroll.
-- [ ] **9. Seven primary buttons.** Different heights, radii and fills for the same job on seven screens.
-- [ ] **10. Six page headers.** No shared baseline, two pager styles, bare text for Back.
-- [ ] **11. Empty, first-run, loading and offline are undesigned.** A dash that looks like a redaction bar, a
+- [x] **9. Seven primary buttons.** Different heights, radii and fills for the same job on seven screens.
+- [x] **10. Six page headers.** No shared baseline, two pager styles, bare text for Back.
+- [x] **11. Empty, first-run, loading and offline are undesigned.** A dash that looks like a redaction bar, a
   skeleton at 4% white, an apology in body copy, a 20 px icon alone in a card.
-- [ ] **12. History truncates its own number** ("40....") and lists twelve sessions in one slab.
-- [ ] **13. Settings is a 3,700 px drawer** with two sound systems, a missing number, and Replay intro styled the
+- [x] **12. History truncates its own number** ("40....") and lists twelve sessions in one slab.
+- [x] **13. Settings is a 3,700 px drawer** with two sound systems, a missing number, and Replay intro styled the
   same as Start over. No Vibe, haptics or ambience controls even though the settings exist in storage.
-- [ ] **14. The exercise page repeats itself** (title twice, tempo twice) and has no media frame.
+- [x] **14. The exercise page repeats itself** (title twice, tempo twice) and has no media frame.
 
 ### 3: visible to anyone looking
 
-- [ ] **15. Stock icons** in four weights and thirteen sizes; one glyph for two different actions.
-- [ ] **16. The chart is static.** Labels sit on the stroke, ticks are irregular, nothing draws in, nothing scrubs.
-- [ ] **17. Five ring constructions** for rest, session, tempo, habits and the dial.
-- [ ] **18. One flat panel does every job;** ten corner radii; sibling cards padded 20 and 24.
-- [ ] **19. Controls are browser defaults:** native date field, a 14 px slider thumb, cloned toggles.
-- [ ] **20. Tap targets sit at the 44 px floor** even mid-set; exits live in the top corners.
-- [ ] **21. Numbers are written four ways** (35x10, 30 lb x 10, 40 x 10) and arrive without motion.
-- [ ] **22. Motion breaks its own rules.** Titles animate `font-stretch` and folds animate `height`, both of
+- [x] **15. Stock icons** in four weights and thirteen sizes; one glyph for two different actions.
+- [x] **16. The chart is static.** Labels sit on the stroke, ticks are irregular, nothing draws in, nothing scrubs.
+- [x] **17. Five ring constructions** for rest, session, tempo, habits and the dial.
+- [x] **18. One flat panel does every job;** ten corner radii; sibling cards padded 20 and 24.
+- [x] **19. Controls are browser defaults:** native date field, a 14 px slider thumb, cloned toggles.
+- [x] **20. Tap targets sit at the 44 px floor** even mid-set; exits live in the top corners.
+- [x] **21. Numbers are written four ways** (35x10, 30 lb x 10, 40 x 10) and arrive without motion.
+- [x] **22. Motion breaks its own rules.** Titles animate `font-stretch` and folds animate `height`, both of
   which force layout every frame. Haptics call `navigator.vibrate`, which does nothing on iPhone.
-- [ ] **23. No graphic system.** No medals, no empty-state art, no category glyphs, a plain share card, an app
+- [x] **23. No graphic system.** No medals, no empty-state art, no category glyphs, a plain share card, an app
   mark that could belong to any app.
 
 ### 2: craft
 
-- [ ] **24. Sound is two systems** with uneven loudness and no single mute.
-- [ ] **25. PWA launch is off-brand.** `theme-color` is `#070708`, the manifest says `#0D0B09`, the page is indigo.
+- [x] **24. Sound is two systems** with uneven loudness and no single mute.
+- [x] **25. PWA launch is off-brand.** `theme-color` is `#070708`, the manifest says `#0D0B09`, the page is indigo.
   The service worker precaches about 10 MB of art the app no longer shows.
-- [ ] **26. Screens restate facts** (224.6 lb three times on Progress; the walk four times on a rest day).
-- [ ] **27. Performance is 81,** below the 90 target.
+- [x] **26. Screens restate facts** (224.6 lb three times on Progress; the walk four times on a rest day).
+- [x] **27. Performance is 81,** below the 90 target.
 
 ## Worth keeping
 
