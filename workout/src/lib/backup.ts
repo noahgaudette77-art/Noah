@@ -120,7 +120,7 @@ export function snapshots(): Snapshot[] {
 }
 
 /** Nothing in it worth bringing back: no session, weigh-in, habit or session in progress. */
-const hollow = (s: AppState) => !s.sessions.length && !s.body.length && !s.active && !Object.keys(s.habits).length;
+const hollow = (s: AppState) => !s.sessions.length && !s.body.length && !s.active && !Object.keys(s.habits).length && !Object.keys(s.protein ?? {}).length;
 
 /**
  * Before a wipe. Keeps `state` (the log as it is now) on this phone, sends it to the cloud once, and holds automatic

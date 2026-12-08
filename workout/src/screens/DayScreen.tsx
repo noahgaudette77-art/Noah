@@ -1,5 +1,6 @@
 import { DayBar, DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
 import { HabitsRow } from '../components/Habits';
+import { ProteinRow } from '../components/Protein';
 import { Icon } from '../components/Icon';
 import { OfflineBanner } from '../components/states';
 import { dayForSession } from '../data/program';
@@ -50,6 +51,7 @@ export default function DayScreen({ date }: { date: string }) {
             <ExercisesRow plan={pd.plan} defaultOpen />
             {/* a past day (or today) opened from the week: its basics can still be checked off */}
             {pd.started && diffDays(date, today()) <= 0 && <HabitsRow date={date} today={today()} />}
+            {pd.started && diffDays(date, today()) <= 0 && <ProteinRow date={date} today={today()} />}
           </Plate>
           <DayNotes plan={pd.plan} date={date} />
         </div>

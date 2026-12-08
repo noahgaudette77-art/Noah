@@ -4,7 +4,8 @@
 //   the report     in the first three days of a program week, the week before's report leads the page as one 64 px
 //                  row (WeekReportLink), whichever week is being read; later in the week it sits under the rail, as
 //                  does the report of any week that has ended. It opens the report in a sheet.
-//   the bars       the week read without an axis: minutes a day, each value printed above its bar, zero days
+//   the bars       the week read without an axis: sets a day (sets logged as done; a day to come shows its plan's
+//                  sets — the owner asked for this over minutes, which were not accurate when logging after), each value printed above its bar, zero days
 //                  printed too, today in a band of lamp light. A day done is concrete; a day still to come is the
 //                  plan, in bone at 42% (3.5:1 on the wall); today's bar is amber, live (DESIGN.md rule 1). A soot
 //                  scrim under the chart quiets the brick. The frame holds still when the week turns: only the bars
@@ -23,7 +24,7 @@ import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from '
 import { type Bar, Bars } from '../charts/Bars';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/Shell';
-import { WeekReportLink, minutesOf } from '../components/WeekReport';
+import { WeekReportLink } from '../components/WeekReport';
 import { CARDIO, META } from '../data/program';
 import type { DayPlan, SessionLog } from '../data/types';
 import { fmtVolume } from '../lib/format';
@@ -31,7 +32,7 @@ import { navigate } from '../lib/router';
 import { sound } from '../lib/sound';
 import { today } from '../lib/today';
 import { addDays, diffDays, fmtShort, fmtWeekday } from '../logic/dates';
-import { estimateDay } from '../logic/estimate';
+import { setsDone } from '../logic/session';
 import { WEEK_SESSIONS, hasWork, planFor } from '../logic/motivation';
 import { volume } from '../logic/progression';
 import { programDay, weekDates } from '../logic/schedule';
@@ -56,8 +57,8 @@ interface Day {
   /** a rest day, or a day that passed with nothing logged */
   quiet: boolean;
   line: string;
-  /** minutes: what was logged, or what the plan holds for a day still to come */
-  minutes: number;
+  /** sets: what was logged as done, or what the plan holds for a day still to come */
+  sets: number;
   planned: boolean;
 }
 
@@ -95,14 +96,14 @@ export default function Week() {
       d, plan, logged, isToday: d === t,
       quiet: !logged && (missed || plan.kind === 'rest'),
       line: logged ? doneLine(all) : missed ? (plan.kind === 'rest' ? 'Rested' : 'Nothing logged') : plan.subtitle,
-      minutes: logged ? all.reduce((a, s) => a + minutesOf(s), 0) : missed ? 0 : estimateDay(plan).totalMin,
+      sets: logged ? all.reduce((a, s) => a + setsDone(s), 0) : missed ? 0 : plan.slots.reduce((n, sl) => n + sl.sets, 0),
       planned: !logged && !missed,
     };
   }), [dates, sessions, t, start]);
 
-  const trained = days.reduce((a, x) => a + (x.logged ? x.minutes : 0), 0);
-  const plannedMin = days.reduce((a, x) => a + (x.planned ? x.minutes : 0), 0);
-  const bars: Bar[] = days.map((x) => ({ label: fmtWeekday(x.d), value: x.minutes, name: `${fmtWeekday(x.d)}, ${fmtShort(x.d)}` }));
+  const doneSets = days.reduce((a, x) => a + (x.logged ? x.sets : 0), 0);
+  const planSets = days.reduce((a, x) => a + (x.planned ? x.sets : 0), 0);
+  const bars: Bar[] = days.map((x) => ({ label: fmtWeekday(x.d), value: x.sets, name: `${fmtWeekday(x.d)}, ${fmtShort(x.d)}` }));
   const todayAt = days.findIndex((x) => x.isToday);
   // a day still to come is the plan: a bone bar at the alpha that holds 3:1 on the wall, its figure a step down. Today
   // is live: its bar is amber over the band of lamp light, done or not. (week-history.css reads --b and --v.)
@@ -164,15 +165,15 @@ export default function Week() {
         <div className="wk-main">
           {lead && leads && <div className="wk-lead gutter"><WeekReportLink date={lead} /></div>}
 
-          <section className="wk-chart gutter" aria-label={`Minutes a day, week ${week}`}>
+          <section className="wk-chart gutter" aria-label={`Sets a day, week ${week}`}>
             <div className="wh-head">
-              <h2 className="t-label">Minutes a day</h2>
+              <h2 className="t-label">Sets a day</h2>
               <p className="t-data">
-                {trained > 0 ? <><b>{trained}</b> min trained</> : plannedMin > 0 ? <><b>{plannedMin}</b> min planned</> : 'Nothing logged'}
+                {doneSets > 0 ? <><b>{doneSets}</b> sets done{planSets > 0 ? <>, {planSets} to go</> : null}</> : planSets > 0 ? <><b>{planSets}</b> sets planned</> : 'Nothing logged'}
               </p>
             </div>
             <div style={tints}>
-              <Bars id="week-minutes" label={`Minutes a day, week ${week}`} bars={bars} today={todayAt >= 0 ? todayAt : undefined} height={148} unit="min" />
+              <Bars id="week-sets" label={`Sets a day, week ${week}`} bars={bars} today={todayAt >= 0 ? todayAt : undefined} height={148} unit="sets" />
             </div>
           </section>
 

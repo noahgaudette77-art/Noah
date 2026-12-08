@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { Wordmark } from '../components/Brand';
 import { DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
 import { HabitsRow } from '../components/Habits';
+import { ProteinRow } from '../components/Protein';
 import { TodayRings } from '../components/TodayRings';
 import { Icon } from '../components/Icon';
 import { FirstWeek, Momentum } from '../components/Motivation';
@@ -309,6 +310,7 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
             <Plate label="The session and the day’s habits">
               <ExercisesRow plan={plan} />
               <HabitsRow date={date} today={real} />
+              <ProteinRow date={date} today={real} />
             </Plate>
             <DayNotes plan={plan} date={sessionDate} now={real} />
           </Below>
