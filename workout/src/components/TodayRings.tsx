@@ -33,31 +33,27 @@ export function TodayRings({ plan, date, live }: { plan: DayPlan; date: string; 
   const [drawn, setDrawn] = useState(() => !cutting() && on);
   useEffect(() => { if (drawn || !on) return; return afterCut(() => requestAnimationFrame(() => setDrawn(true))); }, [drawn, on]);
 
-  const size = 116, stroke = 12, gap = 3;
+  // WHOOP's home dials: one thick arc per thing, its figure in the middle, its name in capitals underneath
+  const size = 96, stroke = 9, rad = size / 2 - stroke / 2 - 1, c = 2 * Math.PI * rad;
   return (
-    <section className="tr card" aria-label={rows.map((r) => `${r.label} ${r.done} of ${r.total}`).join(', ')}>
-      <svg className="tr-rings" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        {rows.map((r, i) => {
-          const rad = size / 2 - stroke / 2 - i * (stroke + gap);
-          const c = 2 * Math.PI * rad;
-          const v = r.total > 0 ? Math.min(1, r.done / r.total) : 0;
-          return (
-            <g key={r.key} transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-              <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={r.colour} strokeOpacity={0.16} strokeWidth={stroke} />
-              <circle className="tr-arc" cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={r.colour} strokeWidth={stroke} strokeLinecap="round"
-                strokeDasharray={c} strokeDashoffset={drawn ? c * (1 - v) : c} style={{ opacity: v > 0 ? 1 : 0, transitionDelay: drawn ? `${i * 90}ms` : '0ms' }} />
-            </g>
-          );
-        })}
-      </svg>
-      <dl className="tr-legend">
-        {rows.map((r) => (
-          <div key={r.key} className="tr-row">
-            <dt><i style={{ background: r.colour }} />{r.label}</dt>
-            <dd><b key={r.done} className="tr-fig">{r.done}</b><span>/{r.total}{r.unit ? ` ${r.unit}` : ''}</span></dd>
+    <section className="tr" aria-label={rows.map((r) => `${r.label} ${r.done} of ${r.total}`).join(', ')}>
+      {rows.map((r, i) => {
+        const v = r.total > 0 ? Math.min(1, r.done / r.total) : 0;
+        return (
+          <div key={r.key} className="tr-dial" aria-hidden="true">
+            <div className="tr-dial-face">
+              <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+                <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke="rgb(238 233 222 / 0.1)" strokeWidth={stroke} />
+                <circle className="tr-arc" cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={r.colour} strokeWidth={stroke} strokeLinecap="round"
+                  strokeDasharray={c} strokeDashoffset={drawn ? c * (1 - v) : c} transform={`rotate(-90 ${size / 2} ${size / 2})`}
+                  style={{ opacity: v > 0 ? 1 : 0, transitionDelay: drawn ? `${i * 120}ms` : '0ms' }} />
+              </svg>
+              <span className="tr-dial-in"><b key={r.done} className="tr-fig">{r.done}</b><small>/{r.total}</small></span>
+            </div>
+            <span className="tr-dial-label">{r.label}{r.unit ? ` · ${r.unit}` : ''}</span>
           </div>
-        ))}
-      </dl>
+        );
+      })}
     </section>
   );
 }

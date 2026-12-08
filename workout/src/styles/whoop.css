@@ -1,0 +1,41 @@
+/* =====================================================================================================
+   WHOOP-STYLE LAYER (Dec 2026, the owner's ask): WHOOP's visual and motion language on the Iron Room.
+   What is borrowed: how things are set and how they move — small bold tracked capitals for labels and section titles,
+   charcoal cards with a title and a chevron, outlined capsule buttons in capitals, a floating tab bar, thick dials that
+   sweep in, colour only on data and only with a meaning. What is not: WHOOP's colours (amber stands where WHOOP
+   uses its green, bone for its blue-grey, the cut red for its red), its logo, icons or words.
+   Layered after the app's own rules; appearance only.
+   ===================================================================================================== */
+
+/* labels: small, bold, tracked capitals */
+.t-label, .label { text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700; font-size: 11.5px; }
+/* a section's title: the same voice, a touch larger, bone */
+h2.t-heading { text-transform: uppercase; letter-spacing: 0.08em; font-size: 13.5px; font-weight: 800; color: var(--bone-2); }
+
+/* cards: charcoal, lit faintly from the top, a hairline edge */
+.plate, .control { background: linear-gradient(180deg, #27221D 0%, #1C1915 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(255 255 255 / 0.04); }
+
+/* the primary button: an outlined capsule in amber capitals (WHOOP's "NEXT" / "END SET"), a soft fill when pressed */
+.lamp { background: rgb(255 154 46 / 0.06); color: var(--amber); border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--amber), 0 0 24px -8px rgb(255 154 46 / 0.55);
+  text-transform: uppercase; letter-spacing: 0.1em; font-weight: 800; font-size: 15px; }
+.lamp :is(svg, .icon) { color: var(--amber); }
+.lamp-breathe::after { display: none; }
+html[data-press-ready] .lamp[data-pressed], :where(html:not([data-press-ready])) .lamp:active:not(:disabled) {
+  background: rgb(255 154 46 / 0.2); box-shadow: inset 0 0 0 2px var(--amber-core), 0 0 30px -6px rgb(255 154 46 / 0.7); }
+/* secondary buttons: a quieter capsule */
+.btn-secondary { border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; font-size: 14px; }
+
+/* the tab bar floats: a rounded capsule above the screen's foot, the page passing under it */
+@media (max-width: 1023px) {
+  nav[data-cut-hold='tabbar'] { padding: 0 12px calc(var(--safe-b) + 8px); }
+  .tabbar { height: var(--tabbar-h) !important; padding-bottom: 0 !important; border-radius: 26px;
+    background: rgb(30 27 23 / 0.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 12px 32px -10px rgb(0 0 0 / 0.8); }
+  .tab-lamp { top: auto; bottom: 6px; }
+  .tab-lamp::before { left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 8px var(--amber); }
+  .tabbar-fade { bottom: 0; height: calc(100% + 28px); }
+}
+
+/* the set being lifted: outlined in amber, its number amber (WHOOP's active set row) */
+.ses-chip.is-current { box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber); }
