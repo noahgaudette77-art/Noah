@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { Wordmark } from '../components/Brand';
 import { DayHero, DayLine, DayNotes, ExercisesRow, Plate, StartBar, useStartSlot } from '../components/DayView';
 import { HabitsRow } from '../components/Habits';
+import { TodayRings } from '../components/TodayRings';
 import { Icon } from '../components/Icon';
 import { FirstWeek, Momentum } from '../components/Motivation';
 import { OfflineBanner } from '../components/states';
@@ -292,6 +293,7 @@ function DayPage({ date, real, onBack, onNext, onToday }: { date: string; real: 
           </header>
           {/* 48 under the hero block (optically: from the swap's words when it is there), then the wall, then the plate */}
           <div className="td-low gutter" data-after={mine ? 'line' : 'swap'}>
+            {fd.started && <TodayRings plan={plan} date={sessionDate} live={mine} />}
             {fd.started ? <Momentum date={date} /> : <FirstWeek date={date} days={fd.daysUntilStart} />}
           </div>
         </div>

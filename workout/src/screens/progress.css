@@ -244,3 +244,8 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 @media (prefers-reduced-motion: reduce) {
   .pg-seg-thumb, .pg-seg-ink, .pg-plot .chart-tag { transition: none; }
 }
+
+/* sports-app pass: the two figures under the weight as tiles, label over a heavy figure */
+.pg-stats { gap: 8px; padding-top: 0; box-shadow: none; }
+.pg-stat, .pg-stat + .pg-stat { padding: 12px 14px 14px; border-radius: 18px; background: rgb(26 23 20 / 0.88); box-shadow: none; }
+.pg-stat-fig { margin-top: 6px; }

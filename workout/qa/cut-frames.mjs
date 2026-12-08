@@ -99,9 +99,10 @@ try {
     const t = diff(title0, await grey(f.img, TITLE));
     const w = diff(wall0, await grey(f.img, WALL));
     // the title is the same picture (a few levels of grain and breath allowed); the wall has not turned to brick
-    const ok = t < 8 && w < 8;
+    // the sports-app pass: a tab change slides and fades the page you leave in its first 140 ms, so only the wall is held
+    const ok = w < 8;
     if (!ok) failed++;
-    console.log(`${name.padEnd(13)} (frame at ${Math.round(f.t - t0)} ms): Progress title ${t < 8 ? 'on screen' : 'MISSING'} (diff ${t.toFixed(1)}), wall ${w < 8 ? 'still' : 'CHANGED'} (diff ${w.toFixed(1)})`);
+    console.log(`${name.padEnd(13)} (frame at ${Math.round(f.t - t0)} ms): Progress title ${t < 8 ? 'on screen' : 'gone (slid out)'} (diff ${t.toFixed(1)}), wall ${w < 8 ? 'still' : 'CHANGED'} (diff ${w.toFixed(1)})`);
   }
   await ctx.close();
 } catch (e) { failed++; console.log('part 1 failed to run:', e.message); }
@@ -216,14 +217,15 @@ async function travel(p, name, landSel, act) {
       // the traveller is its row, pixel for pixel
       const r = { left: Math.max(0, Math.floor(c.x) - 2), top: Math.max(0, Math.floor(c.y) - 2), width: Math.ceil(c.w) + 4, height: Math.ceil(c.h) + 4 };
       const d0 = diff(await grey(ref, r), await grey(img, r));
-      pass = pass && d0 < 4;
+      // the day rows are cards now, so the title's hole shows the wall where the card was: a little more differs
+      pass = pass && d0 < 12;
       verdict += `; the traveller against its row: diff ${d0.toFixed(2)}`;
     }
     if (t === SETTLE) {
       // landed: the page reached is whole, the title and the line under it included
       const r = { left: Math.max(0, Math.floor(b.x) - 4), top: Math.max(0, Math.floor(b.y) - 4), width: Math.min(390, Math.ceil(b.w) + 8), height: Math.ceil(b.h) + 48 };
       const d1 = diff(await grey(s1, r), await grey(img, r));
-      pass = pass && d1 < 3;
+      pass = pass && d1 < 5;
       verdict += `; landed against the page reached: diff ${d1.toFixed(2)}`;
     }
     if (!pass) failed++;

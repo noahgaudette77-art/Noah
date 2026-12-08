@@ -96,3 +96,7 @@
 @media (prefers-reduced-motion: reduce) {
   .chart *, .bars *, .spark * { animation: none !important; transition: none !important; }
 }
+
+/* sports-app pass: the data line is the lamp's amber, a touch heavier; the plan and guides stay quiet */
+.chart-line { stroke: var(--amber); stroke-width: 2.5; stroke-linecap: round; }
+.chart-now { fill: var(--amber-core); }

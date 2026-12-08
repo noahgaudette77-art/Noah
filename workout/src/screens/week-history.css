@@ -359,3 +359,32 @@
   .hx-time [data-reveal][data-wait] { opacity: 1; }
   .hx-chev { transition: none; }
 }
+
+/* =====================================================================================================
+   SPORTS-APP PASS (Whoop / Strava / Apple Fitness): days and totals as solid cards, figures heavy.
+   Layered over the rules above; nothing here changes what a row does.
+   ===================================================================================================== */
+/* Week: each day its own card, 8 px apart; today is the lit one */
+.wk-rail { display: grid; gap: 8px; }
+.wk-rail::after, .wk-day::before { display: none; }
+.wk-day { margin: 0 var(--gr) 0 var(--gl); border-radius: 18px; background: rgb(26 23 20 / 0.88); overflow: hidden; transition: background-color 200ms ease-out; }
+/* pressed: the card lightens (no scale: a day's name travels from here, so its box must hold still) */
+.wk-day:active { background: rgb(48 43 38 / 0.92); transition-duration: 40ms; }
+.wk-day[data-today]::after { border-radius: 18px; background: rgb(255 154 46 / 0.12); box-shadow: inset 0 0 0 1px rgb(255 154 46 / 0.4); }
+.wk-row { padding: 12px 16px; min-height: 68px; }
+.wk-row > .wk-date { align-items: center; text-align: center; gap: 2px; }
+.wk-date > :last-child { font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1; letter-spacing: -0.03em; color: var(--bone); }
+.wk-day[data-quiet] { background: rgb(26 23 20 / 0.6); }
+
+/* History: the four totals as tiles, two by two, label over a heavy figure */
+.hx-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hx-sum-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; height: auto; padding: 12px 14px 14px;
+  border-radius: 18px; background: rgb(26 23 20 / 0.88); }
+.hx-sum-row > dd > .t-display-3 { font-size: 28px; line-height: 1; }
+/* each session is its own activity card, as a feed: the rail and its nodes step aside, the cards align with the page */
+.hx-time::before, .hx-time .hx-node { display: none; }
+.hx-week-head, .hx-end, .hx-more { padding-left: var(--gl); }
+.hx-item { margin: 8px var(--gr) 0 var(--gl); border-radius: 18px; background: rgb(26 23 20 / 0.88); overflow: hidden; }
+.hx-item > .hx-row { padding: 14px 16px; transition: background-color 200ms ease-out; }
+.hx-item > .hx-row:active { background: rgb(48 43 38 / 0.6); transition-duration: 40ms; }
+.hx-name { font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }

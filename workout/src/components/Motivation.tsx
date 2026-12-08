@@ -159,8 +159,7 @@ export function Momentum({ date }: { date: string }) {
   const run = st.current > 1 ? `days in a row${best}.` : st.current === 1 ? 'One day down.' : st.longest > 0 ? 'Today starts a new streak.' : 'Today starts the streak.';
   return (
     <section aria-label={`${st.current > 1 ? `${st.current} ` : ''}${run} ${week}`}>
-      <WeekCells date={date} id="today" />
-      {/* the figure rolls in once; when the screen is revisited it is simply there */}
+      {/* the week's cells now live on the Week tab; Today's rings (TodayRings.tsx) carry the day. The figure rolls in once. */}
       <p className="td-say t-label" aria-hidden="true">
         <span>{st.current > 1 && <><Odometer value={st.current} id="today-streak" animateOnMount speed="arrive" />{' '}</>}{run}</span> <span>{week}</span>
       </p>

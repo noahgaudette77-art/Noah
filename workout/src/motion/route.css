@@ -235,3 +235,16 @@ html[data-cut-lone='media']::view-transition-old(shared-media) {
   html[data-cut]::view-transition-image-pair(cut-in) { overflow: visible; }
   [data-arrive='raised'], [data-arrive='settle'] { translate: none; transition: none; }
 }
+
+/* ---------- sports-app pass: between tabs, a slide in the direction you move ----------
+   The blade stays for a push, a pop, the session and the summary. Between tabs the old page steps 24 px back the
+   way you came and fades; the new one comes 32 px from the side you're heading to. No edge, no clip. */
+html[data-cut='tab'] { --tab-dir: 1; }
+html[data-cut='tab'][data-cut-dir='back'] { --tab-dir: -1; }
+html[data-cut='tab']::view-transition-image-pair(cut-out),
+html[data-cut='tab']::view-transition-image-pair(cut-in) { inset: 0; left: 0; top: 0; width: auto; height: auto; overflow: visible; transform: none; animation: none; }
+html[data-cut='tab']::view-transition-old(cut-out) { left: 0; top: 0; width: 100%; transform: none; animation: tab-out 140ms cubic-bezier(.4, 0, 1, 1) both; }
+html[data-cut='tab']::view-transition-new(cut-in) { left: 0; top: 0; width: 100%; transform: none; animation: tab-in 320ms cubic-bezier(.22, 1, .36, 1) 70ms both; }
+html[data-cut='tab']::view-transition-image-pair(cut-edge) { display: none; }
+@keyframes tab-out { to { transform: translateX(calc(var(--tab-dir) * -24px)); opacity: 0; } }
+@keyframes tab-in { from { transform: translateX(calc(var(--tab-dir) * 32px)); opacity: 0; } }
