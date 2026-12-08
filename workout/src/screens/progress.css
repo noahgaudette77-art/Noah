@@ -249,3 +249,40 @@ html[data-press-ready] .pg-seg .seg-item[aria-checked='true'][data-pressed] { ba
 .pg-stats { gap: 8px; padding-top: 0; box-shadow: none; }
 .pg-stat, .pg-stat + .pg-stat { padding: 12px 14px 14px; border-radius: 18px; background: rgb(26 23 20 / 0.88); box-shadow: none; }
 .pg-stat-fig { margin-top: 6px; }
+
+/* ---------- WHOOP-style hero: the weight in the living orb, what changed on either side ---------- */
+.pg-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; margin-top: 4px; }
+.pg-hero .pg-fig { justify-content: center; margin: 0; }
+.pg-orb-unit { margin-top: 4px; color: var(--concrete); }
+.pg-side { display: grid; gap: 4px; justify-items: start; }
+.pg-side.is-right { justify-items: end; text-align: right; }
+.pg-side-fig { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; color: var(--bone); }
+.pg-side-fig .t-numeral-3 { font-size: 24px; }
+.pg-side-fig.is-good { color: var(--amber-core); }
+.pg-side-fig.is-bad { color: var(--cut); }
+.pg-side-label { font-size: 12px; line-height: 1.25; }
+/* as the page scrolls, the orb settles back and dims, as WHOOP's shrinks into its header (where the browser can) */
+@supports (animation-timeline: scroll()) {
+  .pg-hero .orb[data-lit] { animation: pg-orb-away linear both; animation-timeline: scroll(root block); animation-range: 0 260px; }
+  @keyframes pg-orb-away { to { transform: scale(0.62) translateY(30px); opacity: 0.35; } }
+}
+
+/* ---------- WHOOP-style pace gauge: ticks from slow to fast, the plan's band lit, a sliding marker ---------- */
+.pg-gauge { margin-top: 14px; }
+.pg-gauge-ends { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 26px; }
+.pg-gauge-track { position: relative; display: flex; justify-content: space-between; align-items: flex-end; height: 26px; padding-top: 0; }
+.pg-gauge-track > i { width: 2px; height: 14px; border-radius: 1px; background: rgb(238 233 222 / 0.22); transform: scaleY(0.3); transform-origin: bottom;
+  transition: transform 500ms cubic-bezier(.22, 1, .36, 1); }
+.pg-gauge-track > i.is-band { background: rgb(255 154 46 / 0.7); }
+.pg-gauge[data-lit] .pg-gauge-track > i { transform: none; }
+.pg-gauge-mark { position: absolute; left: 0; bottom: -4px; width: 100%; height: 0; pointer-events: none;
+  transform: translateX(-100%); transition: transform 1100ms cubic-bezier(.22, 1, .36, 1) 200ms; }
+/* the slider is the track's width; its right edge is the marker, so a percentage of its own width is a place on the
+   track (--at, 0 to 1, from Body.tsx) */
+.pg-gauge[data-lit] .pg-gauge-mark { transform: translateX(calc((var(--at) - 1) * 100%)); }
+.pg-gauge-mark::before { content: ''; position: absolute; bottom: 0; right: -1.5px; width: 3px; height: 26px; border-radius: 2px; background: var(--bone);
+  box-shadow: 0 0 8px rgb(238 233 222 / 0.5); }
+.pg-gauge-mark > b { position: absolute; bottom: 30px; right: 0; white-space: nowrap; color: var(--bone); font-weight: 700; opacity: 0;
+  transform: translateX(50%); transition: opacity 300ms ease-out 900ms; }
+.pg-gauge[data-lit] .pg-gauge-mark > b { opacity: 1; }
+.pg-hero .pg-fig .t-numeral-2 { font-size: 38px; }
