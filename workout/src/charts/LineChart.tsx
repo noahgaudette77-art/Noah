@@ -340,13 +340,25 @@ export function LineChart({ id, label, points, window: win, xLabels = [], compar
       {pw > 0 && (
         <>
           <svg className="chart-svg" width={pw} height={height} viewBox={`0 0 ${pw} ${height}`} aria-hidden="true" focusable="false">
-            <defs><clipPath id={`${id}-clip`}><rect x={-1} y={0} width={pw + 2} height={base + 1} /></clipPath></defs>
+            <defs>
+              <clipPath id={`${id}-clip`}><rect x={-1} y={0} width={pw + 2} height={base + 1} /></clipPath>
+              {/* the line warms along time, deep amber in the past to the lamp's core at the latest reading; a wash of the
+                  same light fades down beneath it */}
+              <linearGradient id={`${id}-ink`} gradientUnits="userSpaceOnUse" x1={0} y1={0} x2={pw} y2={0}>
+                <stop offset="0" className="chart-ink-0" /><stop offset="0.6" className="chart-ink-1" /><stop offset="1" className="chart-ink-2" />
+              </linearGradient>
+              <linearGradient id={`${id}-wash`} x1={0} y1={0} x2={0} y2={1}>
+                <stop offset="0" className="chart-wash-0" /><stop offset="1" className="chart-wash-1" />
+              </linearGradient>
+            </defs>
             <line className="chart-rule is-base" x1={0} x2={pw} y1={base} y2={base} />
             {guideLabels.map((g) => <line key={g.text} className="chart-guide" x1={0} x2={pw} y1={g.y} y2={g.y} />)}
             <g clipPath={`url(#${id}-clip)`}>
               {empty && ghost && <line className="chart-ghost" x1={0} x2={pw} y1={sy(ghost.from)} y2={sy(ghost.to)} />}
               {!empty && cmp.length > 1 && <path className="chart-compare chart-late" d={path(cmp)} />}
-              {main.length > 1 && <path className="chart-line" d={path(main)} pathLength={1} />}
+              {!empty && main.length > 1 && <path className="chart-area chart-late" fill={`url(#${id}-wash)`}
+                d={`${path(main)} L${main[main.length - 1][0]},${base} L${main[0][0]},${base} Z`} />}
+              {main.length > 1 && <path className="chart-line" d={path(main)} pathLength={1} style={{ stroke: `url(#${id}-ink)` }} />}
             </g>
             {mark && <line className="chart-hair" x1={mark[0]} x2={mark[0]} y1={TAG_H} y2={base} />}
             {mark && <circle className="chart-pin" cx={mark[0]} cy={mark[1]} r={4} />}

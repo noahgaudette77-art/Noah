@@ -330,3 +330,16 @@
 @media (prefers-reduced-motion: reduce) {
   .dp-item[aria-checked='true']::before { transition-duration: 600ms !important; }
 }
+
+/* ---------- WHOOP-style dials (TodayRings.tsx): three across, figure inside, capitals underneath ---------- */
+.tr { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; padding: 0; background: none; border-radius: 0; margin-bottom: 18px; }
+.tr-dial { display: grid; justify-items: center; gap: 8px; }
+.tr-dial-face { position: relative; width: 96px; height: 96px; }
+.tr-dial-face svg { display: block; }
+.tr-dial-in { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; padding-top: 32px; }
+.tr-dial-in .tr-fig { font-size: 26px; }
+.tr-dial-in small { font: 700 12px var(--sans); color: var(--dim); margin-left: 1px; }
+.tr-dial-label { font: 800 11px/1.2 var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--concrete); white-space: nowrap; }
+.tr-arc { transition: stroke-dashoffset 1.2s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
+/* Today's sentence under the dials stays in sentence case */
+.td-say.t-label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
