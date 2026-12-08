@@ -18,6 +18,7 @@ const { chromium } = require('playwright');
 const FONTS = `${ROOT}/node_modules/@fontsource-variable`;
 const BODONI = `${FONTS}/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2`;
 const INSTR = `${FONTS}/instrument-sans/files/instrument-sans-latin-wght-normal.woff2`;
+const INTERT = `${FONTS}/inter-tight/files/inter-tight-latin-wght-normal.woff2`;
 const OUT_I = `${ROOT}/public/icons`, OUT_S = `${ROOT}/public/splash`;
 mkdirSync(OUT_I, { recursive: true }); mkdirSync(OUT_S, { recursive: true });
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
@@ -31,6 +32,7 @@ if (ONLY !== 'splash') {
 const fontCss = `
 @font-face{font-family:'BM';src:url('file://${BODONI}') format('woff2');font-weight:400 900}
 @font-face{font-family:'IS';src:url('file://${INSTR}') format('woff2');font-weight:400 700}
+@font-face{font-family:'IT';src:url('file://${INTERT}') format('woff2');font-weight:100 900}
 body{margin:0;background:transparent}
 .m{position:absolute;left:100px;top:100px;display:inline-flex;align-items:baseline;white-space:nowrap;line-height:1;font-size:var(--fs)}
 .d{font-family:'BM';font-weight:600;letter-spacing:-0.01em;color:${BONE};font-variation-settings:'opsz' 28;font-variant-numeric:lining-nums;display:inline-block}
@@ -46,11 +48,17 @@ async function layer(html) {
   const f = `${TMP}/layer.html`; // a file:// page, so the woff2 files can load
   writeFileSync(f, `<!doctype html><meta charset="utf-8"><style>${fontCss}</style>${html}`);
   await page.goto(`file://${f}`);
-  await page.evaluate(async () => { await document.fonts.load("600 100px BM"); await document.fonts.load("500 100px IS"); });
+  await page.evaluate(async () => { await document.fonts.load("600 100px BM"); await document.fonts.load("500 100px IS"); await document.fonts.load("900 100px IT"); });
   const png = await page.screenshot({ omitBackground: true });
   return sharp(png).trim({ threshold: 1 }).png().toBuffer({ resolveWithObject: true });
 }
-const MARK = await layer(`<div class="m" style="--fs:600px"><span class="d i">N<span class="cut"><i></i></span>G</span></div>`);
+// The N/G12 slash monogram (chosen Dec 2026): N and G in Inter Tight Black, locked by one amber slash, 12 under them.
+// Drawn on the same 100-unit grid as the mockup the owner picked, at 10x, then trimmed.
+const MARK = await layer(`<svg class="m" width="1000" height="1000" viewBox="0 0 100 100" style="overflow:visible">
+  <text x="19" y="62" style="font-family:IT;font-weight:900;font-size:42px;letter-spacing:-2px" fill="${BONE}">N</text>
+  <text x="54" y="62" style="font-family:IT;font-weight:900;font-size:42px;letter-spacing:-2px" fill="${BONE}">G</text>
+  <path d="M44 70 L58 26" stroke="#FF9A2E" stroke-width="6" stroke-linecap="round"/>
+  <text x="50" y="84" text-anchor="middle" style="font-family:IT;font-weight:800;font-size:13px;letter-spacing:2px" fill="#9C958A">12</text></svg>`);
 const WORD = await layer(`<div class="m" style="--fs:400px"><span class="d">N<span class="cut"><i></i></span>G12</span><span class="s">Iron Room</span></div>`);
 await browser.close();
 
@@ -90,7 +98,7 @@ async function iconPng(S, { span, round = false, flat = false }) {
   }
   return flat ? img.flatten({ background: '#0D0B09' }).png({ compressionLevel: 9 }) : img.png({ compressionLevel: 9 });
 }
-const WIDTH_ANY = 0.6;
+const WIDTH_ANY = 0.56;
 // maskable: the whole mark (its half-diagonal) inside the central 80% circle, with air
 const hd = Math.hypot(mk.width, mk.height) / 2 / mk.width; // half-diagonal per unit width
 const WIDTH_MASK = Math.min(0.5, 0.36 / hd);
@@ -103,11 +111,12 @@ await (await iconPng(32, { span: 0.78, round: true })).toFile(`${OUT_I}/favicon-
 // icon.svg: all vector (tile, lamp pool, the cut); the letters are live text and fall back to a serif off-network
 const ang = (12 * Math.PI) / 180;
 writeFileSync(`${OUT_I}/icon.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><radialGradient id="p" cx="50%" cy="-4%" r="100%" gradientTransform="translate(0 0)"><stop offset="0" stop-color="#FF9A2E" stop-opacity=".22"/><stop offset=".45" stop-color="#FF9A2E" stop-opacity=".07"/><stop offset="1" stop-color="#FF9A2E" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="p" cx="50%" cy="-4%" r="100%"><stop offset="0" stop-color="#FF9A2E" stop-opacity=".24"/><stop offset=".45" stop-color="#FF9A2E" stop-opacity=".08"/><stop offset="1" stop-color="#FF9A2E" stop-opacity="0"/></radialGradient></defs>
 <rect width="512" height="512" rx="114" fill="#0D0B09"/><rect width="512" height="512" rx="114" fill="url(#p)"/>
-<g font-family="'Bodoni Moda','Bodoni 72',Didot,'Playfair Display',Georgia,serif" font-weight="600" font-size="250" fill="#EEE9DE" text-anchor="middle">
-<text x="168" y="318">N</text><text x="352" y="318">G</text></g>
-<line x1="${(256 + Math.sin(ang) * 150).toFixed(1)}" y1="${(256 - Math.cos(ang) * 150).toFixed(1)}" x2="${(256 - Math.sin(ang) * 150).toFixed(1)}" y2="${(256 + Math.cos(ang) * 150).toFixed(1)}" stroke="#FF2A2F" stroke-width="12"/>
+<g transform="translate(26 26) scale(4.6)" font-family="'Inter Tight','SF Pro Display',system-ui,sans-serif">
+<text x="19" y="62" font-weight="900" font-size="42" letter-spacing="-2" fill="#EEE9DE">N</text><text x="54" y="62" font-weight="900" font-size="42" letter-spacing="-2" fill="#EEE9DE">G</text>
+<path d="M44 70 L58 26" stroke="#FF9A2E" stroke-width="6" stroke-linecap="round"/>
+<text x="50" y="84" text-anchor="middle" font-weight="800" font-size="13" letter-spacing="2" fill="#9C958A">12</text></g>
 </svg>
 `);
 }

@@ -33,9 +33,10 @@ export default {
         alert: CUT,
       },
       fontFamily: {
-        display: ['"Bodoni Moda Variable"', '"Bodoni 72"', 'Didot', 'Georgia', 'serif'],
-        sans: ['"Instrument Sans Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-        mono: ['"Martian Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        // the sports-app lettering, as the CSS tokens in src/styles/index.css (--display, --sans, --mono)
+        display: ['"Inter Tight Variable"', '"SF Pro Display"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Inter Variable"', '"SF Pro Text"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        mono: ['"Inter Variable"', '"SF Pro Text"', 'system-ui', 'sans-serif'],
         // older keys
         serif: ['"Bodoni Moda Variable"', '"Bodoni 72"', 'Didot', 'Georgia', 'serif'],
         stencil: ['"Instrument Sans Variable"', 'system-ui', 'sans-serif'],
