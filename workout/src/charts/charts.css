@@ -100,3 +100,5 @@
 /* sports-app pass: the data line is the lamp's amber, a touch heavier; the plan and guides stay quiet */
 .chart-line { stroke: var(--amber); stroke-width: 2.5; stroke-linecap: round; }
 .chart-now { fill: var(--amber-core); }
+/* WHOOP-style end of a line: a hollow ring on the last reading */
+.chart-now { fill: var(--soot); stroke: var(--amber); stroke-width: 2.5; }
