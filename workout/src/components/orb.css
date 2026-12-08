@@ -1,0 +1,25 @@
+/* The living orb (LivingOrb.tsx). Transforms and opacity only. */
+.orb { position: relative; flex: none; display: grid; place-items: center; isolation: isolate;
+  transform: scale(0.86); opacity: 0; transition: transform 900ms cubic-bezier(.22, 1, .36, 1), opacity 500ms ease-out; }
+.orb[data-lit] { transform: none; opacity: 1; }
+/* each rim: a soft amber ring on an irregular outline, turning at its own speed */
+.orb-rim { position: absolute; inset: 0; pointer-events: none; will-change: transform;
+  background: radial-gradient(closest-side, transparent 72%, rgb(255 154 46 / 0.55) 86%, rgb(255 212 90 / 0.5) 91%, rgb(154 61 20 / 0.35) 96%, transparent 100%); }
+.orb-rim-1 { border-radius: 47% 53% 44% 56% / 55% 45% 55% 45%; animation: orb-turn 23s linear infinite; }
+.orb-rim-2 { inset: 3%; border-radius: 56% 44% 52% 48% / 46% 56% 44% 54%; opacity: 0.75; animation: orb-turn 31s linear infinite reverse; }
+.orb-rim-3 { inset: -2%; border-radius: 50% 50% 40% 60% / 60% 40% 58% 42%; opacity: 0.55; animation: orb-turn 41s linear infinite;
+  background: radial-gradient(closest-side, transparent 74%, rgb(238 233 222 / 0.22) 90%, transparent 100%); }
+@keyframes orb-turn { to { transform: rotate(360deg); } }
+/* the dark core, a little lighter at the top where the lamp reaches */
+.orb-core { position: absolute; inset: 13%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(120% 100% at 50% 8%, #241d16 0%, #0D0B09 62%); box-shadow: 0 0 40px 10px rgb(13 11 9 / 0.9); }
+/* specks drift with the orb and twinkle in three groups */
+.orb-specks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: orb-turn 60s linear infinite; }
+/* (no per-speck twinkle: animating SVG opacity repaints every frame on the main thread) */
+.orb-in { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .orb-rim, .orb-specks, .orb-twinkle { animation: none; }
+}
+
+/* only an orb on the page on screen moves: a page kept off stage costs nothing */
+.orb:not([data-live]) :is(.orb-rim, .orb-specks) { animation-play-state: paused; }

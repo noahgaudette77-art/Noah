@@ -1,3 +1,5 @@
+@import '@fontsource-variable/inter-tight/wght.css';
+@import '@fontsource-variable/inter/wght.css';
 @import '@fontsource-variable/instrument-sans/wdth.css';
 @import '@fontsource-variable/martian-mono/wdth.css';
 /* the TV's own faces (used only inside it) */
@@ -47,9 +49,12 @@
   /* ink as channels, so Tailwind's text-ink/NN works; faded is ink mixed 68% into bone */
   --ink-rgb: 16 15 14; --ink-faded-rgb: 87 85 81;
   /* 2. type */
-  --display: 'Bodoni Moda Variable', 'Bodoni 72', Didot, Georgia, serif;
-  --sans: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'Martian Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* sports-app lettering: Inter Tight, heavy, for titles and figures; Inter for words. --serif stays for the medal and
+     the share cards, which are struck and printed objects */
+  --display: 'Inter Tight Variable', 'SF Pro Display', system-ui, -apple-system, sans-serif;
+  --sans: 'Inter Variable', 'SF Pro Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Inter Variable', 'SF Pro Text', system-ui, sans-serif;
+  --serif: 'Bodoni Moda Variable', 'Bodoni 72', Didot, Georgia, serif;
   /* 3. space, radius, depth */
   --gutter: 20px;
   --r-s: 10px; --r-m: 16px; --r-l: 28px;
@@ -94,18 +99,18 @@ body {
   /* display type kerns (the self-hosted Bodoni subset keeps its GPOS kern table) and balances its lines, so a name is
      never left with one word on a line of its own */
   .t-display-1, .t-display-2, .t-display-3, .display {
-    font-family: var(--display); font-weight: 560; font-style: normal; letter-spacing: -0.012em;
+    font-family: var(--display); font-weight: 800; font-style: normal; letter-spacing: -0.03em;
     font-kerning: normal; font-variant-numeric: lining-nums tabular-nums; text-wrap: balance; }
-  .t-display-1 { font-size: clamp(44px, 12.5vw, 56px); line-height: 0.98; letter-spacing: -0.02em; font-variation-settings: 'opsz' 28; }
-  .t-display-2 { font-size: 34px; line-height: 1.05; letter-spacing: -0.016em; font-variation-settings: 'opsz' 28; }
-  .t-display-3 { font-size: 24px; line-height: 1.12; }
+  .t-display-1 { font-size: clamp(38px, 10.5vw, 46px); line-height: 1; letter-spacing: -0.035em; }
+  .t-display-2 { font-size: 32px; line-height: 1.05; letter-spacing: -0.03em; }
+  .t-display-3 { font-size: 22px; line-height: 1.12; letter-spacing: -0.02em; }
   .display { line-height: 1.05; }
   .t-numeral-1, .t-numeral-2, .t-numeral-3, .serif-num {
-    font-family: var(--display); font-weight: 500; font-style: normal; letter-spacing: -0.02em;
+    font-family: var(--display); font-weight: 800; font-style: normal; letter-spacing: -0.04em;
     font-variant-numeric: lining-nums tabular-nums; }
-  .t-numeral-1 { font-size: clamp(72px, 22vw, 96px); line-height: 0.9; font-variation-settings: 'opsz' 28; }
-  .t-numeral-2 { font-size: 44px; line-height: 1; font-variation-settings: 'opsz' 28; }
-  .t-numeral-3 { font-size: 28px; line-height: 1; letter-spacing: -0.012em; }
+  .t-numeral-1 { font-size: clamp(72px, 22vw, 96px); line-height: 0.9; letter-spacing: -0.05em; }
+  .t-numeral-2 { font-size: 46px; line-height: 1; }
+  .t-numeral-3 { font-size: 28px; line-height: 1; letter-spacing: -0.03em; }
   .t-heading { font-family: var(--sans); font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
   .t-body { font-family: var(--sans); font-size: 16px; line-height: 1.45; font-weight: 400; text-wrap: pretty; }
   .t-body-2 { font-family: var(--sans); font-size: 14px; line-height: 1.4; font-weight: 400; text-wrap: pretty; }
@@ -113,7 +118,7 @@ body {
   .t-label { text-wrap: pretty; }
   /* the TV keeps its own setting, line breaks included */
   .mtv-set { text-wrap: wrap; }
-  .t-data, .t-data-s { font-family: var(--mono); font-weight: 450; font-stretch: 80%; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .t-data, .t-data-s { font-family: var(--mono); font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
   .t-data { font-size: 13px; line-height: 1.3; }
   .t-data-s { font-size: 11.5px; line-height: 1.3; }
   /* .display, .label and .typed are the older names the form card in src/demo still speaks */
@@ -196,7 +201,7 @@ body {
   [aria-checked='true'] > .toggle.is-master > .toggle-knob { background: var(--ink); }
   /* one set, in the one form (ui.tsx, SetText): figures in the data face, units and the × in label style */
   .set-text { white-space: nowrap; }
-  .set-fig { font-family: var(--mono); font-weight: 450; font-stretch: 80%; font-variant-numeric: tabular-nums; letter-spacing: 0; color: inherit; }
+  .set-fig { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; color: inherit; }
   .set-unit { font-family: var(--sans); font-weight: 500; letter-spacing: 0; color: var(--concrete); }
   .set-unit:first-child { color: inherit; }
   .doc .set-unit { color: rgb(var(--ink-faded-rgb)); }

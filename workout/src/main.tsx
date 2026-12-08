@@ -1,6 +1,8 @@
 import { StrictMode, startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
+// the WHOOP-style layer, after the app's own rules (an @import below them would be dropped)
+import './styles/whoop.css';
 import App from './App';
 import { startAutoBackup } from './lib/backup';
 import { installSound } from './lib/sound';

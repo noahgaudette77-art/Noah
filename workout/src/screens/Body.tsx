@@ -27,6 +27,7 @@ import { Icon } from '../components/Icon';
 import { type Lift, RecordsWall, liftBook } from '../components/RecordsWall';
 import { ScaleDial } from '../components/ScaleDial';
 import { PageHeader } from '../components/Shell';
+import { LivingOrb } from '../components/LivingOrb';
 import { Button, SetText, Sheet } from '../components/ui';
 import { META } from '../data/program';
 import type { BodyEntry, SessionLog } from '../data/types';
@@ -40,7 +41,7 @@ import { featuredDay, strengthDays } from '../logic/schedule';
 import { setState, useStore } from '../logic/store';
 import { Odometer } from '../motion/Odometer';
 import { haptic } from '../motion/haptics';
-import { sharedFrom, useAfterCut, useOnStage } from '../motion/route';
+import { afterCut, sharedFrom, useAfterCut, useOnStage } from '../motion/route';
 import { beat, ms } from '../motion/tokens';
 import './progress.css';
 import { type Dock, firstScreen } from './progressFit';
@@ -127,6 +128,30 @@ function paceLine(r: WeightRead): ReactNode {
   if (r.verdict === 'on') return <>{rate}, right on pace.</>;
   if (r.verdict === 'fast') return <>{rate}, faster than the plan: {KEEP('add 150 to 200 kcal')} to protect muscle.</>;
   return <>{rate}{r.perWeek > 0 ? `, short of the plan’s ${BAND[0]}` : ''}: {KEEP('cut 150 to 200 kcal')}, mostly carbs.</>;
+}
+/**
+ * The weekly pace on a row of ticks (WHOOP's "pace of aging" motion): slow on the left, fast on the right, the plan's
+ * band lit, and a marker that slides to this week's pace once the page is on stage. Read-only.
+ */
+const GAUGE: [number, number] = [-0.5, 3];
+function PaceGauge({ perWeek }: { perWeek: number }) {
+  const on = useOnStage();
+  const [lit, setLit] = useState(false);
+  useEffect(() => { if (lit || !on) return; return afterCut(() => requestAnimationFrame(() => setLit(true))); }, [lit, on]);
+  const at = (v: number) => (Math.min(GAUGE[1], Math.max(GAUGE[0], v)) - GAUGE[0]) / (GAUGE[1] - GAUGE[0]);
+  const ticks = 36;
+  return (
+    <div className="pg-gauge" data-lit={lit ? '' : undefined} aria-label={`Pace ${perWeek} pounds a week; the plan is ${BAND[0]} to ${BAND[1]}`} role="img">
+      <div className="pg-gauge-ends t-label" aria-hidden="true"><span>Slow</span><span>Fast</span></div>
+      <div className="pg-gauge-track" aria-hidden="true">
+        {Array.from({ length: ticks }, (_, i) => {
+          const v = GAUGE[0] + (i / (ticks - 1)) * (GAUGE[1] - GAUGE[0]);
+          return <i key={i} className={v >= BAND[0] && v <= BAND[1] ? 'is-band' : undefined} style={{ transitionDelay: `${i * 12}ms` }} />;
+        })}
+        <span className="pg-gauge-mark" style={{ ['--at' as string]: String(at(perWeek)) }}><b className="t-data">{perWeek.toLocaleString('en-US')} lb/wk</b></span>
+      </div>
+    </div>
+  );
 }
 /** an instruction is read whole: its words never part at the end of a line */
 const KEEP = (s: string) => s.replace(/ /g, '\u00a0');
@@ -281,44 +306,41 @@ const Report = memo(function Report({ body, today: t, live, inline, below, onBel
     <section className="pg-first" aria-label="Weight">
       {/* everything above the plot, in one box: when it changes size, the plot's height is read again */}
       <div ref={above}>
-        {/* the number first */}
-        <div className="pg-now">
-          {latest ? (<>
-            <p className="pg-fig">
-              <Odometer className="t-numeral-2" value={latest.weight} decimals={1} id="progress-weight-now" />
-              <span className="t-label">lb</span>
-            </p>
-            <p className="pg-date t-label">{latest.date === t ? 'Today' : fmtShort(latest.date)}</p>
-          </>) : (
-            // no reading yet: the one line stands in the figure's slot, at its height
+        {/* the number in the living orb (WHOOP's Healthspan motion), what changed on either side of it */}
+        {latest ? (
+          <div className="pg-hero">
+            <div className="pg-side">
+              {change != null && (<>
+                <p className={`pg-side-fig ${change < 0 ? 'is-good' : change > 0 ? 'is-bad' : ''}`}>
+                  <Odometer className="t-numeral-3" value={Math.abs(change)} decimals={1} id="progress-since" delay={beat(1)} /><span className="t-label">lb</span>
+                </p>
+                <p className="t-label pg-side-label">{direction}{direction ? 'since' : 'Since'} {fmtShort(read!.first.date)}</p>
+              </>)}
+            </div>
+            <LivingOrb size={172} label={`${latest.weight} pounds, ${latest.date === t ? 'today' : fmtShort(latest.date)}`}>
+              <p className="pg-fig">
+                <Odometer className="t-numeral-2" value={latest.weight} decimals={1} id="progress-weight-now" />
+              </p>
+              <p className="pg-orb-unit t-label">lb · {latest.date === t ? 'Today' : fmtShort(latest.date)}</p>
+            </LivingOrb>
+            <div className="pg-side is-right">
+              {toGoal != null && (<>
+                <p className="pg-side-fig">
+                  <Odometer className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" delay={beat(2)} /><span className="t-label">lb</span>
+                </p>
+                <p className="t-label pg-side-label">To goal</p>
+              </>)}
+            </div>
+          </div>
+        ) : (
+          <div className="pg-now">
+            {/* no reading yet: the one line stands in the figure's slot, at its height */}
             <p className="pg-empty t-body">No weigh-ins yet. Log the first one.</p>
-          )}
-        </div>
-        {/* then what changed: only what can be worked out. The word says which way, the colour whether it is good. */}
-        {(change != null || toGoal != null) && (
-          <div className="pg-stats">
-            {change != null && (
-              <div className="pg-stat">
-                <p className="t-label">{direction}{direction ? 'since' : 'Since'} {fmtShort(read!.first.date)}</p>
-                <p className={`pg-stat-fig ${change < 0 ? 'is-good' : change > 0 ? 'is-bad' : ''}`}>
-                  <Odometer className="t-numeral-3" value={Math.abs(change)} decimals={1} id="progress-since" delay={beat(1)} />
-                  <span className="t-label">lb</span>
-                </p>
-              </div>
-            )}
-            {toGoal != null && (
-              <div className="pg-stat">
-                <p className="t-label">To goal</p>
-                <p className="pg-stat-fig">
-                  <Odometer className="t-numeral-3" value={toGoal} decimals={1} id="progress-to-goal" delay={beat(2)} />
-                  <span className="t-label">lb</span>
-                </p>
-              </div>
-            )}
           </div>
         )}
         {/* one sentence, then the picture */}
         {read && <p className="t-body pg-read">{paceLine(read)}</p>}
+        {read && read.perWeek != null && <PaceGauge perWeek={read.perWeek} />}
       </div>
       {/* under the plot: the range control, then the action, pinned, in the page, or under the first screen (UNDER) */}
       <Plot above={above} dock={inline ? 'inline' : 'bar'} mayGoBelow={!!read} below={below} onBelow={onBelow} body={body} today={t} days={span} />

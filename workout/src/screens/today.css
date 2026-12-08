@@ -299,3 +299,47 @@
 .td-pick-title { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
 .td-pick-line { display: block; margin-top: 2px; color: var(--concrete); }
 .td-pick-state { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- Today's rings (TodayRings.tsx): the sports-app summary of the day ---------- */
+.tr { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 18px; align-items: center; padding: 14px 16px;
+  border-radius: 22px; background: rgb(26 23 20 / 0.88); margin-bottom: 14px; }
+.tr-row { padding: 6px 0; }
+.tr-arc { transition: stroke-dashoffset 1s var(--ease-weight, cubic-bezier(.22,1,.36,1)), opacity .2s; }
+.tr-legend { margin: 0; }
+.tr-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tr-row:last-child { border-bottom: 0; }
+.tr-row dt { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--bone-2); }
+.tr-row dt i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.tr-row dd { margin: 0; white-space: nowrap; color: var(--dim); font-size: 12px; font-weight: 600; }
+.tr-fig { display: inline-block; font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.03em; color: var(--bone);
+  font-variant-numeric: tabular-nums; animation: tr-roll .4s cubic-bezier(.22,1,.36,1); }
+@keyframes tr-roll { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tr-fig { animation: none; } }
+
+/* ---------- checking off a habit: the Sweep (chosen from the mockup) ----------
+   A soft amber band sweeps across the row from the left, then the tick lands. Transitions only, so a row that is already
+   ticked when the page opens simply is; only a change moves. Unticking is quick and plain. The band stays inside the row
+   and moves nothing else, so it keeps playing under Reduce Motion. */
+.dp-item { position: relative; isolation: isolate; }
+.dp-item::before { content: ''; position: absolute; inset: 2px -4px; z-index: -1; border-radius: 14px; background: rgb(255 154 46 / 0.14);
+  transform: scaleX(0); transform-origin: left center; transition: transform 160ms ease-out; pointer-events: none; }
+.dp-item[aria-checked='true']::before { transform: scaleX(1); transition: transform 600ms cubic-bezier(.22, 1, .36, 1); }
+.dp-check { transition: background-color 160ms ease-out, box-shadow 160ms ease-out; }
+[aria-checked='true'] > .dp-check { transition: background-color 200ms ease-out 420ms, box-shadow 200ms ease-out 420ms; }
+[aria-checked='true'] > .dp-check > svg { transition: opacity 120ms linear 440ms, scale 380ms cubic-bezier(.3, 1.7, .5, 1) 440ms; }
+@media (prefers-reduced-motion: reduce) {
+  .dp-item[aria-checked='true']::before { transition-duration: 600ms !important; }
+}
+
+/* ---------- WHOOP-style dials (TodayRings.tsx): three across, figure inside, capitals underneath ---------- */
+.tr { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; padding: 0; background: none; border-radius: 0; margin-bottom: 18px; }
+.tr-dial { display: grid; justify-items: center; gap: 8px; }
+.tr-dial-face { position: relative; width: 96px; height: 96px; }
+.tr-dial-face svg { display: block; }
+.tr-dial-in { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; padding-top: 32px; }
+.tr-dial-in .tr-fig { font-size: 26px; }
+.tr-dial-in small { font: 700 12px var(--sans); color: var(--dim); margin-left: 1px; }
+.tr-dial-label { font: 800 11px/1.2 var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--concrete); white-space: nowrap; }
+.tr-arc { transition: stroke-dashoffset 1.2s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
+/* Today's sentence under the dials stays in sentence case */
+.td-say.t-label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
