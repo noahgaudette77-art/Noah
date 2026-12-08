@@ -37,7 +37,7 @@ export function TodayRings({ plan, date, live }: { plan: DayPlan; date: string; 
 
   // WHOOP's home dials: one thick arc per thing, its figure in the middle, its name in capitals underneath
   const uid = useId().replace(/:/g, '');
-  const size = 96, stroke = 9, rad = size / 2 - stroke / 2 - 1, c = 2 * Math.PI * rad;
+  const size = 112, stroke = 12, rad = size / 2 - stroke / 2 - 1, c = 2 * Math.PI * rad;
   return (
     <section className="tr" aria-label={rows.map((r) => `${r.label} ${r.done} of ${r.total}`).join(', ')}>
       {rows.map((r, i) => {
