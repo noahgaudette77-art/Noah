@@ -22,27 +22,34 @@ export function SunsetLogo({ className = '', sun = 'h-[14px] w-[24px]', text = '
   );
 }
 
-/** The app mark: a soot tile, the lamp at the top centre, and the cut under it. */
+/** The app mark: the N/G12 slash monogram on a soot tile with the lamp's pool, as the home-screen icon
+ *  (tools/gen-pwa.mjs draws the same marks on the same 100-unit grid). */
 export function AppMark({ size = 24 }: { size?: number }) {
+  const id = `am${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="23" height="23" rx="5.5" fill="#0D0B09" stroke="#EEE9DE" strokeOpacity="0.14" />
-      <circle cx="12" cy="4.9" r="1.35" fill="#FF9A2E" />
-      {/* the cut: 12 degrees off vertical */}
-      <line x1="13.38" y1="8.2" x2="10.62" y2="19.4" stroke="#FF2A2F" strokeWidth="1.75" />
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" className="shrink-0">
+      <defs><radialGradient id={id} cx="50%" cy="-4%" r="100%"><stop offset="0" stopColor="#FF9A2E" stopOpacity=".3" /><stop offset="1" stopColor="#FF9A2E" stopOpacity="0" /></radialGradient></defs>
+      <rect width="100" height="100" rx="23" fill="#0D0B09" /><rect width="100" height="100" rx="23" fill={`url(#${id})`} />
+      <rect x="0.75" y="0.75" width="98.5" height="98.5" rx="22.5" fill="none" stroke="#EEE9DE" strokeOpacity="0.12" strokeWidth="1.5" />
+      <g style={{ fontFamily: 'var(--display)' }}>
+        <text x="19" y="62" fontWeight="900" fontSize="42" letterSpacing="-2" fill="#EEE9DE">N</text>
+        <text x="54" y="62" fontWeight="900" fontSize="42" letterSpacing="-2" fill="#EEE9DE">G</text>
+        <text x="50" y="84" textAnchor="middle" fontWeight="800" fontSize="13" letterSpacing="2" fill="#9C958A">12</text>
+      </g>
+      <path d="M44 70 L58 26" stroke="#FF9A2E" strokeWidth="6" strokeLinecap="round" />
     </svg>
   );
 }
 
-/** The wordmark: N/G12 in the display face, its slash drawn as the cut (2 px, a little taller than the letters,
- *  at the blade's angle), then Iron Room in the interface face. */
+/** The wordmark: the monogram tile, then N/G12 in the display face with its slash in amber, then Iron Room. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex items-baseline gap-[0.42em] whitespace-nowrap text-[19px] leading-none ${className}`} role="img" aria-label="N/G12 Iron Room">
-      <span className="font-display font-semibold tracking-[-0.01em] text-bone [font-variant-numeric:lining-nums]" aria-hidden="true">
-        N<span className="relative mx-[0.07em] inline-block h-[0.98em] w-[0.3em] align-[-0.15em]"><span className="absolute left-[calc(50%-1px)] top-0 h-full w-[2px] rotate-[12deg] bg-cut" /></span>G12
+    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap leading-none ${className}`} role="img" aria-label="N/G12 Iron Room">
+      <AppMark size={30} />
+      <span className="inline-flex items-baseline gap-[0.4em] text-[19px]" aria-hidden="true">
+        <span className="font-display font-extrabold tracking-[-0.03em] text-bone">N<span className="text-amber">/</span>G12</span>
+        <span className="text-[0.79em] font-medium text-concrete">Iron Room</span>
       </span>
-      <span className="text-[0.79em] font-medium tracking-[-0.005em] text-concrete" aria-hidden="true">Iron Room</span>
     </span>
   );
 }

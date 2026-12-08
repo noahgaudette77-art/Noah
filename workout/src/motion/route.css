@@ -248,3 +248,9 @@ html[data-cut='tab']::view-transition-new(cut-in) { left: 0; top: 0; width: 100%
 html[data-cut='tab']::view-transition-image-pair(cut-edge) { display: none; }
 @keyframes tab-out { to { transform: translateX(calc(var(--tab-dir) * -24px)); opacity: 0; } }
 @keyframes tab-in { from { transform: translateX(calc(var(--tab-dir) * 32px)); opacity: 0; } }
+
+/* ---------- no red line ----------
+   The owner asked for the red line that ran across the screen when something is done to go. The cuts keep their
+   diagonal wipe (opening a day, the session, rest, the summary), drawn with no line on its edge. */
+html[data-cut]::view-transition-image-pair(cut-edge) { display: none; }
+.cut-line { display: none !important; }
