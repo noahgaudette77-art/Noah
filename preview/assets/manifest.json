@@ -1,0 +1,1827 @@
+{
+  "generated": {
+    "sky-entrance": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Entrance of a long basement gym at the foot of worn concrete stairs, a row of black pendant lamps hanging low into the distance, heavy steel door, chalk-stained concrete pillars, deep shadow between warm pools of light, 1970s underground iron gym, shot on 35mm film, heavy grain, faded warm tones, halation around lamps, exposed brick, raw concrete, rusted steel, rubber floor, black pendant lamps with warm tungsten glow, dust in the air, no people, no text, no signage",
+      "negative": "people, person, figure, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, mirror selfie, cartoon, painting, oversaturated, blurry",
+      "status": "done",
+      "updated": "2026-11-27",
+      "source": "8192x4096",
+      "files": [
+        "assets/room/sky-entrance-2k.webp",
+        "assets/room/sky-entrance-4k.webp"
+      ],
+      "placeholder": "data:image/webp;base64,UklGRo4AAABXRUJQVlA4IIIAAAAQBACdASogABAAPtFUo0uoJKMhsAgBABoJZQCdBagBAYkT9bJ5RW/RAAD+7C4irYcn/1HnnoOR9GGE4tJvh57JtCwPt5cStDDfKZ10rbbfjn/T5OjCEsnkU/R4VdeZu9DVeNAHp8puSukhnvQhK/tzt8PBQr/KOTNpqOcRLUAgvAAA",
+      "blockadeId": 15955168
+    },
+    "sky-bench": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Bench and dumbbell area, two worn leather weight benches, a long steel rack of rusted cast-iron hex dumbbells along a brick wall, an old squat stand, a chalk bucket, scuffed black rubber floor tiles, 1970s underground iron gym, shot on 35mm film, heavy grain, faded warm tones, halation around lamps, exposed brick, raw concrete, rusted steel, rubber floor, black pendant lamps with warm tungsten glow, dust in the air, no people, no text, no signage",
+      "negative": "people, person, figure, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, mirror selfie, cartoon, painting, oversaturated, blurry",
+      "status": "done",
+      "updated": "2026-11-27",
+      "source": "8192x4096",
+      "files": [
+        "assets/room/sky-bench-2k.webp",
+        "assets/room/sky-bench-4k.webp"
+      ],
+      "placeholder": "data:image/webp;base64,UklGRpAAAABXRUJQVlA4IIQAAABQBACdASogABAAPtFWpUwoJKOiMAgBABoJQBOmUGMACSQQwlj9X/20u66AAP7uy8Z0m6ysfNUssqlcJjt4k7psEu2g+H96zp8cBdBr33pExWo5LKL+pYt/47qEV8zoXUuhZL+3nHkfbym+MqJRiUmXyvqsQYaSTvIjAn6hBxH7oLI0JAA=",
+      "blockadeId": 15955169
+    },
+    "prop-dumbbell": {
+      "takes": 1,
+      "tool": "Tripo3D text_to_model",
+      "prompt": "A rusted cast-iron hexagonal dumbbell from a 1970s gym, chipped black paint over orange-brown rust, worn knurled steel handle polished by hands, realistic proportions, single object, no text, no logo",
+      "status": "done",
+      "updated": "2026-11-27",
+      "file": "assets/props/prop-dumbbell.glb",
+      "bytes": 374524,
+      "credits": 20,
+      "taskId": "66534dc3-430e-4480-9912-97404027aba1"
+    },
+    "sky-mesh": {
+      "takes": 2,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "A whole wall covered by a large welded steel wire grid panel in a rusted frame, kettlebells hanging from S-hooks on the grid, old pipes along the ceiling, brick beside it, amber strip light at its base, 1970s underground iron gym, shot on 35mm film, heavy grain, faded warm tones, halation around lamps, exposed brick, raw concrete, rusted steel, rubber floor, black pendant lamps with warm tungsten glow, dust in the air, no people, no text, no signage",
+      "negative": "windows, daylight, sunlight, people, person, figure, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, mirror selfie, cartoon, painting, oversaturated, blurry",
+      "status": "done",
+      "updated": "2026-11-27",
+      "source": "8192x4096",
+      "files": [
+        "assets/room/sky-mesh-2k.webp",
+        "assets/room/sky-mesh-4k.webp"
+      ],
+      "placeholder": "data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAABQBACdASogABAAPtFWpEuoJKOhsAgBABoJQBOmUABgKvYET6FF6bh/xDdAAP5+q1CuA76cxxXXCr64GYS+fXxOUTYV4CbgjHWTuhhMAsxqIAFXVJNgq5/T1/5WoTMcQgna8JGSVLb411XU+xo0hntfTGoURlr4s+fWBJxcTMxUddGHUHqWUgAA",
+      "blockadeId": 15955183
+    },
+    "sky-lane": {
+      "takes": 2,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Windowless basement, a long red rubber sprint lane with white lines runs across the dark concrete floor into the distance, an old tractor tire on the lane, a climbing rope from a steel beam, concrete pillars, 1970s underground iron gym, shot on 35mm film, heavy grain, faded warm tones, halation around lamps, exposed brick, raw concrete, rusted steel, rubber floor, black pendant lamps with warm tungsten glow, dust in the air, no people, no text, no signage",
+      "negative": "windows, daylight, sunlight, people, person, figure, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, mirror selfie, cartoon, painting, oversaturated, blurry",
+      "status": "done",
+      "updated": "2026-11-27",
+      "source": "8192x4096",
+      "files": [
+        "assets/room/sky-lane-2k.webp",
+        "assets/room/sky-lane-4k.webp"
+      ],
+      "placeholder": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAwBACdASogABAAPtE4sFMoIiWjmAEAGgllAAEZ0y56WluhTL9oQoRauaAA/vnsvfh/CVKS0p11vH3qbp0yJwUwumkp36uK3DaNi85+shRZlTuL5Nwzom4iLfuetJQ4SDmVPDH7fba2jAAA",
+      "blockadeId": 15955182
+    },
+    "sky-ceiling": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Looking up at a low concrete ceiling with a honeycomb of warm hexagonal light fixtures glowing amber, steel beams and old ducts between them, brick walls fading into shadow below, 1970s underground iron gym, shot on 35mm film, heavy grain, faded warm tones, halation around lamps, exposed brick, raw concrete, rusted steel, rubber floor, black pendant lamps with warm tungsten glow, dust in the air, no people, no text, no signage",
+      "negative": "people, person, figure, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, mirror selfie, cartoon, painting, oversaturated, blurry",
+      "status": "done",
+      "updated": "2026-11-27",
+      "source": "8192x4096",
+      "files": [
+        "assets/room/sky-ceiling-2k.webp",
+        "assets/room/sky-ceiling-4k.webp"
+      ],
+      "placeholder": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAABwBACdASogABAAPtFUo0uoJKMhsAgBABoJQBOmUBDPBIgXeyDt1aUKVSA+AAD+6+diROi7NeQJ17GvHbJxHrWTStiXwcKftOpozKl2ah9y2CYxEbokX6a24qyG7RP5Ek5UViXJ5y0WDDg/5+PZZfHC67zBpjblitUhfLXP28AAAA==",
+      "blockadeId": 15955174
+    },
+    "prop-plate": {
+      "takes": 1,
+      "tool": "Tripo3D text_to_model",
+      "prompt": "An old cast-iron weight plate, round with a raised outer rim and a centre hole, worn black enamel with rust showing through, smooth faces, no lettering, no numbers, single object",
+      "status": "done",
+      "updated": "2026-11-27",
+      "file": "assets/props/prop-plate.glb",
+      "bytes": 219592,
+      "credits": 20,
+      "taskId": "f56c6690-b515-4ebb-bfca-65bbe416c007"
+    },
+    "prop-kettlebell": {
+      "takes": 2,
+      "tool": "Tripo3D text_to_model",
+      "prompt": "A vintage cast-iron kettlebell with a completely smooth blank surface and no markings of any kind, rust patina with worn black paint, smooth handle polished by use, single object",
+      "status": "done",
+      "updated": "2026-11-27",
+      "file": "assets/props/prop-kettlebell.glb",
+      "bytes": 170964,
+      "credits": 20,
+      "taskId": "9397b509-04ac-4502-951d-cbfa62059bf1"
+    },
+    "tex-procedural": {
+      "tool": "procedural (tools/gen-textures.mjs)",
+      "files": [
+        "assets/tex/paper-cream.webp",
+        "assets/tex/paper-crease.webp",
+        "assets/tex/grain.webp",
+        "assets/tex/paint-mask.png"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-rusty_metal_02": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Rusty Metal 02",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "url": "https://polyhaven.com/a/rusty_metal_02",
+      "files": [
+        "assets/ph/rusty_metal_02_diffuse_1k.webp",
+        "assets/ph/rusty_metal_02_nor_gl_1k.webp",
+        "assets/ph/rusty_metal_02_rough_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-rust_coarse_01": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Rust Coarse 01",
+      "authors": [
+        "Dimitrios Savva",
+        "Rico Cilliers"
+      ],
+      "url": "https://polyhaven.com/a/rust_coarse_01",
+      "files": [
+        "assets/ph/rust_coarse_01_diffuse_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-red_brick_03": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Red Brick 03",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "url": "https://polyhaven.com/a/red_brick_03",
+      "files": [
+        "assets/ph/red_brick_03_diffuse_1k.webp",
+        "assets/ph/red_brick_03_nor_gl_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-concrete_wall_003": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Concrete Wall 003",
+      "authors": [
+        "Dimitrios Savva",
+        "Rico Cilliers"
+      ],
+      "url": "https://polyhaven.com/a/concrete_wall_003",
+      "files": [
+        "assets/ph/concrete_wall_003_diffuse_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-rubber_tiles": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Rubber Tiles",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "url": "https://polyhaven.com/a/rubber_tiles",
+      "files": [
+        "assets/ph/rubber_tiles_diffuse_1k.webp",
+        "assets/ph/rubber_tiles_nor_gl_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-concrete_floor_worn_001": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Concrete Floor Worn 001",
+      "authors": [
+        "Dimitrios Savva",
+        "Rico Cilliers"
+      ],
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "files": [
+        "assets/ph/concrete_floor_worn_001_diffuse_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-rusty_metal_grid": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Rusty Metal Grid",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "url": "https://polyhaven.com/a/rusty_metal_grid",
+      "files": [
+        "assets/ph/rusty_metal_grid_diffuse_1k.webp",
+        "assets/ph/rusty_metal_grid_nor_gl_1k.webp",
+        "assets/ph/rusty_metal_grid_rough_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-weathered_brown_planks": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Weathered Brown Planks",
+      "authors": [
+        "Dimitrios Savva",
+        "Rico Cilliers"
+      ],
+      "url": "https://polyhaven.com/a/weathered_brown_planks",
+      "files": [
+        "assets/ph/weathered_brown_planks_diffuse_1k.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27"
+    },
+    "ph-industrial_pipe_and_valve_01": {
+      "tool": "Poly Haven",
+      "license": "CC0",
+      "name": "Industrial Pipe & Valve 01",
+      "authors": [
+        "Philip Modin"
+      ],
+      "url": "https://polyhaven.com/a/industrial_pipe_and_valve_01",
+      "files": [
+        "assets/ph/industrial_pipe_and_valve_01_env.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-11-27",
+      "envLdr": "assets/ph/industrial_pipe_and_valve_01_env.webp"
+    },
+    "lifter-ref": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "A 1970s gym poster illustration of an original fictional man in his early 30s, short 1970s-cut dark brown hair, light stubble, square jaw, athletic build, standing in a relaxed three-quarter pose, shown from head to mid-thigh, plain dark training shorts, no shirt. Halftone duotone print in rust orange and black ink on aged cream paper, coarse visible halftone dots, slight ink misregistration, paper fibres and soft creases, dramatic hard side light from the left with deep shadow on the right, plain paper background with wide margins. No text, no letters, no numbers, no logos, no border, no watermark. Not a real person, not a celebrity.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433c5/cwTuWdgBV0b-ZopNzlxe1_Zuvz5e4F.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "848x1264",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "poster-24": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "Same man as the reference image: keep his exact face, hair, skin tone, age and identity, same pose, framing, side light and the same halftone duotone print style in rust orange and black on aged cream paper. Change only his physique to about 24% body fat: solid and broad, soft midsection with no visible abs, thick waist, rounded chest and shoulders. Natural and believable. No text, no letters, no numbers, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433c8/kX-pphw3PAJFyRhdsOUCG_NkQLnnwE.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "848x1264",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "poster-19": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "Same man as the reference image: keep his exact face, hair, skin tone, age and identity, same pose, framing, side light and the same halftone duotone print style in rust orange and black on aged cream paper. Change only his physique to about 19% body fat: a visibly leaner waist, a faint outline of the upper abs, more shape in the shoulders and arms. Natural and believable. No text, no letters, no numbers, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433cc/_2rzjlXZsJDhhvwsyd3oj_gBZ8r9qq.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "848x1264",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "poster-15": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "Same man as the reference image: keep his exact face, hair, skin tone, age and identity, same pose, framing, side light and the same halftone duotone print style in rust orange and black on aged cream paper. Change only his physique to about 15% body fat: lean and athletic, upper abs and obliques visible, defined shoulders and arms, faint veins on the forearms. Natural and believable. No text, no letters, no numbers, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433ce/4ehlPepKXFP8mKH0pHGKF_VekS9I85.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "848x1264",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "poster-12": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "Same man as the reference image: keep his exact face, hair, skin tone, age and identity, same pose, framing, side light and the same halftone duotone print style in rust orange and black on aged cream paper. Change only his physique to about 12% body fat: lean and muscular, a clear six-pack, defined chest and shoulders, athletic and natural, not a bodybuilder, not extreme. Natural and believable. No text, no letters, no numbers, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433d1/18vwdfezD7KOCj94awebI_0XdBcBt5.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "848x1264",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "still-hero": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "A cinematic 16mm film still of the same man as the reference image (same face, hair and build, about 20% body fat), photographed for real, in a dim 1970s underground gym with exposed brick and a black pendant lamp casting a warm tungsten light cone. He claps chalk from his hands and a cloud of chalk dust hangs in the light. Medium shot from the side, shallow depth of field, heavy film grain, faded warm tones, halation around the lamp. Vertical 9:16. No text, no signage, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433d4/ep4o2cADkWZ-BW6XpauNh_0PNd6BNL.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "768x1376",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "still-rest": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "A cinematic 16mm film still of the same man as the reference image (same face, hair and build, about 20% body fat), photographed for real, in a dim 1970s underground gym with exposed brick and a black pendant lamp casting a warm tungsten light cone. He sits on the end of a worn leather bench between sets, forearms on his knees, head slightly down, breathing, a towel over one shoulder, dust motes drifting in the lamp light behind him. Medium shot from the side, shallow depth of field, heavy film grain, faded warm tones, halation around the lamp. Vertical 9:16. No text, no signage, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433d7/HKiw84bjMVN_usTIKygID_NIusczuo.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "768x1376",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "still-complete": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "A cinematic 16mm film still of the same man as the reference image (same face, hair and build, about 20% body fat), photographed for real, in a dim 1970s underground gym with exposed brick and a black pendant lamp casting a warm tungsten light cone. He sets a rusted hex dumbbell back on a steel rack and exhales, chalk on his hands, a slight satisfied smile, warm lamp light from above. Medium shot from the side, shallow depth of field, heavy film grain, faded warm tones, halation around the lamp. Vertical 9:16. No text, no signage, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab433da/8KbD4Voq7voBfXCuiHVeX_wMqXBFXa.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "768x1376",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "loop-hero": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+      "prompt": "16mm film look, flickering warm tungsten lamp, dust motes drifting in the light cone, slow push-in. The man claps chalk from his hands once and rubs them together, chalk dust swirling in the light. Subtle natural motion, steady camera, no cuts.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab4340f/2VeYnMjC9AtzJwzVXZdWO_GBRpTspt.mp4",
+      "cost": 0.35,
+      "files": [],
+      "bytes": {
+        "mp4": 259974,
+        "webm": 138578
+      },
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "loop-rest": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+      "prompt": "16mm film look, flickering warm tungsten lamp, dust motes drifting, slow push-in. The man breathes slowly, shoulders rising and falling, otherwise still. Steady camera, no cuts.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab4341b/9Vm2CIz47UVhN39FGkiTS_3ksYrmkI.mp4",
+      "cost": 0.35,
+      "files": [],
+      "bytes": {
+        "mp4": 157314,
+        "webm": 58201
+      },
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "sfx-stamp": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A rubber stamp pressed hard onto paper on a wooden desk, firm muffled thud, close up",
+      "seconds": 0.8,
+      "credits": 0,
+      "bytes": 10389,
+      "file": "assets/audio/sfx-stamp.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "sfx-plate-drop": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A heavy cast-iron weight plate dropped flat onto a thick rubber gym floor in an empty brick basement, deep thud with a short metallic ring, short natural room reverb",
+      "seconds": 2,
+      "credits": 0,
+      "bytes": 24809,
+      "file": "assets/audio/sfx-plate-drop.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "sfx-stopwatch-tick": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single crisp tick of an old analog mechanical stopwatch, close up, dry",
+      "seconds": 0.5,
+      "credits": 0,
+      "bytes": 6627,
+      "file": "assets/audio/sfx-stopwatch-tick.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "sfx-flap": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single mechanical split-flap display flip, one plastic flap clacking over, close up, dry",
+      "seconds": 0.5,
+      "credits": 0,
+      "bytes": 6627,
+      "file": "assets/audio/sfx-flap.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "sfx-chalk-clap": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Two hands clapping chalk off once, a soft dry powdery clap with a puff of dust, in a brick room",
+      "seconds": 1,
+      "credits": 0,
+      "bytes": 12897,
+      "file": "assets/audio/sfx-chalk-clap.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "athlete-apose": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "prompt": "The same man as the reference image (same face, hair, skin tone and build, about 20% body fat), photographed for real: full body from head to feet, standing straight and facing the camera, arms held slightly away from the body in an A-pose, plain dark training shorts, barefoot, plain light grey studio background, even soft lighting, sharp focus. No text, no logos.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab4341a/fkDoGhgFo-8Wg3Ui8oV9T_NRQb2p3Z.png",
+      "cost": 0.35,
+      "files": [],
+      "size": "848x1264",
+      "use": "input for the Tripo athlete only; not shipped",
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "sfx-lamp-hum": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "An old tungsten lamp switching on with a click, then a low electrical hum and a faint intermittent buzz",
+      "seconds": 3,
+      "credits": 0,
+      "bytes": 36720,
+      "file": "assets/audio/sfx-lamp-hum.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "amb-room-tone": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Room tone of an empty underground brick gym at night: a low ventilation hum, a distant pipe tick, faint lamp buzz, no voices, no music, seamless loop",
+      "seconds": 30,
+      "credits": 0,
+      "bytes": 240579,
+      "file": "assets/audio/amb-room-tone.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-three": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Three.",
+      "credits": 0,
+      "bytes": 5374,
+      "file": "assets/audio/vo-three.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "loop-complete": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+      "prompt": "16mm film look, flickering warm tungsten lamp, dust motes drifting, slow push-in. The man lets go of the dumbbell on the rack and exhales, then looks up into the light. Steady camera, no cuts.",
+      "status": "retired",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab43426/so9pUG6-FmDeri7lF-0nF_9cEQBQEK.mp4",
+      "cost": 0.85,
+      "files": [],
+      "bytes": {
+        "mp4": 205322,
+        "webm": 99841
+      },
+      "reason": "Owner (2026-11-28): no AI athlete, no animated loops. Replaced by 1980s gym photos without people and text-only flyers."
+    },
+    "vo-two": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Two.",
+      "credits": 0,
+      "bytes": 5687,
+      "file": "assets/audio/vo-two.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-one": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "One.",
+      "credits": 0,
+      "bytes": 4433,
+      "file": "assets/audio/vo-one.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "lifter-3d": {
+      "takes": 1,
+      "tool": "Tripo3D image_to_model + animate_rig + animate_retarget(idle)",
+      "status": "dropped",
+      "updated": "2026-11-27",
+      "credits": 65,
+      "bytes": 341216,
+      "animated": true,
+      "review": "docs/design/iron-room/athlete-3d-review.jpg",
+      "reason": "Looked waxy next to the 16mm film loop: plastic skin, glossy shorts, helmet hair, idle barely reads. One attempt used of two; the Today hero stays the fal.ai film loop."
+    },
+    "vo-lower": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Lower.",
+      "credits": 0,
+      "bytes": 5687,
+      "file": "assets/audio/vo-lower.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-hold": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Hold.",
+      "credits": 0,
+      "bytes": 5374,
+      "file": "assets/audio/vo-hold.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-press": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Press.",
+      "credits": 0,
+      "bytes": 6000,
+      "file": "assets/audio/vo-press.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-last-rep": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Last rep.",
+      "credits": 0,
+      "bytes": 8822,
+      "file": "assets/audio/vo-last-rep.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-rest": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Rest.",
+      "credits": 9,
+      "bytes": 6000,
+      "file": "assets/audio/vo-rest.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-set-complete": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Set complete.",
+      "credits": 0,
+      "bytes": 9762,
+      "file": "assets/audio/vo-set-complete.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "vo-next-exercise": {
+      "takes": 1,
+      "tool": "ElevenLabs TTS",
+      "voice": "Joseph Ortman - Deep & Raspy",
+      "voiceId": "TTyZrDYo6LQowrH8mixJ",
+      "text": "Next exercise.",
+      "credits": 0,
+      "bytes": 11643,
+      "file": "assets/audio/vo-next-exercise.mp3",
+      "status": "done",
+      "updated": "2026-11-27"
+    },
+    "photo80-hero": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph of an empty 1980s bodybuilding gym, shot on 35mm Kodak film in 1986: a long wooden rack loaded with worn black hex dumbbells running along a mirrored, dark wood-panelled wall, red-painted steel benches and racks, worn hardwood floor, warm fluorescent and tungsten light, faint haze, visible film grain, faded colours, slightly underexposed, documentary feel. No people, no text, no logos, no posters, no signage.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44843/YINvdzdvc2bL2N4_HDauQ_PSU5G5Hf.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photo80-hero.webp",
+        "assets/art/photo80-hero.avif"
+      ],
+      "size": "928x1152"
+    },
+    "photo80-rest": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph in an empty 1980s gym, shot on 35mm film in 1986: a worn red vinyl weight bench with cracked padding next to a rack of black hex dumbbells, a towel over the end of the bench, wood-panelled wall and mirror behind, fluorescent light, film grain, faded colours. No people, no text, no logos, no posters.",
+      "status": "unused",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44846/zr6WRDVTNrA324-sokxKI_Ec1EhXjz.png",
+      "cost": 0.15,
+      "files": [],
+      "size": "928x1152",
+      "reason": "came back with white borders; the Rest screen does not need a photo"
+    },
+    "photo80-complete": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph at closing time in an empty 1980s gym, shot on 35mm film in 1986: two chalky black hex dumbbells resting on a worn hardwood floor in the foreground, the dumbbell rack and red benches soft in the background, half the fluorescent lights switched off, warm film grain, faded colours. No people, no text, no logos, no posters.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44849/fXHCBMvKrczlfwPyiCELn_NCLDMyo8.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photo80-complete.webp",
+        "assets/art/photo80-complete.avif"
+      ],
+      "size": "928x1152"
+    },
+    "sky80-entrance": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Long room of an old-school gym: a wooden dumbbell rack full of hex dumbbells runs along a mirrored wall, red flat benches in a row, 1980s bodybuilding gym photographed on 35mm film in 1986, film grain, faded warm colours, dark wood-panelled walls, big wall mirrors, worn black hex dumbbells, red-painted steel racks and benches, worn hardwood floor, fluorescent tube lights, no people, no text, no signage, no posters",
+      "negative": "people, person, figure, man, woman, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, concrete bunker, cartoon, painting, oversaturated, blurry",
+      "status": "rejected",
+      "updated": "2026-11-28",
+      "source": "8192x4096",
+      "files": [],
+      "placeholder": "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAAAQBACdASogABAAPtFapkyoJSOiMAgBABoJYwC+SB0zzFQLW1EseljbwAD+qVfymOXV1xmuU3R3S94NzBSVbvTB9JHZ3ZBgnGdfzSGU1VaripwIC1wyAYTfoIh/YjlbXPcFpkqgoc68rAdP9Cu7OE39x5HH190yCBlbkZULr/Olah8uWDM/j+Gd01frdVbkkwrpN7IQaJApDlrsPF8aQvAA",
+      "blockadeId": 15955904,
+      "reason": "Glossy CGI look, neon red, daylight studio, garbled text: not the 1980s film look. Room uses bg80 photos instead."
+    },
+    "sky80-bench": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Bench area of an old-school gym: red vinyl flat and incline benches on steel frames, dumbbells on the floor beside them, a red squat rack, 1980s bodybuilding gym photographed on 35mm film in 1986, film grain, faded warm colours, dark wood-panelled walls, big wall mirrors, worn black hex dumbbells, red-painted steel racks and benches, worn hardwood floor, fluorescent tube lights, no people, no text, no signage, no posters",
+      "negative": "people, person, figure, man, woman, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, concrete bunker, cartoon, painting, oversaturated, blurry",
+      "status": "rejected",
+      "updated": "2026-11-28",
+      "source": "8192x4096",
+      "files": [],
+      "placeholder": "data:image/webp;base64,UklGRrIAAABXRUJQVlA4IKYAAABQBACdASogABAAPtFWo0uoJKMhsAgBABoJbACdABuSCcKc7tUECMvvmW6gAP7uryNCK5ahrTabzgOn8sjMJbVHYWPY2Y87mJUzTs+Urym2LrwhWbf4yAPI7Dk1bP9V3E7C9djcAfS45ShZdJuRp358qOfybW+Gl5FD2zqErtY/gEyovELQeMG7IYE3RK/SDUh1d4nxaQz9GS3yer/5ckbBhOdrwAAA",
+      "blockadeId": 15955905,
+      "reason": "Glossy CGI look, neon red, daylight studio, garbled text: not the 1980s film look. Room uses bg80 photos instead."
+    },
+    "sky80-mesh": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Back wall of an old-school gym with dark wood panelling, a red steel rack of iron weight plates and a row of kettlebells, a chalk bucket, 1980s bodybuilding gym photographed on 35mm film in 1986, film grain, faded warm colours, dark wood-panelled walls, big wall mirrors, worn black hex dumbbells, red-painted steel racks and benches, worn hardwood floor, fluorescent tube lights, no people, no text, no signage, no posters",
+      "negative": "people, person, figure, man, woman, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, concrete bunker, cartoon, painting, oversaturated, blurry",
+      "status": "rejected",
+      "updated": "2026-11-28",
+      "source": "8192x4096",
+      "files": [],
+      "placeholder": "data:image/webp;base64,UklGRqAAAABXRUJQVlA4IJQAAACwBACdASogABAAPtFUpEuoJKOhsAgBABoJaACdMoLT9zAAWkzoDYASliZJCLtAAP7QopsYxDqyDOwAu8qfxZoZXgjbiCnSW/m4l+mYrwAKzbBIZQqHjMjq0ZGLutYQOfmbJqmu1YJJvyLdvAPaXOxOkfC+RBOIC9ZNDgfy5PPkcVWvOCmYN0CENgDWvaTzUEz3CyAA",
+      "blockadeId": 15955906,
+      "reason": "Glossy CGI look, neon red, daylight studio, garbled text: not the 1980s film look. Room uses bg80 photos instead."
+    },
+    "sky80-lane": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Open floor of an old-school gym: worn hardwood planks with a long red stripe painted down the floor, a climbing rope and a tractor tire, 1980s bodybuilding gym photographed on 35mm film in 1986, film grain, faded warm colours, dark wood-panelled walls, big wall mirrors, worn black hex dumbbells, red-painted steel racks and benches, worn hardwood floor, fluorescent tube lights, no people, no text, no signage, no posters",
+      "negative": "people, person, figure, man, woman, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, concrete bunker, cartoon, painting, oversaturated, blurry",
+      "status": "rejected",
+      "updated": "2026-11-28",
+      "source": "8192x4096",
+      "files": [],
+      "placeholder": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAABwAwCdASogABAAPtFWpEuoJKOhsAgBABoJQBYdgslj8gOQe4AAy6FNxHpz4oZD1yFHHZdDwmAq4yz2SsGUDubhi496fsUjbPK7GQtBGjbSQVXFQr4of2x6r03oiVw7lhR5Bf6os0Fo0NAnjxJMsWi9Utd48WTu8b+i8c7AAAA=",
+      "blockadeId": 15955907,
+      "reason": "Glossy CGI look, neon red, daylight studio, garbled text: not the 1980s film look. Room uses bg80 photos instead."
+    },
+    "sky80-ceiling": {
+      "takes": 1,
+      "tool": "Blockade Labs",
+      "style": "M3 Photoreal (67)",
+      "prompt": "Looking up at the ceiling of an old-school gym: stained acoustic ceiling tiles and long rows of fluorescent tube lights, wood panelled walls below, 1980s bodybuilding gym photographed on 35mm film in 1986, film grain, faded warm colours, dark wood-panelled walls, big wall mirrors, worn black hex dumbbells, red-painted steel racks and benches, worn hardwood floor, fluorescent tube lights, no people, no text, no signage, no posters",
+      "negative": "people, person, figure, man, woman, text, letters, words, numbers, signage, logo, poster, watermark, modern machines, treadmill, screens, concrete bunker, cartoon, painting, oversaturated, blurry",
+      "status": "rejected",
+      "updated": "2026-11-28",
+      "source": "8192x4096",
+      "files": [],
+      "placeholder": "data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAABwBACdASogABAAPtFWpEuoJKOhsAgBABoJagCdMoMrcBAC43cpkBhJyo4OAAD+2V03jZnioxc3w1nsg2B+M0W/XlB9u6UaYBMaYHf0KoCoWhwd2DaaoBzuVuAsNObWb5W4HWqq3HAHAjES80/rJEx91zf7hLKytd2OX820AlZGjWtStzN9cK9GLBV1G54lQk60QmAtt9zAyH/Bo2KAnzwyLKLc6KlWIvNrAcQZ04UQAA==",
+      "blockadeId": 15955908,
+      "reason": "Glossy CGI look, neon red, daylight studio, garbled text: not the 1980s film look. Room uses bg80 photos instead."
+    },
+    "bg80-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph of an empty 1980s bodybuilding gym, shot on 35mm Kodak film in 1986, slightly underexposed, faded warm colours, visible film grain, documentary feel, vertical frame: seen from the doorway, long wooden racks of worn black hex dumbbells run along a mirrored dark wood-panelled wall, red-painted steel benches, worn hardwood floor, fluorescent tubes, faint haze. No people, no text, no logos, no posters, no signage.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab4485d/yix-JDcl4eIcBm6t6nj0X_f69Cfzit.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg80-entrance.webp",
+        "assets/art/bg80-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg80-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph of an empty 1980s bodybuilding gym, shot on 35mm Kodak film in 1986, slightly underexposed, faded warm colours, visible film grain, documentary feel, vertical frame: a row of worn red vinyl benches on steel frames with dumbbells on the floor beside them, a red squat rack, wood panelling and mirrors behind, fluorescent light. No people, no text, no logos, no posters, no signage.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab4485f/KvUi-7AKUm7TgPZT-RY5C_7UfrUgd2.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg80-bench.webp",
+        "assets/art/bg80-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg80-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph of an empty 1980s bodybuilding gym, shot on 35mm Kodak film in 1986, slightly underexposed, faded warm colours, visible film grain, documentary feel, vertical frame: the back wall of dark wood panelling with a red steel rack of old iron weight plates and a few kettlebells on the floor, a chalk bucket, warm tungsten light. No people, no text, no logos, no posters, no signage.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44862/levkwMmMf95rvMb5ml5Pb_auu591px.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg80-wall.webp",
+        "assets/art/bg80-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg80-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph of an empty 1980s bodybuilding gym, shot on 35mm Kodak film in 1986, slightly underexposed, faded warm colours, visible film grain, documentary feel, vertical frame: open worn hardwood floor with a faded red stripe painted along it, a thick climbing rope hanging from the ceiling, rubber mats stacked against the wood-panelled wall. No people, no text, no logos, no posters, no signage.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44865/izVtOs-OBjuGRqn8RcSUP_DD75ZtDi.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg80-floor.webp",
+        "assets/art/bg80-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg80-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Candid photograph of an empty 1980s bodybuilding gym, shot on 35mm Kodak film in 1986, slightly underexposed, faded warm colours, visible film grain, documentary feel, vertical frame: looking up at stained acoustic ceiling tiles and long rows of fluorescent tube lights, the top of the wood-panelled walls and mirrors at the edges. No people, no text, no logos, no posters, no signage.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab4486a/lt7KcPRLJ-bPE4EfTi8PO_XxpU5tnh.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg80-ceiling.webp",
+        "assets/art/bg80-ceiling.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: seen from the doorway down the length of the room, a wooden rack of worn iron dumbbells along the left wall, oxblood leather benches, a tall window with daylight on the right. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cf5/d2QYyXAeligG_0xYQ1cJZ_N1iaNk9W.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-entrance.webp",
+        "assets/art/bg70-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: a row of oxblood leather benches on chrome frames, iron dumbbells on the floor beside them, a large mirror on the wall reflecting the warm lamps. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cf7/fRtujtF_ilWe5-qDxFWHf_vbd1aVdW.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-bench.webp",
+        "assets/art/bg70-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: the back wall with a wooden rack of old iron weight plates and kettlebells, framed abstract art in orange, gold and teal stripes hanging above. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cfa/ALq82QZZdeSvrZ3mIFNmx_047HLkX9.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-wall.webp",
+        "assets/art/bg70-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: open oak floor in the centre of the room with a worn leather heavy punching bag hanging from a chain, a rolled exercise mat and a medicine ball nearby. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44cfd/bgqTCFS9jzo9DaBeounBv_E0RQ20uT.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-floor.webp",
+        "assets/art/bg70-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bg70-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s private training gym, warm and inviting, shot on 35mm Kodachrome film in 1976, rich warm colours, soft film grain, vertical frame: looking up at a warm cream ceiling with exposed black iron pipes and a row of black enamel pendant lamps glowing warm, the tops of the walls and window frames at the edges. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings casting warm pools of light, accents of burnt orange, harvest gold, oxblood leather and teal. No people, no text, no letters, no logos, no signage, no posters with writing (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d00/fKkdai-K7vt3iC97VoZ66_RIoRJwoc.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bg70-ceiling.webp",
+        "assets/art/bg70-ceiling.avif"
+      ],
+      "size": "768x1376"
+    },
+    "photo70-hero": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty 1970s training gym, shot on 35mm film in 1976: a wooden rack of worn iron dumbbells along the wall, oxblood leather benches on chrome frames, a heavy leather punching bag hanging in warm lamplight, late afternoon sun through tall windows. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings, accents of burnt orange, harvest gold, oxblood leather and teal, rich warm Kodachrome colours, soft film grain. No people, no text, no letters, no logos, no signage (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d09/96xBjGYLiI5FHlNXeznp4_PDHFVBBq.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photo70-hero.webp",
+        "assets/art/photo70-hero.avif"
+      ],
+      "size": "928x1152"
+    },
+    "photo70-complete": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph at closing time in an empty 1970s training gym, shot on 35mm film in 1976: two worn iron dumbbells resting on the oak floor in the foreground, an oxblood leather bench and the dumbbell rack soft in the background, only one pendant lamp still glowing, golden evening light. Warm cream plaster walls with oak wainscoting, worn honey-coloured oak plank floor, black enamel pendant lamps with brass fittings, accents of burnt orange, harvest gold, oxblood leather and teal, rich warm Kodachrome colours, soft film grain. No people, no text, no letters, no logos, no signage (any framed art is abstract colour blocks only).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d0b/T2OhUj5xncQ8MqrEfwwIO_veI8Whpw.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photo70-complete.webp",
+        "assets/art/photo70-complete.avif"
+      ],
+      "size": "928x1152"
+    },
+    "bgi-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: seen from the entrance down the length of the loft, a long dumbbell rack along the brick wall, a leather bench in the middle, the arched windows at the far end. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d1e/AwB1fqhZJkEzEYiNjdf1y_dc69VVpz.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-entrance.webp",
+        "assets/art/bgi-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: close on a worn oxblood leather flat bench and an adjustable bench, a rack of iron dumbbells and stacked iron plates behind them against the brick wall, a large blank-faced wall clock above. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d21/YcaMJbP5_m2QqMkrXJKtn_locYzhNb.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-bench.webp",
+        "assets/art/bgi-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of a dark, gritty old-school strength gym, cinematic and moody, shot on 35mm film, vertical frame: a rusty steel squat rack with heavy chains hanging from the barbell, iron plates stacked beside it, directly under the caged lamp. Cracked grey concrete floor with rust stains and chalk dust, peeling paint and stained plaster walls, rusted steel and chain-link panels, a single caged industrial pendant lamp casting a hard cone of light through haze, shafts of daylight through a dusty window. No people, no text, no letters, no signs, no exit signs, no logos, no posters.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d23/6nsIKcorq6y18AzDWOBVR_saQ4MxnE.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-wall.webp",
+        "assets/art/bgi-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of a dark, gritty old-school strength gym, cinematic and moody, shot on 35mm film, vertical frame: the open concrete floor of the gym in the foreground with a worn bench and a pair of iron dumbbells, hard light shafts falling across the floor from the side window. Cracked grey concrete floor with rust stains and chalk dust, peeling paint and stained plaster walls, rusted steel and chain-link panels, a single caged industrial pendant lamp casting a hard cone of light through haze, shafts of daylight through a dusty window. No people, no text, no letters, no signs, no exit signs, no logos, no posters.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d26/i2BotuWKe7Uf0z_4SfmO8_hN14bceL.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-floor.webp",
+        "assets/art/bgi-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "bgi-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: looking up at the black steel beams, pipes and a row of factory pendant lamps under the brick warehouse ceiling, the tops of the arched windows at the edges. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d29/JhxO_ZWY00vuVeBLbp-Zs_JbIsB8XP.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/bgi-ceiling.webp",
+        "assets/art/bgi-ceiling.avif"
+      ],
+      "size": "768x1376"
+    },
+    "photoi-hero": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of a dark, gritty old-school strength gym, cinematic and moody, shot on 35mm film, vertical frame: a rusty squat rack with chains on the barbell standing alone under the caged pendant lamp, iron plates on the floor, worn benches at the sides, light shafts through haze. Cracked grey concrete floor with rust stains and chalk dust, peeling paint and stained plaster walls, rusted steel and chain-link panels, a single caged industrial pendant lamp casting a hard cone of light through haze, shafts of daylight through a dusty window. No people, no text, no letters, no signs, no exit signs, no logos, no posters.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d2c/nF_n_lNi8T-psXIJhtLAn_OK1OJxQ7.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photoi-hero.webp",
+        "assets/art/photoi-hero.avif"
+      ],
+      "size": "928x1152"
+    },
+    "photoi-complete": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an industrial loft strength gym in an old brick warehouse, warm and atmospheric, shot on 35mm film, vertical frame: closing time: two worn iron dumbbells resting on the oak floor in the foreground, the leather bench and plate rack soft behind them, evening light through the arched windows, only one pendant lamp still on. Exposed red-brown brick walls, black steel pipes and beams overhead, large black factory pendant lamps glowing warm, tall arched steel-framed factory windows, distressed wide oak plank floor, oxblood leather benches, worn black iron plates and dumbbells, riveted steel and wood cabinets. No people, no text, no letters, no numbers, no signs, no logos, no posters, no framed pictures (a large vintage wall clock with a plain blank face is fine).",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab44d2e/s8nTn393YbDEwgD5HnVW7_vldCIER9.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/photoi-complete.webp",
+        "assets/art/photoi-complete.avif"
+      ],
+      "size": "928x1152"
+    },
+    "logo-a": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "A heavily muscular bodybuilder, waist up, in a front double-biceps pose with both arms raised and flexed, wide shoulders and a V-taper. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. Behind the figure a big retro Florida sunset: a half sun with horizontal stripe cut-outs in gold, orange and hot pink, a dusky plum night sky, a straight horizon line. The figure is a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines that define the muscles (pecs, abs, delts, biceps), thick confident shapes, faceless (no facial features, just a head shape), short hair. Only flat colours: plum-black, cream, gold, orange, hot pink, plum. No gradients on the figure, no text, no letters, no numbers, no words, no logos, no watermark, no border text. The artwork fills the whole square to the edges with the plum sky.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450ce/-OwO_pgSNYaVixo3W9od9_M0V3Gi9i.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/logo-a.webp",
+        "assets/art/logo-a.avif"
+      ],
+      "size": "1024x1024"
+    },
+    "logo-b": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "A heavily muscular bodybuilder, waist up, holding a loaded barbell across the back of his shoulders, hands gripping the bar wide, plates on both ends extending past his shoulders, wide chest and visible abs. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. Behind the figure a big retro Florida sunset: a half sun with horizontal stripe cut-outs in gold, orange and hot pink, a dusky plum night sky, a straight horizon line. The figure is a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines that define the muscles (pecs, abs, delts, biceps), thick confident shapes, faceless (no facial features, just a head shape), short hair. Only flat colours: plum-black, cream, gold, orange, hot pink, plum. No gradients on the figure, no text, no letters, no numbers, no words, no logos, no watermark, no border text. The artwork fills the whole square to the edges with the plum sky.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab450d0/Ktzc6f19-OVTzebJ8sfpC_XTVYMajo.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/logo-b.webp",
+        "assets/art/logo-b.avif"
+      ],
+      "size": "1024x1024"
+    },
+    "logo-c": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Two or three coconut palm tree silhouettes in plum-black frame the scene on the left and right edges, fronds reaching over the top corners. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. A heavily muscular bodybuilder, waist up, holding a loaded barbell across the back of his shoulders, hands gripping the bar wide, plates on both ends, wide chest and visible abs; a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines defining the muscles, faceless (just a head shape), short hair. Behind him a Florida Keys sunset: a big half sun with horizontal stripe cut-outs in gold, orange and hot pink sitting on a calm sea horizon, with sunset reflections on the water. Only flat colours: plum-black, cream, gold, orange, hot pink, dusky plum. No text, no letters, no numbers, no words, no logos, no watermark. The artwork fills the whole square to the edges.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab45122/yND3n9jfPHbqj51j-34Kh_F9YLQfSc.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/logo-c.webp",
+        "assets/art/logo-c.avif"
+      ],
+      "size": "1024x1024"
+    },
+    "logo-d": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "A single tall coconut palm leaning in from the left over the water, its fronds arching across the top of the sun, in plum-black silhouette. Flat vector emblem logo for a gym app icon, square, centered, bold and clean like a 1970s screen-printed gym t-shirt badge. A heavily muscular bodybuilder, waist up, holding a loaded barbell across the back of his shoulders, hands gripping the bar wide, plates on both ends, wide chest and visible abs; a solid deep plum-black silhouette (#140812) with a few crisp cream highlight lines defining the muscles, faceless (just a head shape), short hair. Behind him a Florida Keys sunset: a big half sun with horizontal stripe cut-outs in gold, orange and hot pink sitting on a calm sea horizon, with sunset reflections on the water. Only flat colours: plum-black, cream, gold, orange, hot pink, dusky plum. No text, no letters, no numbers, no words, no logos, no watermark. The artwork fills the whole square to the edges.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab45125/KC_nun5bQjxDAw6chmSaq_eO7QTQ5a.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/logo-d.webp",
+        "assets/art/logo-d.avif"
+      ],
+      "size": "1024x1024"
+    },
+    "sun-entrance": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: seen from the doorway: a leather heavy punching bag hangs on a chain in the middle of the room, a wooden dumbbell rack with black iron dumbbells on the left, a large window at the back showing a glowing synthwave Florida sunset, a huge orange sun setting over calm water between rows of palm tree silhouettes, its light pouring across the floor. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f0/fYyWdV1C9EUYnsn1r65al_SqYeNX7c.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-entrance.webp",
+        "assets/art/sun-entrance.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-bench": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: a burnt orange padded flat bench and an adjustable bench with black iron dumbbells and plates on the floor, a long dumbbell rack on the right, tall windows behind showing palm trees silhouetted against an orange and pink sunset sky. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f3/3ZOCFLiNCyX5cytGTHxAR_3hAEYENT.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-bench.webp",
+        "assets/art/sun-bench.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-wall": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: the back wall: a wooden cabinet and shelves holding kettlebells, medicine balls and black iron dumbbells, two framed abstract sunset posters, a leather heavy bag hanging on chains on the right, a narrow window glowing with sunset light. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f5/8T48jdAl7-fN5O_D1XE0L_KggsTpfL.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-wall.webp",
+        "assets/art/sun-wall.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-floor": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: open wood floor in the foreground with a pair of dumbbells and a medicine ball, a vintage wooden rowing machine on the left, a wide window at the far end framing a big setting sun over the sea with palm silhouettes on both sides, the sun reflecting as a glowing path on the water and on the polished floor. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452f8/4VWjEpM6W65sY8hvfChaY_ISFOreoQ.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-floor.webp",
+        "assets/art/sun-floor.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sun-ceiling": {
+      "takes": 1,
+      "tool": "fal.ai",
+      "model": "fal-ai/nano-banana-pro",
+      "prompt": "Photograph of an empty vintage 1970s private training gym at sunset, warm and cinematic, shot on 35mm film, vertical frame: looking up at the ceiling: black iron pipes, chains and caged pendant lamps glowing warm, the top of a heavy bag chain, the upper part of a window glowing orange and pink with palm fronds silhouetted against the sunset. Worn honey wood plank floor, warm plaster and exposed brick walls, black iron pipes on the ceiling with caged industrial pendant lamps glowing warm, equipment in burnt orange, oxblood leather and black iron. Framed retro posters on the walls show only abstract graphic art (a striped setting sun, palm silhouettes, colour bands) with no writing at all. Rich warm light in orange, coral pink and gold, deep shadows, slightly dark and moody. No people, no text, no letters, no words, no numbers, no logos, no signage, no watermark.",
+      "status": "done",
+      "updated": "2026-11-28",
+      "url": "https://v3b.fal.media/files/b/0ab452fb/eMRcSir4ZG0sJRl748762_8GiM9UvW.png",
+      "cost": 0.15,
+      "files": [
+        "assets/art/sun-ceiling.webp",
+        "assets/art/sun-ceiling.avif"
+      ],
+      "size": "768x1376"
+    },
+    "sfx-press": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single soft muted click of a worn bakelite push button pressed with a thumb, close up, dry, very short",
+      "seconds": 0.5,
+      "credits": 0,
+      "bytes": 6627,
+      "file": "assets/audio/sfx-press.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-tack": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A paper print slapped flat onto a plaster wall and a strip of masking tape pressed on, soft papery thud, close up",
+      "seconds": 0.6,
+      "credits": 0,
+      "bytes": 7881,
+      "file": "assets/audio/sfx-tack.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-whoosh": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A short low warm air whoosh, like walking quickly past a heavy curtain in a quiet room, soft, no hiss",
+      "seconds": 0.7,
+      "credits": 0,
+      "bytes": 9135,
+      "file": "assets/audio/sfx-whoosh.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-roll": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A tiny mechanical odometer wheel rolling over a few digits, quick soft ratchet clicks, close up, dry",
+      "seconds": 0.5,
+      "credits": 0,
+      "bytes": 6627,
+      "file": "assets/audio/sfx-roll.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-peel": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "An old paper poster being peeled slowly off a brick wall, dry crackling paper tear and flutter, close up",
+      "seconds": 1,
+      "credits": 0,
+      "bytes": 12897,
+      "file": "assets/audio/sfx-peel.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "sfx-flare": {
+      "takes": 1,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "An old tungsten stage lamp surging brighter with a rising electrical hum swell and a soft filament ping",
+      "seconds": 1.2,
+      "credits": 0,
+      "bytes": 15091,
+      "file": "assets/audio/sfx-flare.mp3",
+      "status": "done",
+      "updated": "2026-11-29"
+    },
+    "tex-procedural-hd": {
+      "tool": "procedural (tools/gen-textures-hd.mjs, 2x)",
+      "files": [
+        "assets/tex/paper-cream.webp",
+        "assets/tex/paint-mask.png"
+      ],
+      "cost": "free",
+      "updated": "2026-11-29"
+    },
+    "co-voice": {
+      "tool": "ElevenLabs voice design",
+      "description": "A calm, detached American male baritone in his late twenties. Low, smooth and very even, precise diction, unhurried, quiet and close to the microphone, polished like a late-night corporate voicemail. Composed, faintly amused, never warm, never shouting. Studio quality, dry, no reverb.",
+      "voiceId": "iDsIyWotc0sRbVx7zHNA",
+      "previews": 3,
+      "updated": "2026-12-02"
+    },
+    "co-bleed": {
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "Macro photograph of deep crimson ink blooming through clear water against a pure black background, soft billowing tendrils spreading from the centre, silky and elegant, high contrast, dark red and black only. No text.",
+      "file": "assets/coldopen/bleed.webp",
+      "updated": "2026-12-02"
+    },
+    "ph-studio_small_09": {
+      "envLdr": "assets/ph/studio_small_09_env.webp",
+      "updated": "2026-12-02",
+      "tool": "Poly Haven (CC0)",
+      "author": "Poly Haven",
+      "license": "CC0"
+    },
+    "co-lines": {
+      "tool": "ElevenLabs TTS",
+      "voice": "co-voice",
+      "count": 40,
+      "updated": "2026-12-02"
+    },
+    "co-bed": {
+      "tool": "ElevenLabs music",
+      "prompt": "An original, instrumental dark 1980s analog synth bed at 72 bpm. A cold, minimal arpeggio on a detuned polysynth, a slow sustained pad underneath, sparse drum-machine rimshots, a deep sub-bass pulse. Corporate night, polished and quietly menacing. No vocals. Steady from start to end so it can loop.",
+      "file": "assets/coldopen/bed.mp3",
+      "updated": "2026-12-02"
+    },
+    "co-corridor": {
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "Cinematic 35mm film still. The 40th floor of a 1980s Manhattan corporate tower at night: a long, empty corridor of polished black marble with brushed chrome elevator doors on one side and tall frosted glass panels on the other. Cold blue-white fluorescent light pools on the mirror-like floor, deep shadows between the pools. At the very end of the corridor a single thin horizontal line of red light. Perfectly symmetrical one-point perspective, vertical composition, low camera height. Sterile, expensive, silent, quietly menacing. Fine film grain, anamorphic lens, shallow haze. No people, no text, no letters, no signage, no logos.",
+      "file": "assets/coldopen/corridor.webp",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab4de65/7XkWNj5XGcJNFqwaNx8G8_ltOjqhfm.png",
+      "updated": "2026-12-02"
+    },
+    "co-blade": {
+      "tool": "Tripo3D text_to_model",
+      "prompt": "A modern luxury hatchet: a mirror-polished chrome steel head with a long razor-sharp bevelled cutting edge, and a slim straight handle in glossy black lacquered wood with a small chrome end cap. Sleek minimalist executive design, immaculate and clean, single object, no text, no logo, no blood.",
+      "file": "assets/coldopen/blade.glb",
+      "bytes": 151548,
+      "updated": "2026-12-02"
+    },
+    "co-sfx": {
+      "tool": "ElevenLabs sound effects",
+      "ids": [
+        "drone",
+        "tick",
+        "heart",
+        "rise",
+        "hit",
+        "slash",
+        "click",
+        "strike",
+        "low",
+        "wipe"
+      ],
+      "updated": "2026-12-02"
+    },
+    "co-clip": {
+      "tool": "fal.ai kling/v4/image-to-video",
+      "prompt": "An extremely slow, perfectly steady dolly push-in straight down the empty marble corridor toward the thin red light at the end. Smooth, no shake, no cuts. The fluorescent light hums and dims very slightly once, then holds. Faint haze drifts. No people appear. Nothing else moves.",
+      "file": "assets/coldopen/push.mp4",
+      "updated": "2026-12-03"
+    },
+    "snd-ui-tick": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single tiny machined steel ratchet tick, one precise click of a fine watch-grade mechanism, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.1,
+      "credits": 20,
+      "file": "assets/audio/ui-tick.mp3",
+      "updated": "2026-12-04",
+      "bytes": 1612,
+      "lufs": -70,
+      "truePeak": -5.7,
+      "pickedTake": 3,
+      "status": "done"
+    },
+    "snd-ui-press": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single soft low thud, a thumb pressing a dense rubber pad onto cast iron, muffled and heavy, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.13,
+      "credits": 20,
+      "file": "assets/audio/ui-press.mp3",
+      "updated": "2026-12-04",
+      "bytes": 1925,
+      "lufs": -70,
+      "truePeak": -4.4,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-toggle-on": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A small precision metal toggle switch flipped on, one crisp solid click-clack, slightly higher pitched, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.16,
+      "credits": 20,
+      "file": "assets/audio/ui-toggle-on.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2239,
+      "lufs": -70,
+      "truePeak": -6.3,
+      "pickedTake": 3,
+      "status": "done"
+    },
+    "snd-ui-toggle-off": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A small precision metal toggle switch flipped off, one crisp solid click-clack, slightly lower pitched and duller, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.16,
+      "credits": 20,
+      "file": "assets/audio/ui-toggle-off.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2239,
+      "lufs": -70,
+      "truePeak": -5.7,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-nav": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A very short dry blade whisper, a thin airy slice of a knife edge cutting once through the air, not a whoosh, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.16,
+      "credits": 20,
+      "file": "assets/audio/ui-nav.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2239,
+      "lufs": -70,
+      "truePeak": -6,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-sheet": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Heavy felt cloth sliding across a polished wooden table, one short soft dry rub, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.21,
+      "credits": 20,
+      "file": "assets/audio/ui-sheet.mp3",
+      "updated": "2026-12-04",
+      "bytes": 2866,
+      "lufs": -70,
+      "truePeak": -6.1,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-ui-error": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single dull knock of a knuckle on thick solid wood, muffled, one knock only, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.26,
+      "credits": 20,
+      "file": "assets/audio/ui-error.mp3",
+      "updated": "2026-12-04",
+      "bytes": 3493,
+      "lufs": -70,
+      "truePeak": -6.3,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-set-logged": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A rubber stamp landing hard on a thick stack of paper, one firm muffled thud with a faint short ring of an iron plate beneath it, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.29,
+      "credits": 20,
+      "file": "assets/audio/set-logged.mp3",
+      "updated": "2026-12-04",
+      "bytes": 3806,
+      "lufs": -70,
+      "truePeak": -4.3,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-rest-tick": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A single quiet tick of a wooden mechanical metronome, a small hollow wood click, extremely dry, close-miked, no reverb, no echo, no room sound, no music, no voice, one isolated sound",
+      "seconds": 0.13,
+      "credits": 20,
+      "file": "assets/audio/rest-tick.mp3",
+      "updated": "2026-12-04",
+      "bytes": 1925,
+      "lufs": -70,
+      "truePeak": -6.3,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-rest-done": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "One low bell struck once on iron, a deep dark clang with a short natural decay, single strike, dry, close-miked, no reverb tail, no music, no voice",
+      "seconds": 0.63,
+      "credits": 40,
+      "file": "assets/audio/rest-done.mp3",
+      "updated": "2026-12-04",
+      "bytes": 7881,
+      "lufs": -18,
+      "truePeak": -2.4,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "snd-pr-sting": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A restrained dark sting: one low soft piano note under a single struck anvil shimmer with fading metallic overtones, no melody, no reverb wash, understated, no voice",
+      "seconds": 1.23,
+      "credits": 60,
+      "file": "assets/audio/pr-sting.mp3",
+      "updated": "2026-12-04",
+      "bytes": 15091,
+      "lufs": -18,
+      "truePeak": -2.5,
+      "pickedTake": 3,
+      "status": "done"
+    },
+    "snd-session-start": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "A heavy industrial lamp switch thrown with a solid clunk, then a low electrical hum rising in pitch and volume, dry, close-miked, no reverb, no music, no voice",
+      "seconds": 0.94,
+      "credits": 48,
+      "file": "assets/audio/session-start.mp3",
+      "updated": "2026-12-04",
+      "bytes": 11643,
+      "lufs": -23.7,
+      "truePeak": -1.9,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-session-complete": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Two low soft piano notes played one after the other, the second resolving downward, dark and restrained, dry, no reverb wash, no melody beyond the two notes, no voice",
+      "seconds": 1.54,
+      "credits": 80,
+      "file": "assets/audio/session-complete.mp3",
+      "updated": "2026-12-04",
+      "bytes": 18853,
+      "lufs": -18,
+      "truePeak": -2.4,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-lamp-on": {
+      "takes": 3,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "An old tungsten filament lamp switching on: a small filament tick, then a quiet low electrical hum, dry, close-miked, no reverb, no music, no voice",
+      "seconds": 0.73,
+      "credits": 40,
+      "file": "assets/audio/lamp-on.mp3",
+      "updated": "2026-12-04",
+      "bytes": 9135,
+      "lufs": -22.1,
+      "truePeak": -1.8,
+      "pickedTake": 2,
+      "status": "done"
+    },
+    "snd-room-tone": {
+      "takes": 2,
+      "tool": "ElevenLabs sound effects",
+      "prompt": "Room tone of an empty sub-basement: soft steady ventilation airflow and a distant low machine hum, very quiet, perfectly steady, no discrete events, no taps, no clicks, no voices, no music",
+      "seconds": 20.24,
+      "credits": 1200,
+      "file": "assets/audio/room-tone.mp3",
+      "updated": "2026-12-04",
+      "bytes": 202798,
+      "lufs": -28,
+      "truePeak": -10.8,
+      "pickedTake": 1,
+      "status": "done"
+    },
+    "iron-steel-brushed": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/steel-brushed.webp",
+      "bytes": 19956,
+      "quality": 96,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-paper-bone": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/paper-bone.webp",
+      "bytes": 87986,
+      "quality": "lossless",
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-concrete-fine": {
+      "tool": "Poly Haven (CC0) + sharp",
+      "source": "https://polyhaven.com/a/hangar_concrete_floor",
+      "name": "Hangar Concrete Floor",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "license": "CC0",
+      "file": "assets/iron/concrete-fine.webp",
+      "bytes": 38874,
+      "quality": 96,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-dust": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/dust.webp",
+      "bytes": 5414,
+      "quality": 90,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-ink-1": {
+      "takes": 2,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "White ink sinking through still, clear water: a soft vertical plume in the centre of the frame, narrow at the top and billowing wider toward the bottom in layered rolling folds, with thin translucent veils and fine threads trailing off its sides. It stays clear of the left, right and bottom edges. High-speed macro studio photograph. Pure black background, the frame is mostly empty black. Dense white ink in the core thinning to translucent smoky veils and hair-fine wisps at the edges, real fluid turbulence, soft and silky, lit from the side. Abstract, irregular and asymmetrical: not a flower, not a creature, no ring, no disc, no sphere, no bubble, no splash. Monochrome: white ink on black only. No glass, no container, no pipette, no text.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50253/nOm2o_ddfj1t1ANiJWP0t_IihAuZZC.png",
+      "cost": 0.06,
+      "file": "assets/iron/ink-1.webp",
+      "bytes": 45306,
+      "quality": 82,
+      "post": "greyscale, luminance to alpha, blood ramp #4A0006 to #B3121B (sharp)"
+    },
+    "iron-ink-2": {
+      "takes": 1,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "A cloud of white ink spreading sideways through still, clear water: a low, wide, drifting bloom with layered folds and long thin wisps trailing to the right. High-speed macro studio photograph. Pure black background, the frame is mostly empty black. Dense white ink in the core thinning to translucent smoky veils and hair-fine wisps at the edges, real fluid turbulence, soft and silky, lit from the side. The ink sits in the centre and never touches the edges of the frame. Monochrome: white ink on black only. No glass, no container, no pipette, no bubbles, no text.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50248/TWsqJVSOe17NiYWlokasv_Gep2sZLi.png",
+      "cost": 0.048,
+      "file": "assets/iron/ink-2.webp",
+      "bytes": 54370,
+      "quality": 82,
+      "post": "greyscale, luminance to alpha, blood ramp #4A0006 to #B3121B (sharp)"
+    },
+    "iron-ink-3": {
+      "takes": 2,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "A soft, roughly round cloud of white ink hanging in still, clear water like a puff of smoke: billowing layered folds, edges dissolving into thin translucent veils and a few fine drifting threads. The cloud sits in the centre and never touches the edges of the frame. High-speed macro studio photograph. Pure black background, the frame is mostly empty black. Dense white ink in the core thinning to translucent smoky veils and hair-fine wisps at the edges, real fluid turbulence, soft and silky, lit from the side. Abstract, irregular and asymmetrical: not a flower, not a creature, no ring, no disc, no sphere, no bubble, no splash. Monochrome: white ink on black only. No glass, no container, no pipette, no text.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50256/FXQD59PogVm30k99XFTo-_PGH2IWbf.png",
+      "cost": 0.048,
+      "file": "assets/iron/ink-3.webp",
+      "bytes": 44646,
+      "quality": 82,
+      "post": "greyscale, luminance to alpha, blood ramp #4A0006 to #B3121B (sharp)"
+    },
+    "iron-leak-red": {
+      "tool": "procedural (sharp)",
+      "file": "assets/iron/leak-red.webp",
+      "bytes": 56888,
+      "quality": 72,
+      "cost": "free",
+      "updated": "2026-12-05"
+    },
+    "iron-loop-embers": {
+      "tool": "procedural (node frames, ffmpeg)",
+      "files": [
+        "assets/iron/loop-embers.mp4",
+        "assets/iron/loop-embers.webm",
+        "assets/iron/loop-embers.webp"
+      ],
+      "mp4": 101032,
+      "webm": 49181,
+      "poster": 2108,
+      "frames": 180,
+      "fps": 30,
+      "secs": 6,
+      "size": "540x960",
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "iron-loop-leak": {
+      "tool": "procedural (node frames, ffmpeg)",
+      "files": [
+        "assets/iron/loop-leak.mp4",
+        "assets/iron/loop-leak.webm",
+        "assets/iron/loop-leak.webp"
+      ],
+      "mp4": 489416,
+      "webm": 213834,
+      "poster": 2738,
+      "frames": 144,
+      "fps": 24,
+      "secs": 6,
+      "size": "540x960",
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-env-room": {
+      "tool": "Poly Haven (CC0), graded",
+      "source": "concrete_tunnel",
+      "name": "Concrete Tunnel",
+      "authors": [
+        "Greg Zaal"
+      ],
+      "url": "https://polyhaven.com/a/concrete_tunnel",
+      "license": "CC0",
+      "file": "assets/objects/env-room.webp",
+      "bytes": 68712,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-medal-iron": {
+      "takes": 2,
+      "tool": "built by tools/gen-objects.mjs: lathe-turned mesh, procedural PBR metal (no API)",
+      "prompt": "A blank cast-iron medallion shaped like a large coin: a flat round disc 80 mm in diameter and only 7 mm thick. Around the edge runs a broad, flat raised border ring 9 mm wide; inside it the centre is a smooth, flat, slightly sunken plain field. One crisp right-angled step between border and field, a small chamfer on the outer edge. Both sides the same. Completely blank: no emblem, no figure, no star, no wreath, no lettering, no numbers, no ribbon, no loop, no hole. Dark graphite-grey cast iron with a fine even sand-cast grain, slightly brighter worn metal on the border. Precision-machined, perfectly circular, sharp clean edges, single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 2,
+      "taskId": "4a3014da-c564-4549-b609-99deccbc3b9d",
+      "credits": 50,
+      "creditsTotal": 80,
+      "file": "assets/objects/medal-iron.glb",
+      "bytes": 155004,
+      "triangles": 17468,
+      "cost": "free"
+    },
+    "iron-lamp-still": {
+      "takes": 1,
+      "tool": "fal.ai blackforestlabs/flux-3/text-to-image",
+      "prompt": "Cinematic 35mm film still, vertical frame, shot at night, very dark and low-key, deliberately underexposed. A bare cast-concrete sub-basement room. One black enamel industrial pendant lamp hangs on a plain black cord in the upper third of the frame, perfectly centred. It throws a single narrow cone of warm amber tungsten light straight down through faintly hazy air; fine dust motes hang in the cone; a small soft pool of amber light on the bare concrete floor. Everything outside the cone falls away into near-black warm shadow; the far concrete wall is only just visible. Locked-off symmetrical composition, eye level, deep blacks, fine film grain, no lens flare. Only amber light and black shadow, no other colours. Empty room: no people, no furniture, no equipment, no windows, no doors, no text, no signs, no logos.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50277/Lbp3dEWgIXlyZcjIHOcaw_9Xk1bYZY.png",
+      "cost": 0.06
+    },
+    "iron-loop-lamp": {
+      "takes": 1,
+      "tool": "fal.ai kling/v4/image-to-video",
+      "prompt": "Locked-off static camera on a tripod, no camera movement, no zoom. Fine dust motes drift very slowly through the cone of amber light. The lamp hangs perfectly still. The light stays steady. Nothing else moves. No people appear.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "remoteUrl": "https://v3b.fal.media/files/b/0ab50288/OWiyVPjJU05KzL_216355_output.mp4",
+      "cost": 0.048,
+      "from": "iron-lamp-still",
+      "files": [
+        "assets/iron/loop-lamp.mp4",
+        "assets/iron/loop-lamp.webm",
+        "assets/iron/loop-lamp.webp"
+      ],
+      "mp4": 816345,
+      "webm": 637138,
+      "poster": 16012,
+      "secs": 5.04,
+      "post": "ffmpeg: 1 s tail-into-head dissolve, amber gradient map at 78%"
+    },
+    "obj-seal": {
+      "takes": 1,
+      "tool": "Tripo3D text_to_model",
+      "prompt": "A round pressed wax seal in deep blood-red sealing wax: a thick disc 50 mm wide with a soft, slightly irregular bulging outer lip where the molten wax squeezed out, and a crisp circular stamped centre made of one plain raised ring around a smooth flat blank middle. No emblem, no letter, no monogram, no figure, no pattern, no text. Glossy dark crimson wax, one colour, lying flat, single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 1,
+      "taskId": "dc0781aa-b5a8-4fbf-8bc5-b089ef890618",
+      "credits": 30,
+      "creditsTotal": 30,
+      "file": "assets/objects/seal.glb",
+      "bytes": 149168,
+      "triangles": 29403
+    },
+    "obj-render-dumbbell": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/props/prop-dumbbell.glb",
+      "files": [],
+      "cost": "free",
+      "updated": "2026-12-04",
+      "status": "rejected",
+      "note": "props/prop-dumbbell.glb does not pass as a product photograph (as textured: a molten orange rock; in plain cast iron: lumpy heads, a bent handle). Renders deleted."
+    },
+    "obj-render-medal-iron": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
+      "source": "assets/objects/medal-iron.glb",
+      "files": [
+        "assets/objects/renders/medal-iron.webp",
+        "assets/objects/renders/medal-iron@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-05",
+      "note": "lamp straight overhead, satin metal, a blood enamel ring; depitted, no grade; no turntable"
+    },
+    "obj-trophy": {
+      "takes": 2,
+      "tool": "built by tools/gen-objects.mjs: turned cup on a milled plinth, plain PBR steel; the two Tripo takes were rejected (no API)",
+      "prompt": "A squat brutalist trophy cup machined from solid blackened steel: a short, wide, straight-sided cylindrical cup with thick walls and a flat rim, no handles, on a short thick round stem, standing on a heavy square plinth block of two stacked steps. Monolithic, blocky, architectural. Perfectly flat smooth faces, crisp chamfered edges, exact right angles, CNC-milled precision, hard-surface model. Completely plain: no engraving, no plaque, no text, no emblem, no ornament, no rivets, no dents. Smooth satin dark graphite-grey metal. Single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 2,
+      "taskId": "b754c29e-296c-43b2-adee-31c4f7ef9967",
+      "credits": 30,
+      "creditsTotal": 60,
+      "file": "assets/objects/trophy.glb",
+      "bytes": 13892,
+      "triangles": 3958
+    },
+    "obj-render-seal": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/objects/seal.glb",
+      "files": [
+        "assets/objects/renders/seal.webp",
+        "assets/objects/renders/seal@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-04",
+      "note": "no turntable: a seal is pressed, not turned (the N/G12 slash is pressed into it by the app and the share cards)"
+    },
+    "obj-blade": {
+      "takes": 1,
+      "tool": "built by tools/gen-objects.mjs: ground bar, honed bevel and grip, plain PBR steel; the Tripo take was rejected (no API)",
+      "prompt": "A long straight-edged steel blade like the knife of a guillotine paper cutter or a straight razor: a flat rectangular bar of cold brushed steel 300 mm long and 40 mm wide, one long edge ground to a perfectly straight bevelled cutting edge, a square tip, and a short plain straight handle in matte black at one end. Minimal, exact, industrial, clinical. No curve, no serrations, no guard, no text, no logo, no engraving. Hard-surface precision, sharp flat planes, single object.",
+      "status": "done",
+      "updated": "2026-12-04",
+      "pick": 1,
+      "taskId": "47718296-a0cb-4df3-9513-db7e1c6cb407",
+      "credits": 30,
+      "creditsTotal": 30,
+      "file": "assets/objects/blade.glb",
+      "bytes": 5224,
+      "triangles": 76
+    },
+    "obj-render-trophy": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/objects/trophy.glb",
+      "files": [
+        "assets/objects/renders/trophy.webp",
+        "assets/objects/renders/trophy@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-render-blade": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs)",
+      "source": "assets/objects/blade.glb",
+      "files": [
+        "assets/objects/renders/blade.webp",
+        "assets/objects/renders/blade@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-medal-brass": {
+      "status": "done",
+      "tool": "built by tools/gen-objects.mjs: lathe-turned mesh, procedural PBR metal (no API)",
+      "file": "assets/objects/medal-brass.glb",
+      "bytes": 157736,
+      "triangles": 17468,
+      "cost": "free",
+      "updated": "2026-12-04"
+    },
+    "obj-render-medal-brass": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
+      "source": "assets/objects/medal-brass.glb",
+      "files": [
+        "assets/objects/renders/medal-brass.webp",
+        "assets/objects/renders/medal-brass@512.webp"
+      ],
+      "cost": "free",
+      "updated": "2026-12-05",
+      "note": "lamp straight overhead, satin metal, a blood enamel ring; graded to matte brass with the lamp's falloff, depitted; no turntable"
+    },
+    "obj-render-medal-iron-plain": {
+      "tool": "three.js in headless Chromium (tools/render-objects.mjs), then tools/grade-brass.py",
+      "source": "assets/objects/medal-iron.glb",
+      "files": [
+        "assets/objects/renders/medal-iron-plain.webp",
+        "assets/objects/renders/medal-iron-plain@512.webp"
+      ],
+      "note": "the unearned medal: the iron blank with no enamel, lamp straight overhead, satin metal; depitted, graded unlit as a solid disc (55% of its light at the top, 30% down the lower rim, towards soot)",
+      "cost": "free",
+      "updated": "2026-12-07"
+    }
+  },
+  "note": "Written by tools/*.mjs. Paths are relative to public/."
+}
