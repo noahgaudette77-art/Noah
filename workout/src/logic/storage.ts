@@ -1,4 +1,4 @@
-import type { BodyEntry, HabitDay, SessionLog } from '../data/types';
+import type { BodyEntry, HabitDay, ProteinDay, SessionLog } from '../data/types';
 
 export const STORAGE_KEY = 'tempo.v1';
 export const SCHEMA_VERSION = 1;
@@ -57,6 +57,8 @@ export interface AppState {
   active: SessionLog | null;
   body: BodyEntry[];
   habits: Record<string, HabitDay>;
+  /** protein by day and meal (added 2026-12-08; older backups have none and read as empty) */
+  protein: Record<string, ProteinDay>;
   settings: Settings;
 }
 
@@ -66,11 +68,26 @@ export const emptyState = (): AppState => ({
   active: null,
   body: [],
   habits: {},
+  protein: {},
   settings: { sound: false, haptics: true, ticks: true, audio: false, volume: 0.7, voice: true, flips: true, ambience: true, clean: false, rawVideo: false, gyro: false, battery: 'auto', dataSaver: false, coldOpen: '' },
 });
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isISO = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+const MEAL_IDS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
+/** Protein by day: keeps every dated day and every meal that holds a finite gram count of zero or more. */
+function readProtein(raw: unknown): Record<string, ProteinDay> {
+  if (!isObj(raw)) return {};
+  const out: Record<string, ProteinDay> = {};
+  for (const [d, v] of Object.entries(raw)) {
+    if (!isISO(d) || !isObj(v)) continue;
+    const day: ProteinDay = {};
+    for (const m of MEAL_IDS) { const g = v[m]; if (typeof g === 'number' && Number.isFinite(g) && g >= 0) day[m] = g; }
+    out[d] = day;
+  }
+  return out;
+}
 
 /** Validate and normalise anything that claims to be app data. Throws with a readable message. */
 export function parseState(raw: unknown): AppState {
@@ -91,6 +108,7 @@ export function parseState(raw: unknown): AppState {
     active: isObj(raw.active) ? (raw.active as unknown as SessionLog) : null,
     body: body as BodyEntry[],
     habits: isObj(raw.habits) ? (raw.habits as Record<string, HabitDay>) : {},
+    protein: readProtein(raw.protein),
     settings: { ...base.settings, ...(isObj(raw.settings) ? (raw.settings as Partial<Settings>) : {}) },
   };
 }
@@ -123,5 +141,6 @@ export function mergeStates(cur: AppState, inc: AppState): AppState {
     sessions: [...sessions.values()].sort((a, b) => a.startedAt - b.startedAt),
     body: [...body.values()].sort((a, b) => (a.date < b.date ? -1 : 1)),
     habits: { ...cur.habits, ...inc.habits },
+    protein: Object.fromEntries([...new Set([...Object.keys(cur.protein), ...Object.keys(inc.protein)])].map((d) => [d, { ...cur.protein[d], ...inc.protein[d] }])),
   };
 }

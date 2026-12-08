@@ -343,3 +343,20 @@
 .tr-arc { transition: stroke-dashoffset 1.2s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
 /* Today's sentence under the dials stays in sentence case */
 .td-say.t-label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+
+/* ---------- protein (Protein.tsx): four meals and the day's total ---------- */
+.pr-list { display: grid; padding: 4px 20px 12px; }
+.pr-meal, .pr-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.pr-name { font-size: 16px; color: var(--bone-2); }
+.pr-field { display: flex; align-items: center; gap: 6px; }
+.pr-input { width: 84px; height: 40px; padding: 0 12px; border-radius: 12px; text-align: right; font: 700 18px/1 var(--display); color: var(--bone);
+  background: rgb(238 233 222 / 0.06); box-shadow: inset 0 0 0 1px var(--line-2); outline: none; -webkit-appearance: none; appearance: none;
+  transition: box-shadow 160ms ease-out, background 160ms ease-out; }
+.pr-input::placeholder { color: var(--dim); }
+.pr-input:focus { background: rgb(255 154 46 / 0.08); box-shadow: inset 0 0 0 2px var(--amber), 0 0 18px -6px rgb(255 154 46 / 0.6); }
+.pr-unit { font-size: 13px; font-weight: 600; color: var(--dim); }
+.pr-total { border-bottom: 0; padding-top: 4px; }
+.pr-total .pr-name { font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; color: var(--concrete); }
+.pr-sum { display: flex; align-items: baseline; gap: 6px; }
+.pr-sum b { font: 800 26px/1 var(--display); letter-spacing: -0.02em; color: var(--bone); transition: color 300ms ease-out; }
+.pr-sum b.is-hit { color: var(--amber-core); }
