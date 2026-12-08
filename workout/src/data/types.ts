@@ -141,3 +141,11 @@ export interface BodyEntry {
 
 // 'steps' was a habit until 2026-11-29; older days may still carry it, and it is ignored
 export type HabitDay = Partial<Record<Habit['id'] | 'steps', boolean>>;
+
+/** Protein eaten in a day, in grams, by meal (added 2026-12-08). A meal left empty is simply absent. */
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+export const MEALS: { id: Meal; label: string }[] = [
+  { id: 'breakfast', label: 'Breakfast' }, { id: 'lunch', label: 'Lunch' }, { id: 'dinner', label: 'Dinner' }, { id: 'snacks', label: 'Snacks' },
+];
+export type ProteinDay = Partial<Record<Meal, number>>;
+export const proteinTotal = (d: ProteinDay | undefined) => MEALS.reduce((n, m) => n + (d?.[m.id] ?? 0), 0);
